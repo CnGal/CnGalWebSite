@@ -2,17 +2,16 @@
 
 export function mount(root, { signal }) {
     let index = 0, timer, signature = '', suspended = false;
-    let userPaused;
+    let playWithReducedMotion = false;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const isPaused = () => userPaused ?? motion.matches;
+    const isPaused = () => motion.matches && !playWithReducedMotion;
     const slides = () => [...root.querySelectorAll('.cg-carousel__slide')].filter(el => el.closest('cg-carousel') === root);
     const pauseButton = () => [...root.querySelectorAll('.cg-carousel__btn--pause')].find(el => el.closest('cg-carousel') === root);
     const stop = () => { clearTimeout(timer); timer = null; };
     const syncPauseUi = () => {
         const btn = pauseButton();
         if (!btn) return;
-        const multi = slides().length >= 2;
-        btn.hidden = !multi;
+        btn.hidden = !motion.matches || slides().length < 2;
         const paused = isPaused();
         root.toggleAttribute('data-cg-carousel-paused', paused);
         btn.setAttribute('aria-label', paused ? '继续轮播' : '暂停轮播');
@@ -31,7 +30,7 @@ export function mount(root, { signal }) {
         if (signal.aborted || suspended || isPaused() || document.hidden || slides().length < 2) return;
 
         // Explicitly starting the carousel also works while the play/pause control is in use.
-        const control = userPaused === false ? pauseButton() : null;
+        const control = playWithReducedMotion ? pauseButton() : null;
         if (root.matches(':hover') && !control?.matches(':hover')) return;
         if (root.contains(document.activeElement) && document.activeElement !== control) return;
 
@@ -47,7 +46,8 @@ export function mount(root, { signal }) {
         const button = event.target.closest('.cg-carousel__btn');
         if (!button) return;
         if (button.matches('.cg-carousel__btn--pause')) {
-            userPaused = !isPaused();
+            if (button.hidden) return;
+            playWithReducedMotion = !playWithReducedMotion;
             schedule();
             return;
         }
@@ -60,7 +60,7 @@ export function mount(root, { signal }) {
     root.addEventListener('focusout', () => queueMicrotask(schedule), { signal });
     document.addEventListener('visibilitychange', schedule, { signal });
     motion.addEventListener('change', () => {
-        if (motion.matches && userPaused === false) userPaused = undefined;
+        playWithReducedMotion = false;
         schedule();
     }, { signal });
     const stopObserving = observeContent(root, update, () => true);
