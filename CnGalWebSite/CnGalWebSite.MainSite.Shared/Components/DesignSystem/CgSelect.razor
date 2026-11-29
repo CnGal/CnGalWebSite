@@ -1,14 +1,15 @@
-﻿<div class="cg-select @(DropUp ? "cg-select--dropup" : string.Empty) @ClassName" @onkeydown="OnKeyDownAsync">
+﻿<div class="cg-select @(DropUp ? "cg-select--dropup" : string.Empty) @ClassName">
     <button type="button"
-            @ref="_trigger"
             class="cg-select__trigger"
+            role="combobox"
             disabled="@Disabled"
-            aria-label="@AriaLabel"
+            aria-label="@(AriaLabel ?? CurrentText)"
             aria-haspopup="listbox"
             aria-expanded="@(_isOpen ? "true" : "false")"
             aria-controls="@(_isOpen ? _listboxId : null)"
             aria-activedescendant="@(_isOpen && _activeIndex >= 0 ? GetOptionId(_activeIndex) : null)"
-            @onclick="ToggleDropdown">
+            @onkeydown="OnKeyDown"
+            @onclick="OnTriggerClickAsync">
         <span class="@(HasSelectedOption ? "cg-select__value" : "cg-select__value cg-select__value--placeholder")">@CurrentText</span>
         <span class="cg-select__arrow" aria-hidden="true"></span>
     </button>
@@ -20,7 +21,7 @@
              aria-hidden="true"
              @onclick="CloseDropdown"></div>
 
-        <ul id="@_listboxId" class="cg-select__menu" role="listbox" tabindex="-1">
+        <ul id="@_listboxId" class="cg-select__menu" role="listbox" aria-label="@(AriaLabel ?? "选项")">
             @for (var i = 0; i < allOptions.Count; i++)
             {
                 var index = i;
@@ -44,7 +45,6 @@
 @code {
     private bool _isOpen;
     private int _activeIndex = -1;
-    private ElementReference _trigger;
     private readonly string _listboxId = $"cg-select-{Guid.NewGuid():N}";
 
     private readonly record struct OptionEntry(string Key, string Label, bool IsPlaceholder);
@@ -105,9 +105,20 @@
         return entries.Count > 0 ? 0 : -1;
     }
 
-    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    private void OnKeyDown(KeyboardEventArgs args)
     {
         if (Disabled)
+        {
+            return;
+        }
+
+        if (_isOpen && args.Key is ("Escape" or "Tab"))
+        {
+            CloseDropdown();
+            return;
+        }
+
+        if (args.Key is not ("ArrowDown" or "ArrowUp" or "Home" or "End"))
         {
             return;
         }
@@ -131,13 +142,6 @@
 
         switch (args.Key)
         {
-            case "Escape":
-                CloseDropdown();
-                await _trigger.FocusAsync();
-                break;
-            case "Tab":
-                CloseDropdown();
-                break;
             case "ArrowDown":
                 _activeIndex = _activeIndex < 0 ? 0 : (_activeIndex + 1) % entries.Count;
                 break;
@@ -149,14 +153,6 @@
                 break;
             case "End":
                 _activeIndex = entries.Count - 1;
-                break;
-            case "Enter":
-            case " ":
-                if (_activeIndex >= 0 && _activeIndex < entries.Count)
-                {
-                    await SelectOption(entries[_activeIndex].Key);
-                    await _trigger.FocusAsync();
-                }
                 break;
         }
     }
@@ -182,17 +178,30 @@
         }
     }
 
-    private void ToggleDropdown()
+    private async Task OnTriggerClickAsync(MouseEventArgs args)
     {
         if (Disabled)
         {
             return;
         }
 
-        _isOpen = !_isOpen;
+        var entries = GetOptionEntries();
         if (_isOpen)
         {
-            _activeIndex = FindSelectedIndex(GetOptionEntries());
+            // Keyboard and assistive-technology activation use the native button click.
+            if (args.Detail == 0 && _activeIndex >= 0 && _activeIndex < entries.Count)
+            {
+                await SelectOption(entries[_activeIndex].Key);
+            }
+            else
+            {
+                CloseDropdown();
+            }
+        }
+        else if (entries.Count > 0)
+        {
+            _activeIndex = FindSelectedIndex(entries);
+            _isOpen = true;
         }
     }
 

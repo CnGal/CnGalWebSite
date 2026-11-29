@@ -251,8 +251,9 @@ main:focus:not(:focus-visible) {
     outline: none;
 }
 
-/* 隐藏视觉显示但保留无障碍树，聚焦时允许跳过导航链接等控件显现 */
-.visually-hidden:where(:not(:focus-within, :active)) {
+/* 保留无障碍语义，只有显式使用 focusable 变体的控件才在聚焦时显示。 */
+.visually-hidden,
+.visually-hidden-focusable:where(:not(:focus-within, :active)) {
     position: absolute !important;
     clip-path: inset(50%) !important;
     overflow: hidden !important;

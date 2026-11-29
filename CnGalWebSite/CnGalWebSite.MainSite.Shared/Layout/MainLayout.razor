@@ -4,7 +4,10 @@
 @inject IMainSiteAuthRequestService AuthRequestService
 
 <div class="cg-layout">
-    <a href="#main-content" class="cg-skip-link visually-hidden">跳至正文内容</a>
+    <a href="@($"{CurrentReturnUrl}#main-content")"
+       class="cg-skip-link visually-hidden-focusable"
+       data-enhance-nav="false"
+       data-cg-action="skip-to-content">跳至正文内容</a>
 
     <header class="cg-layout__header">
         <div class="cg-topbar">

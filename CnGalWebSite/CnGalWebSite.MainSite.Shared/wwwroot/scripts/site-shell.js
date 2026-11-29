@@ -153,6 +153,14 @@ export function install(blazor) {
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {
+            case 'skip-to-content': {
+                if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) break;
+                const main = document.getElementById('main-content');
+                if (!main) break;
+                event.preventDefault();
+                main.focus();
+                break;
+            }
             case 'drawer-open': drawer(true, target); break;
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
@@ -177,7 +185,14 @@ export function install(blazor) {
         }
     });
     document.addEventListener('keydown', event => {
-        if (['Enter', ' '].includes(event.key) && event.target.matches('[data-cg-action="audio-select"]')) {
+        if (event.target.matches?.('.cg-select__trigger:not(:disabled)')) {
+            const open = event.target.getAttribute('aria-expanded') === 'true';
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp' ||
+                (open && ['Home', 'End'].includes(event.key)) ||
+                (event.repeat && event.key === 'Enter')) {
+                event.preventDefault();
+            }
+        } else if (['Enter', ' '].includes(event.key) && event.target.matches?.('[data-cg-action="audio-select"]')) {
             event.preventDefault(); event.target.click();
         }
     });
