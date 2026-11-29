@@ -1,4 +1,4 @@
-import { registerElement, install as installLifecycle } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
+﻿import { registerElement, install as installLifecycle } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
 import { install as installShell } from '/_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js';
 const installationKey = Symbol.for('CnGalWebSite.MainSite.Shared.imeInputInstalled');
 const inputStates = new WeakMap();
@@ -121,6 +121,7 @@ export function afterWebStarted(blazor) {
     registerElement('cg-image-gallery', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgImageGallery.razor.js'));
     registerElement('cg-carousel', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgCarousel.razor.js'));
     registerElement('cg-edit-nav', () => import('/_content/CnGalWebSite.MainSite.Shared/scripts/edit-nav.js'));
+    registerElement('cg-tabs', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgTabs.razor.js'));
     installLifecycle(blazor);
     installShell(blazor);
 

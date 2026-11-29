@@ -1,4 +1,4 @@
-.cg-kanban-settings-panel {
+﻿.cg-kanban-settings-panel {
     display: flex;
     flex-direction: column;
     max-height: 55vh;
@@ -11,19 +11,27 @@
     gap: var(--cg-spacing-3);
     overflow-y: auto;
     flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
-.cg-kanban-settings-body::-webkit-scrollbar {
-    width: 4px;
-}
+@supports not (scrollbar-color: auto) {
+    .cg-kanban-settings-body {
+        scrollbar-width: auto;
+    }
 
-.cg-kanban-settings-body::-webkit-scrollbar-track {
-    background: transparent;
-}
+    .cg-kanban-settings-body::-webkit-scrollbar {
+        width: 6px;
+    }
 
-.cg-kanban-settings-body::-webkit-scrollbar-thumb {
-    background-color: var(--cg-color-border);
-    border-radius: var(--cg-radius-full);
+    .cg-kanban-settings-body::-webkit-scrollbar-track {
+        background: var(--cg-scrollbar-track);
+    }
+
+    .cg-kanban-settings-body::-webkit-scrollbar-thumb {
+        background-color: var(--cg-scrollbar-thumb);
+        border-radius: var(--cg-radius-full);
+    }
 }
 
 .cg-kanban-settings-section {

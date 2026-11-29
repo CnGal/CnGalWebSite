@@ -1,4 +1,4 @@
-/* 跨文件契约：TrackingMeta.razor 渲染 [data-cg-track-view]（data-cg-track-type/-id/-name）
+﻿/* 跨文件契约：TrackingMeta.razor 渲染 [data-cg-track-view]（data-cg-track-type/-id/-name）
    与 [data-cg-track-user-id]；点击埋点锚点带 a[data-cg-track-slot]（可选 data-cg-track-name） */
 const maxQueueLength = 50;
 const maxWaitCount = 100;
@@ -132,18 +132,19 @@ function flushQueue() {
     }
 }
 
-function pollQueue() {
+function handleUmamiReady() {
+    if (isReady()) {
+        flushQueue();
+    }
+}
+
+function cleanupStaleQueue() {
     if (isReady()) {
         flushQueue();
         return;
     }
-    waitCount++;
-    if (waitCount < maxWaitCount) {
-        setTimeout(pollQueue, 100);
-    } else {
-        queue.length = 0;
-        lastIdentifiedId = null;
-    }
+    queue.length = 0;
+    lastIdentifiedId = null;
 }
 
 export function install() {
@@ -154,9 +155,14 @@ export function install() {
     renderedPage = snapshotPage();
     document.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onPopState);
+    document.addEventListener('cg-umami-ready', handleUmamiReady);
     syncIdentity();
     sendContentView();
-    setTimeout(pollQueue, 100);
+    if (isReady()) {
+        flushQueue();
+    } else {
+        setTimeout(cleanupStaleQueue, maxWaitCount * 100);
+    }
 }
 
 export function refresh() {

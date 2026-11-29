@@ -206,6 +206,78 @@ public class MainSiteEditorStateTests
         Assert.That(host.State.Page, Is.EqualTo(1));
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ServerSortKeepsTheSortButtonMountedThroughLoadingAndEmptyResults(bool success)
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (host, root) = await renderer.MountAsync<TableHost>();
+        var table = renderer.ChildId<CgDataTable<string, ExamineSortField>>(root);
+        var result = new TaskCompletionSource<CgDataTableResult<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Query = _ => result.Task;
+
+        var sort = renderer.EventAsync(table, "onclick", new MouseEventArgs());
+        var busy = renderer.Attribute(table, "aria-busy");
+        var sortButtonDuringLoad = renderer.Attribute(table, "aria-sort");
+        result.SetResult(new CgDataTableResult<string>([], 0, success));
+        await sort;
+
+        Assert.That(busy, Is.EqualTo("true"));
+        Assert.That(sortButtonDuringLoad, Is.EqualTo("ascending"));
+        Assert.That(renderer.Attribute(table, "aria-busy"), Is.EqualTo("false"));
+        Assert.That(renderer.Attribute(table, "aria-sort"), Is.EqualTo("ascending"));
+        Assert.That(renderer.SortButtonInsertions, Is.EqualTo(1));
+    }
+
+    [Test]
+    [SetCulture("th-TH")]
+    public async Task LocalDateTimeIsFormattedAndCommittedWithoutReplacingTheInput()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        DateTime? value = new DateTime(2026, 11, 29, 8, 30, 5, 120);
+        var parameters = new Dictionary<string, object?>
+        {
+            ["Type"] = "datetime-local",
+            ["Value"] = value,
+            ["ValueChanged"] = EventCallback.Factory.Create<DateTime?>(this, v => { value = v; }),
+        };
+        var (_, id) = await renderer.MountAsync<CgInput<DateTime?>>(parameters);
+        Assert.That(renderer.Attribute(id, "value"), Is.EqualTo("2026-11-29T08:30:05.12"));
+        var input = renderer.EventHandlerId(id, "oncginputcommit");
+
+        await renderer.EventAsync(id, "oncginputcommit", new ChangeEventArgs { Value = "2026-11-30T09:15" });
+        Assert.That(value, Is.EqualTo(new DateTime(2026, 11, 30, 9, 15, 0)));
+        parameters["Value"] = value;
+        await renderer.UpdateAsync(id, parameters);
+        Assert.That(renderer.Attribute(id, "value"), Is.EqualTo("2026-11-30T09:15"));
+        Assert.That(renderer.EventHandlerId(id, "oncginputcommit"), Is.EqualTo(input));
+    }
+
+    [Test]
+    public async Task SelectRepairsItsActiveOptionWhenTheListShrinks()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        string? selected = null;
+        var parameters = new Dictionary<string, object?>
+        {
+            ["Options"] = new Dictionary<string, string> { ["a"] = "A", ["b"] = "B", ["c"] = "C" },
+            ["ValueChanged"] = EventCallback.Factory.Create<string?>(this, v => { selected = v; }),
+        };
+        var (_, id) = await renderer.MountAsync<CgSelect>(parameters);
+        await renderer.EventAsync(id, "onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        await renderer.EventAsync(id, "onkeydown", new KeyboardEventArgs { Key = "End" });
+        Assert.That(renderer.Attribute(id, "aria-activedescendant"), Does.EndWith("-opt-2"));
+
+        parameters["Options"] = new Dictionary<string, string> { ["a"] = "A" };
+        await renderer.UpdateAsync(id, parameters);
+        Assert.That(renderer.Attribute(id, "aria-activedescendant"), Does.EndWith("-opt-0"));
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs { Detail = 0 });
+        Assert.That(selected, Is.EqualTo("a"));
+    }
+
     [Test]
     public async Task PageCorrectionNotifiesUrlOwnerAfterDataShrinks()
     {
@@ -408,7 +480,21 @@ public class MainSiteEditorStateTests
         : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
-        protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) => Task.CompletedTask;
+        public int SortButtonInsertions { get; private set; }
+        protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
+        {
+            var frames = renderBatch.ReferenceFrames;
+            for (var i = 0; i < frames.Count; i++)
+            {
+                var frame = frames.Array[i];
+                if (frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == "class"
+                    && Equals(frame.AttributeValue, "cg-datatable__sort-btn"))
+                {
+                    SortButtonInsertions++;
+                }
+            }
+            return Task.CompletedTask;
+        }
         protected override void HandleException(Exception exception) => throw new InvalidOperationException("Component render failed", exception);
         public Task<(T Component, int Id)> MountAsync<T>(Dictionary<string, object?>? parameters = null) where T : IComponent => Dispatcher.InvokeAsync(async () =>
         {
@@ -425,11 +511,12 @@ public class MainSiteEditorStateTests
         public int ChildId<T>(int id) => Frames(id).Single(frame => frame.FrameType == RenderTreeFrameType.Component && frame.ComponentType == typeof(T)).ComponentId;
         public object? Attribute(int id, string name) => Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name).Select(frame => frame.AttributeValue).FirstOrDefault();
         public string Text(int id) => string.Join(" ", Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Text).Select(frame => frame.TextContent));
-        public Task EventAsync(int id, string name, EventArgs args, int index = 0) => Dispatcher.InvokeAsync(() =>
-        {
-            var handler = Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name).ElementAt(index).AttributeEventHandlerId;
-            return DispatchEventAsync(handler, null, args);
-        });
+        public Task UpdateAsync(int id, Dictionary<string, object?> parameters) =>
+            Dispatcher.InvokeAsync(() => RenderRootComponentAsync(id, ParameterView.FromDictionary(parameters)));
+        public ulong EventHandlerId(int id, string name, int index = 0) =>
+            Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name).ElementAt(index).AttributeEventHandlerId;
+        public Task EventAsync(int id, string name, EventArgs args, int index = 0) =>
+            Dispatcher.InvokeAsync(() => DispatchEventAsync(EventHandlerId(id, name, index), null, args));
     }
 }
 #pragma warning restore BL0006

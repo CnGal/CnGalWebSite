@@ -1,32 +1,43 @@
-@implements IDisposable
+﻿@implements IDisposable
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JS
 
-<div class="cg-popup-menu">
+<div class="cg-popup-menu" @onkeydown="OnKeyDownAsync"
+     data-cg-menu-navigation="@(_isOpen && ChildContent == null && Items.Any() ? "true" : null)">
     @if (TriggerContent != null)
     {
-        <div @onclick="Toggle">@TriggerContent</div>
+        <div class="cg-popup-menu__trigger" @ref="_triggerContainer" @onclick="Toggle">@TriggerContent</div>
     }
     else
     {
-        <CgButton Variant="@TriggerVariant" OnClick="ToggleAsync">@TriggerText</CgButton>
+        <div class="cg-popup-menu__trigger" @ref="_triggerContainer">
+            <CgButton Variant="@TriggerVariant" OnClick="ToggleAsync">@TriggerText</CgButton>
+        </div>
     }
     @if (_isOpen)
     {
         <div class="cg-popup-menu-backdrop" @onclick="Close"></div>
-        <div class="cg-popup-menu-panel cg-popup-menu-panel--@Placement" role="menu" @onclick:stopPropagation>
+        <div class="cg-popup-menu-panel cg-popup-menu-panel--@Placement"
+             role="@(ChildContent == null ? "menu" : null)"
+             @onclick:stopPropagation>
             @if (ChildContent != null)
             {
                 @ChildContent
             }
             else
             {
-                <ul class="cg-popup-menu-list">
-                    @foreach (var item in Items)
+                var itemList = Items.ToList();
+                <ul class="cg-popup-menu-list" role="none">
+                    @for (var i = 0; i < itemList.Count; i++)
                     {
-                        <li>
-                            <button class="cg-popup-menu-item"
+                        var index = i;
+                        var item = itemList[i];
+                        <li role="none">
+                            <button @ref="_itemRefs[index]"
+                                    class="cg-popup-menu-item"
                                     type="button"
                                     role="menuitem"
+                                    tabindex="@(index == _focusedIndex ? "0" : "-1")"
                                     @onclick="() => OnItemClickAsync(item.Key)">
                                 @item.Value
                             </button>
@@ -48,21 +59,90 @@
     [Parameter] public string Placement { get; set; } = "bottom-end";
 
     private bool _isOpen;
+    private int _focusedIndex;
+    private bool _focusItemPending;
+    private ElementReference _triggerContainer;
+    private readonly Dictionary<int, ElementReference> _itemRefs = new();
 
     private void Toggle()
     {
         _isOpen = !_isOpen;
+        if (_isOpen && ChildContent == null)
+        {
+            _focusedIndex = 0;
+            _focusItemPending = true;
+        }
     }
 
     private Task ToggleAsync(MouseEventArgs _)
     {
-        _isOpen = !_isOpen;
+        Toggle();
         return Task.CompletedTask;
     }
 
     private void Close()
     {
         _isOpen = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusItemPending && _isOpen && _itemRefs.TryGetValue(_focusedIndex, out var el))
+        {
+            _focusItemPending = false;
+            try { await el.FocusAsync(); } catch { }
+        }
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (!_isOpen)
+        {
+            return;
+        }
+
+        if (args.Key == "Escape")
+        {
+            Close();
+            try
+            {
+                await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+                await module.InvokeVoidAsync("focusPopupTrigger", _triggerContainer);
+            }
+            catch (JSDisconnectedException) { }
+            return;
+        }
+
+        if (ChildContent != null)
+        {
+            return;
+        }
+
+        var count = Items.Count();
+        if (count == 0)
+        {
+            return;
+        }
+
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                _focusedIndex = (_focusedIndex + 1) % count;
+                _focusItemPending = true;
+                break;
+            case "ArrowUp":
+                _focusedIndex = (_focusedIndex - 1 + count) % count;
+                _focusItemPending = true;
+                break;
+            case "Home":
+                _focusedIndex = 0;
+                _focusItemPending = true;
+                break;
+            case "End":
+                _focusedIndex = count - 1;
+                _focusItemPending = true;
+                break;
+        }
     }
 
     protected override void OnInitialized()

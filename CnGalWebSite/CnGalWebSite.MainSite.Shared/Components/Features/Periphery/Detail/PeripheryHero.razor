@@ -1,4 +1,4 @@
-@inject IMainSiteAuthRequestService AuthRequestService
+﻿@inject IMainSiteAuthRequestService AuthRequestService
 
 @if (!string.IsNullOrWhiteSpace(Name))
 {
@@ -6,7 +6,7 @@
         <div class="periphery-hero-side">
             @if (!string.IsNullOrWhiteSpace(MainPicture))
             {
-                <img src="@MainPicture" alt="@Name" class="periphery-cover" loading="eager" decoding="async" />
+                <img src="@MainPicture" alt="@Name" class="periphery-cover" loading="eager" fetchpriority="high" decoding="async" />
             }
             else
             {

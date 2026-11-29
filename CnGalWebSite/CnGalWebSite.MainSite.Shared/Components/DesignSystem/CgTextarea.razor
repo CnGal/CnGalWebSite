@@ -1,9 +1,12 @@
-<textarea @key="_textareaKey"
+﻿<textarea @key="_textareaKey"
           id="@Id"
-          class="cg-textarea @(Monospace ? "cg-textarea--mono" : string.Empty)"
+          class="cg-textarea @(Monospace ? "cg-textarea--mono" : string.Empty) @(AutoGrow ? "cg-textarea--auto-grow" : string.Empty)"
           rows="@Rows"
           disabled="@Disabled"
           placeholder="@Placeholder"
+          aria-label="@AriaLabel"
+          aria-describedby="@AriaDescribedBy"
+          aria-invalid="@(AriaInvalid == true ? "true" : null)"
           data-cg-ime-input="true"
           value="@Value"
           @oncginputcommit="OnInputAsync"></textarea>
@@ -32,6 +35,21 @@
     /// </summary>
     [Parameter]
     public bool Monospace { get; set; }
+
+    /// <summary>
+    /// 是否随输入内容自动增高（CSS field-sizing: content 渐进增强）
+    /// </summary>
+    [Parameter]
+    public bool AutoGrow { get; set; }
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    [Parameter]
+    public string? AriaDescribedBy { get; set; }
+
+    [Parameter]
+    public bool? AriaInvalid { get; set; }
 
     private int _textareaKey;
     private string? _lastUserInput;

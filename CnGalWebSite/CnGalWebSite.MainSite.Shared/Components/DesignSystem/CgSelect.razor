@@ -1,43 +1,41 @@
-<div class="cg-select @(DropUp ? "cg-select--dropup" : string.Empty) @ClassName" @onkeydown="OnKeyDown">
+﻿<div class="cg-select @(DropUp ? "cg-select--dropup" : string.Empty) @ClassName">
     <button type="button"
-            @ref="_trigger"
             class="cg-select__trigger"
+            role="combobox"
             disabled="@Disabled"
-            aria-label="@AriaLabel"
+            aria-label="@(AriaLabel ?? CurrentText)"
             aria-haspopup="listbox"
             aria-expanded="@(_isOpen ? "true" : "false")"
-            @onclick="ToggleDropdown">
+            aria-controls="@(_isOpen ? _listboxId : null)"
+            aria-activedescendant="@(_isOpen && _activeIndex >= 0 ? GetOptionId(_activeIndex) : null)"
+            data-cg-has-options="@(_entries.Count > 0 ? "true" : null)"
+            @onkeydown="OnKeyDown"
+            @onclick="OnTriggerClickAsync">
         <span class="@(HasSelectedOption ? "cg-select__value" : "cg-select__value cg-select__value--placeholder")">@CurrentText</span>
         <span class="cg-select__arrow" aria-hidden="true"></span>
     </button>
 
     @if (_isOpen)
     {
-        <button type="button"
-                class="cg-select__backdrop"
-                aria-label="关闭下拉框"
-                @onclick="CloseDropdown"></button>
+        <div class="cg-select__backdrop"
+             aria-hidden="true"
+             @onclick="CloseDropdown"></div>
 
-        <ul class="cg-select__menu" role="listbox">
-            @if (!string.IsNullOrWhiteSpace(Placeholder))
+        <ul id="@_listboxId" class="cg-select__menu" role="listbox" aria-label="@(AriaLabel ?? "选项")">
+            @for (var i = 0; i < _entries.Count; i++)
             {
-                <li role="option" aria-selected="@(string.IsNullOrEmpty(Value) ? "true" : "false")">
-                    <button type="button"
-                            class="cg-select__option @(string.IsNullOrEmpty(Value) ? "is-selected" : string.Empty)"
-                            @onclick='() => SelectOption(string.Empty)'>
-                        @Placeholder
-                    </button>
-                </li>
-            }
-
-            @foreach (var option in Options)
-            {
-                <li role="option" aria-selected="@(string.Equals(option.Key, Value, StringComparison.Ordinal) ? "true" : "false")">
-                    <button type="button"
-                            class="cg-select__option @(string.Equals(option.Key, Value, StringComparison.Ordinal) ? "is-selected" : string.Empty)"
-                            @onclick='() => SelectOption(option.Key)'>
-                        @option.Value
-                    </button>
+                var index = i;
+                var entry = _entries[i];
+                var isSelected = entry.IsPlaceholder
+                    ? string.IsNullOrEmpty(Value)
+                    : string.Equals(entry.Key, Value, StringComparison.Ordinal);
+                <li id="@GetOptionId(index)"
+                    role="option"
+                    aria-selected="@(isSelected ? "true" : "false")"
+                    class="cg-select__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
+                    @onmouseenter="() => OnOptionMouseEnter(index)"
+                    @onclick="() => SelectOption(entry.Key)">
+                    @entry.Label
                 </li>
             }
         </ul>
@@ -46,21 +44,14 @@
 
 @code {
     private bool _isOpen;
-    private ElementReference _trigger;
+    private int _activeIndex = -1;
+    private List<OptionEntry> _entries = [];
+    private readonly string _listboxId = $"cg-select-{Guid.NewGuid():N}";
+
+    private readonly record struct OptionEntry(string Key, string Label, bool IsPlaceholder);
 
     [Parameter]
     public string? AriaLabel { get; set; }
-
-    private async Task OnKeyDown(KeyboardEventArgs args)
-    {
-        if (args.Key != "Escape" || !_isOpen)
-        {
-            return;
-        }
-
-        CloseDropdown();
-        await _trigger.FocusAsync();
-    }
 
     [Parameter]
     public string? Value { get; set; }
@@ -83,16 +74,120 @@
     [Parameter]
     public string ClassName { get; set; } = string.Empty;
 
-    private bool HasSelectedOption => Options.Any(option => string.Equals(option.Key, Value, StringComparison.Ordinal));
+    private string GetOptionId(int index) => $"{_listboxId}-opt-{index}";
+
+    protected override void OnParametersSet()
+    {
+        _entries = GetOptionEntries();
+        if (Disabled || _entries.Count == 0)
+        {
+            CloseDropdown();
+        }
+        else if (_activeIndex >= _entries.Count)
+        {
+            _activeIndex = FindSelectedIndex(_entries);
+        }
+    }
+
+    private List<OptionEntry> GetOptionEntries()
+    {
+        var list = new List<OptionEntry>();
+        if (!string.IsNullOrWhiteSpace(Placeholder))
+        {
+            list.Add(new OptionEntry(string.Empty, Placeholder!, true));
+        }
+
+        foreach (var opt in Options)
+        {
+            list.Add(new OptionEntry(opt.Key, opt.Value, false));
+        }
+
+        return list;
+    }
+
+    private int FindSelectedIndex(IReadOnlyList<OptionEntry> entries)
+    {
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var e = entries[i];
+            if (e.IsPlaceholder ? string.IsNullOrEmpty(Value) : string.Equals(e.Key, Value, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return entries.Count > 0 ? 0 : -1;
+    }
+
+    private void OnOptionMouseEnter(int index)
+    {
+        if (_isOpen && index < _entries.Count)
+        {
+            _activeIndex = index;
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        if (_isOpen && args.Key is ("Escape" or "Tab"))
+        {
+            CloseDropdown();
+            return;
+        }
+
+        if (args.Key is not ("ArrowDown" or "ArrowUp" or "Home" or "End"))
+        {
+            return;
+        }
+
+        if (_entries.Count == 0)
+        {
+            return;
+        }
+
+        if (!_isOpen)
+        {
+            if (args.Key is "ArrowDown" or "ArrowUp")
+            {
+                _isOpen = true;
+                _activeIndex = FindSelectedIndex(_entries);
+            }
+
+            return;
+        }
+
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                _activeIndex = _activeIndex < 0 ? 0 : (_activeIndex + 1) % _entries.Count;
+                break;
+            case "ArrowUp":
+                _activeIndex = _activeIndex <= 0 ? _entries.Count - 1 : _activeIndex - 1;
+                break;
+            case "Home":
+                _activeIndex = 0;
+                break;
+            case "End":
+                _activeIndex = _entries.Count - 1;
+                break;
+        }
+    }
+
+    private bool HasSelectedOption => _entries.Any(option => !option.IsPlaceholder && string.Equals(option.Key, Value, StringComparison.Ordinal));
 
     private string CurrentText
     {
         get
         {
-            var selected = Options.FirstOrDefault(option => string.Equals(option.Key, Value, StringComparison.Ordinal));
-            if (!string.IsNullOrEmpty(selected.Value))
+            var selected = _entries.FirstOrDefault(option => !option.IsPlaceholder && string.Equals(option.Key, Value, StringComparison.Ordinal));
+            if (!string.IsNullOrEmpty(selected.Label))
             {
-                return selected.Value;
+                return selected.Label;
             }
 
             if (!string.IsNullOrWhiteSpace(Placeholder))
@@ -104,24 +199,41 @@
         }
     }
 
-    private void ToggleDropdown()
+    private async Task OnTriggerClickAsync(MouseEventArgs args)
     {
         if (Disabled)
         {
             return;
         }
 
-        _isOpen = !_isOpen;
+        if (_isOpen)
+        {
+            // Keyboard and assistive-technology activation use the native button click.
+            if (args.Detail == 0 && _activeIndex >= 0 && _activeIndex < _entries.Count)
+            {
+                await SelectOption(_entries[_activeIndex].Key);
+            }
+            else
+            {
+                CloseDropdown();
+            }
+        }
+        else if (_entries.Count > 0)
+        {
+            _activeIndex = FindSelectedIndex(_entries);
+            _isOpen = true;
+        }
     }
 
     private void CloseDropdown()
     {
         _isOpen = false;
+        _activeIndex = -1;
     }
 
     private async Task SelectOption(string? value)
     {
-        _isOpen = false;
+        CloseDropdown();
         await ValueChanged.InvokeAsync(value);
     }
 }

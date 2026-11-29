@@ -1,4 +1,4 @@
-export function mount(root, { signal }) {
+﻿export function mount(root, { signal }) {
     const scope = root.closest('article, [data-cg-edit-root]') ?? root.parentElement;
     let links = [], sections = [];
     function select(id) {
@@ -24,7 +24,8 @@ export function mount(root, { signal }) {
         const section = sections.find(item => `#${item.id}` === link?.hash);
         if (!section) return;
         event.preventDefault();
-        window.scrollTo({ top: section.getBoundingClientRect().top + scrollY - 72, behavior: 'smooth' });
+        const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        window.scrollTo({ top: section.getBoundingClientRect().top + scrollY - 72, behavior });
     }, { signal });
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     return { update, dispose() { observer.disconnect(); } };

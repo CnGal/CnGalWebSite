@@ -1,6 +1,7 @@
-@* CgProgressRing — 圆环进度指示器，支持确定进度（0~100）与无限进度 *@
+﻿@* CgProgressRing — 圆环进度指示器，支持确定进度（0~100）与无限进度 *@
 <div class="cg-progress-ring @SizeClass @IndeterminateClass"
      role="progressbar"
+     aria-label="@AriaLabel"
      aria-valuenow="@(Value.HasValue ? (int)Value.Value : null)"
      aria-valuemin="@(Value.HasValue ? 0 : null)"
      aria-valuemax="@(Value.HasValue ? 100 : null)"
@@ -44,6 +45,12 @@
     /// </summary>
     [Parameter]
     public string? Color { get; set; }
+
+    /// <summary>
+    /// 无障碍标签，默认“加载中”
+    /// </summary>
+    [Parameter]
+    public string? AriaLabel { get; set; } = "加载中";
 
     private const double ViewBoxSize = 48;
     private double Center => ViewBoxSize / 2;

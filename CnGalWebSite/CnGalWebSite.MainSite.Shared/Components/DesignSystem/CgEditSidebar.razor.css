@@ -1,4 +1,4 @@
-
+﻿
 /* ── 侧边栏容器 ── */
 .cg-edit-sidebar {
     width: 280px;
@@ -17,24 +17,28 @@
     border-radius: var(--cg-radius-lg);
     margin: var(--cg-spacing-8) 0 var(--cg-spacing-8) var(--cg-spacing-8);
     box-shadow: var(--cg-shadow-sm);
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
-/* 自定义滚动条 */
-.cg-edit-sidebar::-webkit-scrollbar {
-    width: 4px;
-}
+/* 自定义滚动条（旧版 WebKit 回退） */
+@supports not (scrollbar-color: auto) {
+    .cg-edit-sidebar {
+        scrollbar-width: auto;
+    }
 
-.cg-edit-sidebar::-webkit-scrollbar-track {
-    background: transparent;
-}
+    .cg-edit-sidebar::-webkit-scrollbar {
+        width: 6px;
+    }
 
-.cg-edit-sidebar::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
-    border-radius: 10px;
-}
+    .cg-edit-sidebar::-webkit-scrollbar-track {
+        background: var(--cg-scrollbar-track);
+    }
 
-.cg-edit-sidebar::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 40%, transparent);
+    .cg-edit-sidebar::-webkit-scrollbar-thumb {
+        background: var(--cg-scrollbar-thumb);
+        border-radius: 10px;
+    }
 }
 
 /* ── 统一提示卡片基础样式 ── */

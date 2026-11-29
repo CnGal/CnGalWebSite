@@ -1,14 +1,23 @@
-@using Microsoft.JSInterop
+﻿@using Microsoft.JSInterop
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
 <cg-owned @ref="_root" style="display:contents">
-    <dialog class="cg-modal-panel" style="@(Width is not null ? $"width:{Width};max-width:92vw" : null)" aria-label="@Title">
+    <dialog class="cg-modal-panel"
+            closedby="any"
+            style="@(Width is not null ? $"width:{Width};max-width:92vw" : null)"
+            aria-labelledby="@(!string.IsNullOrWhiteSpace(Title) ? _titleId : null)"
+            aria-label="@(string.IsNullOrWhiteSpace(Title) ? "对话框" : null)">
         @if (_renderContent && _loadError is null)
         {
             @if (!string.IsNullOrWhiteSpace(Title))
             {
-                <header class="cg-modal-header"><h3>@Title</h3></header>
+                <header class="cg-modal-header">
+                    <h3 id="@_titleId">@Title</h3>
+                    <button type="button" class="cg-modal-close" aria-label="关闭" @onclick="RequestClose">
+                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                    </button>
+                </header>
             }
             <div class="cg-modal-content">@ChildContent</div>
             @if (Footer is not null)
@@ -37,6 +46,7 @@
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     private ElementReference _root;
+    private readonly string _titleId = $"cg-modal-title-{Guid.NewGuid():N}";
     private IJSObjectReference? _module, _controller;
     private DotNetObjectReference<CgModal>? _callback;
     private bool _renderContent, _disposed;

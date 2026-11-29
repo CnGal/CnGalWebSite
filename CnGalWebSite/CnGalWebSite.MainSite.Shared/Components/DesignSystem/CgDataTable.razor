@@ -1,4 +1,4 @@
-@using Microsoft.Extensions.Logging
+﻿@using Microsoft.Extensions.Logging
 @typeparam TItem
 @typeparam TSort where TSort : struct, Enum
 @inject ILogger<CgDataTable<TItem, TSort>> Logger
@@ -14,17 +14,23 @@
         <div class="cg-datatable__spacer"></div>
         <div class="cg-datatable__actions">
             @ToolbarContent
-            <div class="cg-datatable__search">
+            <search class="cg-datatable__search">
                 <CgMdiIcon Name="mdiMagnify" class="cg-datatable__search-icon" aria-hidden="true" />
                 <input class="cg-datatable__search-input"
-                       type="text"
+                       type="search"
+                       aria-label="@($"搜索{Title ?? "表格"}")"
                        placeholder="搜索…"
                        value="@_search"
+                       autocorrect="off"
+                       autocapitalize="none"
+                       spellcheck="false"
                        data-cg-ime-input="true"
                        @oncginputcommit="OnSearchInput" />
-            </div>
+            </search>
         </div>
     </div>
+
+    <div class="visually-hidden" role="status">@_sortAnnouncement</div>
 
     @* ── 列定义（CascadingValue 收集） ── *@
     <CascadingValue Value="this" IsFixed="true">
@@ -32,37 +38,30 @@
     </CascadingValue>
 
     @* ── 表格主体 ── *@
-    <div class="cg-datatable__body">
-        @if (_loading)
+    <div class="cg-datatable__body" aria-busy="@(_loading ? "true" : "false")">
+        @* Keep server-side sort controls mounted across loading, empty results and failures. *@
+        @if ((OnServerQuery != null && _columns.Count > 0) || _displayItems.Count > 0)
         {
-            <div class="cg-datatable__loading">
-                <CgProgressRing />
-            </div>
-        }
-        else if (_displayItems.Count == 0)
-        {
-            <div class="cg-datatable__empty">
-                <CgMdiIcon Name="mdiTableOff" class="cg-datatable__empty-icon" aria-hidden="true" />
-                <span>暂无数据</span>
-            </div>
-        }
-        else
-        {
-            <div class="cg-datatable__scroll">
+            <div class="cg-datatable__scroll"
+                 role="region"
+                 aria-label="@(string.IsNullOrWhiteSpace(Title) ? "数据表格" : Title)"
+                 tabindex="0">
                 <table class="cg-datatable__table">
                     <thead>
                         <tr>
                             @foreach (var col in _columns)
                             {
-                                <th style="@(col.Width != null ? $"width:{col.Width}" : null)"
+                                <th scope="col"
+                                    style="@(col.Width != null ? $"width:{col.Width}" : null)"
                                     class="@GetHeaderClass(col)"
-                                    @onclick="() => OnSortClicked(col)"
                                     aria-sort="@GetAriaSortValue(col)">
-                                    <span class="cg-datatable__th-content">
-                                        @col.Title
-                                        @if (col.CanSort)
-                                        {
-                                            <span class="cg-datatable__sort-icons">
+                                    @if (col.CanSort)
+                                    {
+                                        <button type="button"
+                                                class="cg-datatable__sort-btn"
+                                                @onclick="() => OnSortClicked(col)">
+                                            <span>@col.Title</span>
+                                            <span class="cg-datatable__sort-icons" aria-hidden="true">
                                                 @if (EqualityComparer<TSort?>.Default.Equals(_sortField, col.SortField))
                                                 {
                                                     <CgMdiIcon Name="@(_sortDesc ? "mdiArrowDown" : "mdiArrowUp")"
@@ -76,14 +75,18 @@
                                                                aria-hidden="true" />
                                                 }
                                             </span>
-                                        }
-                                    </span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="cg-datatable__th-content">@col.Title</span>
+                                    }
                                 </th>
                             }
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in _displayItems)
+                        @foreach (var item in _loading ? Enumerable.Empty<TItem>() : _displayItems)
                         {
                             <tr>
                                 @foreach (var col in _columns)
@@ -105,6 +108,19 @@
                 </table>
             </div>
         }
+        @if (_loading)
+        {
+            <div class="cg-datatable__loading">
+                <CgProgressRing />
+            </div>
+        }
+        else if (_displayItems.Count == 0)
+        {
+            <div class="cg-datatable__empty">
+                <CgMdiIcon Name="mdiTableOff" class="cg-datatable__empty-icon" aria-hidden="true" />
+                <span>暂无数据</span>
+            </div>
+        }
     </div>
 
     @* ── 底部工具栏 ── *@
@@ -116,6 +132,7 @@
             <div class="cg-datatable__page-size">
                 <span class="cg-datatable__page-size-label">每页</span>
                 <CgSelect Value="@_pageSizeStr"
+                          AriaLabel="每页条数"
                           ValueChanged="OnPageSizeChanged"
                           Options="@_pageSizeOptions"
                           DropUp="true" />
@@ -137,6 +154,7 @@
     private TSort? _sortField;
     private bool _sortDesc;
     private string? _search;
+    private string? _sortAnnouncement;
     private bool _loading;
     private bool _rendered;
     private bool _clientModeRefreshPending;
@@ -428,6 +446,7 @@
         }
 
         _currentPage = 1;
+        _sortAnnouncement = $"已按 {col.Title} {(_sortDesc ? "降序" : "升序")}排列";
         await QueryChangedAsync();
     }
 

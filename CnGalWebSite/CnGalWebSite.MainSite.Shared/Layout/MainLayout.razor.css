@@ -8,6 +8,26 @@
     transition: background-color var(--cg-transition-normal), color var(--cg-transition-normal);
 }
 
+.cg-skip-link:is(:focus, :active) {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 10001;
+    padding: 0.5rem 1rem;
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-primary);
+    color: var(--cg-color-on-primary);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    text-decoration: none;
+    box-shadow: var(--cg-shadow-lg);
+}
+
+.cg-skip-link:focus-visible {
+    outline: 2px solid var(--cg-color-surface);
+    outline-offset: 2px;
+}
+
 .cg-layout__header {
     position: sticky;
     top: 0;
@@ -104,7 +124,8 @@
     transition: color var(--cg-transition-fast);
 }
 
-.cg-topbar__nav a:hover {
+.cg-topbar__nav a:hover,
+.cg-topbar__nav a[aria-current="page"] {
     color: var(--cg-color-primary);
 }
 
@@ -258,51 +279,89 @@
     }
 }
 
-/* -- Drawer backdrop -- */
-.cg-drawer-backdrop {
-    display: none;
+/* -- Drawer navigation (native <dialog> top-layer, visual parity preserved) -- */
+.cg-drawer {
+    --cg-drawer-closed-transform: none;
     position: fixed;
-    inset: 0;
-    z-index: 99;
+    inset: 0 auto 0 0;
+    width: min(300px, 80vw);
+    height: 100svh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--cg-color-border);
+    background: var(--cg-color-surface);
+    color: var(--cg-color-text);
+    box-shadow: var(--cg-shadow-lg);
+    transform: var(--cg-drawer-closed-transform);
+    opacity: 0;
+    transition-property: transform, opacity, display, overlay;
+    transition-duration: 0.3s;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-behavior: allow-discrete;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-drawer {
+        --cg-drawer-closed-transform: translateX(-100%);
+    }
+}
+
+.cg-drawer[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.cg-drawer[open]:not([data-closing]) {
+    transform: none;
+    opacity: 1;
+}
+
+@starting-style {
+    .cg-drawer[open]:not([data-closing]) {
+        transform: var(--cg-drawer-closed-transform);
+        opacity: 0;
+    }
+}
+
+.cg-drawer::backdrop {
     background: rgba(0, 0, 0, 0.4);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition-property: opacity, display, overlay;
+    transition-duration: 0.3s;
+    transition-timing-function: ease;
+    transition-behavior: allow-discrete;
 }
 
-.cg-drawer-backdrop--visible {
-    display: block;
+.cg-drawer[open]:not([data-closing])::backdrop {
     opacity: 1;
 }
 
-@media (min-width: 1024px) {
-    .cg-drawer-backdrop {
-        display: none !important;
+@starting-style {
+    .cg-drawer[open]:not([data-closing])::backdrop {
+        opacity: 0;
     }
 }
 
-/* -- Drawer navigation -- */
-.cg-drawer {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(300px, 80vw);
-    z-index: 100;
-    background: var(--cg-color-surface);
-    border-right: 1px solid var(--cg-color-border);
-    box-shadow: var(--cg-shadow-lg);
-    transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+@media (prefers-reduced-motion: reduce) {
+    .cg-drawer,
+    .cg-drawer::backdrop {
+        transition-duration: 0.08s;
+    }
 }
 
-.cg-drawer--open {
-    transform: translateX(0);
+.cg-drawer__nav {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 @media (min-width: 1024px) {
@@ -310,7 +369,6 @@
         display: none !important;
     }
 }
-
 .cg-drawer__header {
     display: flex;
     align-items: center;
@@ -810,6 +868,10 @@
     justify-content: center;
     width: 1.75rem;
     height: 1.75rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: inherit;
     border-radius: var(--cg-radius-md);
     cursor: pointer;
     color: var(--cg-color-text-muted);

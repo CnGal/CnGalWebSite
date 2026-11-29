@@ -1,4 +1,4 @@
-.cg-textarea {
+﻿.cg-textarea {
     padding: var(--cg-spacing-3);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-sm);
@@ -21,4 +21,22 @@
 
 .cg-textarea--mono {
     font-family: monospace;
+}
+
+.cg-textarea--auto-grow {
+    field-sizing: content;
+    height: auto;
+    min-block-size: 3lh;
+    max-block-size: 15lh;
+}
+
+@media (pointer: coarse) and (max-width: 767px) {
+    .cg-textarea {
+        font-size: max(1rem, 1em);
+    }
+}
+
+.cg-textarea:user-invalid,
+.cg-textarea[aria-invalid="true"] {
+    border-color: var(--cg-color-error);
 }

@@ -1,4 +1,4 @@
-.cg-popup-menu {
+﻿.cg-popup-menu {
     position: relative;
     display: inline-block;
     z-index: 20;
@@ -115,6 +115,12 @@
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
-.cg-popup-menu-item:hover {
+.cg-popup-menu-item:hover,
+.cg-popup-menu-item:focus-visible {
     background: var(--cg-color-hover-overlay);
+}
+
+.cg-popup-menu-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: -2px;
 }

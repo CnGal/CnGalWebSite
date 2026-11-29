@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════
    CgDataTable — 数据表格
    ═══════════════════════════════════════════ */
 
@@ -141,6 +141,31 @@
     border-bottom: 2px solid var(--cg-color-border);
     background: var(--cg-color-section-bg);
     user-select: none;
+}
+
+.cg-datatable__th:has(> .cg-datatable__sort-btn) {
+    padding: 0;
+}
+
+.cg-datatable__sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    width: 100%;
+    min-height: 24px;
+    padding: var(--cg-spacing-3) var(--cg-spacing-3);
+    border: none;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.cg-datatable__sort-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: -2px;
 }
 
 .cg-datatable__th--sortable {

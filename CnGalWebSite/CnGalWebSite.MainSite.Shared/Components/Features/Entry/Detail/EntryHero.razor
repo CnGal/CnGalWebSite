@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Model
+﻿@using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 @inject IMainSiteAuthRequestService AuthRequestService
 
@@ -6,7 +6,14 @@
     <div class="entry-hero-side">
         @if (string.IsNullOrWhiteSpace(HeroImageUrl) is false)
         {
-            <img src="@HeroImageUrl" alt="@Name" class="entry-cover" loading="eager" decoding="async" />
+            <img src="@HeroImageUrl"
+                 alt="@Name"
+                 class="entry-cover"
+                 loading="eager"
+                 fetchpriority="high"
+                 decoding="async"
+                 width="@(IsSquareCover ? 280 : 460)"
+                 height="@(IsSquareCover ? 280 : 215)" />
         }
         else
         {

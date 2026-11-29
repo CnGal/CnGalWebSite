@@ -1,6 +1,10 @@
-@if (HasData)
+﻿@if (HasData)
 {
-    <div class="cg-table-wrap" style="@WrapStyle">
+    <div class="cg-table-wrap"
+         role="region"
+         aria-label="@AriaLabel"
+         tabindex="0"
+         style="@WrapStyle">
         <table class="cg-table">
             @ChildContent
         </table>
@@ -34,6 +38,12 @@ else if (Empty != null)
     /// </summary>
     [Parameter]
     public string? MaxHeight { get; set; }
+
+    /// <summary>
+    /// 横向滚动区域的无障碍名称
+    /// </summary>
+    [Parameter]
+    public string AriaLabel { get; set; } = "数据表格";
 
     private string? WrapStyle => string.IsNullOrWhiteSpace(MaxHeight)
         ? null

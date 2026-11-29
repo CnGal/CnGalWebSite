@@ -1,15 +1,35 @@
-@typeparam TValue
+﻿@typeparam TValue
+
+@using System.Globalization
 
 <input @key="_inputKey"
+       id="@Id"
+       name="@Name"
        class="cg-input"
-       type="@InputType"
+       type="@ResolvedType"
        value="@StringValue"
        placeholder="@Placeholder"
+       autocomplete="@Autocomplete"
+       inputmode="@InputMode"
+       enterkeyhint="@EnterKeyHint"
+       required="@Required"
+       aria-label="@AriaLabel"
+       aria-describedby="@AriaDescribedBy"
+       aria-invalid="@(AriaInvalid == true ? "true" : null)"
        disabled="@Disabled"
        data-cg-ime-input="true"
        @oncginputcommit="OnInput" />
 
 @code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    [Parameter]
+    public string? Name { get; set; }
+
+    [Parameter]
+    public string? Type { get; set; }
+
     [Parameter]
     public TValue? Value { get; set; }
 
@@ -20,15 +40,41 @@
     public string? Placeholder { get; set; }
 
     [Parameter]
+    public string? Autocomplete { get; set; }
+
+    [Parameter]
+    public string? InputMode { get; set; }
+
+    [Parameter]
+    public string? EnterKeyHint { get; set; }
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    [Parameter]
+    public string? AriaDescribedBy { get; set; }
+
+    [Parameter]
+    public bool? AriaInvalid { get; set; }
+
+    [Parameter]
     public bool Disabled { get; set; }
 
     private int _inputKey;
     private string? _lastUserInput;
 
-    private string InputType
+    private string ResolvedType
     {
         get
         {
+            if (!string.IsNullOrWhiteSpace(Type))
+            {
+                return Type!;
+            }
+
             var type = typeof(TValue);
             type = Nullable.GetUnderlyingType(type) ?? type;
 
@@ -41,11 +87,30 @@
         }
     }
 
-    private string? StringValue => Value?.ToString();
+    private bool IsLocalDateTime => string.Equals(ResolvedType, "datetime-local", StringComparison.OrdinalIgnoreCase)
+        && (Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue)) == typeof(DateTime);
+
+    private string? StringValue => FormatValue(Value);
+
+    private string? FormatValue(TValue? value)
+    {
+        if (IsLocalDateTime)
+        {
+            if (value is not DateTime date) return string.Empty;
+
+            // Match the browser's normalized value: omit zero seconds and trailing fractional zeros.
+            var format = date.Second == 0 && date.Millisecond == 0
+                ? "yyyy-MM-dd'T'HH:mm"
+                : "yyyy-MM-dd'T'HH:mm:ss.FFF";
+            return date.ToString(format, CultureInfo.InvariantCulture);
+        }
+
+        return value?.ToString();
+    }
 
     protected override void OnParametersSet()
     {
-        var currentStr = Value?.ToString();
+        var currentStr = StringValue;
         if (_lastUserInput != null && currentStr != _lastUserInput)
         {
             _inputKey++;
@@ -57,10 +122,14 @@
     {
         _lastUserInput = args.Value?.ToString();
         var converted = ConvertValue(_lastUserInput);
+        if (IsLocalDateTime)
+        {
+            _lastUserInput = FormatValue(converted);
+        }
         return ValueChanged.InvokeAsync(converted);
     }
 
-    private static TValue? ConvertValue(string? text)
+    private TValue? ConvertValue(string? text)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -73,6 +142,13 @@
         if (targetType == typeof(string))
         {
             return (TValue?)(object?)text;
+        }
+
+        if (IsLocalDateTime)
+        {
+            return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                ? (TValue?)(object)date
+                : default;
         }
 
         try
