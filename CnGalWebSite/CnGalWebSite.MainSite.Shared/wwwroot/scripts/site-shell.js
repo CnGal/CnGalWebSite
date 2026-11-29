@@ -67,13 +67,45 @@ export async function downloadFileFromStream(name, stream) {
     } finally { URL.revokeObjectURL(url); }
 }
 
-function installStatusTopLayer(blazor) {
-    const ids = ['blazor-error-ui', 'components-reconnect-modal'];
+const navigationKeys = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End']);
+const popupTriggerControls = 'button, a[href], input, select, textarea, [tabindex]';
+const popupOpeners = new WeakMap();
+
+export function focusPopupTrigger(container) {
+    if (!container?.isConnected) return;
+    const opener = popupOpeners.get(container);
+    const isFocusable = control => !control.matches(':disabled') && control.getClientRects().length > 0;
+    const target = container.contains(opener) && isFocusable(opener)
+        ? opener
+        : Array.from(container.querySelectorAll(popupTriggerControls)).find(isFocusable);
+    target?.focus({ preventScroll: true });
+}
+
+function scrollActiveSelectOption(trigger) {
+    const menu = document.getElementById(trigger.getAttribute('aria-controls'));
+    const option = document.getElementById(trigger.getAttribute('aria-activedescendant'));
+    if (!menu || option?.parentElement !== menu) return;
+
+    const top = menu.getBoundingClientRect().top + menu.clientTop;
+    const bottom = top + menu.clientHeight;
+    const bounds = option.getBoundingClientRect();
+    // Scroll only the listbox, keeping the page and combobox trigger in place.
+    if (bounds.top < top && bounds.bottom > bottom) return;
+    if (bounds.top < top) menu.scrollTop += bounds.top - top;
+    else if (bounds.bottom > bottom) menu.scrollTop += bounds.bottom - bottom;
+}
+
+const statusIds = ['blazor-error-ui', 'components-reconnect-modal'];
+const isStatusVisible = element => element && getComputedStyle(element).display !== 'none';
+
+function installStatusTopLayer(blazor, onStatusVisible) {
     const observed = new WeakSet();
     const syncElement = element => {
-        if (!element || typeof element.showPopover !== 'function') return;
+        if (!element) return;
+        const visible = isStatusVisible(element);
+        if (visible) onStatusVisible();
+        if (typeof element.showPopover !== 'function') return;
         if (!element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
-        const visible = getComputedStyle(element).display !== 'none';
         let open = false;
         try { open = element.matches(':popover-open'); } catch { }
         if (visible === open) return;
@@ -89,7 +121,7 @@ function installStatusTopLayer(blazor) {
         targets.forEach(syncElement);
     });
     const bind = () => {
-        for (const id of ids) {
+        for (const id of statusIds) {
             const element = document.getElementById(id);
             if (!element) continue;
             if (!observed.has(element)) {
@@ -130,7 +162,9 @@ export function install(blazor) {
                     drawer(false);
                 }
             });
-            el.addEventListener('close', () => syncDrawerTriggerExpanded(false));
+            el.addEventListener('close', () => {
+                if (el === drawerElement && !el.open) syncDrawerTriggerExpanded(false);
+            });
         }
         return drawerController;
     }
@@ -139,8 +173,9 @@ export function install(blazor) {
         const controller = ensureDrawerController();
         if (!controller) return;
         if (open) {
+            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
             controller.open(trigger);
-            syncDrawerTriggerExpanded(true);
+            syncDrawerTriggerExpanded(controller.isOpen);
         } else if (controller.isOpen) {
             syncDrawerTriggerExpanded(false);
             controller.close(true, { instant });
@@ -150,6 +185,10 @@ export function install(blazor) {
     }
 
     document.addEventListener('click', event => {
+        const popupTrigger = event.target.closest?.('.cg-popup-menu__trigger');
+        if (popupTrigger) {
+            popupOpeners.set(popupTrigger, event.target.closest(popupTriggerControls));
+        }
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {
@@ -185,13 +224,14 @@ export function install(blazor) {
         }
     });
     document.addEventListener('keydown', event => {
-        if (event.target.matches?.('.cg-select__trigger:not(:disabled)')) {
+        if (event.target.matches?.('.cg-select__trigger[data-cg-has-options]:not(:disabled)')) {
             const open = event.target.getAttribute('aria-expanded') === 'true';
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp' ||
-                (open && ['Home', 'End'].includes(event.key)) ||
+            if ((navigationKeys.has(event.key) && (open || event.key === 'ArrowDown' || event.key === 'ArrowUp')) ||
                 (event.repeat && event.key === 'Enter')) {
                 event.preventDefault();
             }
+        } else if (navigationKeys.has(event.key) && event.target.closest?.('.cg-popup-menu')?.hasAttribute('data-cg-menu-navigation')) {
+            event.preventDefault();
         } else if (['Enter', ' '].includes(event.key) && event.target.matches?.('[data-cg-action="audio-select"]')) {
             event.preventDefault(); event.target.click();
         }
@@ -200,7 +240,15 @@ export function install(blazor) {
         const target = event.target;
         if (target.matches?.('[data-cg-image-fallback]')) { target.hidden = true; target.parentElement.classList.add('commodity-item-card__image-wrapper--broken'); }
     }, true);
-    installStatusTopLayer(blazor);
+    // Blazor renders the updated active descendant and its option in the same DOM batch.
+    const selectObserver = new MutationObserver(records => {
+        const triggers = new Set(records.map(record => record.target));
+        for (const trigger of triggers) {
+            if (trigger.matches('.cg-select__trigger[aria-activedescendant]')) scrollActiveSelectOption(trigger);
+        }
+    });
+    selectObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-activedescendant'] });
+    installStatusTopLayer(blazor, () => drawer(false, undefined, { instant: true }));
     systemTheme.addEventListener('change', applyTheme);
     matchMedia('(min-width: 768px)').addEventListener('change', e => {
         if (e.matches) drawer(false, undefined, { instant: true });

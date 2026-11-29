@@ -1,7 +1,9 @@
 ﻿@implements IDisposable
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JS
 
-<div class="cg-popup-menu" @onkeydown="OnKeyDownAsync">
+<div class="cg-popup-menu" @onkeydown="OnKeyDownAsync"
+     data-cg-menu-navigation="@(_isOpen && ChildContent == null && Items.Any() ? "true" : null)">
     @if (TriggerContent != null)
     {
         <div class="cg-popup-menu__trigger" @ref="_triggerContainer" @onclick="Toggle">@TriggerContent</div>
@@ -101,8 +103,13 @@
 
         if (args.Key == "Escape")
         {
-            _isOpen = false;
-            try { await _triggerContainer.FocusAsync(); } catch { }
+            Close();
+            try
+            {
+                await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+                await module.InvokeVoidAsync("focusPopupTrigger", _triggerContainer);
+            }
+            catch (JSDisconnectedException) { }
             return;
         }
 

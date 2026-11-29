@@ -38,21 +38,9 @@
     </CascadingValue>
 
     @* ── 表格主体 ── *@
-    <div class="cg-datatable__body">
-        @if (_loading)
-        {
-            <div class="cg-datatable__loading">
-                <CgProgressRing />
-            </div>
-        }
-        else if (_displayItems.Count == 0)
-        {
-            <div class="cg-datatable__empty">
-                <CgMdiIcon Name="mdiTableOff" class="cg-datatable__empty-icon" aria-hidden="true" />
-                <span>暂无数据</span>
-            </div>
-        }
-        else
+    <div class="cg-datatable__body" aria-busy="@(_loading ? "true" : "false")">
+        @* Keep server-side sort controls mounted across loading, empty results and failures. *@
+        @if ((OnServerQuery != null && _columns.Count > 0) || _displayItems.Count > 0)
         {
             <div class="cg-datatable__scroll"
                  role="region"
@@ -98,7 +86,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in _displayItems)
+                        @foreach (var item in _loading ? Enumerable.Empty<TItem>() : _displayItems)
                         {
                             <tr>
                                 @foreach (var col in _columns)
@@ -118,6 +106,19 @@
                         }
                     </tbody>
                 </table>
+            </div>
+        }
+        @if (_loading)
+        {
+            <div class="cg-datatable__loading">
+                <CgProgressRing />
+            </div>
+        }
+        else if (_displayItems.Count == 0)
+        {
+            <div class="cg-datatable__empty">
+                <CgMdiIcon Name="mdiTableOff" class="cg-datatable__empty-icon" aria-hidden="true" />
+                <span>暂无数据</span>
             </div>
         }
     </div>

@@ -8,6 +8,7 @@
             aria-expanded="@(_isOpen ? "true" : "false")"
             aria-controls="@(_isOpen ? _listboxId : null)"
             aria-activedescendant="@(_isOpen && _activeIndex >= 0 ? GetOptionId(_activeIndex) : null)"
+            data-cg-has-options="@(_entries.Count > 0 ? "true" : null)"
             @onkeydown="OnKeyDown"
             @onclick="OnTriggerClickAsync">
         <span class="@(HasSelectedOption ? "cg-select__value" : "cg-select__value cg-select__value--placeholder")">@CurrentText</span>
@@ -16,16 +17,15 @@
 
     @if (_isOpen)
     {
-        var allOptions = GetOptionEntries();
         <div class="cg-select__backdrop"
              aria-hidden="true"
              @onclick="CloseDropdown"></div>
 
         <ul id="@_listboxId" class="cg-select__menu" role="listbox" aria-label="@(AriaLabel ?? "选项")">
-            @for (var i = 0; i < allOptions.Count; i++)
+            @for (var i = 0; i < _entries.Count; i++)
             {
                 var index = i;
-                var entry = allOptions[i];
+                var entry = _entries[i];
                 var isSelected = entry.IsPlaceholder
                     ? string.IsNullOrEmpty(Value)
                     : string.Equals(entry.Key, Value, StringComparison.Ordinal);
@@ -33,7 +33,7 @@
                     role="option"
                     aria-selected="@(isSelected ? "true" : "false")"
                     class="cg-select__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
-                    @onmouseenter="() => _activeIndex = index"
+                    @onmouseenter="() => OnOptionMouseEnter(index)"
                     @onclick="() => SelectOption(entry.Key)">
                     @entry.Label
                 </li>
@@ -45,6 +45,7 @@
 @code {
     private bool _isOpen;
     private int _activeIndex = -1;
+    private List<OptionEntry> _entries = [];
     private readonly string _listboxId = $"cg-select-{Guid.NewGuid():N}";
 
     private readonly record struct OptionEntry(string Key, string Label, bool IsPlaceholder);
@@ -74,6 +75,19 @@
     public string ClassName { get; set; } = string.Empty;
 
     private string GetOptionId(int index) => $"{_listboxId}-opt-{index}";
+
+    protected override void OnParametersSet()
+    {
+        _entries = GetOptionEntries();
+        if (Disabled || _entries.Count == 0)
+        {
+            CloseDropdown();
+        }
+        else if (_activeIndex >= _entries.Count)
+        {
+            _activeIndex = FindSelectedIndex(_entries);
+        }
+    }
 
     private List<OptionEntry> GetOptionEntries()
     {
@@ -105,6 +119,14 @@
         return entries.Count > 0 ? 0 : -1;
     }
 
+    private void OnOptionMouseEnter(int index)
+    {
+        if (_isOpen && index < _entries.Count)
+        {
+            _activeIndex = index;
+        }
+    }
+
     private void OnKeyDown(KeyboardEventArgs args)
     {
         if (Disabled)
@@ -123,8 +145,7 @@
             return;
         }
 
-        var entries = GetOptionEntries();
-        if (entries.Count == 0)
+        if (_entries.Count == 0)
         {
             return;
         }
@@ -134,7 +155,7 @@
             if (args.Key is "ArrowDown" or "ArrowUp")
             {
                 _isOpen = true;
-                _activeIndex = FindSelectedIndex(entries);
+                _activeIndex = FindSelectedIndex(_entries);
             }
 
             return;
@@ -143,30 +164,30 @@
         switch (args.Key)
         {
             case "ArrowDown":
-                _activeIndex = _activeIndex < 0 ? 0 : (_activeIndex + 1) % entries.Count;
+                _activeIndex = _activeIndex < 0 ? 0 : (_activeIndex + 1) % _entries.Count;
                 break;
             case "ArrowUp":
-                _activeIndex = _activeIndex <= 0 ? entries.Count - 1 : _activeIndex - 1;
+                _activeIndex = _activeIndex <= 0 ? _entries.Count - 1 : _activeIndex - 1;
                 break;
             case "Home":
                 _activeIndex = 0;
                 break;
             case "End":
-                _activeIndex = entries.Count - 1;
+                _activeIndex = _entries.Count - 1;
                 break;
         }
     }
 
-    private bool HasSelectedOption => Options.Any(option => string.Equals(option.Key, Value, StringComparison.Ordinal));
+    private bool HasSelectedOption => _entries.Any(option => !option.IsPlaceholder && string.Equals(option.Key, Value, StringComparison.Ordinal));
 
     private string CurrentText
     {
         get
         {
-            var selected = Options.FirstOrDefault(option => string.Equals(option.Key, Value, StringComparison.Ordinal));
-            if (!string.IsNullOrEmpty(selected.Value))
+            var selected = _entries.FirstOrDefault(option => !option.IsPlaceholder && string.Equals(option.Key, Value, StringComparison.Ordinal));
+            if (!string.IsNullOrEmpty(selected.Label))
             {
-                return selected.Value;
+                return selected.Label;
             }
 
             if (!string.IsNullOrWhiteSpace(Placeholder))
@@ -185,22 +206,21 @@
             return;
         }
 
-        var entries = GetOptionEntries();
         if (_isOpen)
         {
             // Keyboard and assistive-technology activation use the native button click.
-            if (args.Detail == 0 && _activeIndex >= 0 && _activeIndex < entries.Count)
+            if (args.Detail == 0 && _activeIndex >= 0 && _activeIndex < _entries.Count)
             {
-                await SelectOption(entries[_activeIndex].Key);
+                await SelectOption(_entries[_activeIndex].Key);
             }
             else
             {
                 CloseDropdown();
             }
         }
-        else if (entries.Count > 0)
+        else if (_entries.Count > 0)
         {
-            _activeIndex = FindSelectedIndex(entries);
+            _activeIndex = FindSelectedIndex(_entries);
             _isOpen = true;
         }
     }
@@ -208,11 +228,12 @@
     private void CloseDropdown()
     {
         _isOpen = false;
+        _activeIndex = -1;
     }
 
     private async Task SelectOption(string? value)
     {
-        _isOpen = false;
+        CloseDropdown();
         await ValueChanged.InvokeAsync(value);
     }
 }

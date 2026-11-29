@@ -118,6 +118,10 @@
     color: var(--cg-color-on-primary);
 }
 
+.cg-tabs--pill .cg-tabs__tab:is([aria-selected="true"], .cg-tabs__tab--active):focus-visible {
+    outline-color: var(--cg-color-surface);
+}
+
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"] .cg-tabs__badge,
 .cg-tabs--pill .cg-tabs__tab--active .cg-tabs__badge {
     background-color: color-mix(in oklab, var(--cg-color-on-primary) 25%, transparent);
@@ -189,6 +193,11 @@
     .cg-tabs--pill .cg-tabs__tab--active {
         outline: 2px solid SelectedItem;
         outline-offset: -2px;
+    }
+
+    .cg-tabs--pill .cg-tabs__tab:is([aria-selected="true"], .cg-tabs__tab--active):focus-visible {
+        outline-color: ButtonText;
+        outline-offset: -4px;
     }
 }
 

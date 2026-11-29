@@ -19,23 +19,14 @@ export function supportsTopLayerExit() {
     return Boolean(window.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
 }
 
-export async function closeTopLayer(dialog, { instant = false } = {}) {
-    if (!dialog?.open) return;
-    if (!instant && !supportsTopLayerExit()) {
-        dialog.setAttribute('data-closing', '');
-        const animations = dialog.getAnimations({ subtree: true });
-        if (animations.length > 0) {
-            await Promise.race([
-                Promise.allSettled(animations.map(a => a.finished)),
-                new Promise(resolve => setTimeout(resolve, 600))
-            ]);
-        }
-        if (!dialog.hasAttribute('data-closing')) return;
-        dialog.removeAttribute('data-closing');
-    } else {
-        dialog.removeAttribute('data-closing');
-    }
-    if (dialog.open) dialog.close();
+function waitForFallbackExit(dialog) {
+    dialog.setAttribute('data-closing', '');
+    const animations = dialog.getAnimations({ subtree: true });
+    if (animations.length === 0) return;
+    return Promise.race([
+        Promise.allSettled(animations.map(animation => animation.finished)),
+        new Promise(resolve => setTimeout(resolve, 600))
+    ]);
 }
 
 function isPointOutside(event, dialog) {
@@ -50,9 +41,13 @@ export function createDialog(dialog, { signal, requestClose, animateClose = fals
     const lifetime = new AbortController();
     let opener;
     let disposed = false;
-    let closingInternally = false;
+    let sessionOpen = false;
+    let pendingClose = null;
+    let ignoredCloseEvents = 0;
 
     const reset = (restoreFocus = true) => {
+        sessionOpen = false;
+        pendingClose = null;
         dialog.removeAttribute('data-closing');
         const target = opener;
         opener = null;
@@ -60,26 +55,33 @@ export function createDialog(dialog, { signal, requestClose, animateClose = fals
     };
 
     const close = async (restoreFocus = true, { instant = false } = {}) => {
-        closingInternally = true;
-        try {
-            if (dialog.open) {
-                if (animateClose && !instant) await closeTopLayer(dialog);
-                else {
-                    dialog.removeAttribute('data-closing');
-                    dialog.close();
-                }
-            }
-            reset(restoreFocus);
-        } finally {
-            closingInternally = false;
+        if (disposed || !dialog.open || (pendingClose && !instant)) return;
+
+        const closeRequest = Symbol();
+        pendingClose = closeRequest;
+        if (animateClose && !instant && !supportsTopLayerExit()) {
+            const exit = waitForFallbackExit(dialog);
+            if (exit) await exit;
+            if (pendingClose !== closeRequest || !dialog.open) return;
         }
+
+        pendingClose = null;
+        dialog.removeAttribute('data-closing');
+        // The native close event is queued and may run after the dialog has reopened.
+        sessionOpen = false;
+        ignoredCloseEvents++;
+        dialog.close();
+        if (!dialog.open) reset(restoreFocus);
     };
 
     dialog.addEventListener('close', () => {
+        if (ignoredCloseEvents > 0) {
+            ignoredCloseEvents--;
+            return;
+        }
         if (!dialog.open) {
-            const notifyExternal = !closingInternally && Boolean(requestClose);
             reset();
-            if (notifyExternal) requestClose();
+            requestClose?.();
         }
     }, { signal: lifetime.signal });
 
@@ -112,10 +114,7 @@ export function createDialog(dialog, { signal, requestClose, animateClose = fals
         disposed = true;
         lifetime.abort();
         dialog.removeAttribute('data-closing');
-        if (dialog.open) {
-            closingInternally = true;
-            try { dialog.close(); } finally { closingInternally = false; }
-        }
+        if (dialog.open) dialog.close();
         reset(false);
         signal?.removeEventListener('abort', dispose);
     };
@@ -124,8 +123,13 @@ export function createDialog(dialog, { signal, requestClose, animateClose = fals
 
     return {
         open(trigger = document.activeElement) {
-            if (disposed || dialog.open || !dialog.isConnected) return;
+            if (disposed || !dialog.isConnected) return;
+            pendingClose = null;
             dialog.removeAttribute('data-closing');
+            if (dialog.open) return;
+            // A native close may have committed without delivering its event yet.
+            if (sessionOpen) ignoredCloseEvents++;
+            sessionOpen = true;
             opener = trigger;
             try { dialog.showModal(); }
             catch (error) { reset(false); throw error; }
