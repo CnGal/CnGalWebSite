@@ -50,9 +50,10 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 - `CnGalWebSite.APIServer` — REST API (traditional `Startup.cs` pattern, controllers with `[Route("api/entries/[action]")]` attribute routing)
 - `CnGalWebSite.Server` + `CnGalWebSite.Shared` + `CnGalWebSite.WebAssembly` — Blazor UI with three hosting models (Server, WASM, Auto)
 
-**New refactored generation** (active development target):
-- `CnGalWebSite.MainSite` — Blazor InteractiveServer host (`Program.cs` top-level statements)
-- `CnGalWebSite.MainSite.Shared` — pages, layouts, services, components
+**New refactored generation** (active development target) runs on .NET 10 Blazor Web with static SSR and InteractiveServer rendering.
+
+- `CnGalWebSite.MainSite` — Blazor Web host (`Program.cs` top-level statements)
+- `CnGalWebSite.MainSite.Shared` — pages, layouts, services, and the in-house `Cg*` design system components
 - `CnGalWebSite.SDK.MainSite` — CQS (Command Query Separation) SDK with typed `HttpClient` per service interface
 - `CnGalWebSite.Components` — new reusable component library (DataTables, Cards, Buttons, Inputs, etc.)
 
@@ -109,12 +110,16 @@ From `.editorconfig` (in `CnGalWebSite/` subdirectory):
 
 ## Browser Support Policy (new MainSite)
 
-Applies to `CnGalWebSite.MainSite` / `CnGalWebSite.MainSite.Shared` front-end code:
+This policy applies to front-end code in `CnGalWebSite.MainSite` and `CnGalWebSite.MainSite.Shared`.
 
-- **Target (Baseline Widely available)**: Chrome/Edge ≥ 114, Firefox ≥ 125, Safari/iOS Safari ≥ 17.0.
-- **Minimum (core features must not break)**: Chrome/Edge ≥ 111, Firefox ≥ 121, Safari/iOS Safari ≥ 16.4 (set by existing use of `color-mix()`, `:has()`, import maps).
-- Baseline Widely available features may be used directly. Newly/Limited available features (`scrollbar-color`, `<dialog closedby>`, `@starting-style`/`allow-discrete`, `position-area`, `field-sizing`, `content-visibility`, `text-wrap`, `hidden="until-found"`) must use pure-CSS progressive enhancement or lightweight feature-detected fallbacks — **no new third-party polyfills**.
-- Interactive components must work in both static SSR and InteractiveServer pages.
+| Support level | Chrome / Edge | Firefox | Safari / iOS Safari | Expected behavior |
+|---|---|---|---|---|
+| Target | ≥ 114 | ≥ 125 | ≥ 17.0 | Full experience, including native `popover` top-layer UI. |
+| Minimum | ≥ 111 | ≥ 121 | ≥ 16.4 | Core functionality and styles must work. This floor reflects the existing use of `color-mix()`, `:has()`, and import maps. |
+
+1. Use [Baseline Widely available](https://web.dev/baseline) features directly, including `color-mix()`, `:has()`, `<dialog>`, `popover`, `dvh`/`svh`, `inert`, and `color-scheme`.
+2. For Newly available or Limited availability features, use CSS-only progressive enhancement or lightweight, feature-detected fallbacks without introducing third-party polyfills. Examples include `scrollbar-color`, `<dialog closedby>`, `@starting-style` with `transition-behavior: allow-discrete`, `position-area`, `field-sizing`, `content-visibility`, `text-wrap: balance` / `text-wrap: pretty`, and `hidden="until-found"`.
+3. Ensure interactive components work on both static SSR and InteractiveServer pages.
 
 ## Key NuGet Dependencies
 
