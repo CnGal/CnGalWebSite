@@ -1,22 +1,20 @@
-@* CgTabs — 通用 Tab 切换组件
+﻿@* CgTabs — 通用 Tab 切换组件
    两种视觉 Variant：pill（药丸填充）/ underline（底部下划线）
    两种交互模式：
-   1. CSS radio 模式（默认）：纯 CSS radio + label + :checked，无需 JS
-   2. 链接模式（SSR 友好）：当设置 HrefTemplate 时，Tab 标签渲染为 <a> 链接 *@
+   1. 客户端面板模式（默认）：基于 <cg-tabs> 自定义元素，同时兼容静态 SSR 与 InteractiveServer，支持键盘方向键与页内搜索自动展开
+   2. 链接模式（SSR 路由导航）：当设置 HrefTemplate 时，Tab 标签渲染为标准导航 <a> 链接 *@
 
-<div class="cg-tabs cg-tabs--@Variant" id="@_resolvedId">
-    @if (_useLinks)
-    {
-        @* ─── Link mode (SSR): 无 radio，直接通过 class 控制激活状态 ─── *@
-        <nav class="cg-tabs__bar" role="tablist" aria-label="@AriaLabel">
+@if (_useLinks)
+{
+    <div class="cg-tabs cg-tabs--@Variant" id="@_resolvedId">
+        <nav class="cg-tabs__bar" aria-label="@AriaLabel">
             @for (var i = 0; i < Items.Count; i++)
             {
                 var item = Items[i];
                 var isActive = item.Key == _activeKey;
                 <a class="cg-tabs__tab @(isActive ? "cg-tabs__tab--active" : "")"
                    href="@GetTabHref(item.Key)"
-                   role="tab"
-                   aria-selected="@(isActive ? "true" : "false")">
+                   aria-current="@(isActive ? "page" : null)">
                     @if (!string.IsNullOrEmpty(item.Icon))
                     {
                         <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
@@ -30,39 +28,31 @@
             }
         </nav>
 
-        @* 面板区：只渲染激活的面板 *@
         @if (PanelTemplate != null)
         {
             <section class="cg-tabs__panel cg-tabs__panel--active"
-                     role="tabpanel"
                      id="@($"{_resolvedId}-panel-{_activeKey}")">
                 @PanelTemplate(_activeKey)
             </section>
         }
-    }
-    else
-    {
-        @* ─── CSS radio mode（原始模式） ─── *@
-        @for (var i = 0; i < Items.Count; i++)
-        {
-            var item = Items[i];
-            var isDefault = item.Key == _activeKey;
-            <input type="radio"
-                   name="@_resolvedId"
-                   id="@GetRadioId(item.Key)"
-                   class="cg-tabs__radio"
-                   checked="@isDefault"
-                   @onchange="() => OnRadioChanged(item.Key)"
-                   aria-hidden="true" />
-        }
-
-        <nav class="cg-tabs__bar" role="tablist" aria-label="@AriaLabel">
+    </div>
+}
+else
+{
+    <cg-tabs class="cg-tabs cg-tabs--@Variant" id="@_resolvedId">
+        <div class="cg-tabs__bar" role="tablist" focusgroup="tablist nomemory" aria-label="@AriaLabel">
             @for (var i = 0; i < Items.Count; i++)
             {
                 var item = Items[i];
-                <label for="@GetRadioId(item.Key)"
-                       class="cg-tabs__tab"
-                       role="tab">
+                var isSelected = item.Key == _activeKey;
+                <button type="button"
+                        id="@GetTabId(item.Key)"
+                        class="cg-tabs__tab"
+                        role="tab"
+                        data-cg-tab-key="@item.Key"
+                        aria-selected="@(isSelected ? "true" : "false")"
+                        tabindex="@(isSelected ? "0" : "-1")"
+                        @onclick="() => OnTabSelectedAsync(item.Key)">
                     @if (!string.IsNullOrEmpty(item.Icon))
                     {
                         <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
@@ -72,25 +62,28 @@
                     {
                         <span class="cg-tabs__badge">@item.Badge</span>
                     }
-                </label>
+                </button>
             }
-        </nav>
+        </div>
 
         @if (PanelTemplate != null)
         {
             @for (var i = 0; i < Items.Count; i++)
             {
                 var item = Items[i];
+                var isSelected = item.Key == _activeKey;
                 <section class="cg-tabs__panel"
                          role="tabpanel"
                          id="@($"{_resolvedId}-panel-{item.Key}")"
-                         aria-labelledby="@GetRadioId(item.Key)">
+                         data-cg-tab-panel="@item.Key"
+                         aria-labelledby="@GetTabId(item.Key)"
+                         hidden="@(isSelected ? null : "until-found")">
                     @PanelTemplate(item.Key)
                 </section>
             }
         }
-    }
-</div>
+    </cg-tabs>
+}
 
 @code {
     /// <summary>
@@ -112,26 +105,25 @@
     public string? DefaultActiveKey { get; set; }
 
     /// <summary>
-    /// 无障碍标签，用于 tablist 的 aria-label。
+    /// 无障碍标签，用于 tablist / nav 的 aria-label。
     /// </summary>
     [Parameter]
     public string? AriaLabel { get; set; }
 
     /// <summary>
-    /// 组件唯一标识，用于 radio name/id。未指定时自动生成。
+    /// 组件唯一标识。未指定时自动生成。
     /// </summary>
     [Parameter]
     public string? Id { get; set; }
 
     /// <summary>
     /// 面板内容模板。context 参数为当前 Tab 的 Key。
-    /// 所有面板均会渲染到 DOM，CSS 控制可见性。
     /// </summary>
     [Parameter]
     public RenderFragment<string>? PanelTemplate { get; set; }
 
     /// <summary>
-    /// Tab 切换时回调（仅在交互渲染模式下触发，SSR 静态页不会触发）。
+    /// Tab 切换时回调（仅在交互渲染模式下触发，SSR 静态页由 <cg-tabs> 在前端直接切换）。
     /// </summary>
     [Parameter]
     public EventCallback<string> ActiveKeyChanged { get; set; }
@@ -158,7 +150,6 @@
 
     protected override void OnParametersSet()
     {
-        // 链接模式下，或者当父组件显式更改了 DefaultActiveKey 时，更新当前激活项
         if (DefaultActiveKey != _prevDefaultActiveKey)
         {
             _prevDefaultActiveKey = DefaultActiveKey;
@@ -167,11 +158,15 @@
                 _activeKey = DefaultActiveKey;
             }
         }
+        else if (string.IsNullOrEmpty(_activeKey) && Items.Count > 0)
+        {
+            _activeKey = Items[0].Key;
+        }
     }
 
     private string GetTabHref(string key) => string.Format(HrefTemplate!, key);
 
-    private async Task OnRadioChanged(string key)
+    private async Task OnTabSelectedAsync(string key)
     {
         _activeKey = key;
         if (ActiveKeyChanged.HasDelegate)
@@ -180,5 +175,5 @@
         }
     }
 
-    private string GetRadioId(string key) => $"{_resolvedId}-{key}";
+    private string GetTabId(string key) => $"{_resolvedId}-{key}";
 }

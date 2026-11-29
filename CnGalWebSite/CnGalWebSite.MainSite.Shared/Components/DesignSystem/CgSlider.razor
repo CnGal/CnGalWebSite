@@ -1,11 +1,13 @@
-<div class="cg-slider @(Disabled ? "cg-slider--disabled" : "")">
+﻿<div class="cg-slider @(Disabled ? "cg-slider--disabled" : "")">
     @if (!string.IsNullOrEmpty(Label))
     {
-        <label class="cg-slider__label">@Label</label>
+        <label class="cg-slider__label" for="@_resolvedId">@Label</label>
     }
     <div class="cg-slider__track-wrap">
-        <input type="range"
+        <input id="@_resolvedId"
+               type="range"
                class="cg-slider__input"
+               aria-label="@(string.IsNullOrEmpty(Label) ? AriaLabel : null)"
                min="@Min"
                max="@Max"
                step="@Step"
@@ -21,6 +23,8 @@
 </div>
 
 @code {
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public double Value { get; set; }
     [Parameter] public EventCallback<double> ValueChanged { get; set; }
     [Parameter] public double Min { get; set; }
@@ -30,6 +34,13 @@
     [Parameter] public bool ShowValue { get; set; }
     [Parameter] public string ValueFormat { get; set; } = "0";
     [Parameter] public bool Disabled { get; set; }
+
+    private string _resolvedId = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _resolvedId = Id ?? $"cg-slider-{Guid.NewGuid():N}";
+    }
 
     private double FillPercent => Max > Min ? (Value - Min) / (Max - Min) * 100 : 0;
 

@@ -1,4 +1,4 @@
-/* ── EntryTagTreeCard ── */
+﻿/* ── EntryTagTreeCard ── */
 
 .tag-tree-card {
     margin-top: var(--cg-spacing-4);
@@ -48,18 +48,26 @@
     padding: var(--cg-spacing-2) var(--cg-spacing-2);
     max-height: 400px;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
-/* 滚动条美化 */
-.tag-tree-card__tree::-webkit-scrollbar {
-    width: 6px;
-}
+/* 滚动条美化（旧版 WebKit 回退） */
+@supports not (scrollbar-color: auto) {
+    .tag-tree-card__tree {
+        scrollbar-width: auto;
+    }
 
-.tag-tree-card__tree::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--cg-color-text-muted) 30%, transparent);
-    border-radius: var(--cg-radius-full);
-}
+    .tag-tree-card__tree::-webkit-scrollbar {
+        width: 6px;
+    }
 
-.tag-tree-card__tree::-webkit-scrollbar-track {
-    background: transparent;
+    .tag-tree-card__tree::-webkit-scrollbar-thumb {
+        background: var(--cg-scrollbar-thumb);
+        border-radius: var(--cg-radius-full);
+    }
+
+    .tag-tree-card__tree::-webkit-scrollbar-track {
+        background: var(--cg-scrollbar-track);
+    }
 }

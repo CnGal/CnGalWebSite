@@ -1,4 +1,7 @@
-:root {
+﻿:root {
+    color-scheme: light dark;
+    accent-color: var(--cg-color-primary);
+
     /* ── 基础色彩 ── */
     --cg-color-bg: #f6f6f8;
     --cg-color-surface: #ffffff;
@@ -57,7 +60,11 @@
     --cg-shadow-card-hover: 0 8px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -5px rgba(0, 0, 0, 0.06);
 
     /* ── 字体 ── */
-    --cg-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --cg-font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+    /* ── 滚动条 Token（满足 ≥ 3:1 对比度，且禁止对 scrollbar-color 做过渡动画） ── */
+    --cg-scrollbar-thumb: color-mix(in oklab, var(--cg-color-text-muted) 68%, var(--cg-color-surface));
+    --cg-scrollbar-track: transparent;
 
     /* ── 过渡 ── */
     --cg-transition-fast: 0.15s ease-in-out;
@@ -119,7 +126,13 @@
     --cg-bottom-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
 }
 
+[data-theme="light"] {
+    color-scheme: light;
+}
+
 [data-theme="dark"] {
+    color-scheme: dark;
+
     /* ── 基础色彩 ── */
     --cg-color-bg: #0f1419;
     --cg-color-surface: #1a2332;
@@ -223,11 +236,43 @@ a:hover {
     text-decoration-thickness: 1px;
 }
 
-h1:focus,
-h2:focus,
-h3:focus {
+h1,
+h2,
+h3,
+h4,
+th {
+    text-wrap: balance;
+}
+
+h1:focus:not(:focus-visible),
+h2:focus:not(:focus-visible),
+h3:focus:not(:focus-visible),
+main:focus:not(:focus-visible) {
     outline: none;
 }
 
+/* 隐藏视觉显示但保留无障碍树，聚焦时允许跳过导航链接等控件显现 */
+.visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+/* 原生模态框滚动隔离（避免修改 html/body overflow 引发页面横向抖动） */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
 /* Light DOM hosts retain normal block layout before their modules load. */
-cg-owned, cg-carousel, cg-edit-nav { display: block; }
+cg-owned, cg-carousel, cg-edit-nav, cg-tabs { display: block; }

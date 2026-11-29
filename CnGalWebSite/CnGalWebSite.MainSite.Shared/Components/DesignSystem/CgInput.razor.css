@@ -1,11 +1,24 @@
-.cg-input {
+﻿.cg-input {
     width: 100%;
     min-height: 2.4rem;
+    font-family: inherit;
+    font-size: var(--cg-font-size-sm);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
     padding: 0.4rem 0.7rem;
     background-color: var(--cg-color-surface);
     color: var(--cg-color-text);
+}
+
+@media (pointer: coarse) and (max-width: 767px) {
+    .cg-input {
+        font-size: max(1rem, 1em);
+    }
+}
+
+.cg-input:user-invalid,
+.cg-input[aria-invalid="true"] {
+    border-color: var(--cg-color-error);
 }
 
 .cg-input:focus {

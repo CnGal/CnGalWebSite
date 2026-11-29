@@ -1,4 +1,4 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    HomePage.razor.css — Mobile-first, optimized for native feel
    ══════════════════════════════════════════════════════════ */
 
@@ -1129,4 +1129,10 @@
         width: 1rem;
         height: 1rem;
     }
+}
+
+/* ── Deferred off-screen sections (below the fold only) ── */
+.home-deferred-section {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 28rem;
 }

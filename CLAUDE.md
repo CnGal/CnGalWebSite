@@ -107,6 +107,15 @@ From `.editorconfig` (in `CnGalWebSite/` subdirectory):
 - `readonly` fields suggested; PascalCase for const fields
 - `public`/`private` before `static`/`virtual`/`override`/`async` in modifier order
 
+## Browser Support Policy (new MainSite)
+
+Applies to `CnGalWebSite.MainSite` / `CnGalWebSite.MainSite.Shared` front-end code:
+
+- **Target (Baseline Widely available)**: Chrome/Edge ≥ 114, Firefox ≥ 125, Safari/iOS Safari ≥ 17.0.
+- **Minimum (core features must not break)**: Chrome/Edge ≥ 111, Firefox ≥ 121, Safari/iOS Safari ≥ 16.4 (set by existing use of `color-mix()`, `:has()`, import maps).
+- Baseline Widely available features may be used directly. Newly/Limited available features (`scrollbar-color`, `<dialog closedby>`, `@starting-style`/`allow-discrete`, `position-area`, `field-sizing`, `content-visibility`, `text-wrap`, `hidden="until-found"`) must use pure-CSS progressive enhancement or lightweight feature-detected fallbacks — **no new third-party polyfills**.
+- Interactive components must work in both static SSR and InteractiveServer pages.
+
 ## Key NuGet Dependencies
 
 - **UI**: Masa.Blazor 1.11 (Material Design 3), Blazored.LocalStorage/SessionStorage

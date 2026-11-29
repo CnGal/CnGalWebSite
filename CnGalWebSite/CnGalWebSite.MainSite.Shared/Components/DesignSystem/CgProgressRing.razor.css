@@ -1,4 +1,4 @@
-/* ── CgProgressRing ── */
+﻿/* ── CgProgressRing ── */
 .cg-progress-ring {
     display: inline-flex;
     align-items: center;
@@ -27,6 +27,12 @@
 /* ── 无限进度旋转 ── */
 .cg-progress-ring--indeterminate {
     animation: cg-progress-ring-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-progress-ring--indeterminate {
+        animation-duration: 6s;
+    }
 }
 
 .cg-progress-ring--indeterminate .cg-progress-ring__indicator {

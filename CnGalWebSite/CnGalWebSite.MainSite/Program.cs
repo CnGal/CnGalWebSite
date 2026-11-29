@@ -1,4 +1,4 @@
-using CnGalWebSite.HealthCheck.Models;
+﻿using CnGalWebSite.HealthCheck.Models;
 using CnGalWebSite.MainSite.Components;
 using CnGalWebSite.MainSite.Shared;
 using CnGalWebSite.MainSite.Shared.Services;
@@ -77,6 +77,24 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
 
 //添加状态检查终结点
 app.UseHealthChecks("/healthz", ServiceStatus.Options);
+
+// 低风险安全响应头：不涉及 iframe 嵌入、CSP 与 HSTS，避免影响现有功能
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers.TryAdd("X-Content-Type-Options", "nosniff");
+        headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+        headers.TryAdd("Permissions-Policy", "camera=(), geolocation=(), microphone=()");
+        if (context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            headers.TryAdd("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+        }
+        return Task.CompletedTask;
+    });
+    await next();
+});
 
 // Only audited anonymous static routes may be shared by a CDN.
 app.Use(async (context, next) =>

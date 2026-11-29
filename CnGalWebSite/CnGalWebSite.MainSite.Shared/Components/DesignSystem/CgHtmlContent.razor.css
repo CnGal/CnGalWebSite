@@ -1,4 +1,4 @@
-/* ── CgHtmlContent 基础排版 ── */
+﻿/* ── CgHtmlContent 基础排版 ── */
 .cg-html-content {
     line-height: 1.8;
     font-size: var(--cg-font-size-md);
@@ -25,12 +25,14 @@
     font-size: 1.75em;
     padding-bottom: 0.3em;
     border-bottom: 1px solid var(--cg-color-border);
+    text-wrap: wrap;
 }
 
 .cg-html-content ::deep h2 {
     font-size: 1.4em;
     padding-bottom: 0.25em;
     border-bottom: 1px solid var(--cg-color-border);
+    text-wrap: wrap;
 }
 
 .cg-html-content ::deep h3 {
@@ -50,6 +52,11 @@
 /* ── 段落 ── */
 .cg-html-content ::deep p {
     margin: 0.75em 0;
+    text-wrap: pretty;
+}
+
+.cg-html-content ::deep blockquote {
+    text-wrap: pretty;
 }
 
 /* ── 链接 ── */

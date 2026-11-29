@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryDetailPage — single responsive layout
    Mobile: display:contents flattens columns, order reorders cells
    Desktop: independent flex columns, cards pack tightly
@@ -192,4 +192,14 @@
 /* CgAlert 所在容器已通过 gap 提供间距，避免重复添加底部间距 */
 .entry-page > ::deep .cg-alert {
     --cg-alert-margin-bottom: 0;
+}
+
+/* 严格位于首屏以下的底部重区块延迟渲染 */
+.entry-cell--periphery:has(> *),
+.entry-cell--score:has(> *),
+.entry-cell--records:has(> *),
+.entry-cell--catalog:has(> *),
+.entry-cell--comment:has(> *) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 20rem;
 }

@@ -1,15 +1,33 @@
-@typeparam TValue
+﻿@typeparam TValue
 
 <input @key="_inputKey"
+       id="@Id"
+       name="@Name"
        class="cg-input"
-       type="@InputType"
+       type="@ResolvedType"
        value="@StringValue"
        placeholder="@Placeholder"
+       autocomplete="@Autocomplete"
+       inputmode="@InputMode"
+       enterkeyhint="@EnterKeyHint"
+       required="@Required"
+       aria-label="@AriaLabel"
+       aria-describedby="@AriaDescribedBy"
+       aria-invalid="@(AriaInvalid == true ? "true" : null)"
        disabled="@Disabled"
        data-cg-ime-input="true"
        @oncginputcommit="OnInput" />
 
 @code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    [Parameter]
+    public string? Name { get; set; }
+
+    [Parameter]
+    public string? Type { get; set; }
+
     [Parameter]
     public TValue? Value { get; set; }
 
@@ -20,15 +38,41 @@
     public string? Placeholder { get; set; }
 
     [Parameter]
+    public string? Autocomplete { get; set; }
+
+    [Parameter]
+    public string? InputMode { get; set; }
+
+    [Parameter]
+    public string? EnterKeyHint { get; set; }
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    [Parameter]
+    public string? AriaDescribedBy { get; set; }
+
+    [Parameter]
+    public bool? AriaInvalid { get; set; }
+
+    [Parameter]
     public bool Disabled { get; set; }
 
     private int _inputKey;
     private string? _lastUserInput;
 
-    private string InputType
+    private string ResolvedType
     {
         get
         {
+            if (!string.IsNullOrWhiteSpace(Type))
+            {
+                return Type!;
+            }
+
             var type = typeof(TValue);
             type = Nullable.GetUnderlyingType(type) ?? type;
 

@@ -1,4 +1,4 @@
-@* ────────────────────────────────────────────────────────────
+﻿@* ────────────────────────────────────────────────────────────
     CgCarousel — SSR 首帧 + 渐进增强轮播图
     ‑ 单张时：直接展示，无需脚本
     ‑ 多张时：SSR 渲染第一张作为静态首帧
@@ -102,6 +102,18 @@
                     class="cg-carousel__btn cg-carousel__btn--next"
                     aria-label="下一张">
                 <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
+            </button>
+
+            <button type="button"
+                    class="cg-carousel__btn cg-carousel__btn--pause"
+                    aria-label="暂停轮播"
+                    hidden>
+                <span class="cg-carousel__pause-icon">
+                    <CgMdiIcon Name="mdiPause" aria-hidden="true" />
+                </span>
+                <span class="cg-carousel__play-icon">
+                    <CgMdiIcon Name="mdiPlay" aria-hidden="true" />
+                </span>
             </button>
         }
     }

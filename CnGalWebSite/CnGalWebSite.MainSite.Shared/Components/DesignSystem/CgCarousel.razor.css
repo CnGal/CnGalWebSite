@@ -1,4 +1,4 @@
-.cg-carousel {
+﻿.cg-carousel {
     position: relative;
     border-radius: var(--cg-radius-lg);
     overflow: hidden;
@@ -100,6 +100,40 @@
 
 .cg-carousel__btn--next {
     right: 12px;
+}
+
+.cg-carousel__btn--pause {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+    transform: none;
+    width: 36px;
+    height: 36px;
+}
+
+.cg-carousel__btn--pause[hidden] {
+    display: none;
+}
+
+.cg-carousel__btn--pause ::deep .cg-mdi-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.cg-carousel__pause-icon,
+.cg-carousel__play-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cg-carousel:not([data-cg-carousel-paused]) .cg-carousel__play-icon,
+.cg-carousel[data-cg-carousel-paused] .cg-carousel__pause-icon {
+    display: none;
+}
+
+.cg-carousel[data-cg-carousel-paused] .cg-carousel__btn--pause {
+    opacity: 1;
 }
 
 ::deep .cg-mdi-icon {

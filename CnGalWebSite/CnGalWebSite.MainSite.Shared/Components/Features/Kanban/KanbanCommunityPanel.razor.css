@@ -1,4 +1,4 @@
-/* ── KanbanCommunityPanel — community links with QR code ── */
+﻿/* ── KanbanCommunityPanel — community links with QR code ── */
 
 .kanban-community-panel {
     display: flex;
@@ -7,15 +7,23 @@
     width: min(17rem, calc(100vw - 6rem));
     max-height: 55vh;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
-.kanban-community-panel::-webkit-scrollbar {
-    width: 4px;
-}
+@supports not (scrollbar-color: auto) {
+    .kanban-community-panel {
+        scrollbar-width: auto;
+    }
 
-.kanban-community-panel::-webkit-scrollbar-thumb {
-    background-color: var(--cg-color-border);
-    border-radius: var(--cg-radius-full);
+    .kanban-community-panel::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .kanban-community-panel::-webkit-scrollbar-thumb {
+        background-color: var(--cg-scrollbar-thumb);
+        border-radius: var(--cg-radius-full);
+    }
 }
 
 

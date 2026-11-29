@@ -1,4 +1,4 @@
-@inject IMainSiteAuthRequestService AuthRequestService
+﻿@inject IMainSiteAuthRequestService AuthRequestService
 
 @if (!string.IsNullOrWhiteSpace(Title))
 {
@@ -6,7 +6,7 @@
         @if (!string.IsNullOrWhiteSpace(MainPicture))
         {
             <div class="article-hero-image-wrapper">
-                <img class="article-hero-image" src="@MainPicture" alt="@Title" loading="eager" />
+                <img class="article-hero-image" src="@MainPicture" alt="@Title" loading="eager" fetchpriority="high" decoding="async" />
             </div>
         }
 

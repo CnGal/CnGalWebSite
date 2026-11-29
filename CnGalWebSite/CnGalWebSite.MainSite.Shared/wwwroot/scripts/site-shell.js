@@ -1,3 +1,5 @@
+﻿import { createDialog } from '/_content/CnGalWebSite.MainSite.Shared/scripts/dialog.js';
+
 const cookie = name => document.cookie.split(';').map(item => item.trim()).find(item => item.startsWith(`${name}=`))?.slice(name.length + 1);
 
 function setMeta(attribute, name, content) {
@@ -30,6 +32,7 @@ export function updatePageMeta(title, description, image, structuredData) {
         script?.remove();
     }
 }
+
 const setCookie = (name, value) => { document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; };
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
@@ -44,12 +47,17 @@ export function setMiniMode(value) {
     if (value) setCookie('cg-mini-mode', 'true');
     else document.cookie = 'cg-mini-mode=; path=/; max-age=0; samesite=lax';
 }
-export function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+export function scrollToTop() {
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    window.scrollTo({ top: 0, behavior });
+}
 export function scrollToBottom(element) { element.scrollTop = element.scrollHeight; }
 export function kanbanAlignment(width, height) {
     const rect = document.querySelector('.floating-action-toolbar')?.getBoundingClientRect();
-    return rect ? { left: Math.round(Math.max(0, Math.min(rect.right - width - 60, innerWidth - width))),
-        top: Math.round(Math.max(0, Math.min(rect.bottom - height, innerHeight - height))) } : null;
+    return rect ? {
+        left: Math.round(Math.max(0, Math.min(rect.right - width - 60, innerWidth - width))),
+        top: Math.round(Math.max(0, Math.min(rect.bottom - height, innerHeight - height)))
+    } : null;
 }
 export async function downloadFileFromStream(name, stream) {
     const url = URL.createObjectURL(new Blob([await stream.arrayBuffer()]));
@@ -61,44 +69,92 @@ export async function downloadFileFromStream(name, stream) {
 
 function installStatusTopLayer(blazor) {
     const ids = ['blazor-error-ui', 'components-reconnect-modal'];
-    const sync = () => {
-        for (const id of ids) {
-            const element = document.getElementById(id);
-            if (!element || typeof element.showPopover !== 'function') continue;
-            if (!element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
-            const visible = getComputedStyle(element).display !== 'none';
-            let open = false;
-            try { open = element.matches(':popover-open'); } catch { }
-            if (visible === open) continue;
-            try {
-                if (visible) element.showPopover();
-                else element.hidePopover();
-            } catch (error) {
-                console.warn(`[status-ui] ${id} top layer`, error);
-            }
+    const observed = new WeakSet();
+    const syncElement = element => {
+        if (!element || typeof element.showPopover !== 'function') return;
+        if (!element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
+        const visible = getComputedStyle(element).display !== 'none';
+        let open = false;
+        try { open = element.matches(':popover-open'); } catch { }
+        if (visible === open) return;
+        try {
+            if (visible) element.showPopover();
+            else element.hidePopover();
+        } catch (error) {
+            console.warn(`[status-ui] ${element.id} top layer`, error);
         }
     };
-    const observer = new MutationObserver(sync);
-    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    blazor.addEventListener('enhancedload', sync);
-    sync();
+    const observer = new MutationObserver(records => {
+        const targets = new Set(records.map(record => record.target));
+        targets.forEach(syncElement);
+    });
+    const bind = () => {
+        for (const id of ids) {
+            const element = document.getElementById(id);
+            if (!element) continue;
+            if (!observed.has(element)) {
+                observed.add(element);
+                observer.observe(element, { attributes: true, attributeFilter: ['class', 'style'] });
+            }
+            syncElement(element);
+        }
+    };
+    blazor.addEventListener('enhancedload', bind);
+    bind();
 }
 
 export function install(blazor) {
-    let drawerOpener;
-    function drawer(open, trigger) {
-        const nav = document.getElementById('cg-drawer');
-        nav?.classList.toggle('cg-drawer--open', open);
-        document.getElementById('cg-drawer-backdrop')?.classList.toggle('cg-drawer-backdrop--visible', open);
-        if (open) { drawerOpener = trigger; nav?.querySelector('button, a')?.focus(); }
-        else if (drawerOpener?.isConnected) { drawerOpener.focus({ preventScroll: true }); drawerOpener = null; }
+    let drawerElement = null;
+    let drawerController = null;
+
+    function syncDrawerTriggerExpanded(expanded) {
+        document.querySelectorAll('[data-cg-action="drawer-open"]').forEach(btn => {
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
     }
+
+    function ensureDrawerController() {
+        const el = document.getElementById('cg-drawer');
+        if (!el || el.tagName !== 'DIALOG') {
+            drawerController?.dispose();
+            drawerElement = null;
+            drawerController = null;
+            return null;
+        }
+        if (el !== drawerElement) {
+            drawerController?.dispose();
+            drawerElement = el;
+            drawerController = createDialog(el, {
+                animateClose: true,
+                requestClose: () => {
+                    drawer(false);
+                }
+            });
+            el.addEventListener('close', () => syncDrawerTriggerExpanded(false));
+        }
+        return drawerController;
+    }
+
+    function drawer(open, trigger, { instant = false } = {}) {
+        const controller = ensureDrawerController();
+        if (!controller) return;
+        if (open) {
+            controller.open(trigger);
+            syncDrawerTriggerExpanded(true);
+        } else if (controller.isOpen) {
+            syncDrawerTriggerExpanded(false);
+            controller.close(true, { instant });
+        } else {
+            syncDrawerTriggerExpanded(false);
+        }
+    }
+
     document.addEventListener('click', event => {
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {
             case 'drawer-open': drawer(true, target); break;
-            case 'drawer-close': drawer(false); break;
+            case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
             case 'scroll-top': scrollToTop(); break;
             case 'reload': location.reload(); break;
@@ -120,7 +176,6 @@ export function install(blazor) {
             }
         }
     });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') drawer(false); });
     document.addEventListener('keydown', event => {
         if (['Enter', ' '].includes(event.key) && event.target.matches('[data-cg-action="audio-select"]')) {
             event.preventDefault(); event.target.click();
@@ -132,14 +187,29 @@ export function install(blazor) {
     }, true);
     installStatusTopLayer(blazor);
     systemTheme.addEventListener('change', applyTheme);
-    document.addEventListener('cg-navigation-start', () => drawer(false));
-    blazor.addEventListener('enhancedload', applyTheme);
+    matchMedia('(min-width: 768px)').addEventListener('change', e => {
+        if (e.matches) drawer(false, undefined, { instant: true });
+    });
+    document.addEventListener('cg-navigation-start', () => drawer(false, undefined, { instant: true }));
+    blazor.addEventListener('enhancedload', () => {
+        applyTheme();
+        ensureDrawerController();
+    });
     applyTheme();
+    ensureDrawerController();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };
-    clarity.async = true; clarity.src = 'https://www.clarity.ms/tag/buu31hy6os'; document.head.append(clarity);
+    clarity.async = true;
+    clarity.fetchPriority = 'low';
+    clarity.referrerPolicy = 'strict-origin-when-cross-origin';
+    clarity.src = 'https://www.clarity.ms/tag/buu31hy6os';
+    document.head.append(clarity);
     const umami = document.createElement('script');
-    umami.async = true; umami.src = 'https://umami.cngal.top/script.js';
+    umami.async = true;
+    umami.fetchPriority = 'low';
+    umami.referrerPolicy = 'strict-origin-when-cross-origin';
+    umami.src = 'https://umami.cngal.top/script.js';
+    umami.addEventListener('load', () => document.dispatchEvent(new Event('cg-umami-ready')), { once: true });
     Object.assign(umami.dataset, { websiteId: 'c190d5e2-f859-430c-8463-be388f6875b0', tag: 'mainsite', performance: 'true' });
     document.head.append(umami);
 }
