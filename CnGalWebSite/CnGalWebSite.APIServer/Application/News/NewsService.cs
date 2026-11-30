@@ -107,7 +107,10 @@ namespace CnGalWebSite.APIServer.Application.News
                 .Where(s => s.RSS.Type == OriginalRSSType.Bilibili)
                 .Select(s => s.RSS.Link)
                 .ToListAsync());
-            rss.RemoveAll(r => r.Type == OriginalRSSType.Bilibili && existingBilibiliLinks.Contains(r.Link));
+            var bilibiliCount = rss.Count(r => r.Type == OriginalRSSType.Bilibili);
+            var skippedBilibiliCount = rss.RemoveAll(r => r.Type == OriginalRSSType.Bilibili && existingBilibiliLinks.Contains(r.Link));
+            _logger.LogInformation("B站RSS采集：源返回 {FetchedCount} 条，过滤已有 {SkippedCount} 条，待处理 {PendingCount} 条",
+                bilibiliCount, skippedBilibiliCount, bilibiliCount - skippedBilibiliCount);
 
             //改用链接去重
             var existingHeyBoxLinks = new HashSet<string>(await _gameNewsRepository.GetAll().Include(s => s.RSS)
