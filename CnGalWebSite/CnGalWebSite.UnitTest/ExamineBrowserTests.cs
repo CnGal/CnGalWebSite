@@ -129,14 +129,22 @@ public class ExamineBrowserTests
         await Expect(_page.Locator(".edit-record-page__state")).ToContainTextAsync("有效的编辑记录 ID");
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=not-a-number");
         await Expect(_page.Locator(".edit-record-page__state")).ToContainTextAsync("有效的编辑记录 ID");
-        await _page.GotoAsync(Site + "/examine?Id=not-a-number");
-        await Expect(_page.Locator(".examine-detail-page__error")).ToContainTextAsync("有效的审核记录 ID");
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=900");
         await Expect(_page.Locator(".edit-record-page__state")).ToHaveTextAsync("此对象暂无已通过的编辑记录。");
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=901");
         await Expect(_page.Locator(".edit-record-detail")).ToBeVisibleAsync();
         await _page.GetByRole(AriaRole.Link, new() { Name = "历史版本对比", Exact = true }).ClickAsync();
         await Expect(_page.Locator(".edit-record-page__notice")).ToHaveTextAsync("两个版本相同。");
+    }
+
+    [Test]
+    public async Task ExamineDetailReportsInvalidIdOnBothRoutes()
+    {
+        foreach (var path in new[] { "/examine?Id=not-a-number", "/home/examines" })
+        {
+            await _page.GotoAsync(Site + path);
+            await Expect(_page.Locator(".examine-detail-page__error")).ToContainTextAsync("有效的审核记录 ID");
+        }
     }
 
     [Test]
@@ -303,6 +311,19 @@ public class ExamineBrowserTests
     [Test]
     public async Task SubmissionFailureRetainsCommentsAndSuccessReturnsToContentCenter()
     {
+        await _context.AddInitScriptAsync("""
+            const inspect = node => {
+                if (node.textContent?.includes('请提供有效的审核记录 ID')) {
+                    sessionStorage.setItem('invalid-examine-flash', 'true');
+                }
+            };
+            new MutationObserver(changes => {
+                for (const change of changes) {
+                    if (change.type === 'characterData') inspect(change.target);
+                    for (const node of change.addedNodes) inspect(node);
+                }
+            }).observe(document, { subtree: true, childList: true, characterData: true });
+            """);
         await _page.GotoAsync(Site + "/examine?Id=107");
         var comments = _page.GetByLabel("批注", new() { Exact = true });
         await comments.FillAsync("审核说明：已核对来源");
@@ -312,6 +333,9 @@ public class ExamineBrowserTests
         await Expect(comments).ToHaveValueAsync("审核说明：已核对来源");
         await _page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true }).ClickAsync();
         await Expect(_page).ToHaveURLAsync(Site + "/usercenter");
+        await Expect(_page.Locator(".user-center-page")).ToBeVisibleAsync();
+        Assert.That(await _page.EvaluateAsync<string?>("sessionStorage.getItem('invalid-examine-flash')"), Is.Null,
+            "The invalid-ID message must not render while returning to the content center.");
         await _page.GotoAsync(Site + "/examine?Id=108");
         await _page.GetByRole(AriaRole.Button, new() { Name = "驳回", Exact = true }).ClickAsync();
         await Expect(_page.Locator(".examine-detail-panel__error")).ToContainTextAsync("此记录已被处理");

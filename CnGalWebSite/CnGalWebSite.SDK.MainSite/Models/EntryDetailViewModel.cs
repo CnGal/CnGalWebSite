@@ -29,6 +29,7 @@ public sealed class EntryDetailViewModel
     public required bool IsEdit { get; init; }
 
     public required bool IsHidden { get; set; }
+    public Operation[] PendingEdits { get; init; } = [];
 
     public required bool IsHideOutlink { get; init; }
 

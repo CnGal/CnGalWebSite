@@ -1,0 +1,74 @@
+@using CnGalWebSite.DataModel.ViewModel.Admin
+@using CnGalWebSite.DataModel.ViewModel.Space
+
+<div class="pending-preview-groups">
+    @foreach (var group in Items.GroupBy(item => item.DisplayMode).OrderBy(group => group.Key))
+    {
+        var isText = group.Key == UserPendingDataDisplayMode.Text;
+        var isThumbnail = group.Key == UserPendingDataDisplayMode.Thum;
+        <div class="pending-preview-grid @(isText ? "pending-preview-grid--text" : "")">
+            @foreach (var item in group)
+            {
+                var url = GetObjectUrl(item);
+                var name = string.IsNullOrWhiteSpace(item.Name) ? item.Type.GetDisplayName() : item.Name;
+                var image = RecordPresentation.ContentUrl(isThumbnail ? item.Thumbnail : item.MainPicture);
+                <article @key="(item.Type, item.Id)" class="pending-preview-card @(isThumbnail ? "pending-preview-card--thumbnail" : "")">
+                    @if (!isText && image != null)
+                    {
+                        <img class="pending-preview-card__image" src="@image" alt="" loading="lazy" />
+                    }
+                    <div class="pending-preview-card__body">
+                        <span class="pending-preview-card__type">@item.Type.GetDisplayName()</span>
+                        <h4 class="pending-preview-card__title">
+                            @if (url != null)
+                            {
+                                <a class="pending-preview-card__link" href="@url">@name</a>
+                            }
+                            else
+                            {
+                                @name
+                            }
+                        </h4>
+                        @if (isText && item.Type == ExaminedNormalListModelType.Comment)
+                        {
+                            <CgHtmlContent Content="@item.BriefIntroduction" />
+                        }
+                        else if (!string.IsNullOrWhiteSpace(item.BriefIntroduction))
+                        {
+                            <p class="pending-preview-card__summary">@item.BriefIntroduction</p>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<UserPendingDataModel> Items { get; set; } = [];
+
+    private static string? GetObjectUrl(UserPendingDataModel item)
+    {
+        if (item.Type is not (ExaminedNormalListModelType.Comment or ExaminedNormalListModelType.PlayedGame))
+            return long.TryParse(item.Id, out var id) ? RecordPresentation.ObjectUrl(item.Type, id) : null;
+
+        // 旧接口仍可能返回文章和抽奖的拼写错误路径。
+        var link = item.Link;
+        if (string.IsNullOrWhiteSpace(link)) return null;
+
+        var separator = link.LastIndexOf('/');
+        if (separator < 0 || !long.TryParse(link.AsSpan(separator + 1), out var targetId) || targetId <= 0)
+            return null;
+
+        var prefix = link[..(separator + 1)];
+        prefix = prefix switch
+        {
+            "/artice/index/" or "/artices/index/" => "/articles/index/",
+            "/lotteies/index/" => "/lotteries/index/",
+            "/entries/index/" or "/articles/index/" or "/videos/index/" or "/peripheries/index/" or "/lotteries/index/"
+                => prefix,
+            _ => null
+        };
+        return prefix == null ? null : prefix + targetId;
+    }
+}

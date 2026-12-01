@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Videos;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -72,6 +73,11 @@ public sealed class VideoQueryService(
             CommentCount = video.CommentCount,
             OriginalAuthor = video.OriginalAuthor ?? string.Empty,
             IsHidden = video.IsHidden,
+            PendingEdits = PendingEditSections.From(
+                (video.MainState, Operation.EditVideoMain),
+                (video.ImagesState, Operation.EditVideoImages),
+                (video.RelevancesState, Operation.EditVideoRelevanes),
+                (video.MainPageState, Operation.EditVideoMainPage)),
             CanComment = video.CanComment,
             AuthorName = video.UserInfor?.Name ?? string.Empty,
             AuthorAvatar = video.UserInfor?.PhotoPath ?? string.Empty,

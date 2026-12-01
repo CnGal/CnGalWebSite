@@ -44,6 +44,7 @@ public sealed class ArticleDetailViewModel
     public required long CommentCount { get; init; }
 
     public required bool IsHidden { get; set; }
+    public Operation[] PendingEdits { get; init; } = [];
 
     public required bool CanComment { get; init; }
 

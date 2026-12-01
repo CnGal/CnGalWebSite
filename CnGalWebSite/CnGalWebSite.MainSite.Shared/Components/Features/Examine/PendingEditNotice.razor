@@ -1,0 +1,125 @@
+@using CnGalWebSite.DataModel.ViewModel.Admin
+@inject IExamineCommandService ExamineCommands
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<AuthorizeView>
+    <section class="pending-edit-notice" aria-label="待审核编辑">
+        <div class="pending-edit-notice__body">
+            <div class="pending-edit-notice__status">
+                <ExamineStatusBadge />
+                <span>@SectionNames</span>
+            </div>
+            <p>当前展示的是你的编辑预览，审核通过后其他用户才能看到这些修改。</p>
+        </div>
+        <div class="pending-edit-notice__actions">
+            <CgButton Href="@EditUrl" Variant="secondary" Size="sm">继续编辑</CgButton>
+            <CgButton Variant="ghost" Size="sm" OnClick="OpenConfirmation">撤销编辑</CgButton>
+        </div>
+    </section>
+
+    <CgModal IsOpen="_isConfirming" Title="撤销待审核编辑" Width="420px" OnClose="CloseConfirmation">
+        <ChildContent>
+            @if (RevokesWholeArticle)
+            {
+                <p>本次将撤销你在这篇文章上的全部待审核编辑（@SectionNames）。</p>
+            }
+            else if (PendingEdits.Length == 1)
+            {
+                <p>本次将撤销「@SectionNames」的待审核编辑。</p>
+            }
+            else
+            {
+                <fieldset class="pending-edit-options" disabled="@_isRevoking">
+                    <legend>选择要撤销的区块</legend>
+                    @foreach (var operation in PendingEdits)
+                    {
+                        <label class="pending-edit-option">
+                            <input type="radio" name="pending-edit-section" value="@operation"
+                                   checked="@(_selectedOperation == operation)" @onchange="() => _selectedOperation = operation" />
+                            <span>@SectionName(operation)</span>
+                        </label>
+                    }
+                </fieldset>
+            }
+            <p class="pending-edit-notice__confirmation">撤销后，这部分提交的修改将被删除，且无法恢复。</p>
+            @if (_error is not null)
+            {
+                <CgAlert Variant="error">@_error</CgAlert>
+            }
+        </ChildContent>
+        <Footer>
+            <CgButton Variant="secondary" Disabled="_isRevoking" OnClick="CloseConfirmation">保留编辑</CgButton>
+            <CgButton Variant="danger" Disabled="_selectedOperation is null" Async="true" OnClick="RevokeAsync">确认撤销</CgButton>
+        </Footer>
+    </CgModal>
+</AuthorizeView>
+
+@code {
+    [Parameter, EditorRequired] public ExaminedNormalListModelType ContentType { get; set; }
+    [Parameter, EditorRequired] public long ContentId { get; set; }
+    [Parameter, EditorRequired] public Operation[] PendingEdits { get; set; } = [];
+    [Parameter, EditorRequired] public string EditUrl { get; set; } = string.Empty;
+
+    private bool _isConfirming;
+    private bool _isRevoking;
+    private Operation? _selectedOperation;
+    private string? _error;
+    private bool RevokesWholeArticle => ContentType == ExaminedNormalListModelType.Article;
+    private string SectionNames => string.Join("、", PendingEdits.Select(SectionName));
+
+    private void OpenConfirmation()
+    {
+        _error = null;
+        _selectedOperation = RevokesWholeArticle ? Operation.None : PendingEdits.Length == 1 ? PendingEdits[0] : null;
+        _isConfirming = true;
+    }
+
+    private void CloseConfirmation()
+    {
+        if (!_isRevoking) _isConfirming = false;
+    }
+
+    private async Task RevokeAsync()
+    {
+        if (_isRevoking || _selectedOperation is not { } operation) return;
+        _isRevoking = true;
+        _error = null;
+        var pageUrl = Navigation.Uri;
+        try
+        {
+            var result = await ExamineCommands.RevokePendingEditAsync(ContentType, ContentId, operation);
+            if (result.Success)
+            {
+                // 详情主体由静态 SSR 渲染，重新加载后才能同步撤销后的预览。
+                if (Navigation.Uri == pageUrl) Navigation.Refresh(forceReload: true);
+            }
+            else
+            {
+                _error = result.Error?.Message ?? "撤销编辑失败，请稍后重试。";
+            }
+        }
+        finally
+        {
+            _isRevoking = false;
+        }
+    }
+
+    private static string SectionName(Operation operation) => operation switch
+    {
+        Operation.EstablishMain or Operation.EditArticleMain or Operation.EditVideoMain or
+            Operation.EditTagMain or Operation.EditPeripheryMain => "主要信息",
+        Operation.EstablishAddInfor => "附加信息",
+        Operation.EstablishImages or Operation.EditVideoImages or Operation.EditPeripheryImages => "图片",
+        Operation.EstablishMainPage or Operation.EditArticleMainPage or Operation.EditVideoMainPage => "正文",
+        Operation.EstablishRelevances or Operation.EditArticleRelevanes or Operation.EditVideoRelevanes => "关联信息",
+        Operation.EstablishTags => "标签",
+        Operation.EstablishAudio => "音频",
+        Operation.EstablishWebsite => "官网模板",
+        Operation.EditTagChildEntries => "子词条",
+        Operation.EditTagChildTags => "子标签",
+        Operation.EditPeripheryRelatedEntries => "关联词条",
+        Operation.EditPeripheryRelatedPeripheries => "关联周边",
+        _ => operation.GetDisplayName()
+    };
+}

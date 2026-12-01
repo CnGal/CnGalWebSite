@@ -65,6 +65,12 @@ else if (_model is not null)
 
         <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="文章" />
 
+        @if (_model.PendingEdits.Length > 0)
+        {
+            <PendingEditNotice ContentType="ExaminedNormalListModelType.Article" ContentId="Id"
+                               PendingEdits="_model.PendingEdits" EditUrl="@($"/articles/edit/{Id}")" />
+        }
+
         <main class="article-main-content">
             @if (!string.IsNullOrWhiteSpace(_model.MainPage))
             {

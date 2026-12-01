@@ -7,10 +7,12 @@
 @using CnGalWebSite.DataModel.Model
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel
+@using CnGalWebSite.DataModel.ViewModel.Admin
 @using CnGalWebSite.DataModel.ViewModel.Search
 @using CnGalWebSite.DataModel.ViewModel.Peripheries
 @using CnGalWebSite.DataModel.ViewModel.Favorites
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail
+@using CnGalWebSite.MainSite.Shared.Components.Features.Examine
 @using CnGalWebSite.MainSite.Shared.Services
 @using CnGalWebSite.MainSite.Shared.Components.DesignSystem
 @using CnGalWebSite.Extensions
@@ -48,6 +50,12 @@ else if (Model is not null)
                    IsHidden="Model.IsHidden" />
 
         <EntrySpecialTips IsHidden="Model.IsHidden" Type="Model.Type" />
+
+        @if (Model.PendingEdits.Length > 0)
+        {
+            <PendingEditNotice ContentType="ExaminedNormalListModelType.Entry" ContentId="Id"
+                               PendingEdits="Model.PendingEdits" EditUrl="@($"/entries/edit/{Id}")" />
+        }
 
         <section class="entry-layout" aria-label="详情布局">
             @* 移动端：两个容器 display:contents，所有 cell 参与统一 order 排序

@@ -1,0 +1,93 @@
+.pending-preview-groups {
+    display: grid;
+    gap: var(--cg-spacing-4);
+}
+
+.pending-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+    gap: var(--cg-spacing-4);
+}
+
+.pending-preview-grid--text {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+
+.pending-preview-card {
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.pending-preview-card:focus-within {
+    border-color: var(--cg-color-primary);
+}
+
+.pending-preview-card__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.pending-preview-card--thumbnail {
+    padding-top: var(--cg-spacing-3);
+    text-align: center;
+}
+
+.pending-preview-card--thumbnail .pending-preview-card__image {
+    width: 72px;
+    margin-inline: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+.pending-preview-card__body {
+    padding: var(--cg-spacing-3);
+}
+
+.pending-preview-card__type {
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-xs);
+}
+
+.pending-preview-card__title {
+    margin: 0;
+    font-size: var(--cg-font-size-sm);
+}
+
+.pending-preview-card__link {
+    color: var(--cg-color-primary);
+}
+
+.pending-preview-grid:not(.pending-preview-grid--text) .pending-preview-card__link::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.pending-preview-card__summary {
+    margin: var(--cg-spacing-2) 0 0;
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+    white-space: pre-wrap;
+}
+
+.pending-preview-grid:not(.pending-preview-grid--text) .pending-preview-card__summary {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.pending-preview-card ::deep .cg-html-content {
+    margin-top: var(--cg-spacing-2);
+    font-size: var(--cg-font-size-sm);
+}
+
+.pending-preview-card ::deep .cg-html-content iframe {
+    max-width: 100%;
+}

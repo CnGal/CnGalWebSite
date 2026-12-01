@@ -31,10 +31,12 @@
                                 <UserContentOverview UnReviewPage="@UserCenterQueryState.GetPage(UnReviewPage)"
                                                      PendingPage="@UserCenterQueryState.GetPage(PendingPage)"
                                                      EntryPage="@UserCenterQueryState.GetPage(EntryPage)"
+                                                     PreviewPage="@UserCenterQueryState.GetPage(PreviewPage)"
                                                      PagesCorrected="CorrectOverviewPages"
                                                      UnReviewPageChanged="@(p => SetOverviewPage("unReviewPage", p))"
                                                      PendingPageChanged="@(p => SetOverviewPage("pendingPage", p))"
-                                                     EntryPageChanged="@(p => SetOverviewPage("entryPage", p))" />
+                                                     EntryPageChanged="@(p => SetOverviewPage("entryPage", p))"
+                                                     PreviewPageChanged="@(p => SetOverviewPage(UserCenterQueryState.PreviewPageParameter, p))" />
                             </div>
                             break;
                         case "examines":
@@ -83,6 +85,7 @@
     [SupplyParameterFromQuery(Name = UserCenterQueryState.UnReviewPageParameter)] public string? UnReviewPage { get; set; }
     [SupplyParameterFromQuery(Name = UserCenterQueryState.PendingPageParameter)] public string? PendingPage { get; set; }
     [SupplyParameterFromQuery(Name = UserCenterQueryState.EntryPageParameter)] public string? EntryPage { get; set; }
+    [SupplyParameterFromQuery(Name = UserCenterQueryState.PreviewPageParameter)] public string? PreviewPage { get; set; }
 
     private string ActiveTab => UserCenterQueryState.GetTab(Tab);
     private static readonly IReadOnlyList<CgTabItem> _tabs = new CgTabItem[]
@@ -120,12 +123,13 @@
         [parameter] = page,
     });
 
-    private void CorrectOverviewPages((int UnReviewPage, int PendingPage, int EntryPage) pages) => Navigate(new()
+    private void CorrectOverviewPages((int UnReviewPage, int PendingPage, int EntryPage, int PreviewPage) pages) => Navigate(new()
     {
         [UserCenterQueryState.TabParameter] = "overview",
         [UserCenterQueryState.UnReviewPageParameter] = pages.UnReviewPage,
         [UserCenterQueryState.PendingPageParameter] = pages.PendingPage,
         [UserCenterQueryState.EntryPageParameter] = pages.EntryPage,
+        [UserCenterQueryState.PreviewPageParameter] = pages.PreviewPage,
     }, replaceHistory: true);
 
     private void Navigate(Dictionary<string, object?> parameters, bool replaceHistory = false)

@@ -49,6 +49,7 @@ public sealed class VideoDetailViewModel
     public required string OriginalAuthor { get; init; }
 
     public required bool IsHidden { get; set; }
+    public Operation[] PendingEdits { get; init; } = [];
 
     public required bool CanComment { get; init; }
 

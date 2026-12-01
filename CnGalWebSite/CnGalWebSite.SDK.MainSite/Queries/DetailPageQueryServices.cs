@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -27,7 +28,13 @@ public sealed class TagPageQueryService(ITagQueryService tags, IExamineQueryServ
 {
     public Task<SdkResult<TagPageModel>> GetAsync(int id, CancellationToken cancellationToken = default)
         => DetailPageRequests.LoadAsync(token => tags.GetTagDetailAsync(id, token), token => records.GetTagEditRecordsAsync(id, token),
-            (tag, edits) => new TagPageModel(tag, edits), user, logger, cancellationToken);
+            (tag, edits) => new TagPageModel(tag, edits)
+            {
+                PendingEdits = PendingEditSections.From(
+                    (tag.MainState, Operation.EditTagMain),
+                    (tag.ChildEntriesState, Operation.EditTagChildEntries),
+                    (tag.ChildTagsState, Operation.EditTagChildTags))
+            }, user, logger, cancellationToken);
 }
 
 public sealed class PeripheryPageQueryService(IPeripheryQueryService peripheries, IExamineQueryService records,

@@ -176,7 +176,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryRelatedPeripheries);
                 if (examine != null)
                 {
-                    model.RelatedEntriesState = EditState.Preview;
+                    model.RelatedPeripheriesState = EditState.Preview;
                 }
             }
 

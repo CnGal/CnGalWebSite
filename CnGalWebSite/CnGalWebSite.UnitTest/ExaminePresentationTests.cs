@@ -5,8 +5,10 @@ using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
+using CnGalWebSite.DataModel.ViewModel.EditRecords;
 using CnGalWebSite.DataModel.ViewModel.Home;
 using CnGalWebSite.DataModel.ViewModel.Search;
+using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.MainSite.Shared.Components.DesignSystem;
 using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
 using CnGalWebSite.MainSite.Shared.Pages.Examine;
@@ -27,6 +29,88 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class ExaminePresentationTests
 {
+    [Test]
+    public async Task OverviewShowsPersonalPreviewsWithoutReviewQueueAndCorrectsPreviewPage()
+    {
+        var previews = Enumerable.Range(1, 12).Select(id => new UserPendingDataModel
+        {
+            Id = id.ToString(),
+            Type = ExaminedNormalListModelType.Comment,
+            DisplayMode = UserPendingDataDisplayMode.Text,
+            Name = "first-page-comment",
+            Link = "/artices/index/42",
+            BriefIntroduction = "<p>comment preview</p>"
+        }).Append(new UserPendingDataModel
+        {
+            Id = "1",
+            Type = ExaminedNormalListModelType.FavoriteFolder,
+            DisplayMode = UserPendingDataDisplayMode.Main,
+            Name = "second-page-folder",
+            MainPicture = "/folder.png"
+        }).ToList();
+        var query = Proxy<IExamineQueryService>((method, _) => method.Name switch
+        {
+            nameof(IExamineQueryService.GetUserContentCenterAsync) => Task.FromResult(SdkResult<UserContentCenterViewModel>.Ok(new())),
+            nameof(IExamineQueryService.GetUserPendingDataAsync) => Task.FromResult(SdkResult<List<UserPendingDataModel>>.Ok(previews)),
+            _ => throw new InvalidOperationException(method.Name)
+        });
+
+        using var services = Services(query);
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+        var correctedPage = 0;
+        var corrected = EventCallback.Factory.Create<(int UnReviewPage, int PendingPage, int EntryPage, int PreviewPage)>(
+            this, pages => { correctedPage = pages.PreviewPage; });
+        await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var firstPage = (await renderer.RenderComponentAsync<UserContentOverview>()).ToHtmlString();
+            var lastPage = (await renderer.RenderComponentAsync<UserContentOverview>(
+                ParameterView.FromDictionary(new Dictionary<string, object?>
+                {
+                    [nameof(UserContentOverview.PreviewPage)] = 9,
+                    [nameof(UserContentOverview.PagesCorrected)] = corrected
+                }))).ToHtmlString();
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstPage, Does.Contain("first-page-comment").And.Contain("href=\"/articles/index/42\"")
+                    .And.Contain("<p>comment preview</p>").And.Not.Contain("second-page-folder"));
+                Assert.That(lastPage, Does.Contain("second-page-folder").And.Contain("href=\"/favoritefolders/index/1\"")
+                    .And.Contain("src=\"/folder.png\"").And.Not.Contain("first-page-comment"));
+                Assert.That(correctedPage, Is.EqualTo(2));
+            });
+        });
+    }
+
+    [Test]
+    public async Task OverviewRetainsReviewQueueWhenPreviewLoadFailsAndCanRetry()
+    {
+        var model = new UserContentCenterViewModel();
+        model.PendingExamines.Add(new ExaminedNormalListModel { RelatedName = "review-queue-item" });
+        var previewCalls = 0;
+        var query = Proxy<IExamineQueryService>((method, _) => method.Name switch
+        {
+            nameof(IExamineQueryService.GetUserContentCenterAsync) => Task.FromResult(SdkResult<UserContentCenterViewModel>.Ok(model)),
+            nameof(IExamineQueryService.GetUserPendingDataAsync) => Task.FromResult(++previewCalls == 1
+                ? SdkResult<List<UserPendingDataModel>>.Fail("TEST", "加载预览失败")
+                : SdkResult<List<UserPendingDataModel>>.Ok([new()
+                {
+                    Id = "1",
+                    Type = ExaminedNormalListModelType.PlayedGame,
+                    DisplayMode = UserPendingDataDisplayMode.Text,
+                    Name = "retried-preview"
+                }])),
+            _ => throw new InvalidOperationException(method.Name)
+        });
+
+        using var services = Services(query);
+        await using var renderer = new TestRenderer(services);
+        var root = await renderer.Mount<UserContentOverview>(new());
+        Assert.That(renderer.AllText(root), Does.Contain("review-queue-item").And.Contain("加载预览失败"));
+
+        var retry = renderer.Children<CgAlert>(root).Single();
+        await renderer.Click(renderer.Children<CgButton>(retry).Single());
+        Assert.That(renderer.AllText(root), Does.Contain("review-queue-item").And.Contain("retried-preview"));
+    }
+
     public static IEnumerable<int> Masks => Enumerable.Range(0, 64);
 
     [TestCaseSource(nameof(Masks))]

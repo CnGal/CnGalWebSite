@@ -14,7 +14,15 @@
             </div>
         }
         <div class="message-card__meta">
-            <span class="message-card__title">@Model.Title</span>
+            @if (string.IsNullOrWhiteSpace(Model.Link))
+            {
+                <span class="message-card__title">@Model.Title</span>
+            }
+            else
+            {
+                <a class="message-card__title message-card__link" href="@Model.Link"
+                   aria-label="@(string.IsNullOrWhiteSpace(Model.Title) ? GetTypeLabel() : null)">@Model.Title</a>
+            }
             <time class="message-card__time" datetime="@Model.PostTime.ToString("yyyy-MM-ddTHH:mm:ss")">
                 @Model.PostTime.ToString("yyyy-MM-dd HH:mm")
             </time>
@@ -28,16 +36,6 @@
     {
         <div class="message-card__body">
             <CgHtmlContent Content="@Model.Text" />
-        </div>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(Model.Link))
-    {
-        <div class="message-card__actions">
-            <a class="message-card__link" href="@Model.Link">
-                <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
-                <span>查看详情</span>
-            </a>
         </div>
     }
 </div>

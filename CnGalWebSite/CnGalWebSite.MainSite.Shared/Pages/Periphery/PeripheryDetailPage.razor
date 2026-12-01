@@ -42,6 +42,12 @@ else if (_model is not null)
 
         <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="周边" />
 
+        @if (_model.PendingEdits.Length > 0)
+        {
+            <PendingEditNotice ContentType="ExaminedNormalListModelType.Periphery" ContentId="Id"
+                               PendingEdits="_model.PendingEdits" EditUrl="@($"/peripheries/edit/{Id}")" />
+        }
+
         @* ── 桌面端双栏布局 ── *@
         <section class="periphery-layout periphery-layout--desktop" aria-label="桌面详情布局">
             <main class="periphery-main-col">

@@ -46,6 +46,12 @@ else if (_model is not null)
 
         <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="标签" />
 
+        @if (_pendingEdits.Length > 0)
+        {
+            <PendingEditNotice ContentType="ExaminedNormalListModelType.Tag" ContentId="Id"
+                               PendingEdits="_pendingEdits" EditUrl="@($"/tags/edit/{Id}")" />
+        }
+
         <section class="tag-footer-related" aria-label="相关内容">
             <TagChildTags Tags="_model.ChildrenTags" />
 
@@ -71,6 +77,7 @@ else
     public int Id { get; set; }
 
     private TagIndexViewModel? _model;
+    private Operation[] _pendingEdits = [];
     private IReadOnlyList<ExaminedNormalListModel>? _editRecords;
     private string? _errorMessage;
     private CancellationTokenSource? _cts;
@@ -94,6 +101,7 @@ else
             {
                 PageResponse.Succeeded();
                 _model = page.Tag;
+                _pendingEdits = page.PendingEdits;
                 _editRecords = page.EditRecords.Data;
                 _recordsError = page.EditRecords.Error?.Message;
             }

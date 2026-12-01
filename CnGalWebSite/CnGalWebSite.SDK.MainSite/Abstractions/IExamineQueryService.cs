@@ -4,6 +4,7 @@ using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using CnGalWebSite.DataModel.ViewModel.Home;
+using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.SDK.MainSite.Models;
 
 namespace CnGalWebSite.SDK.MainSite.Abstractions;
@@ -39,6 +40,10 @@ public interface IExamineQueryService
     /// 获取用户内容中心概览数据。
     /// </summary>
     Task<SdkResult<UserContentCenterViewModel>> GetUserContentCenterAsync(
+        CancellationToken cancellationToken = default);
+
+    /// <summary>获取当前用户本人提交的待审核内容预览。</summary>
+    Task<SdkResult<List<UserPendingDataModel>>> GetUserPendingDataAsync(
         CancellationToken cancellationToken = default);
 
     /// <summary>

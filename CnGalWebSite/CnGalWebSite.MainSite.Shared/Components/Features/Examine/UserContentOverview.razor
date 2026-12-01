@@ -1,12 +1,13 @@
 @using CnGalWebSite.DataModel.ViewModel.Admin
 @using CnGalWebSite.DataModel.ViewModel.EditRecords
 @using CnGalWebSite.DataModel.ViewModel.Search
+@using CnGalWebSite.DataModel.ViewModel.Space
 @using CnGalWebSite.DataModel.Model
 
 @inject IExamineQueryService ExamineQueryService
 @inject IExamineCommandService ExamineCommandService
 @inject ICgToastService ToastService
-@inject NavigationManager NavigationManager
+@implements IDisposable
 
 @* 用户内容中心概览面板 *@
 
@@ -140,70 +141,152 @@ else if (_model != null)
         </section>
     }
 
-    @if (!_model.UnReviewExamines.Any() && !_model.PendingExamines.Any() && !_model.UnReviewEntries.Any())
-    {
-        <div class="user-content-empty">
-            <CgMdiIcon Name="mdiCheckCircleOutline" class="user-content-empty__icon" aria-hidden="true" />
-            <span>暂无新动态，一切就绪！</span>
+}
+
+@if ((!_loading && _previewsLoading) || _previewsError != null || _previews.Count > 0)
+{
+    <section class="user-content-section" aria-labelledby="pending-edit-previews-title">
+        <div class="user-content-section__header">
+            <h3 class="user-content-section__title" id="pending-edit-previews-title">
+                <CgMdiIcon Name="mdiEyeOutline" class="user-content-section__icon" aria-hidden="true" />
+                我的待审核编辑预览
+            </h3>
         </div>
-    }
+
+        @if (_previewsLoading)
+        {
+            <div class="user-content-loading" role="status" aria-label="正在加载待审核编辑预览">
+                <CgProgressRing />
+            </div>
+        }
+        else if (_previewsError != null)
+        {
+            <CgAlert Variant="error">
+                @_previewsError
+                <CgButton Variant="secondary" OnClick="RetryPreviewsAsync">重试</CgButton>
+            </CgAlert>
+        }
+        else
+        {
+            <PendingEditPreviewCards Items="@_previews.Skip((CurrentPreviewPage - 1) * PreviewPageSize).Take(PreviewPageSize)" />
+            @if (PreviewTotalPages > 1)
+            {
+                <CgPagination CurrentPage="@CurrentPreviewPage" TotalPages="@PreviewTotalPages" CurrentPageChanged="PreviewPageChanged" />
+            }
+        }
+    </section>
+}
+
+@if (!_loading && !_previewsLoading && _error == null && _previewsError == null && _model != null
+    && !_model.UnReviewExamines.Any() && !_model.PendingExamines.Any() && !_model.UnReviewEntries.Any() && _previews.Count == 0)
+{
+    <div class="user-content-empty">
+        <CgMdiIcon Name="mdiCheckCircleOutline" class="user-content-empty__icon" aria-hidden="true" />
+        <span>暂无新动态，一切就绪！</span>
+    </div>
 }
 
 @code {
     private const int PageSize = 10;
+    private const int PreviewPageSize = 12;
 
+    private readonly CancellationTokenSource _loadCancellation = new();
     private UserContentCenterViewModel? _model;
     private bool _loading = true;
     private string? _error;
+    private IReadOnlyList<UserPendingDataModel> _previews = [];
+    private bool _previewsLoading = true;
+    private string? _previewsError;
 
     [Parameter] public int UnReviewPage { get; set; } = 1;
     [Parameter] public int PendingPage { get; set; } = 1;
     [Parameter] public int EntryPage { get; set; } = 1;
+    [Parameter] public int PreviewPage { get; set; } = 1;
     [Parameter] public EventCallback<int> UnReviewPageChanged { get; set; }
     [Parameter] public EventCallback<int> PendingPageChanged { get; set; }
     [Parameter] public EventCallback<int> EntryPageChanged { get; set; }
-    [Parameter] public EventCallback<(int UnReviewPage, int PendingPage, int EntryPage)> PagesCorrected { get; set; }
+    [Parameter] public EventCallback<int> PreviewPageChanged { get; set; }
+    [Parameter] public EventCallback<(int UnReviewPage, int PendingPage, int EntryPage, int PreviewPage)> PagesCorrected { get; set; }
 
     private int _unReviewPage => Math.Clamp(UnReviewPage, 1, UnReviewTotalPages);
     private int _pendingPage => Math.Clamp(PendingPage, 1, PendingTotalPages);
     private int _entryPage => Math.Clamp(EntryPage, 1, EntryTotalPages);
+    private int CurrentPreviewPage => Math.Clamp(PreviewPage, 1, PreviewTotalPages);
 
     private int UnReviewTotalPages => _model?.UnReviewExamines.Count > 0 ? ((_model.UnReviewExamines.Count - 1) / PageSize) + 1 : 1;
     private int PendingTotalPages => _model?.PendingExamines.Count > 0 ? ((_model.PendingExamines.Count - 1) / PageSize) + 1 : 1;
     private int EntryTotalPages => _model?.UnReviewEntries.Count > 0 ? ((_model.UnReviewEntries.Count - 1) / PageSize) + 1 : 1;
+    private int PreviewTotalPages => _previews.Count > 0 ? (_previews.Count - 1) / PreviewPageSize + 1 : 1;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadDataAsync();
-    }
+    protected override Task OnInitializedAsync()
+        => Task.WhenAll(LoadDataAsync(_loadCancellation.Token), LoadPreviewsAsync(_loadCancellation.Token));
 
     protected override Task OnParametersSetAsync() => CorrectPagesAsync();
 
     private async Task CorrectPagesAsync()
     {
-        if (_model == null) return;
+        var pages = (
+            _model == null ? UnReviewPage : _unReviewPage,
+            _model == null ? PendingPage : _pendingPage,
+            _model == null ? EntryPage : _entryPage,
+            _previewsLoading || _previewsError != null ? PreviewPage : CurrentPreviewPage);
         // 一次导航修正所有页码，避免交互式导航尚未完成时各回调相互覆盖查询参数。
-        if (UnReviewPage != _unReviewPage || PendingPage != _pendingPage || EntryPage != _entryPage)
-            await PagesCorrected.InvokeAsync((_unReviewPage, _pendingPage, _entryPage));
+        if (pages != (UnReviewPage, PendingPage, EntryPage, PreviewPage))
+            await PagesCorrected.InvokeAsync(pages);
     }
 
-    private async Task LoadDataAsync()
+    private async Task LoadDataAsync(CancellationToken token)
     {
-        _loading = true;
-        _error = null;
-        StateHasChanged();
-
-        var result = await ExamineQueryService.GetUserContentCenterAsync();
-        if (result.Success && result.Data != null)
+        try
         {
+            var result = await ExamineQueryService.GetUserContentCenterAsync(token);
+            if (token.IsCancellationRequested) return;
+
             _model = result.Data;
+            _error = _model == null ? result.Error?.Message ?? "加载用户内容中心数据失败" : null;
+            _loading = false;
+            StateHasChanged();
         }
-        else
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            _error = result.Error?.Message ?? "加载用户内容中心数据失败";
         }
+    }
 
-        _loading = false;
+    private async Task LoadPreviewsAsync(CancellationToken token)
+    {
+        try
+        {
+            var result = await ExamineQueryService.GetUserPendingDataAsync(token);
+            if (token.IsCancellationRequested) return;
+
+            if (result.Success && result.Data != null)
+                _previews = result.Data.OrderByDescending(item => item.DisplayMode).ToArray();
+            else
+                _previewsError = result.Error?.Message ?? "加载待审核编辑预览失败";
+
+            _previewsLoading = false;
+            StateHasChanged();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task RetryPreviewsAsync()
+    {
+        if (_previewsLoading) return;
+
+        var token = _loadCancellation.Token;
+        _previewsLoading = true;
+        _previewsError = null;
+        await LoadPreviewsAsync(token);
+        if (!token.IsCancellationRequested) await CorrectPagesAsync();
+    }
+
+    public void Dispose()
+    {
+        _loadCancellation.Cancel();
+        _loadCancellation.Dispose();
     }
 
     private async Task ReviewAll()

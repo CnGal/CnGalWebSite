@@ -22,6 +22,7 @@ public sealed class PeripheryDetailViewModel
     public required string SmallBackgroundPicture { get; init; }
 
     public required bool IsHidden { get; set; }
+    public Operation[] PendingEdits { get; init; } = [];
 
     // ── 类型与属性 ──
 

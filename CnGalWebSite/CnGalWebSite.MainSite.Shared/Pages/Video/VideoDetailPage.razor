@@ -69,6 +69,12 @@ else if (Model is not null)
 
         <CgHiddenTip IsHidden="Model.IsHidden" ContentTypeName="视频" />
 
+        @if (Model.PendingEdits.Length > 0)
+        {
+            <PendingEditNotice ContentType="ExaminedNormalListModelType.Video" ContentId="Id"
+                               PendingEdits="Model.PendingEdits" EditUrl="@($"/videos/edit/{Id}")" />
+        }
+
         <main class="video-main-content">
             @if (Model.Pictures.Count > 0)
             {

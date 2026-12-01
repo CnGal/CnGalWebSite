@@ -14,12 +14,13 @@ public static class UserCenterQueryState
     public const string UnReviewPageParameter = "unReviewPage";
     public const string PendingPageParameter = "pendingPage";
     public const string EntryPageParameter = "entryPage";
+    public const string PreviewPageParameter = "previewPage";
 
     public static readonly string[] TableParameterNames =
         [PageParameter, PageSizeParameter, SearchParameter, SortParameter, DescParameter];
 
     public static readonly string[] OverviewParameterNames =
-        [UnReviewPageParameter, PendingPageParameter, EntryPageParameter];
+        [UnReviewPageParameter, PendingPageParameter, EntryPageParameter, PreviewPageParameter];
 
     public static string GetTab(string? tab) => tab is "examines" or "reviews" or "monitors" ? tab : "overview";
 

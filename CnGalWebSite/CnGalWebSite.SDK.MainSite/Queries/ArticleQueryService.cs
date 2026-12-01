@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Articles;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -70,6 +71,10 @@ public sealed class ArticleQueryService(
             ThumbsUpCount = article.ThumbsUpCount,
             CommentCount = article.CommentCount,
             IsHidden = article.IsHidden,
+            PendingEdits = PendingEditSections.From(
+                (article.MainState, Operation.EditArticleMain),
+                (article.MainPageState, Operation.EditArticleMainPage),
+                (article.RelevancesState, Operation.EditArticleRelevanes)),
             CanComment = article.CanComment,
             AuthorName = article.UserInfor?.Name ?? string.Empty,
             AuthorAvatar = article.UserInfor?.PhotoPath ?? string.Empty,
