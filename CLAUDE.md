@@ -8,7 +8,7 @@ CnGal 资料站 — a non-profit, wiki-style Chinese Galgame/AVG encyclopedia we
 
 ## Build, run and test
 
-Run the commands below from the repository root with the .NET 10 SDK (the older SDK version in the README is historical). For local service configuration, MySQL migrations and the login-free sample API, start with `Docs/AboutCode/BasicTutorial/HowToRun.md`.
+Run the commands below from the repository root with the .NET 10 SDK. For local service configuration, MySQL migrations and the login-free sample API, see [the local development guide](Docs/development/HowToRun.md).
 
 ```bash
 # Build the API Server (REST backend)
@@ -64,7 +64,7 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 
 - `CnGalWebSite.MainSite` — Blazor Web host (`Program.cs` top-level statements)
 - `CnGalWebSite.MainSite.Shared` — pages, layouts, services, and the in-house `Cg*` design system components
-- `CnGalWebSite.SDK.MainSite` — CQS (Command Query Separation) SDK with typed `HttpClient` per service interface
+- `CnGalWebSite.SDK.MainSite` — query and command services for the main API, image API and task API
 - `CnGalWebSite.Components` — new reusable component library (DataTables, Cards, Buttons, Inputs, etc.)
 
 **Prefer working in the new `MainSite` / `MainSite.Shared` / `SDK.MainSite` stack unless the task explicitly targets the legacy system.**
@@ -92,7 +92,7 @@ The new `EntryCommandService` submits to the same `api/entries` create or sectio
 ### DI Conventions
 
 - **Legacy APIServer**: Automated registration — any class ending in `Service` or `Provider` registers as its public interfaces (scoped). Repositories register as transient.
-- **New MainSite**: Explicit registration via `AddMainSiteSdk()` extension — each SDK service gets its own typed `HttpClient` with `AccessTokenHandler` (DelegatingHandler for JWT injection). All SDK services are transient.
+- **New MainSite**: `AddMainSiteSdk()` wires the SDK to the host. See the [frontend standard](Docs/development/frontend-standards.md) for named HTTP clients and the authenticated host adapter.
 
 ### Key Middleware (MainSite, in order)
 

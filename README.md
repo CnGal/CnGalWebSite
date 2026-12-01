@@ -36,7 +36,7 @@
 <details open="open">
   <summary>点我 打开/关闭 目录列表</summary>
 
-- [CnGal 资料站](#cngal资料站)
+- [CnGal 资料站](#cngal-资料站)
   - [国际化](#国际化)
   - [内容目录](#内容目录)
   - [项目介绍](#项目介绍)
@@ -196,13 +196,13 @@ PWA 应用：https://app.cngal.org/
 
 ### 网站
 
-后端：ASP .Net Core Web API
+后端：ASP.NET Core Web API
 
-前端：ASP .Net Core Blazor
+前端：新版主站使用 Blazor 静态服务端渲染，按需启用 InteractiveServer。
 
-UI 库：Masa Blazor, BlazorBootstrap
+UI：新版主站使用自研 `Cg` 组件；旧版前端使用 Masa Blazor 等组件库。
 
-数据库：Mysql 8.0
+数据库：MySQL 8.0
 
 主站 ORM：Entity Framework Core 10
 
@@ -216,10 +216,9 @@ UI 库：Masa Blazor, BlazorBootstrap
 
 ### 看板娘
 
-QQ机器人框架使用 [Mirai](https://github.com/mamoe/mirai) 和 [Mirai-API-HTTP](https://github.com/project-mirai/mirai-api-http) 插件
-并在 [.Net](https://github.com/microsoft/dotnet) 平台上通过 [MeowMiraiLib](https://github.com/DavidSciMeow/MeowMiraiLib) 第三方库开发
+`RobotClientX` 使用 UnifyBot；QQ / OneBot v11 也可通过 [AstrBot 交互插件](integrations/astrbot/deployment/README.md)接入。
 
-QQ频道使用官方API，在 [.Net](https://github.com/microsoft/dotnet) 平台上通过 [Masuda.Net](https://github.com/ssccinng/Masuda.Net) 第三方库开发
+旧版 `RobotClient` 使用 MeowMiraiLib 对接 Mirai，使用 Masuda.Net 对接 QQ 频道。
 
 ### 文件结构
 
@@ -243,10 +242,14 @@ QQ频道使用官方API，在 [.Net](https://github.com/microsoft/dotnet) 平台
 | |—— CnGalWebSite.Maui                            MAUI
 | |—— CnGalWebSite.PostTools                       投稿工具（已弃用）
 | |—— CnGalWebSite.PublicToolbox                   投稿工具
-| |—— CnGalWebSite.RobotClient                     看板娘
-| |—— CnGalWebSite.Server                          主站 - SSR
-| |—— CnGalWebSite.Shared                          主站 - 共享组件
-| |—— CnGalWebSite.WebAssembly                     主站 - WASM
+| |—— CnGalWebSite.RobotClientX                    看板娘机器人服务
+| |—— CnGalWebSite.MainSite                        主站 - Blazor 宿主
+| |—— CnGalWebSite.MainSite.Shared                 主站 - 页面与组件
+| |—— CnGalWebSite.SDK.MainSite                    主站 - API 客户端
+| |—— CnGalWebSite.SDK.MainSite.AspNet             主站 - 认证与宿主适配
+| |—— CnGalWebSite.Server                          旧版主站 - Server 宿主
+| |—— CnGalWebSite.Shared                          旧版主站 - 共享组件
+| |—— CnGalWebSite.WebAssembly                     旧版主站 - WASM
 |—— CHANGELOG.md                              发布日志
 |—— LICENSE                                   许可证
 |—— README.md                                 中文 README
@@ -260,13 +263,13 @@ QQ频道使用官方API，在 [.Net](https://github.com/microsoft/dotnet) 平台
 
 <!-- 在这里写下项目的详细说明，告诉用户如何使用你的项目。 -->
 
-如果你想要开发第三方客户端，请参阅 [API 使用流程](/Docs/AboutCode/APIInstructions/Summary.md)
+如果你想要开发第三方客户端，请参阅 [主站内容 API](Docs/api/content.md)。
 
-[点我](/Docs/AboutCode/BasicTutorial/HowToRun.md) 查看如何搭建运行环境并运行项目
+参阅[主站本地运行与验证](Docs/development/HowToRun.md)搭建运行环境。
 
-或者查看 [看板娘的自我介绍](/Docs/Kanban/Summary.md)
+或者查看[旧版看板娘的自我介绍](Docs/integrations/kanban.md)。
 
-在参与项目之前，可以查看 [代码文档](/Docs/AboutCode/Summary.md) 了解代码结构，并阅读我们的 [代码规范]()
+在参与项目之前，可以查看[开发文档](Docs/README.md)了解代码结构，并阅读[主站前端编码规范](Docs/development/frontend-standards.md)。
 
 <span id="nav-8"></span>
 
@@ -281,7 +284,7 @@ QQ频道使用官方API，在 [.Net](https://github.com/microsoft/dotnet) 平台
 <details>
   <summary>点我 打开/关闭 维护者列表</summary>
 
-- [沙雕の方块](https://github.com/LittleFish-233) - 项目开发者，大三，努力成为全栈工程师中
+- [沙雕の方块](https://github.com/LittleFish-233) - 项目开发者
 
 </details>
 

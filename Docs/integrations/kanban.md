@@ -1,3 +1,7 @@
+# 旧版看板娘的自我介绍
+
+本文记录的是 [RobotClient](../../CnGalWebSite/CnGalWebSite.RobotClient) 的关键词版看板娘，不是所有机器人接入方式的通用手册。目前仓库另有 [RobotClientX](../../CnGalWebSite/CnGalWebSite.RobotClientX) 和 [AstrBot 交互插件](../../integrations/astrbot/plugins/astrbot_plugin_cngal_interaction/README.md)。以下保留旧版自述与使用示例。
+
 大家好呀，这里是CnGal资料站的看板娘，叫我看板娘就可以啦
 
 不知道大家还记得我吗？竟然能睡上好几年，该说不愧是我吗？欸嘿嘿~
