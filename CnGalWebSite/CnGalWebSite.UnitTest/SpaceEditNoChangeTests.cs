@@ -111,6 +111,43 @@ public class SpaceEditNoChangeTests
         }
     }
 
+    [Test]
+    public async Task SessionResubmitsOriginalProfileAfterPartialFailure()
+    {
+        var initial = NewModel();
+        initial.UserData.CanComment = true;
+        var submittedValues = new List<bool>();
+        var command = Proxy<ISpaceCommandService>((method, args) => method.Name switch
+        {
+            nameof(ISpaceCommandService.GetSpaceEditAsync) => Task.FromResult(SdkResult<SpaceEditViewModel>.Ok(initial)),
+            nameof(ISpaceCommandService.SubmitEditAsync) => Submit((SpaceEditViewModel)args![0]!),
+            _ => throw new NotSupportedException(method.Name)
+        });
+        var storage = Proxy<ILocalStorageService>((method, _) => Activator.CreateInstance(method.ReturnType));
+        var toast = new CgToastService();
+        await using var session = new SpaceEditSession(command, new TestNavigation(), storage, toast);
+        await session.InitializeAsync();
+
+        session.Model!.UserData.CanComment = false;
+        await session.SubmitAsync();
+        Assert.That(toast.DrainPending().Last().Title, Is.EqualTo("提交失败"));
+
+        session.Model.UserData.CanComment = true;
+        await session.SubmitAsync();
+
+        Assert.That(submittedValues, Is.EqualTo(new[] { false, true }));
+        Assert.That(toast.DrainPending().Last().Title, Is.EqualTo("保存成功"));
+
+        Task<SdkResult<string>> Submit(SpaceEditViewModel model)
+        {
+            // The profile request applied CanComment before the homepage request failed.
+            submittedValues.Add(model.UserData.CanComment);
+            return Task.FromResult(submittedValues.Count == 1
+                ? SdkResult<string>.Fail("SPACE_EDIT_SUBMIT_FAILED", "保存个人主页失败")
+                : SdkResult<string>.Ok("member"));
+        }
+    }
+
     private static SpaceEditViewModel NewModel() => new()
     {
         UserData = new() { Id = "member", UserName = "Member", SteamIds = [], Ranks = [new() { Name = "Member", IsShow = true }] },

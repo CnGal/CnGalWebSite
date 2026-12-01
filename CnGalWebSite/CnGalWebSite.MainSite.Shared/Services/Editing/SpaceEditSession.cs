@@ -27,6 +27,7 @@ public sealed class SpaceEditSession(ISpaceCommandService SpaceCommandService,
     public bool HasDraftRecovered => Draft.HasDraftRecovered;
     private SpaceEditViewModel? OriginalData => Draft.OriginalData;
 
+    private bool _hasAttemptedSubmit;
     private EditDraftController<SpaceEditViewModel>? _draft;
     public EditDraftController<SpaceEditViewModel> Draft => _draft ??= new(
         DraftKey, LocalStorage, ToastService, () => Model, data => Model = data);
@@ -65,7 +66,7 @@ public sealed class SpaceEditSession(ISpaceCommandService SpaceCommandService,
     {
         if (Model == null) return;
 
-        if (OriginalData is not null
+        if (!_hasAttemptedSubmit && OriginalData is not null
             && MarkdownContentComparer.AreEquivalent(Model.MainPage.MainPage, OriginalData.MainPage.MainPage)
             && EditableProfileSnapshot(Model.UserData) == EditableProfileSnapshot(OriginalData.UserData))
         {
@@ -96,6 +97,8 @@ public sealed class SpaceEditSession(ISpaceCommandService SpaceCommandService,
 
         try
         {
+            // Two separate requests can leave the server partly updated even after a reported failure.
+            _hasAttemptedSubmit = true;
             var result = await SpaceCommandService.SubmitEditAsync(Model, Draft.Token);
             if (Draft.IsDisposed) return;
             if (result.Success)
