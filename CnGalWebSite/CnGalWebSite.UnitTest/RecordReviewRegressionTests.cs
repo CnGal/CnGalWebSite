@@ -45,6 +45,27 @@ public class RecordReviewRegressionTests
 
     private AppDbContext Context() => new(options);
 
+    private sealed class NoCaseDb(DbContextOptions<AppDbContext> options) : AppDbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Lottery>().Property(e => e.Name).UseCollation("NOCASE");
+            modelBuilder.Entity<Entry>().Property(e => e.Name).UseCollation("NOCASE");
+            modelBuilder.Entity<Tag>().Property(e => e.Name).UseCollation("NOCASE");
+        }
+    }
+
+    private static async Task<AppDbContext> OpenNoCaseDbAsync()
+    {
+        var db = new NoCaseDb(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:").Options);
+        await db.Database.OpenConnectionAsync();
+        await db.Database.EnsureCreatedAsync();
+        db.Users.Add(new ApplicationUser { Id = AuthorId, UserName = "review-editor" });
+        await db.SaveChangesAsync();
+        return db;
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task DirectEditAndApprovalMaintainBothPeripheryDirections(bool approve)
@@ -276,6 +297,19 @@ public class RecordReviewRegressionTests
     public async Task UnchangedLinksKeepTheirPaddedTargets(bool hasTrimmedTwin)
     {
         await using var db = Context();
+        await AssertPaddedLinksAsync(db, hasTrimmedTwin, " A");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task NoCaseLinksKeepTheirPaddedTargets(bool hasTrimmedTwin)
+    {
+        await using var db = await OpenNoCaseDbAsync();
+        await AssertPaddedLinksAsync(db, hasTrimmedTwin, " a");
+    }
+
+    private static async Task AssertPaddedLinksAsync(AppDbContext db, bool hasTrimmedTwin, string submitted)
+    {
         if (hasTrimmedTwin)
         {
             db.AddRange(new Entry { Name = "A" }, new Tag { Name = "A" });
@@ -293,10 +327,10 @@ public class RecordReviewRegressionTests
         db.ChangeTracker.Clear();
 
         var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
-        var relations = new EditRelevancesViewModel { Id = game.Id, staffs = [new() { DisplayName = " A" }] };
-        var tags = new EditEntryTagViewModel { Id = game.Id, Tags = [new() { DisplayName = " A" }] };
-        var credits = new EditAddInforViewModel { Id = game.Id, Type = EntryType.Game, Publisher = " A",
-            Staffs = [new() { Name = " A", PositionOfficial = "编剧" }] };
+        var relations = new EditRelevancesViewModel { Id = game.Id, staffs = [new() { DisplayName = submitted }] };
+        var tags = new EditEntryTagViewModel { Id = game.Id, Tags = [new() { DisplayName = submitted }] };
+        var credits = new EditAddInforViewModel { Id = game.Id, Type = EntryType.Game, Publisher = submitted,
+            Staffs = [new() { Name = submitted, PositionOfficial = "编剧" }] };
         foreach (var result in new[] { await controller.EditRelevances(relations), await controller.EditTagsAsync(tags),
             await controller.EditAddInforAsync(credits) })
         {
@@ -317,19 +351,37 @@ public class RecordReviewRegressionTests
     public async Task BookingResolvesTheVisibleLottery(bool create, bool hasTrimmedTwin, bool paddedIsHidden)
     {
         await using var db = Context();
-        var trimmed = new Lottery { Name = "奖品" };
-        if (hasTrimmedTwin)
+        await AssertBookingLotteryAsync(db, create, " 奖品", " 奖品", hasTrimmedTwin ? "奖品" : null, paddedIsHidden, paddedIsHidden);
+    }
+
+    [TestCase(false, null, false)]
+    [TestCase(true, null, false)]
+    [TestCase(false, "Prize", false)]
+    [TestCase(true, "Prize", false)]
+    [TestCase(false, "prize", true)]
+    [TestCase(true, "prize", true)]
+    public async Task NoCaseBookingUsesThePreferredLottery(bool create, string? twin, bool expectTwin)
+    {
+        await using var db = await OpenNoCaseDbAsync();
+        await AssertBookingLotteryAsync(db, create, " prize", " Prize", twin, false, expectTwin);
+    }
+
+    private static async Task AssertBookingLotteryAsync(AppDbContext db, bool create, string submitted, string stored,
+        string? twin, bool paddedIsHidden, bool expectTwin)
+    {
+        var trimmed = new Lottery { Name = twin };
+        if (twin != null)
         {
             db.Lotteries.Add(trimmed);
             await db.SaveChangesAsync();
         }
-        var lottery = new Lottery { Name = " 奖品", IsHidden = paddedIsHidden };
+        var lottery = new Lottery { Name = stored, IsHidden = paddedIsHidden };
         db.Lotteries.Add(lottery);
         await db.SaveChangesAsync();
 
-        int expectedId = (int)(paddedIsHidden ? trimmed.Id : lottery.Id);
+        int expectedId = (int)(expectTwin ? trimmed.Id : lottery.Id);
         var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
-        var info = new EditAddInforViewModel { Type = EntryType.Game, Booking = new() { LotteryName = lottery.Name } };
+        var info = new EditAddInforViewModel { Type = EntryType.Game, Booking = new() { LotteryName = submitted } };
         int entryId;
         if (create)
         {

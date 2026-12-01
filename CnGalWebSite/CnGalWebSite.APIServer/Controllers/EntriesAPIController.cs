@@ -509,11 +509,12 @@ namespace CnGalWebSite.APIServer.Controllers
             var trimmed = name.Trim();
             var candidates = await _lotteryRepository.GetAll()
                 .Where(s => !s.IsHidden && (s.Name == name || s.Name == trimmed))
-                .Select(s => new { s.Id, s.Name, MatchesTrimmed = s.Name == trimmed })
+                .Select(s => new { s.Id, s.Name, MatchesRaw = s.Name == name, MatchesTrimmed = s.Name == trimmed })
                 .ToListAsync();
             // Database collations can equate different spellings, so rank exact spellings in memory.
             var lottery = candidates.FirstOrDefault(s => s.Name == name)
                 ?? candidates.FirstOrDefault(s => s.Name == trimmed)
+                ?? candidates.FirstOrDefault(s => s.MatchesRaw)
                 ?? candidates.FirstOrDefault(s => s.MatchesTrimmed);
             return (int?)lottery?.Id;
         }

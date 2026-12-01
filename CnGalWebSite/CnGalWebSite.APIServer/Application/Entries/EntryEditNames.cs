@@ -19,14 +19,17 @@ internal static class EntryEditNames
 
     internal static async Task<Result> PrepareAsync(EditAddInforViewModel model, IQueryable<string> entries)
     {
-        var exact = await FindPaddedNamesAsync((model.Staffs ?? []).Select(s => s.Name), entries);
+        var resolved = await FindPaddedNamesAsync((model.Staffs ?? []).Select(s => s.Name), entries);
         foreach (var goal in model.Booking.Goals)
         {
             goal.Name = goal.Name?.Trim();
         }
         foreach (var staff in model.Staffs ?? [])
         {
-            staff.Name = exact.Contains(staff.Name) ? staff.Name : staff.Name?.Trim();
+            if (staff.Name != null)
+            {
+                staff.Name = resolved.GetValueOrDefault(staff.Name, staff.Name.Trim());
+            }
         }
         return model.Validate();
     }
@@ -53,21 +56,46 @@ internal static class EntryEditNames
 
     private static async Task PrepareReferencesAsync(IQueryable<string> names, params List<RelevancesModel>[] groups)
     {
-        var exact = await FindPaddedNamesAsync(groups.SelectMany(g => g).Select(s => s.DisplayName), names);
+        var resolved = await FindPaddedNamesAsync(groups.SelectMany(g => g).Select(s => s.DisplayName), names);
         foreach (var group in groups)
         {
             group.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            foreach (var item in group.Where(s => !exact.Contains(s.DisplayName)))
+            foreach (var item in group)
             {
-                item.DisplayName = item.DisplayName.Trim();
+                item.DisplayName = resolved.GetValueOrDefault(item.DisplayName, item.DisplayName.Trim());
             }
         }
     }
 
-    // Ask the database only about ambiguous spellings, then compare the stored names ordinally.
-    private static async Task<HashSet<string>> FindPaddedNamesAsync(IEnumerable<string> input, IQueryable<string> names)
+    internal static async Task<Dictionary<string, string>> FindPaddedNamesAsync(IEnumerable<string> input, IQueryable<string> names)
     {
         var padded = input.Where(s => !string.IsNullOrWhiteSpace(s) && s != s.Trim()).Distinct().ToArray();
-        return padded.Length == 0 ? [] : (await names.Where(s => padded.Contains(s)).ToListAsync()).ToHashSet();
+        var resolved = new Dictionary<string, string>();
+        if (padded.Length == 0)
+        {
+            return resolved;
+        }
+
+        var candidates = padded.Concat(padded.Select(s => s.Trim())).Distinct().ToArray();
+        var stored = (await names.Where(s => candidates.Contains(s)).ToListAsync()).ToHashSet();
+        foreach (var raw in padded)
+        {
+            var trimmed = raw.Trim();
+            if (stored.Contains(raw))
+            {
+                resolved[raw] = raw;
+            }
+            else if (stored.Contains(trimmed) || stored.Count == 0)
+            {
+                resolved[raw] = trimmed;
+            }
+            else
+            {
+                // Only the database can associate a non-ordinal match with the submitted spelling.
+                resolved[raw] = await names.Where(s => s == raw || s == trimmed)
+                    .OrderByDescending(s => s == raw).FirstOrDefaultAsync() ?? trimmed;
+            }
+        }
+        return resolved;
     }
 }
