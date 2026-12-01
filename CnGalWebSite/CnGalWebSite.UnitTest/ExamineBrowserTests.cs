@@ -342,6 +342,50 @@ public class ExamineBrowserTests
         await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true })).ToHaveCountAsync(0);
     }
 
+    [Test]
+    public async Task ModalKeepsItsContentAndHeightUntilFadeOutFinishes()
+    {
+        await _page.GotoAsync(Site + "/expo/lottery");
+        var modal = _page.Locator(".cg-modal-panel").Filter(new() { Has = _page.Locator(".cg-rules-dialog") });
+        foreach (var closeMethod in new[] { "button", "Escape", "backdrop" })
+        {
+            await _page.GetByText("抽奖规则", new() { Exact = true }).ClickAsync();
+            await Expect(modal).ToBeVisibleAsync();
+            await modal.EvaluateAsync("""
+                async element => {
+                    await Promise.allSettled(element.getAnimations().map(animation => animation.finished));
+                    const height = element.offsetHeight;
+                    element.exitFrames = new Promise(resolve => {
+                        let sampled = false, collapsed = false;
+                        function sample() {
+                            const { display, opacity, flexDirection } = getComputedStyle(element);
+                            if (display === 'none') {
+                                resolve(sampled && !collapsed);
+                                return;
+                            }
+                            if (Number(opacity) > 0 && Number(opacity) < 1) {
+                                sampled = true;
+                                collapsed ||= element.offsetHeight !== height || flexDirection !== 'column'
+                                    || !element.querySelector('.cg-rules-dialog');
+                            }
+                            requestAnimationFrame(sample);
+                        }
+                        requestAnimationFrame(sample);
+                    });
+                }
+                """);
+            var element = (await modal.ElementHandleAsync())!;
+            switch (closeMethod)
+            {
+                case "button": await modal.GetByRole(AriaRole.Button, new() { Name = "关闭" }).ClickAsync(); break;
+                case "Escape": await _page.Keyboard.PressAsync("Escape"); break;
+                case "backdrop": await _page.Mouse.ClickAsync(8, 8); break;
+            }
+            await Expect(_page.Locator(".cg-rules-dialog")).ToHaveCountAsync(0);
+            Assert.That(await element.EvaluateAsync<bool>("element => element.exitFrames"), Is.True, closeMethod);
+        }
+    }
+
     private async Task NoOverflow()
         => Assert.That(await _page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth + 1"), Is.True, $"Horizontal overflow: {_page.Url}");
 
