@@ -1,10 +1,8 @@
-@page "/revenues"
 @rendermode InteractiveServer
 
 @inject IStoreInfoQueryService StoreInfoQueryService
 @inject PageResponseState PageResponse
 @inject NavigationManager NavigationManager
-@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel.Stores
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
@@ -98,6 +96,9 @@
 </div>
 
 @code {
+    [Parameter]
+    public AiContentMode AiMode { get; set; } = AiContentPreferenceService.DefaultMode;
+
     [SupplyParameterFromQuery(Name = "year")]
     public int Year { get; set; }
 
@@ -157,7 +158,7 @@
 
         try
         {
-            var result = await StoreInfoQueryService.GetGameRevenueInfoAsync(Year, CurrentPage - 1, Max, Order, _cts!.Token, AiContentPreference.Mode);
+            var result = await StoreInfoQueryService.GetGameRevenueInfoAsync(Year, CurrentPage - 1, Max, Order, _cts!.Token, AiMode);
             if (result.Success && result.Data is not null)
             {
                 Items = result.Data.Items;
