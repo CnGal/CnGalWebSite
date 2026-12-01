@@ -54,6 +54,9 @@ public class ExamineBrowserTests
         var list = _page.GetByRole(AriaRole.List, new() { Name = "编辑记录" });
         var cards = list.GetByRole(AriaRole.Listitem);
         await Expect(list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 4", Exact = true })).ToBeVisibleAsync();
+        await Expect(cards.First).ToHaveClassAsync("cg-space-edit-record-item");
+        await Expect(cards.First.GetByRole(AriaRole.Img, new() { Name = "已通过" })).ToBeVisibleAsync();
+        await Expect(cards.First.GetByText("词条", new() { Exact = true })).ToHaveClassAsync("cg-space-edit-record-type-badge");
         await Expect(_page.GetByRole(AriaRole.Table)).ToHaveCountAsync(0);
         await _page.GetByRole(AriaRole.Button, new() { Name = "上一页" }).ClickAsync();
         await Expect(cards.First).ToContainTextAsync("词条编辑 14");
@@ -61,11 +64,12 @@ public class ExamineBrowserTests
         await filter.ClickAsync();
         await _page.GetByRole(AriaRole.Option, new() { Name = "已通过", Exact = true }).ClickAsync();
         await Expect(cards).ToHaveCountAsync(5);
-        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 13", Exact = true }))
-            .ToHaveAttributeAsync("href", "/entries/index/42");
+        var objectLink = list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 13", Exact = true });
+        await Expect(objectLink).ToHaveAttributeAsync("href", "/entries/index/42");
+        await objectLink.ClickAsync(new() { Trial = true });
         await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 13" }))
             .ToHaveAttributeAsync("href", "/home/editrecord?ContrastId=13&Mode=record");
-        await Expect(list.GetByText("待审核", new() { Exact = true })).ToHaveCountAsync(0);
+        await Expect(list.GetByRole(AriaRole.Img, new() { Name = "待审核" })).ToHaveCountAsync(0);
         await _page.GetByRole(AriaRole.Combobox, new() { Name = "编辑记录排序" }).ClickAsync();
         await _page.GetByRole(AriaRole.Option, new() { Name = "处理时间升序", Exact = true }).ClickAsync();
         await Expect(cards.First).ToContainTextAsync("词条编辑 1");
@@ -84,9 +88,13 @@ public class ExamineBrowserTests
 
         await filter.ClickAsync();
         await _page.GetByRole(AriaRole.Option, new() { Name = "未通过", Exact = true }).ClickAsync();
-        await Expect(cards.First).ToContainTextAsync("未通过");
+        var rejectedCard = cards.Filter(new() { Has = _page.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 2" }) });
+        var rejected = rejectedCard.GetByRole(AriaRole.Img, new() { Name = "未通过" });
+        await Expect(rejected).ToBeVisibleAsync();
         await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 2" }))
             .ToHaveAttributeAsync("href", "/examine?Id=2");
+        await rejected.ClickAsync(new() { Force = true });
+        await Expect(_page).ToHaveURLAsync(Site + "/examine?Id=2");
     }
 
     [Test]

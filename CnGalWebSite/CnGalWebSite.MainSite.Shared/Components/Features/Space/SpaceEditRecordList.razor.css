@@ -1,3 +1,134 @@
+.cg-space-tab-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--cg-spacing-8);
+    color: var(--cg-color-text-muted);
+    gap: var(--cg-spacing-2);
+}
+
+.cg-space-tab-empty ::deep .cg-mdi-icon {
+    width: 48px;
+    height: 48px;
+    opacity: 0.5;
+}
+
+.cg-space-edit-record-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+}
+
+.cg-space-edit-record-item {
+    position: relative;
+    display: flex;
+    gap: var(--cg-spacing-3);
+    padding: var(--cg-spacing-3);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border);
+    text-decoration: none;
+    color: inherit;
+    align-items: center;
+    transition: box-shadow var(--cg-transition-fast);
+}
+
+.cg-space-edit-record-item:hover {
+    box-shadow: var(--cg-shadow-md);
+}
+
+.cg-space-edit-record-status {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--cg-radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cg-space-edit-record-status ::deep .cg-mdi-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.cg-space-edit-record-status--passed {
+    background: var(--cg-color-emerald-subtle, #d1fae5);
+    color: var(--cg-color-success, #10b981);
+}
+
+.cg-space-edit-record-status--failed {
+    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
+    color: var(--cg-color-error);
+}
+
+.cg-space-edit-record-status--pending {
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    color: var(--cg-color-warning);
+}
+
+.cg-space-edit-record-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.cg-space-edit-record-title {
+    overflow-wrap: anywhere;
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
+    color: var(--cg-color-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+}
+
+.cg-space-edit-record-type-badge {
+    display: inline-flex;
+    padding: 1px 6px;
+    border-radius: var(--cg-radius-sm);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    color: var(--cg-color-primary);
+    flex-shrink: 0;
+}
+
+.cg-space-edit-record-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-3);
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-muted);
+    margin-top: 2px;
+}
+
+.cg-space-edit-record-op {
+    color: var(--cg-color-text-secondary);
+}
+
+/* Keep the record clickable across the row and let the object link open its own page. */
+.cg-space-edit-record-op::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--cg-radius-md);
+    content: "";
+}
+
+.cg-space-edit-record-op:focus-visible::after {
+    outline: 2px solid var(--cg-color-primary);
+}
+
+.cg-space-edit-record-target {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    color: inherit;
+}
+
 .space-edit-record-controls,
 .space-edit-record-footer {
     display: flex;
@@ -10,85 +141,8 @@
     margin-bottom: var(--cg-spacing-3);
 }
 
-.space-edit-record-list {
-    display: grid;
-    gap: var(--cg-spacing-2);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.space-edit-record-card,
-.space-edit-record-state {
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-surface);
-    padding: var(--cg-spacing-4);
-}
-
-.space-edit-record-card {
-    display: grid;
-    gap: var(--cg-spacing-2);
-}
-
-.space-edit-record-card__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--cg-spacing-3);
-}
-
-.space-edit-record-card__header ::deep .examine-status-badge {
-    flex-shrink: 0;
-}
-
-.space-edit-record-card__object {
-    min-width: 0;
-    font-weight: var(--cg-font-weight-semibold);
-    overflow-wrap: anywhere;
-}
-
-.space-edit-record-card__object a,
-.space-edit-record-card__operation {
-    color: var(--cg-color-link);
-}
-
-.space-edit-record-card__operation {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    justify-self: start;
-    font-size: var(--cg-font-size-sm);
-}
-
-.space-edit-record-card__operation ::deep .cg-mdi-icon {
-    width: 16px;
-    height: 16px;
-}
-
-.space-edit-record-card__dates {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--cg-spacing-1) var(--cg-spacing-3);
-    font-size: var(--cg-font-size-xs);
-}
-
-.space-edit-record-card__id,
-.space-edit-record-card__dates,
-.space-edit-record-footer,
-.space-edit-record-state {
-    color: var(--cg-color-text-muted);
-}
-
 .space-edit-record-footer {
     margin-top: var(--cg-spacing-3);
+    color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
-}
-
-.space-edit-record-state {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--cg-spacing-2);
 }
