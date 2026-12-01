@@ -1,4 +1,5 @@
 using System.Reflection;
+using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Ranks;
@@ -223,6 +224,53 @@ public class RecordReviewRegressionTests
         ApplyTime = new DateTime(2020, 1, 1).AddMinutes(offset), PassedTime = new DateTime(2020, 1, 1).AddMinutes(offset)
     };
 
+    [Test]
+    public async Task FreshGameCanBeDisplayedWithoutOptionalInformationTypes()
+    {
+        await using var db = Context();
+        await db.EntryInformationTypes.ExecuteDeleteAsync();
+        var game = new Entry { Type = EntryType.Game, Name = "本地游戏", DisplayName = "本地游戏" };
+        db.Entries.Add(game);
+        await db.SaveChangesAsync();
+        var view = await new RealRecordServices(db).Get<EntryService>().GetEntryIndexViewModelAsync(game);
+        Assert.That(view.Name, Is.EqualTo("本地游戏"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task CreateAndRenameCheckTheTrimmedUniqueName(bool create)
+    {
+        await using var db = Context();
+        db.Entries.Add(new Entry { Name = "游戏 A" });
+        await db.SaveChangesAsync();
+        var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
+        var main = new EditMainViewModel { Name = "　游戏 A\t", DisplayName = "游戏" };
+        var response = create
+            ? await controller.EstablishEntryAsync(new EstablishEntryViewModel { Main = main })
+            : await controller.EditMainAsync(main);
+        Assert.That(response.Value?.Error, Is.EqualTo("该词条的名称与其他词条重复"));
+        Assert.That(await db.Examines.AnyAsync(), Is.False);
+    }
+
+    [Test]
+    public async Task PaddedStaffAndDelimitedPublisherNamesLinkToTheExistingEntry()
+    {
+        await using var db = Context();
+        var staff = new Entry { Name = "A B" };
+        db.Entries.Add(staff);
+        await db.SaveChangesAsync();
+        var model = new EditAddInforViewModel
+        {
+            Type = EntryType.Game, Publisher = " ， A B 、\tA B, ",
+            Staffs = [new() { Name = "　A B\t", PositionOfficial = "编剧" }]
+        };
+        var game = new Entry();
+        Assert.That(EntryEditNames.Prepare(model).Successful, Is.True);
+        await new RealRecordServices(db).Get<EntryService>().SetDataFromEditAddInforViewModelAsync(game, model, 0);
+        Assert.That(game.EntryStaffFromEntryNavigation.Select(s => s.ToEntry), Is.EqualTo(new[] { staff.Id, staff.Id }));
+        Assert.That(game.EntryStaffFromEntryNavigation.All(s => s.Name == null), Is.True);
+    }
+
     private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser actor)
     {
         var helper = DispatchProxy.Create<IAppHelper, ReviewApprovalProxy>();
@@ -242,6 +290,7 @@ public class ReviewApprovalProxy : DispatchProxy
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
     {
         "GetAPICurrentUserAsync" => Task.FromResult(Actor),
+        "IsEntryLockedAsync" => Task.FromResult(false),
         "CheckCurrentUserRole" => true,
         "UpdateUserIntegral" or "UpdateUserRanks" => Task.CompletedTask,
         _ => throw new InvalidOperationException("Unexpected approval dependency: " + method.Name)

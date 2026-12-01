@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 CnGal 资料站 — a non-profit, wiki-style Chinese Galgame/AVG encyclopedia website. This is the second-generation full rewrite, organized as a .NET monorepo with ~62 projects targeting net10.0 (migrating from net7.0/net8.0). The main site is at `https://www.cngal.org/`.
 
-## Build, and Lint Commands
+## Build, run and test
+
+Run the commands below from the repository root with the .NET 10 SDK (the older SDK version in the README is historical). For local service configuration, MySQL migrations and the login-free sample API, start with `Docs/AboutCode/BasicTutorial/HowToRun.md`.
 
 ```bash
 # Build the API Server (REST backend)
@@ -15,14 +17,22 @@ dotnet build ./CnGalWebSite/CnGalWebSite.APIServer
 # Build the new MainSite (Blazor Server, InteractiveServer mode)
 dotnet build ./CnGalWebSite/CnGalWebSite.MainSite
 
-# Format code per .editorconfig conventions
-dotnet format
+# Run MainSite after setting its local endpoints (see HowToRun.md)
+dotnet run --project ./CnGalWebSite/CnGalWebSite.MainSite --no-launch-profile
+
+# NUnit tests without the browser suite; or run just one SQLite regression
+dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest --filter 'TestCategory!=Browser&FullyQualifiedName!~ExamineBrowserTests'
+dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest --filter 'Name=RecordWithoutObjectIsRejectedWithoutThrowing'
+
+# Check formatting without rewriting the repository
+dotnet format CnGalWebSite.sln --verify-no-changes
 
 # Docker build (each deployable service has its own Dockerfile)
 docker build -f ./CnGalWebSite/CnGalWebSite.APIServer/Dockerfile .
 ```
 
-- **CI**: GitHub Actions (`.github/workflows/dotnet.yml` builds APIServer + Server on PR/push to master; 15 separate workflows handle per-service Docker image publishing)
+- Browser tests are separate: `CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/Examine.md` gives the local fixture, host settings and Edge test command.
+- `.github/workflows/dotnet.yml` builds APIServer + Server on PRs to master. Its test steps target the hosts, not the NUnit project; run the tests above explicitly.
 - **No dedicated linter** — code style is enforced by `.editorconfig` at the solution level
 
 ## Architecture
@@ -67,6 +77,10 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 - **All FK relationships** use `DeleteBehavior.Restrict` (no cascading deletes)
 - **DateTime values** are automatically converted to/from UTC (±8 hours for China timezone)
 - **Search**: Meilisearch
+
+### Editing and review
+
+The new `EntryCommandService` submits to the same `api/entries` create or section-edit actions as the older clients. Controllers resolve submitted names to entities; `EntryService.ExaminesCompletion` computes the differences and `IEditRecordService.SaveAndApplyEditRecord` handles the resulting review record. Normalize or validate input before these steps; historical replay in `RecordHistoryService` must still interpret older records as written.
 
 ### Authentication
 

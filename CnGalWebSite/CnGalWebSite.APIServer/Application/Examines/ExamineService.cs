@@ -4,6 +4,7 @@ using CnGalWebSite.APIServer.Application.Disambigs;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Favorites;
 using CnGalWebSite.APIServer.Application.Helper;
+using CnGalWebSite.APIServer.Application.Messages;
 using CnGalWebSite.APIServer.Application.Perfections;
 using CnGalWebSite.APIServer.Application.Peripheries;
 using CnGalWebSite.APIServer.Application.PlayedGames;
@@ -3914,67 +3915,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
             //获取发表评论的用户
             var user = await _userRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == examine.PubulicUserId);
-            //向归属者发送消息
-            Message message = null;
-            switch (examine.Type)
-            {
-                case CommentType.CommentArticle:
-                    if (examine.PubulicUserId == comment.Article.CreateUserId)
-                    {
-                        break;
-                    }
-                    message = new Message
-                    {
-                        Title = user.UserName,
-                        PostTime = DateTime.Now.ToCstTime(),
-                        Image = user.PhotoPath,
-                        // Rank = "系统",
-                        Text = "在你的文章『" + (comment.Article.DisplayName ?? comment.Article.Name) + "』下回复了你『\n" + examine.Text + "\n』",
-                        Link = "articles/index/" + comment.Article.Id,
-                        LinkTitle = comment.Article.Name,
-                        Type = MessageType.ArticleReply,
-                        ApplicationUserId = comment.Article.CreateUserId,
-                        AdditionalInfor = comment.Id.ToString()
-                    };
-                    break;
-                case CommentType.CommentUser:
-                    if (user.Id == comment.UserSpaceCommentManager.ApplicationUserId)
-                    {
-                        break;
-                    }
-                    message = new Message
-                    {
-                        Title = user.UserName,
-                        PostTime = DateTime.Now.ToCstTime(),
-                        Image = user.PhotoPath,
-                        // Rank = "系统",
-                        Text = "在你的空间下留言『\n" + examine.Text + "\n』",
-                        Link = "space/index/" + comment.UserSpaceCommentManager.ApplicationUserId,
-                        LinkTitle = comment.UserSpaceCommentManager.ApplicationUser.UserName,
-                        Type = MessageType.SpaceReply,
-                        ApplicationUserId = comment.UserSpaceCommentManager.ApplicationUserId,
-                        AdditionalInfor = comment.Id.ToString()
-                    };
-                    break;
-                case CommentType.ReplyComment:
-                    if (user.Id == comment.ParentCodeNavigation.ApplicationUserId)
-                    {
-                        break;
-                    }
-                    message = new Message
-                    {
-                        Title = user.UserName,
-                        PostTime = DateTime.Now.ToCstTime(),
-                        Image = user.PhotoPath,
-                        // Rank = "系统",
-                        Text = "在主题『" + (comment.Article?.DisplayName ?? comment.Entry?.DisplayName ?? comment.Periphery?.DisplayName ?? comment.Vote?.DisplayName ?? comment.Lottery?.DisplayName ?? comment.UserSpaceCommentManager?.ApplicationUserId) + "』你的评论『" + _appHelper.GetStringAbbreviation(comment.ParentCodeNavigation.Text, 20) + "』下回复了你『\n" + examine.Text + "\n』",
-                        Type = MessageType.CommentReply,
-                        Link = comment.ArticleId != null ? $"articles/index/{comment.ArticleId}" : (comment.EntryId != null ? $"entries/index/{comment.EntryId}" : (comment.PeripheryId != null ? $"peripheries/index/{comment.PeripheryId}" : (comment.VoteId != null ? $"votes/index/{comment.VoteId}" : (comment.LotteryId != null ? $"lotteries/index/{comment.LotteryId}" : "")))),
-                        ApplicationUserId = comment.ParentCodeNavigation.ApplicationUserId,
-                        AdditionalInfor = comment.Id.ToString()
-                    };
-                    break;
-            }
+            var message = CommentNotification.Create(comment, user, _appHelper.GetStringAbbreviation(comment.ParentCodeNavigation?.Text, 20));
             if (message != null)
             {
                 _ = await _messageRepository.InsertAsync(message);

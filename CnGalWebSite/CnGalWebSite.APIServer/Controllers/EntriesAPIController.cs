@@ -422,6 +422,11 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
             }
+            var validation = EntryEditNames.Prepare(model);
+            if (!validation.Successful)
+            {
+                return validation;
+            }
             //判断名称是否重复
             if (await _entryRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
             {
@@ -530,6 +535,11 @@ namespace CnGalWebSite.APIServer.Controllers
                 return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
             }
             //检查预约关联抽奖是否存在
+            var validation = EntryEditNames.Prepare(model);
+            if (!validation.Successful)
+            {
+                return validation;
+            }
             int lotteryId = 0;
             if(string.IsNullOrWhiteSpace( model.Booking.LotteryName)==false)
             {
@@ -719,15 +729,7 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
             }
-            //处理原始数据 删除空项目
-            model.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.Games.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.articles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.news.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            EntryEditNames.Prepare(model);
 
             //预处理 建立词条关联信息
             //判断关联是否存在
@@ -883,10 +885,10 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> EditTagsAsync(EditEntryTagViewModel model)
         {
-            //如果列表为空则进行创建
-            if (model.Tags == null)
+            var validation = EntryEditNames.Prepare(model);
+            if (!validation.Successful)
             {
-                model.Tags = new List<RelevancesModel>();
+                return validation;
             }
 
 
@@ -914,9 +916,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断关联是否存在
             var tags = new List<Tag>();
 
-            var tagNames = new List<string>();
-            tagNames.AddRange(model.Tags.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-            tagNames = tagNames.Distinct().ToList();
+            var tagNames = model.Tags.Select(tag => tag.DisplayName).Distinct();
 
             foreach (var item in tagNames)
             {
@@ -1125,6 +1125,11 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
                 }
+                var validation = EntryEditNames.Prepare(model.Main);
+                if (!validation.Successful)
+                {
+                    return validation;
+                }
                 //判断名称是否重复
                 if (await _entryRepository.FirstOrDefaultAsync(s => s.Name == model.Main.Name) != null)
                 {
@@ -1171,9 +1176,12 @@ namespace CnGalWebSite.APIServer.Controllers
                 //判断关联是否存在
                 var tags = new List<Tag>();
 
-                var tagNames = new List<string>();
-                tagNames.AddRange(model.Tags.Tags.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-                tagNames = tagNames.Distinct().ToList();
+                validation = EntryEditNames.Prepare(model.Tags);
+                if (!validation.Successful)
+                {
+                    return validation;
+                }
+                var tagNames = model.Tags.Tags.Select(tag => tag.DisplayName).Distinct();
 
                 foreach (var item in tagNames)
                 {
@@ -1188,15 +1196,7 @@ namespace CnGalWebSite.APIServer.Controllers
                     }
                 }
 
-                //处理原始数据 删除空项目
-                model.Relevances.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.Games.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.articles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.news.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+                EntryEditNames.Prepare(model.Relevances);
 
                 //预处理 建立词条关联信息
                 //判断关联是否存在
@@ -1237,6 +1237,11 @@ namespace CnGalWebSite.APIServer.Controllers
                 var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
                 var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
                 //检查预约关联抽奖是否存在
+                validation = EntryEditNames.Prepare(model.AddInfor);
+                if (!validation.Successful)
+                {
+                    return validation;
+                }
                 int lotteryId = 0;
                 if (string.IsNullOrWhiteSpace(model.AddInfor.Booking.LotteryName) == false)
                 {

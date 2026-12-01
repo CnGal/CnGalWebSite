@@ -1,216 +1,66 @@
-# 开发环境配置&项目运行教程
+# 主站本地开发：从哪一步开始？
 
-## 内容目录
+以下命令以仓库根目录为工作目录，使用 PowerShell 和 .NET 10 SDK。开发编辑历史或审核页面可以直接使用仓库里的样例；只有需要验证真实 MySQL 或登录流程时才需要搭建后端。
 
-<details open="open">
-  <summary>点我 打开/关闭 目录列表</summary>
+## 用现成样例验证编辑历史（不需要登录或 MySQL）
 
-- [开发环境配置&项目运行教程](#开发环境配置项目运行教程)
-  - [内容目录](#内容目录)
-  - [安装开发环境](#安装开发环境)
-  - [添加配置文件](#添加配置文件)
-  - [配置数据库](#配置数据库)
-  - [执行数据库迁移](#执行数据库迁移)
-  - [更改API网址为本地项目地址](#更改api网址为本地项目地址)
-  - [本地调试项目](#本地调试项目)
-
-</details>
-
-## Docker
-
-以下配置可能已过时，请查看 [Docker 示例配置文件](/examples/compose)，快速运行项目
-
-## 安装开发环境
-
-选择安装 [Visual Studio 2022](https://visualstudio.microsoft.com/zh-hans/vs/) 需要安装 ASP .Net 和Web 开发的工作负载，也可以使用 VS Code 等编辑器并安装 .Net 6.0 SDK
-
-## 添加配置文件
-
-打开CnGalWebSite解决方案
-
-切换到CnGalWebSite.APIServer项目
-
-新建Json配置文件，按需求填充以下内容
-
-````json
-{
-  "ConnectionStrings": {
-    //数据库连接字符串
-    "CnGalDBConnection": ""
-  },
-  //发送验证邮件的电子邮箱
-  "Server": "",
-  "Port": "465",
-  "SenderName": "CnGal资料站",
-  "SenderEmail": "",
-  "Account": "",
-  "Password": "",
-  //百度API
-  "BaiduAPIKey": "",
-  "BaiduSecretKey": "",
-  //微软第三方登入相关配置
-  "ThirdPartyLoginMicrosoft_client_id": "",
-  "ThirdPartyLoginMicrosoft_client_secret": "",
-  "ThirdPartyLoginMicrosoft_resource": "",
-  "ThirdPartyLoginMicrosoft_tenant": "",
-  //Github第三方登入相关配置 SSR
-  "ThirdPartyLoginGithub_SSR_client_id": "",
-  "ThirdPartyLoginGithub_SSR_client_secret": "",
-  //Github第三方登入相关配置 WASM
-  "ThirdPartyLoginGithub_WASM_client_id": "",
-  "ThirdPartyLoginGithub_WASM_client_secret": "",
-  //Gitee第三方登入相关配置
-  "ThirdPartyLoginGitee_client_id": "",
-  "ThirdPartyLoginGitee_client_secret": "",
-  //QQ第三方登入相关配置
-  "ThirdPartyLoginQQ_client_id": "",
-  "ThirdPartyLoginQQ_client_secret": "",
-
-  //阿里云 短信账户
-  "AccessKeyId": "",
-  "AccessKeySecret": "",
-  //互联网档案馆跳转链接
-  "BackUpArchiveUrl": "",
-  //image.cngal.org API密匙
-  "CnGalImageAPIToken": "",
-  //pic.cngal.top API密匙
-  "SliotsImageAPIToken": "",
-  //steam 密匙
-  "SteamAPIToken": "",
-  //Isthereanydeal 密匙
-  "IsthereanydealAPIToken": "",
-  //腾讯人机验证密匙
-  "TencentCaptchaAppId": "",
-  "TencentAppSecretKey": "",
-  //腾讯人机验证密匙
-  "GEETEST_ID": "",
-  "GEETEST_KEY": "",
-  //谷歌人机验证配置
-  "RecaptchaSettings": {
-    "SiteKey": "",
-    "SecretKey": "",
-    "Version": "",
-    "Domain": ""
-  },
-  "RcaptchaAPIToken": "",
-  //JWT令牌公匙
-  "JwtSecurityKey": "",
-  "JwtIssuer": "http://localhost",
-  "JwtAudience": "http://localhost",
-  "JwtExpiryInDays": 15
-}
-
-````
-打开 Program.cs 文件
-
-添加以下代码到 CreateHostBuilder 方法中
-
-````csharp
-.ConfigureAppConfiguration((hostingContext, config) =>
-                {
-                    config.AddJsonFile("你的配置文件的路径",
-                        optional: true,
-                        reloadOnChange: true);
-                })
-````
-完整的 Program.cs 文件如下:
-````csharp
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
-namespace CnGalWebSite.APIServer
-{
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            CreateHostBuilder(args).Build().Run();
-        }
-
-        public static IHostBuilder CreateHostBuilder(string[] args)
-        {
-            return Host.CreateDefaultBuilder(args)
-                .ConfigureAppConfiguration(builder =>
-                {
-                    builder.AddCommandLine(args);//设置添加命令行
-                })
-                .ConfigureAppConfiguration((hostingContext, config) =>
-                {
-                    config.AddJsonFile("你的配置文件的路径",
-                        optional: true,
-                        reloadOnChange: true);
-                })
-                .ConfigureWebHostDefaults(webBuilder =>
-                {
-                    webBuilder.UseStartup<Startup>();
-                })
-                .ConfigureLogging(logging =>
-                {
-                    logging.ClearProviders();
-                    logging.SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Trace);
-                });
-        }
-    }
-}
-
-````
-
-
-## 配置数据库
-
-默认使用MySQL数据库，如要使用其他数据库，请参阅 EF Core 使用说明
-
-将数据库连接字符串填充到上一步配置文件里的 CnaglDBConnection 字段
-
-
-## 执行数据库迁移
-
-打开程序包管理控制台，工具->NuGet包管理器->程序包管理器控制台
-
-切换启动项目为CnGalWebSite.APIServer
-
-![](https://cdn.nlark.com/yuque/0/2021/png/2357630/1625319744686-d0a6c336-e84c-4e69-a22d-affd8e43428b.png)
-
-
-输入Update-Databse命令，按下回车
-
-![](https://cdn.nlark.com/yuque/0/2021/png/2357630/1625319821276-d45561aa-4ca0-4cef-9763-05db104cd38f.png)
-
-## 更改API网址为本地项目地址
-
-切换 CnGalWebSite.DataModel 项目
-
-```
--- CnGalWebSite.DataModel
-   |-- Helper
-       |-- ToolHelper.cs
+```powershell
+dotnet test CnGalWebSite/CnGalWebSite.UnitTest --filter 'FullyQualifiedName~RecordHistoryServiceTests'
 ```
 
+这组测试在 SQLite 内存库中构造编辑记录，验证历史版本回放，退出后不留下业务数据。
 
-打开 ToolHelper.cs 文件
+如果要看前端页面，可以先启动审核用的本地模拟 API：
 
-打开ToolHeler.cs文件
+```powershell
+uv run --no-project python CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/examine_api.py
+```
 
-如图修改为本地地址 http://localhost:45160/
-````csharp
-public const string WebApiPath = "http://172.17.0.1:2001/";
-````
+另开终端执行 `(Invoke-RestMethod http://127.0.0.1:5361/api/entries/getentryview/42).name`，应返回 `图片注释测试`。接下来按[编辑记录与审核详情验收](../../../CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/Examine.md#浏览器验收)的第二、第三个终端步骤启动 MainSite、运行浏览器测试。该服务只模拟指定的词条和审核接口，不实现真实的用户登录，也不是 MySQL 种子。结束时用 Ctrl+C 停止本地服务。
 
+## 验证真实 MySQL 和登录
 
-## 本地调试项目
+主站 API 和鉴权中心是两个独立的服务。准备两个独立的本地 MySQL 8 数据库，为每个服务指定它自己的库。不要把两个项目的用户表迁到同一个库。无需修改 `Program.cs` 或把地址写死在源码中：
 
-设置启动项目
+| 启动项目 | 本地配置键（环境变量写法） | 用途 |
+| --- | --- | --- |
+| `CnGalWebSite.APIServer` | `ConnectionStrings__Default`、`JwtBearer__Authority` | 主站业务库、校验令牌的本地鉴权中心地址 |
+| `CnGalWebSite.IdentityServer` | `DefaultDBConnection` | 鉴权中心的用户、客户端、授权记录共用此库 |
+| `CnGalWebSite.MainSite` | `MainSiteApi__BaseAddress`、`Oidc__Authority`、`Oidc__ClientId`、`Oidc__ClientSecret` | 指向本地 API，并匹配本地注册的登录客户端 |
 
-右击NewCngalWebSite解决方案，单击弹出菜单上的设置启动项目
+[各服务的 Compose 示例](../../../examples/compose)列出了其他配置；它们是分服务的部署模板，不是包含数据库和测试数据的一键开发环境。请把会使用的服务地址改为本地地址。API 项目还会加载本机 user-secrets；如连接了错误的库，检查是否已设置同名键。
 
-![](https://cdn.nlark.com/yuque/0/2021/png/2357630/1625320020938-049901ea-a8f9-4e29-a762-5375db1d860e.png)
+### 推荐：初始化可重复使用的本地样例库
 
+在仅供开发的本地 MySQL 8 中创建两个库 `cngal_demo_site`、`cngal_demo_identity`，为本地开发账号授予这两个库的建表、迁移及读写权限。不要复用业务库。从仓库根目录运行（以下示例使用 PowerShell 7）：
 
-选择合适的项目启动，一般为API端+Server模式渲染
+```powershell
+$env:CNGAL_DEMO_DB_USER = 'cngal_demo'
+$env:CNGAL_DEMO_DB_PORT = '3306'
+$env:CNGAL_DEMO_DB_PASSWORD = Read-Host '本地 MySQL 开发账号密码' -MaskInput
+# 仅首次运行时生成；请在本机保存这一值，之后启动 MainSite 或重跑时复用。
+$env:Oidc__ClientSecret = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:Oidc__ClientId = 'cngal-local-demo'
+dotnet run --file examples/local-demo/Seed.cs
+```
 
-![](https://cdn.nlark.com/yuque/0/2021/png/2357630/1625320089476-69eb9005-4881-4103-91b5-e538f4c7c9fe.png)
+工具只连接 `127.0.0.1` 的上述固定库，执行四个上下文的迁移，再添加授权码客户端、主站使用的身份资源与 API scopes，以及一条「本地示例游戏」。控制台输出样例词条 ID；在本地 API 的 `/api/entries/GetEntryView/{id}` 检查。对同一库重跑不会增加同名样例或轮换已有客户端密钥。它不导入生产数据，也不创建用于登录的用户。
 
-按F5或点击上方绿箭头调试
+联调时将表格里的连接字符串指向对应的样例库，`Oidc__Authority` 和 `JwtBearer__Authority` 指向自己的本地 HTTPS 鉴权中心。用受本机信任的开发证书，在 `https://localhost:5167` 启动 MainSite（`ASPNETCORE_URLS` 加 `--no-launch-profile`）；种子的登录和登出回调分别是该地址下的 `/signin-oidc` 和 `/signout-callback-oidc`。真实登录仍需要可用的本地账户及鉴权中心的人机验证配置；只测审核页面用前述模拟 API。
 
+### 不使用样例时：手动迁移建表
+
+配置好上述本地连接和服务配置后，在 Visual Studio 的 **NuGet 程序包管理器控制台**执行（不是普通 PowerShell）。显式指定项目与上下文，避免把鉴权表迁到主站业务库：
+
+```powershell
+Update-Database -Project CnGalWebSite.APIServer -StartupProject CnGalWebSite.APIServer -Context AppDbContext
+Update-Database -Project CnGalWebSite.IdentityServer -StartupProject CnGalWebSite.IdentityServer -Context ApplicationDbContext
+Update-Database -Project CnGalWebSite.IdentityServer -StartupProject CnGalWebSite.IdentityServer -Context ConfigurationDbContext
+Update-Database -Project CnGalWebSite.IdentityServer -StartupProject CnGalWebSite.IdentityServer -Context PersistedGrantDbContext
+```
+
+### 为什么 `Clients` 还是空的？
+
+- `AppDbContext` 管主站词条等业务数据，`ApplicationDbContext` 管鉴权账户；少量内置记录不等于可供浏览的游戏和编辑历史。
+- `ConfigurationDbContext` 建立 `Clients`、允许的回调地址、授权范围等配置表；`PersistedGrantDbContext` 存运行时的授权记录。鉴权中心使用 EF 配置存储，启动时**不会**把 `CnGalWebSite.IdentityServer/Config.cs` 中的示例客户端写入数据库。`Clients` 表存在但没有行时，反复迁移也不会注册客户端。
+- 前端只设置 `Oidc__ClientId` 不会在服务端创建客户端。使用上面的开发种子，或者为自定义主站地址注册匹配的客户端；无需复制线上数据库。

@@ -204,9 +204,9 @@ UI 库：Masa Blazor, BlazorBootstrap
 
 数据库：Mysql 8.0
 
-ORM：Entity Framework Core 7.0
+主站 ORM：Entity Framework Core 10
 
-SDK：.Net 7.0
+主站 SDK：.NET 10。其他子项目以各自 `.csproj` 的目标框架为准。
 
 ### 鉴权中心
 
