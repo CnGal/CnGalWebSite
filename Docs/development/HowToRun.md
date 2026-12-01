@@ -17,10 +17,10 @@ dotnet test CnGalWebSite/CnGalWebSite.UnitTest --filter 'FullyQualifiedName~Reco
 
 这组测试在 SQLite 内存库中构造编辑记录，验证历史版本回放，退出后不留下业务数据。
 
-如果要看前端页面，可以先启动审核用的本地模拟 API：
+如果要看前端页面，安装 Python 3，然后启动审核用的本地模拟 API：
 
 ```powershell
-uv run --no-project python CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/examine_api.py
+python CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/examine_api.py
 ```
 
 另开终端执行 `(Invoke-RestMethod http://127.0.0.1:5361/api/entries/getentryview/42).name`，应返回 `图片注释测试`。接下来按[编辑记录与审核详情验收](../../CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/Examine.md#浏览器验收)的第二、第三个终端步骤启动 MainSite、运行浏览器测试。该服务只模拟指定的词条和审核接口，不实现真实的用户登录，也不是 MySQL 种子。结束时用 Ctrl+C 停止本地服务。

@@ -535,7 +535,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
             }
             //检查预约关联抽奖是否存在
-            var validation = EntryEditNames.Prepare(model);
+            var validation = await EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name));
             if (!validation.Successful)
             {
                 return validation;
@@ -696,6 +696,10 @@ namespace CnGalWebSite.APIServer.Controllers
             return _entryService.GetEditRelevancesViewModel(entry);
         }
 
+        private Task PrepareRelevancesAsync(EditRelevancesViewModel model) =>
+            EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name),
+                _articleRepository.GetAll().Select(a => a.Name), _videoRepository.GetAll().Select(v => v.Name));
+
         [HttpPost]
         public async Task<ActionResult<Result>> EditRelevances(EditRelevancesViewModel model)
         {
@@ -729,7 +733,7 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
             }
-            EntryEditNames.Prepare(model);
+            await PrepareRelevancesAsync(model);
 
             //预处理 建立词条关联信息
             //判断关联是否存在
@@ -885,7 +889,7 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> EditTagsAsync(EditEntryTagViewModel model)
         {
-            var validation = EntryEditNames.Prepare(model);
+            var validation = await EntryEditNames.PrepareAsync(model, _tagRepository.GetAll().Select(t => t.Name));
             if (!validation.Successful)
             {
                 return validation;
@@ -1176,7 +1180,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 //判断关联是否存在
                 var tags = new List<Tag>();
 
-                validation = EntryEditNames.Prepare(model.Tags);
+                validation = await EntryEditNames.PrepareAsync(model.Tags, _tagRepository.GetAll().Select(t => t.Name));
                 if (!validation.Successful)
                 {
                     return validation;
@@ -1196,7 +1200,7 @@ namespace CnGalWebSite.APIServer.Controllers
                     }
                 }
 
-                EntryEditNames.Prepare(model.Relevances);
+                await PrepareRelevancesAsync(model.Relevances);
 
                 //预处理 建立词条关联信息
                 //判断关联是否存在
@@ -1237,7 +1241,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
                 var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
                 //检查预约关联抽奖是否存在
-                validation = EntryEditNames.Prepare(model.AddInfor);
+                validation = await EntryEditNames.PrepareAsync(model.AddInfor, _entryRepository.GetAll().Select(e => e.Name));
                 if (!validation.Successful)
                 {
                     return validation;

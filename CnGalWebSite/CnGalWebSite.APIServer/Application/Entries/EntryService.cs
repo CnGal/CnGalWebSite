@@ -2992,12 +2992,14 @@ namespace CnGalWebSite.APIServer.Application.Entries
         {
             if (string.IsNullOrWhiteSpace(text) == false)
             {
-                var publishers = text.Split([',', '，', '、'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
-                var publisherEntries = await _entryRepository.GetAll().Where(s => publishers.Contains(s.Name)).ToListAsync();
-                foreach (var publisher in publishers)
+                var publishers = text.Split([',', '，', '、']).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+                var candidates = publishers.Concat(publishers.Select(s => s.Trim())).Distinct().ToArray();
+                var publisherEntries = await _entryRepository.GetAll().Where(s => candidates.Contains(s.Name)).ToListAsync();
+                foreach (var raw in publishers)
                 {
-                    var publisherEntry = publisherEntries.FirstOrDefault(s => s.Name == publisher);
+                    var publisher = raw.Trim();
+                    var publisherEntry = publisherEntries.FirstOrDefault(s => s.Name == raw)
+                        ?? publisherEntries.FirstOrDefault(s => s.Name == publisher);
 
                     if (newEntry.EntryStaffFromEntryNavigation.Any(s => s.ToEntry == publisherEntry?.Id && s.Name == (publisherEntry == null ? publisher : null) && s.PositionGeneral == type))
                     {

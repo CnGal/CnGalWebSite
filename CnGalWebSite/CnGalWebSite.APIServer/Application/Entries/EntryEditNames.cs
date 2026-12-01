@@ -1,6 +1,9 @@
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.APIServer.Application.Entries;
 
@@ -14,8 +17,9 @@ internal static class EntryEditNames
         return model.Validate();
     }
 
-    internal static Result Prepare(EditAddInforViewModel model)
+    internal static async Task<Result> PrepareAsync(EditAddInforViewModel model, IQueryable<string> entries)
     {
+        var exact = await FindPaddedNamesAsync((model.Staffs ?? []).Select(s => s.Name), entries);
         model.Booking.LotteryName = model.Booking.LotteryName?.Trim();
         foreach (var goal in model.Booking.Goals)
         {
@@ -23,32 +27,48 @@ internal static class EntryEditNames
         }
         foreach (var staff in model.Staffs ?? [])
         {
-            staff.Name = staff.Name?.Trim();
+            staff.Name = exact.Contains(staff.Name) ? staff.Name : staff.Name?.Trim();
         }
         return model.Validate();
     }
 
-    internal static void Prepare(EditRelevancesViewModel model)
+    internal static async Task PrepareAsync(EditRelevancesViewModel model, IQueryable<string> entries,
+        IQueryable<string> articles, IQueryable<string> videos)
     {
-        foreach (var group in new[] { model.Games, model.Groups, model.staffs, model.Roles, model.articles, model.news, model.videos, model.others })
+        await PrepareReferencesAsync(entries, model.Games, model.Groups, model.staffs, model.Roles);
+        await PrepareReferencesAsync(articles, model.articles, model.news);
+        await PrepareReferencesAsync(videos, model.videos);
+        model.others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+        foreach (var link in model.others)
         {
-            TrimNames(group);
+            link.DisplayName = link.DisplayName.Trim();
         }
     }
 
-    internal static Result Prepare(EditEntryTagViewModel model)
+    internal static async Task<Result> PrepareAsync(EditEntryTagViewModel model, IQueryable<string> tags)
     {
         model.Tags ??= [];
-        TrimNames(model.Tags);
+        await PrepareReferencesAsync(tags, model.Tags);
         return model.Validate();
     }
 
-    private static void TrimNames(List<RelevancesModel> items)
+    private static async Task PrepareReferencesAsync(IQueryable<string> names, params List<RelevancesModel>[] groups)
     {
-        items.RemoveAll(item => string.IsNullOrWhiteSpace(item.DisplayName));
-        foreach (var item in items)
+        var exact = await FindPaddedNamesAsync(groups.SelectMany(g => g).Select(s => s.DisplayName), names);
+        foreach (var group in groups)
         {
-            item.DisplayName = item.DisplayName.Trim();
+            group.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            foreach (var item in group.Where(s => !exact.Contains(s.DisplayName)))
+            {
+                item.DisplayName = item.DisplayName.Trim();
+            }
         }
+    }
+
+    // Ask the database only about ambiguous spellings, then compare the stored names ordinally.
+    private static async Task<HashSet<string>> FindPaddedNamesAsync(IEnumerable<string> input, IQueryable<string> names)
+    {
+        var padded = input.Where(s => !string.IsNullOrWhiteSpace(s) && s != s.Trim()).Distinct().ToArray();
+        return padded.Length == 0 ? [] : (await names.Where(s => padded.Contains(s)).ToListAsync()).ToHashSet();
     }
 }

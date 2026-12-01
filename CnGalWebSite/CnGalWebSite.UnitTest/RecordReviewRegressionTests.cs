@@ -265,10 +265,47 @@ public class RecordReviewRegressionTests
             Staffs = [new() { Name = "　A B\t", PositionOfficial = "编剧" }]
         };
         var game = new Entry();
-        Assert.That(EntryEditNames.Prepare(model).Successful, Is.True);
+        Assert.That((await EntryEditNames.PrepareAsync(model, db.Entries.Select(e => e.Name))).Successful, Is.True);
         await new RealRecordServices(db).Get<EntryService>().SetDataFromEditAddInforViewModelAsync(game, model, 0);
         Assert.That(game.EntryStaffFromEntryNavigation.Select(s => s.ToEntry), Is.EqualTo(new[] { staff.Id, staff.Id }));
         Assert.That(game.EntryStaffFromEntryNavigation.All(s => s.Name == null), Is.True);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UnchangedLinksKeepTheirPaddedTargets(bool hasTrimmedTwin)
+    {
+        await using var db = Context();
+        if (hasTrimmedTwin)
+        {
+            db.AddRange(new Entry { Name = "A" }, new Tag { Name = "A" });
+            await db.SaveChangesAsync();
+        }
+        var staff = new Entry { Name = " A", DisplayName = " A", Type = EntryType.Staff };
+        var tag = new Tag { Name = " A" };
+        var game = new Entry { Name = "Game", Type = EntryType.Game, Tags = [tag], Booking = new Booking() };
+        game.EntryRelationFromEntryNavigation.Add(new EntryRelation { ToEntryNavigation = staff });
+        game.EntryStaffFromEntryNavigation.Add(new EntryStaff { ToEntryNavigation = staff, PositionOfficial = "编剧" });
+        game.EntryStaffFromEntryNavigation.Add(new EntryStaff { ToEntryNavigation = staff,
+            PositionGeneral = PositionGeneralType.Publisher, PositionOfficial = PositionGeneralType.Publisher.GetDisplayName() });
+        db.Add(game);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
+        var relations = new EditRelevancesViewModel { Id = game.Id, staffs = [new() { DisplayName = " A" }] };
+        var tags = new EditEntryTagViewModel { Id = game.Id, Tags = [new() { DisplayName = " A" }] };
+        var credits = new EditAddInforViewModel { Id = game.Id, Type = EntryType.Game, Publisher = " A",
+            Staffs = [new() { Name = " A", PositionOfficial = "编剧" }] };
+        foreach (var result in new[] { await controller.EditRelevances(relations), await controller.EditTagsAsync(tags),
+            await controller.EditAddInforAsync(credits) })
+        {
+            Assert.That(result.Value?.Successful, Is.True, result.Value?.Error);
+        }
+        Assert.That(await db.Examines.AnyAsync(), Is.False, "Resubmitting the existing IDs should produce no diff.");
+        Assert.That(await db.EntryRelations.Where(r => r.FromEntry == game.Id).Select(r => r.ToEntry).SingleAsync(), Is.EqualTo(staff.Id));
+        Assert.That(await db.Entries.Where(e => e.Id == game.Id).SelectMany(e => e.Tags).Select(t => t.Id).SingleAsync(), Is.EqualTo(tag.Id));
+        Assert.That(await db.EntryStaffs.Where(s => s.FromEntry == game.Id).Select(s => s.ToEntry).ToListAsync(), Is.EqualTo(new[] { staff.Id, staff.Id }));
     }
 
     private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser actor)
