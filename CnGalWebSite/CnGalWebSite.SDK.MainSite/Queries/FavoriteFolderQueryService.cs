@@ -24,18 +24,18 @@ public sealed class FavoriteFolderQueryService(
 
     protected override ILogger Logger => logger;
 
-    public async Task<SdkResult<FavoriteFolderDetailViewModel>> GetFavoriteFolderDetailAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<FavoriteFolderDetailViewModel>> GetFavoriteFolderDetailAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:favorite-folder-detail:{id}";
-        if (memoryCache.TryGetValue(cacheKey, out FavoriteFolderDetailViewModel? cached, cacheRead) && cached is not null)
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out FavoriteFolderDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<FavoriteFolderDetailViewModel>(cached, cacheRead);
         }
 
-        var path = $"api/favorites/GetView/{id}";
+        var path = $"api/favorites/GetView/{id}?aiMode={aiMode}";
         var result = await GetSingleAsync<FavoriteFolderViewModel, FavoriteFolderDetailViewModel>(
             path,
             MapToDetailViewModel,
@@ -44,7 +44,7 @@ public sealed class FavoriteFolderQueryService(
             id,
             cancellationToken);
 
-        if (result.Success && result.Data is not null)
+        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, FolderDetailCacheDuration, cacheRead);

@@ -21,18 +21,18 @@ public sealed class EntryQueryService(
 
     protected override ILogger Logger => logger;
 
-    public async Task<SdkResult<EntryDetailViewModel>> GetEntryDetailAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<EntryDetailViewModel>> GetEntryDetailAsync(int id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = PublicCacheKeys.Detail("entry", id);
-        if (memoryCache.TryGetValue(cacheKey, out EntryDetailViewModel? cached, cacheRead) && cached is not null)
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out EntryDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<EntryDetailViewModel>(cached, cacheRead);
         }
 
-        var path = string.Format(EntryDetailPathTemplate, id);
+        var path = $"{string.Format(EntryDetailPathTemplate, id)}?aiMode={aiMode}";
         var result = await GetSingleAsync<EntryIndexViewModel, EntryDetailViewModel>(
             path,
             MapToViewModel,
@@ -41,7 +41,7 @@ public sealed class EntryQueryService(
             id,
             cancellationToken);
 
-        if (result.Success && result.Data is not null)
+        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, EntryCacheDuration, cacheRead);
@@ -52,18 +52,18 @@ public sealed class EntryQueryService(
     }
 
     public async Task<SdkResult<IReadOnlyList<GamePublishTimesCardItem>>> GetPublishGamesByTimeAsync(
-        int year, int month, int mode = 0, CancellationToken cancellationToken = default)
+        int year, int month, int mode = 0, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = $"main-site:publish-games-by-time:{year}:{month}:{mode}";
-        if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesCardItem>? cached, cacheRead) && cached is not null)
+        var cacheKey = $"main-site:publish-games-by-time:{year}:{month}:{mode}:{aiMode}";
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesCardItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<IReadOnlyList<GamePublishTimesCardItem>>(cached, cacheRead);
         }
 
-        var path = $"api/entries/GetPublishGamesByTime?year={year}&month={month}&mode={mode}";
+        var path = $"api/entries/GetPublishGamesByTime?year={year}&month={month}&mode={mode}&aiMode={aiMode}";
 
         var result = await GetAsync<List<EntryInforTipViewModel>>(
             path, "ENTRY_PUBLISH_TIMES", "游戏发布时间列表", cancellationToken);
@@ -83,24 +83,25 @@ public sealed class EntryQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
+        if (aiMode == AiContentMode.None)
+            memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<IReadOnlyList<GamePublishTimesCardItem>>(items, cacheRead);
     }
 
     public async Task<SdkResult<IReadOnlyList<GamePublishTimesTimelineItem>>> GetPublishGamesTimelineAsync(
-        long afterTime, long beforeTime, int mode = 0, CancellationToken cancellationToken = default)
+        long afterTime, long beforeTime, int mode = 0, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = $"main-site:publish-games-timeline:{afterTime}:{beforeTime}:{mode}";
-        if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesTimelineItem>? cached, cacheRead) && cached is not null)
+        var cacheKey = $"main-site:publish-games-timeline:{afterTime}:{beforeTime}:{mode}:{aiMode}";
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesTimelineItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<IReadOnlyList<GamePublishTimesTimelineItem>>(cached, cacheRead);
         }
 
-        var path = $"api/entries/GetPublishGamesTimeline?afterTime={afterTime}&beforeTime={beforeTime}&mode={mode}";
+        var path = $"api/entries/GetPublishGamesTimeline?afterTime={afterTime}&beforeTime={beforeTime}&mode={mode}&aiMode={aiMode}";
 
         var result = await GetAsync<List<PublishGamesTimelineModel>>(
             path, "ENTRY_PUBLISH_TIMES", "游戏发布时间线", cancellationToken);
@@ -120,7 +121,8 @@ public sealed class EntryQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
+        if (aiMode == AiContentMode.None)
+            memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<IReadOnlyList<GamePublishTimesTimelineItem>>(items, cacheRead);
     }
@@ -167,6 +169,7 @@ public sealed class EntryQueryService(
         Image = dto.MainImage ?? "",
         BriefIntroduction = dto.BriefIntroduction ?? "",
         PublishTime = dto.PublishTime
+        ,IsAiGenerated = dto.IsAiGenerated
     };
 
     private static GamePublishTimesTimelineItem MapToTimelineItem(PublishGamesTimelineModel dto) => new()
@@ -178,6 +181,7 @@ public sealed class EntryQueryService(
         Thumbnail = dto.Thumbnail ?? "",
         PublishTime = dto.PublishTime,
         PublishTimeNote = dto.PublishTimeNote
+        ,IsAiGenerated = dto.IsAiGenerated
     };
 
     private static BirthdayCalendarItem MapToBirthdayItem(RoleBrithdayViewModel dto)

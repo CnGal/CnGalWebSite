@@ -95,6 +95,9 @@ public interface IAdminCommandService
 
     Task<SdkResult<bool>> HideTagAsync(int[] ids, bool isHidden, CancellationToken cancellationToken = default);
 
+    Task<SdkResult<bool>> AddAiTagRuleAsync(int tagId, CancellationToken cancellationToken = default);
+    Task<SdkResult<bool>> RemoveAiTagRuleAsync(int tagId, CancellationToken cancellationToken = default);
+
     // ─── 抽奖操作 ───
 
     Task<SdkResult<bool>> EditLotteryPriorityAsync(long[] ids, int plusPriority, CancellationToken cancellationToken = default);

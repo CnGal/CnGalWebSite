@@ -136,6 +136,13 @@ public sealed class AdminQueryService(HttpClient httpClient, ILogger<AdminQueryS
         QueryParameterModel<TagSortField> parameter, CancellationToken cancellationToken = default)
         => QueryListAsync<TagOverviewModel, TagSortField>("api/tags/List", "ADMIN_TAGS", "标签", parameter, cancellationToken);
 
+    public Task<SdkResult<QueryResultModel<AiTagRuleOverviewModel, AiTagRuleSortField>>> GetAiTagRulesAsync(
+        QueryParameterModel<AiTagRuleSortField> parameter, CancellationToken cancellationToken = default)
+        => QueryListAsync<AiTagRuleOverviewModel, AiTagRuleSortField>("api/tags/ListAiTags", "ADMIN_AI_TAGS", "AI 标签", parameter, cancellationToken);
+
+    public Task<SdkResult<AiTagCoverageModel>> GetAiTagCoverageAsync(int tagId, CancellationToken cancellationToken = default)
+        => GetAsync<AiTagCoverageModel>($"api/tags/GetAiTagCoverage/{tagId}", "ADMIN_AI_TAG_COVERAGE", "AI 标签覆盖范围", cancellationToken);
+
     public Task<SdkResult<QueryResultModel<UserOverviewModel, UserSortField>>> GetUsersAsync(
         QueryParameterModel<UserSortField> parameter, CancellationToken cancellationToken = default)
         => QueryListAsync<UserOverviewModel, UserSortField>("api/account/ListUsers", "ADMIN_USERS", "用户", parameter, cancellationToken);

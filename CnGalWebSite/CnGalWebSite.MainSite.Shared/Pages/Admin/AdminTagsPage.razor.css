@@ -1,0 +1,9 @@
+.admin-ai-tag-add { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.admin-ai-tag-add ::deep .cg-autocomplete { width: min(28rem, 100%); }
+.admin-ai-tag-help { margin: .5rem 0 0; color: var(--cg-color-text-secondary); font-size: .875rem; }
+.admin-coverage-button { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; background: transparent; color: var(--cg-color-primary); cursor: pointer; }
+.admin-coverage-button ::deep svg { width: 1rem; height: 1rem; }
+.admin-coverage-status { display: block; margin-top: .35rem; color: var(--cg-color-text-secondary); font-size: .8rem; }
+.admin-coverage-list { display: grid; gap: .2rem; max-height: 12rem; overflow: auto; margin-top: .45rem; padding: .5rem; border: 1px solid var(--cg-color-border); border-radius: .4rem; background: var(--cg-color-bg); }
+.admin-coverage-list a { color: var(--cg-color-text); font-size: .8rem; text-decoration: none; }
+.admin-coverage-list a:hover { color: var(--cg-color-primary); }

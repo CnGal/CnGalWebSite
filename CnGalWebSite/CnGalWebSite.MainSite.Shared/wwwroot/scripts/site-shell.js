@@ -139,6 +139,28 @@ export function install(blazor) {
     let drawerElement = null;
     let drawerController = null;
 
+    function aiDialog(open, required = false) {
+        const dialog = document.getElementById('cg-ai-content-dialog');
+        if (!dialog) return;
+        if (open) {
+            dialog.dataset.required = required ? 'true' : 'false';
+            const current = cookie('cg-ai-content')?.replace('v1:', '');
+            dialog.querySelectorAll('[data-ai-mode]').forEach(option => {
+                const selected = option.dataset.aiMode === current;
+                option.classList.toggle('ai-content-dialog__option--selected', selected);
+                option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+            if (!dialog.open) dialog.showModal();
+        } else if (dialog.open && dialog.dataset.required !== 'true') {
+            dialog.close();
+        }
+    }
+
+    function ensureAiPreference() {
+        const value = cookie('cg-ai-content');
+        if (!['v1:hide', 'v1:mask', 'v1:none', 'v1:only'].includes(value)) aiDialog(true, true);
+    }
+
     function syncDrawerTriggerExpanded(expanded) {
         document.querySelectorAll('[data-cg-action="drawer-open"]').forEach(btn => {
             btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
@@ -185,6 +207,14 @@ export function install(blazor) {
     }
 
     document.addEventListener('click', event => {
+        const maskedCard = event.target.closest?.('.ai-content-mask');
+        if (maskedCard && matchMedia('(hover: none)').matches && !maskedCard.classList.contains('ai-content-mask--revealed')) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            maskedCard.classList.add('ai-content-mask--revealed');
+        }
+    }, true);
+    document.addEventListener('click', event => {
         const popupTrigger = event.target.closest?.('.cg-popup-menu__trigger');
         if (popupTrigger) {
             popupOpeners.set(popupTrigger, event.target.closest(popupTriggerControls));
@@ -204,6 +234,18 @@ export function install(blazor) {
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
             case 'scroll-top': scrollToTop(); break;
+            case 'ai-content-open': aiDialog(true, false); break;
+            case 'ai-content-close': aiDialog(false); break;
+            case 'ai-content-save': {
+                const mode = target.dataset.aiMode;
+                if (!['hide', 'mask', 'none', 'only'].includes(mode)) break;
+                setCookie('cg-ai-content', 'v1:' + mode);
+                const url = new URL(location.href);
+                url.searchParams.delete('Page');
+                url.searchParams.delete('page');
+                location.replace(url.href);
+                break;
+            }
             case 'reload': location.reload(); break;
             case 'audio-select': {
                 const playlist = target.closest('.cg-audio-playlist');
@@ -257,9 +299,14 @@ export function install(blazor) {
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
+        ensureAiPreference();
     });
     applyTheme();
     ensureDrawerController();
+    document.addEventListener('cancel', event => {
+        if (event.target?.id === 'cg-ai-content-dialog' && event.target.dataset.required === 'true') event.preventDefault();
+    });
+    ensureAiPreference();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };
     clarity.async = true;

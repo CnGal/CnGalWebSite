@@ -1,5 +1,6 @@
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Examines;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Lotteries;
 using CnGalWebSite.APIServer.Application.OperationRecords;
@@ -70,10 +71,12 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IQueryService _queryService;
         private readonly IRepository<Lottery, long> _lotteryRepository;
         private readonly ILotteryService _lotteryService;
+        private readonly IAiContentService _aiContentService;
 
         public PlayedGamesAPIController(IPlayedGameService playedGameService, ISteamInforService steamInforService, IRepository<ApplicationUser, string> userRepository, IRepository<Lottery, long> lotteryRepository, ILotteryService lotteryService,
         ILogger<PlayedGamesAPIController> logger, IOperationRecordService operationRecordService, IEditRecordService editRecordService, IQueryService queryService, IRepository<SteamAppRreview, int> steamAppRreviewRepository,
-        IRepository<PlayedGame, long> playedGameRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IExamineService examineService, IUserService userService, IRepository<Examine, string> examineRepository)
+        IRepository<PlayedGame, long> playedGameRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IExamineService examineService, IUserService userService, IRepository<Examine, string> examineRepository,
+        IAiContentService aiContentService)
         {
             _entryRepository = entryRepository;
             _appHelper = appHelper;
@@ -92,6 +95,7 @@ namespace CnGalWebSite.APIServer.Controllers
             _steamAppRreviewRepository = steamAppRreviewRepository;
             _lotteryRepository = lotteryRepository;
             _lotteryService = lotteryService;
+            _aiContentService = aiContentService;
         }
 
         /// <summary>
@@ -351,7 +355,7 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet("{id}")]
-        public async Task<ActionResult<List<GameRecordViewModel>>> GetUserGameRecordsAsync(string id)
+        public async Task<ActionResult<List<GameRecordViewModel>>> GetUserGameRecordsAsync(string id, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
@@ -371,12 +375,23 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             //获取词条
-            var games = await _playedGameRepository.GetAll().AsNoTracking()
+            var gamesQuery = _playedGameRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry).ThenInclude(s => s.Tags)
                 .Where(s => string.IsNullOrWhiteSpace(s.Entry.Name) == false && s.Entry.IsHidden == false)
                 .Where(s => s.ApplicationUserId == id)
-                .Where(s => isCurrentUser || (!s.IsHidden && s.ShowPublicly))
-                .ToListAsync();
+                .Where(s => isCurrentUser || (!s.IsHidden && s.ShowPublicly));
+
+            var aiGameIds = aiMode == AiContentMode.None
+                ? []
+                : await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted);
+            gamesQuery = aiMode switch
+            {
+                AiContentMode.Hide => gamesQuery.Where(s => !s.EntryId.HasValue || !aiGameIds.Contains(s.EntryId.Value)),
+                AiContentMode.Only => gamesQuery.Where(s => s.EntryId.HasValue && aiGameIds.Contains(s.EntryId.Value)),
+                _ => gamesQuery,
+            };
+
+            var games = await gamesQuery.ToListAsync(HttpContext.RequestAborted);
 
             var gameIds = games.Select(s => s.Id).ToList();
             //提前加载预览
@@ -415,7 +430,8 @@ namespace CnGalWebSite.APIServer.Controllers
                     ShowPublicly = item.ShowPublicly,
                     SystemSocre = item.SystemSocre,
                     CVSocre = item.CVSocre,
-                    IsDubbing = item.Entry.Tags.Any(s => s.Name == "无配音") == false
+                    IsDubbing = item.Entry.Tags.Any(s => s.Name == "无配音") == false,
+                    IsAiGenerated = aiMode == AiContentMode.Mask && aiGameIds.Contains(item.EntryId ?? 0)
                 });
             }
 

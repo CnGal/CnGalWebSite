@@ -5,6 +5,7 @@
 
 @inject IPlayedGameQueryService PlayedGameQueryService
 @inject ISpaceQueryService SpaceQueryService
+@inject IAiContentPreferenceService AiContentPreference
 
 @if (_gameRecords is not null)
 {
@@ -42,7 +43,7 @@
 
     private async Task LoadDataAsync()
     {
-        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(UserId);
+        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(UserId, aiMode: AiContentPreference.Mode);
         var steamInfoTask = PlayedGameQueryService.GetUserSteamInfoAsync(UserId);
 
         await Task.WhenAll(recordsTask, steamInfoTask);

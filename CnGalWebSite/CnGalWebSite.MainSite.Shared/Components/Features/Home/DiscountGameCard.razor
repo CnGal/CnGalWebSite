@@ -1,4 +1,4 @@
-<a href="/entries/index/@Item.Id" class="discount-card">
+<a href="/entries/index/@Item.Id" class="discount-card @(Item.IsAiGenerated ? "ai-content-mask" : null)">
     @if (!string.IsNullOrWhiteSpace(Item.MainImage))
     {
         <div class="discount-card__image-wrap">
@@ -53,6 +53,10 @@
             }
         </div>
     </div>
+    @if (Item.IsAiGenerated)
+    {
+        <span class="discount-card__ai-mask"><CgMdiIcon Name="mdiRobotOutline" />AI 生成作品<br /><small>悬停、聚焦或轻触查看</small></span>
+    }
 </a>
 
 @code {

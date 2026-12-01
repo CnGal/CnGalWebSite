@@ -3511,6 +3511,19 @@ namespace CnGalWebSite.APIServer.Migrations
                     b.ToTable("StoreInfo");
                 });
 
+            modelBuilder.Entity("CnGalWebSite.DataModel.Model.AiTagRule", b =>
+                {
+                    b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("TagId");
+
+                    b.ToTable("AiTagRules");
+                });
+
             modelBuilder.Entity("CnGalWebSite.DataModel.Model.Tag", b =>
                 {
                     b.Property<int>("Id")
@@ -5880,6 +5893,17 @@ namespace CnGalWebSite.APIServer.Migrations
                     b.Navigation("Entry");
                 });
 
+            modelBuilder.Entity("CnGalWebSite.DataModel.Model.AiTagRule", b =>
+                {
+                    b.HasOne("CnGalWebSite.DataModel.Model.Tag", "Tag")
+                        .WithOne("AiTagRule")
+                        .HasForeignKey("CnGalWebSite.DataModel.Model.AiTagRule", "TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("CnGalWebSite.DataModel.Model.Tag", b =>
                 {
                     b.HasOne("CnGalWebSite.DataModel.Model.Tag", "ParentCodeNavigation")
@@ -6532,6 +6556,8 @@ namespace CnGalWebSite.APIServer.Migrations
 
             modelBuilder.Entity("CnGalWebSite.DataModel.Model.Tag", b =>
                 {
+                    b.Navigation("AiTagRule");
+
                     b.Navigation("InverseParentCodeNavigation");
                 });
 

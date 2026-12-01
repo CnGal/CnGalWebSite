@@ -1,6 +1,7 @@
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.ViewModel.Dtos;
+using CnGalWebSite.DataModel.Model;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,7 @@ namespace CnGalWebSite.DataModel.Application.Search.Dtos
 {
     public class SearchInputModel : PagedAndFilterInput
     {
+        public AiContentMode AiMode { get; set; } = AiContentMode.None;
         public SearchSortField SortField { get; set; } = SearchSortField.Default;
         public SortDirection SortDirection { get; set; } = SortDirection.Descending;
 
@@ -39,6 +41,10 @@ namespace CnGalWebSite.DataModel.Application.Search.Dtos
             if (CurrentPage != 1)
             {
                 temp.Add("Page=" + CurrentPage);
+            }
+            if (AiMode != AiContentMode.None)
+            {
+                temp.Add("AiMode=" + AiMode);
             }
 
             if (Types.Count != 0)

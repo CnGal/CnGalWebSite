@@ -28,6 +28,8 @@ namespace CnGalWebSite.DataModel.ViewModel.Home
         /// 跳转链接
         /// </summary>
         public string Url { get; set; }
+
+        public bool IsAiGenerated { get; set; }
     }
 
     public class AnnouncementItemModel : HomeItemModel

@@ -3,6 +3,7 @@ using CnGalWebSite.Core.Models;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Home;
 using CnGalWebSite.APIServer.Application.Search;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.SteamInfors;
 using CnGalWebSite.APIServer.Application.Stores;
 using CnGalWebSite.APIServer.Application.Users;
@@ -74,11 +75,12 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<Carousel, int> _carouselRepository;
         private readonly IQueryService _queryService;
         private readonly IUserService _userService;
+        private readonly IAiContentService _aiContentService;
         private readonly IRepository<FriendLink, int> _friendLinkRepository;
 
         public HomeAPIController(ISearchHelper searchHelper, IAppHelper appHelper, IRepository<Article, long> articleRepository, IHostApplicationLifetime applicationLifetime, ILogger<HomeAPIController> logger, IRepository<StoreInfo, long> storeInfoRepository,
         IRepository<Entry, int> entryRepository, IHomeService homeService, IExamineService examineService, IRepository<Examine, long> examineRepository, IStoreInfoService storeInfoService, IRepository<Tag, int> tagRepository, IRepository<Recommend, long> recommendRepository,
-        IRepository<Comment, long> commentRepository, IRepository<Carousel, int> carouselRepository, IQueryService queryService, IRepository<FriendLink, int> friendLinkRepository, IUserService userService, IMemoryCache memoryCache)
+        IRepository<Comment, long> commentRepository, IRepository<Carousel, int> carouselRepository, IQueryService queryService, IRepository<FriendLink, int> friendLinkRepository, IUserService userService, IMemoryCache memoryCache, IAiContentService aiContentService)
         {
             _searchHelper = searchHelper;
             _entryRepository = entryRepository;
@@ -99,6 +101,7 @@ namespace CnGalWebSite.APIServer.Controllers
             _friendLinkRepository = friendLinkRepository;
             _userService = userService;
             _memoryCache = memoryCache;
+            _aiContentService = aiContentService;
         }
 
         /// <summary>
@@ -107,16 +110,16 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<PublishedGameItemModel>>> ListPublishedGames()
+        public async Task<ActionResult<List<PublishedGameItemModel>>> ListPublishedGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            return await _homeService.ListPublishedGames();
+            return await _homeService.ListPublishedGames(aiMode);
         }
 
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<RecentlyDemoGameItemModel>>> ListRecentlyDemoGames()
+        public async Task<ActionResult<List<RecentlyDemoGameItemModel>>> ListRecentlyDemoGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            return await _homeService.ListRecentlyDemoGames();
+            return await _homeService.ListRecentlyDemoGames(aiMode);
         }
 
         /// <summary>
@@ -125,9 +128,9 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<RecentlyEditedGameItemModel>>> ListRecentlyEditedGames()
+        public async Task<ActionResult<List<RecentlyEditedGameItemModel>>> ListRecentlyEditedGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            return await _homeService.ListRecentlyEditedGames();
+            return await _homeService.ListRecentlyEditedGames(aiMode);
 
         }
 
@@ -137,9 +140,9 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<UpcomingGameItemModel>>> ListUpcomingGames()
+        public async Task<ActionResult<List<UpcomingGameItemModel>>> ListUpcomingGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            return await _homeService.ListUpcomingGames();
+            return await _homeService.ListUpcomingGames(aiMode);
 
         }
 
@@ -230,23 +233,7 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<CarouselViewModel>>> GetActivityCarouselsViewAsync()
         {
-            var carouses = await _carouselRepository.GetAll().AsNoTracking().Where(s => s.Type == CarouselType.Activity && s.Priority >= 0).OrderByDescending(s => s.Priority).ToListAsync();
-
-            var model = new List<CarouselViewModel>();
-            foreach (var item in carouses)
-            {
-                model.Add(new CarouselViewModel
-                {
-                    Image = _appHelper.GetImagePath(item.Image, ""),
-                    Link = item.Link,
-                    Note = item.Note,
-                    Priority = item.Priority,
-                    Type = item.Type,
-                    Id = item.Id,
-                });
-            }
-
-            return model;
+            return await _homeService.GetActivityCarouselsViewAsync();
         }
 
         /// <summary>
@@ -288,13 +275,15 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<SearchViewModel>> SearchAsync([FromQuery] string[] Types, [FromQuery] string[] Times, [FromQuery] string Text, [FromQuery] SearchSortField sortField, [FromQuery] int Page, [FromQuery] SortDirection sortDirection = SortDirection.Descending)
+        public async Task<ActionResult<SearchViewModel>> SearchAsync([FromQuery] string[] Types, [FromQuery] string[] Times, [FromQuery] string Text, [FromQuery] SearchSortField sortField, [FromQuery] int Page, [FromQuery] SortDirection sortDirection = SortDirection.Descending, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
             try
             {
+                var input = SearchInputModel.Parse(Types, Times, Text, sortField, sortDirection, Page);
+                input.AiMode = aiMode;
                 return new SearchViewModel
                 {
-                    pagedResultDto = await _searchHelper.QueryAsync(SearchInputModel.Parse(Types, Times, Text, sortField, sortDirection, Page))
+                    pagedResultDto = await _searchHelper.QueryAsync(input)
                 };
             }
             catch (ArgumentException ex)
@@ -541,14 +530,21 @@ namespace CnGalWebSite.APIServer.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<FreeGameItemModel>>> ListFreeGames()
+        public async Task<ActionResult<List<FreeGameItemModel>>> ListFreeGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
             var entryIds = await _tagRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entries)
                 .Where(s => s.Name == "免费")
                 .Select(s => s.Entries.Where(s => s.IsHidden == false && string.IsNullOrWhiteSpace(s.Name) == false).Select(s => s.Id).ToList())
                 .FirstOrDefaultAsync();
 
+            entryIds = aiMode switch
+            {
+                AiContentMode.Hide => entryIds.Where(x => !aiIds.Contains(x)).ToList(),
+                AiContentMode.Only => entryIds.Where(aiIds.Contains).ToList(),
+                _ => entryIds
+            };
             entryIds = entryIds.ToList().Random().Take(16).ToList();
 
             var entries = await _entryRepository.GetAll().AsNoTracking()
@@ -560,11 +556,13 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 model.Add(new FreeGameItemModel
                 {
+                    Id = item.Id,
                     Image = _appHelper.GetImagePath(item.MainPicture, "app.png"),
                     Name = item.DisplayName,
                     Url = "entries/index/" + item.Id,
                     BriefIntroduction = item.BriefIntroduction,
-                    Tags = item.Tags.Where(s => s.Name.Contains("字幕") == false && s.Name.Contains("语音") == false && s.Name.Contains("免费") == false && s.Name.Contains("界面") == false).Select(s => s.Name).ToList()
+                    Tags = item.Tags.Where(s => s.Name.Contains("字幕") == false && s.Name.Contains("语音") == false && s.Name.Contains("免费") == false && s.Name.Contains("界面") == false).Select(s => s.Name).ToList(),
+                    IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.Id)
                 });
             }
 
@@ -574,11 +572,19 @@ namespace CnGalWebSite.APIServer.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<DiscountGameItemModel>>> ListDiscountGames()
+        public async Task<ActionResult<List<DiscountGameItemModel>>> ListDiscountGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var entryIds = await _storeInfoRepository.GetAll().AsNoTracking()
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var storeQuery = _storeInfoRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry)
-                .Where(s => s.PriceNow != null && s.CutNow != null && s.CutNow > 0 && s.Entry.IsHidden == false && string.IsNullOrWhiteSpace(s.Entry.Name) == false).Select(s => s.Id)
+                .Where(s => s.PriceNow != null && s.CutNow != null && s.CutNow > 0 && s.Entry.IsHidden == false && string.IsNullOrWhiteSpace(s.Entry.Name) == false);
+            storeQuery = aiMode switch
+            {
+                AiContentMode.Hide => storeQuery.Where(x => !aiIds.Contains(x.Entry.Id)),
+                AiContentMode.Only => storeQuery.Where(x => aiIds.Contains(x.Entry.Id)),
+                _ => storeQuery
+            };
+            var entryIds = await storeQuery.Select(s => s.Id)
                 .ToListAsync();
 
             entryIds = entryIds.ToList().Random().Take(16).ToList();
@@ -593,12 +599,14 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 var temp = new DiscountGameItemModel
                 {
+                    Id = item.Entry.Id,
                     Image = _appHelper.GetImagePath(item.Entry.MainPicture, "app.png"),
                     Name = item.Entry.DisplayName,
                     Url = "entries/index/" + item.Entry.Id,
                     BriefIntroduction = item.Entry.BriefIntroduction,
                     Price = item.PriceNow.Value,
-                    Cut = item.CutNow.Value
+                    Cut = item.CutNow.Value,
+                    IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.Entry.Id)
                 };
 
                 model.Add(temp);
@@ -730,11 +738,19 @@ namespace CnGalWebSite.APIServer.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<HotRecommendItemModel>>> ListHotRecommends()
+        public async Task<ActionResult<List<HotRecommendItemModel>>> ListHotRecommends([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var entryIds = await _recommendRepository.GetAll().AsNoTracking()
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var recommendQuery = _recommendRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry)
-                .Where(s => s.Entry != null && s.Entry.IsHidden == false && s.IsHidden == false)
+                .Where(s => s.Entry != null && s.Entry.IsHidden == false && s.IsHidden == false);
+            recommendQuery = aiMode switch
+            {
+                AiContentMode.Hide => recommendQuery.Where(x => !aiIds.Contains(x.EntryId)),
+                AiContentMode.Only => recommendQuery.Where(x => aiIds.Contains(x.EntryId)),
+                _ => recommendQuery
+            };
+            var entryIds = await recommendQuery
                 .Select(s => s.EntryId)
                 .ToListAsync();
 
@@ -749,11 +765,13 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 model.Add(new HotRecommendItemModel
                 {
+                    Id = item.EntryId,
                     Image = _appHelper.GetImagePath(item.Entry.MainPicture, "app.png"),
                     Name = item.Entry.DisplayName,
                     Url = "entries/index/" + item.EntryId,
                     BriefIntroduction = item.Entry.BriefIntroduction,
-                    Reason = item.Reason
+                    Reason = item.Reason,
+                    IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.EntryId)
                 });
             }
 

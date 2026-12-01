@@ -1,5 +1,6 @@
 ﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
@@ -7,6 +8,7 @@ using CnGalWebSite.APIServer.Application.Tags;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.APIServer.ExamineX;
+using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.DataModel.ExamineModel;
@@ -62,11 +64,13 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<Carousel, int> _carouselRepository;
         private readonly IUserService _userService;
         private readonly IQueryService _queryService;
+        private readonly IAiContentService _aiContentService;
+        private readonly AppDbContext _dbContext;
 
         private readonly RecordHistoryService _recordHistory;
 
         public TagsAPIController( IAppHelper appHelper, IRepository<Tag, int> tagRepository, ITagService tagService, IEditRecordService editRecordService, IRepository<Article, long> articleRepository, IUserService userService, IQueryService queryService,
-        IRepository<Entry, int> entryRepository, IExamineService examineService, IRepository<Examine, long> examineRepository, IEntryService entryService, IRepository<Carousel, int> carouselRepository, IArticleService articleService, RecordHistoryService recordHistory)
+        IRepository<Entry, int> entryRepository, IExamineService examineService, IRepository<Examine, long> examineRepository, IEntryService entryService, IRepository<Carousel, int> carouselRepository, IArticleService articleService, RecordHistoryService recordHistory, IAiContentService aiContentService, AppDbContext dbContext)
         {
             
             _tagRepository = tagRepository;
@@ -83,11 +87,13 @@ namespace CnGalWebSite.APIServer.Controllers
             _userService = userService;
             _queryService = queryService;
             _recordHistory = recordHistory;
+            _aiContentService = aiContentService;
+            _dbContext = dbContext;
         }
 
         [AllowAnonymous]
         [HttpGet("{Id}")]
-        public async Task<ActionResult<TagIndexViewModel>> GetTagAsync(int id)
+        public async Task<ActionResult<TagIndexViewModel>> GetTagAsync(int id, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
 
             //获取当前用户ID
@@ -147,6 +153,7 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             var model = await _tagService.GetTagViewModel(tag);
+            model.ChildrenEntries = await _aiContentService.ApplyToEntryCardsAsync(model.ChildrenEntries, aiMode, HttpContext.RequestAborted);
 
 
             if (user != null)
@@ -807,11 +814,19 @@ namespace CnGalWebSite.APIServer.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<RandomTagModel>>> GetRandomTagsAsync()
+        public async Task<ActionResult<List<RandomTagModel>>> GetRandomTagsAsync([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
+            var aiGameIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted);
             var tagIds = await _tagRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entries)
-                .Where(s => s.Entries.Where(s=>string.IsNullOrWhiteSpace( s.Name)==false&&s.IsHidden==false).Count() > 3 && s.Name != "免费")
+                .Where(s => s.Entries.Count(entry => string.IsNullOrWhiteSpace(entry.Name) == false
+                    && entry.IsHidden == false
+                    && (entry.Type != EntryType.Game
+                        || aiMode == AiContentMode.None
+                        || aiMode == AiContentMode.Mask
+                        || (aiMode == AiContentMode.Hide && !aiGameIds.Contains(entry.Id))
+                        || (aiMode == AiContentMode.Only && aiGameIds.Contains(entry.Id)))) > 3
+                    && s.Name != "免费")
                 .Select(s => s.Id)
                 .ToListAsync();
 
@@ -824,7 +839,14 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     s.Id,
                     s.Name,
-                    Entries= s.Entries.Where(s => string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false).OrderBy(x => EF.Functions.Random()).Take(12)
+                    Entries = s.Entries.Where(entry => string.IsNullOrWhiteSpace(entry.Name) == false
+                        && entry.IsHidden == false
+                        && (entry.Type != EntryType.Game
+                            || aiMode == AiContentMode.None
+                            || aiMode == AiContentMode.Mask
+                            || (aiMode == AiContentMode.Hide && !aiGameIds.Contains(entry.Id))
+                            || (aiMode == AiContentMode.Only && aiGameIds.Contains(entry.Id))))
+                        .OrderBy(x => EF.Functions.Random()).Take(12)
                 })
                 .ToListAsync();
 
@@ -838,7 +860,9 @@ namespace CnGalWebSite.APIServer.Controllers
                 };
                 foreach (var infor in item.Entries)
                 {
-                    temp.Entries.Add(_appHelper.GetEntryInforTipViewModel(infor));
+                    var entry = _appHelper.GetEntryInforTipViewModel(infor);
+                    entry.IsAiGenerated = aiMode == AiContentMode.Mask && infor.Type == EntryType.Game && aiGameIds.Contains(infor.Id);
+                    temp.Entries.Add(entry);
                 }
                 model.Add(temp);
             }
@@ -1051,6 +1075,106 @@ namespace CnGalWebSite.APIServer.Controllers
 
             return model;
 
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        public async Task<QueryResultModel<AiTagRuleOverviewModel, AiTagRuleSortField>> ListAiTags(
+            QueryParameterModel<AiTagRuleSortField> model, CancellationToken cancellationToken)
+        {
+            var query = _dbContext.AiTagRules.AsNoTracking().Include(x => x.Tag).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(model.SearchText))
+                query = query.Where(x => x.Tag.Name.Contains(model.SearchText));
+
+            var total = await query.CountAsync(cancellationToken);
+            var sort = model.Sorts?.FirstOrDefault();
+            query = sort?.Field switch
+            {
+                AiTagRuleSortField.Name => sort.Direction == SortDirection.Ascending ? query.OrderBy(x => x.Tag.Name) : query.OrderByDescending(x => x.Tag.Name),
+                AiTagRuleSortField.IsHidden => sort.Direction == SortDirection.Ascending ? query.OrderBy(x => x.Tag.IsHidden) : query.OrderByDescending(x => x.Tag.IsHidden),
+                AiTagRuleSortField.CreatedAtUtc => sort.Direction == SortDirection.Ascending ? query.OrderBy(x => x.CreatedAtUtc) : query.OrderByDescending(x => x.CreatedAtUtc),
+                _ => sort?.Direction == SortDirection.Ascending ? query.OrderBy(x => x.TagId) : query.OrderByDescending(x => x.TagId),
+            };
+
+            var rows = await query.Skip((model.Page - 1) * model.ItemsPerPage).Take(model.ItemsPerPage)
+                .Select(x => new AiTagRuleOverviewModel
+                {
+                    TagId = x.TagId,
+                    Name = x.Tag.Name,
+                    IsHidden = x.Tag.IsHidden,
+                    CreatedAtUtc = x.CreatedAtUtc,
+                }).ToListAsync(cancellationToken);
+            var descendantCounts = await _aiContentService.GetDescendantCountsAsync(rows.Select(x => x.TagId), cancellationToken);
+            foreach (var row in rows)
+                row.DescendantCount = descendantCounts.GetValueOrDefault(row.TagId);
+
+            return new QueryResultModel<AiTagRuleOverviewModel, AiTagRuleSortField>
+            {
+                Items = rows,
+                Total = total,
+                Parameter = model,
+            };
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        public async Task<ActionResult<Result>> AddAiTag(EditAiTagRuleModel model, CancellationToken cancellationToken)
+        {
+            if (!await _dbContext.Tags.AnyAsync(x => x.Id == model.TagId, cancellationToken))
+                return NotFound(new Result { Successful = false, Error = "找不到指定标签" });
+            if (await _dbContext.AiTagRules.AnyAsync(x => x.TagId == model.TagId, cancellationToken))
+                return new Result { Successful = false, Error = "该标签已经是 AI 根标签" };
+
+            _dbContext.AiTagRules.Add(new AiTagRule { TagId = model.TagId, CreatedAtUtc = DateTime.UtcNow });
+            try
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new Result { Successful = false, Error = "添加失败：该规则可能已由其他管理员添加，或标签已被删除" });
+            }
+
+            return new Result { Successful = true };
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("{tagId:int}")]
+        public async Task<ActionResult<AiTagCoverageModel>> GetAiTagCoverage(int tagId, CancellationToken cancellationToken)
+        {
+            if (!await _dbContext.Tags.AnyAsync(x => x.Id == tagId, cancellationToken)) return NotFound();
+
+            var coveredIds = await _aiContentService.GetDescendantTagIdsAsync(tagId, cancellationToken);
+            var effectiveIds = await _aiContentService.GetEffectiveTagIdsAsync(cancellationToken);
+            var tags = await _dbContext.Tags.AsNoTracking()
+                .Where(x => coveredIds.Contains(x.Id))
+                .OrderBy(x => x.Name)
+                .Select(x => new AiTagCoverageItemModel
+                {
+                    TagId = x.Id,
+                    Name = x.Name,
+                    IsHidden = x.IsHidden,
+                })
+                .ToListAsync(cancellationToken);
+
+            return new AiTagCoverageModel
+            {
+                TagId = tagId,
+                IsEffective = effectiveIds.Contains(tagId),
+                Tags = tags,
+            };
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        public async Task<ActionResult<Result>> RemoveAiTag(EditAiTagRuleModel model, CancellationToken cancellationToken)
+        {
+            var rule = await _dbContext.AiTagRules.FindAsync([model.TagId], cancellationToken);
+            if (rule is null) return new Result { Successful = true };
+
+            _dbContext.AiTagRules.Remove(rule);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return new Result { Successful = true };
         }
 
         [Authorize(Roles = "Admin")]

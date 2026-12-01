@@ -12,7 +12,8 @@
                     <EntryCardItem Url="@($"/entries/index/{item.Id}")"
                                    Image="@item.MainImage"
                                    Title="@item.Name"
-                                   IsSquareCover="item.Type == EntryType.Role || item.Type == EntryType.Staff" />
+                                   IsSquareCover="item.Type == EntryType.Role || item.Type == EntryType.Staff"
+                                   IsAiGenerated="item.IsAiGenerated" />
                 </li>
             }
         </EntryCardList>

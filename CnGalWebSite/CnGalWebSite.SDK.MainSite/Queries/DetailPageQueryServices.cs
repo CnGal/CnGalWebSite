@@ -10,24 +10,24 @@ namespace CnGalWebSite.SDK.MainSite.Queries;
 public sealed class ArticlePageQueryService(IArticleQueryService articles, IExamineQueryService records,
     ICurrentUserAccessor user, ILogger<ArticlePageQueryService> logger) : IArticlePageQueryService
 {
-    public Task<SdkResult<ArticlePageModel>> GetAsync(long id, CancellationToken cancellationToken = default)
-        => DetailPageRequests.LoadAsync(token => articles.GetArticleDetailAsync(id, token), token => records.GetArticleEditRecordsAsync(id, token),
+    public Task<SdkResult<ArticlePageModel>> GetAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
+        => DetailPageRequests.LoadAsync(token => articles.GetArticleDetailAsync(id, token, aiMode), token => records.GetArticleEditRecordsAsync(id, token),
             (article, edits) => new ArticlePageModel(article, edits), user, logger, cancellationToken);
 }
 
 public sealed class VideoPageQueryService(IVideoQueryService videos, IExamineQueryService records,
     ICurrentUserAccessor user, ILogger<VideoPageQueryService> logger) : IVideoPageQueryService
 {
-    public Task<SdkResult<VideoPageModel>> GetAsync(long id, CancellationToken cancellationToken = default)
-        => DetailPageRequests.LoadAsync(token => videos.GetVideoDetailAsync(id, token), token => records.GetVideoEditRecordsAsync(id, token),
+    public Task<SdkResult<VideoPageModel>> GetAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
+        => DetailPageRequests.LoadAsync(token => videos.GetVideoDetailAsync(id, token, aiMode), token => records.GetVideoEditRecordsAsync(id, token),
             (video, edits) => new VideoPageModel(video, edits), user, logger, cancellationToken);
 }
 
 public sealed class TagPageQueryService(ITagQueryService tags, IExamineQueryService records,
     ICurrentUserAccessor user, ILogger<TagPageQueryService> logger) : ITagPageQueryService
 {
-    public Task<SdkResult<TagPageModel>> GetAsync(int id, CancellationToken cancellationToken = default)
-        => DetailPageRequests.LoadAsync(token => tags.GetTagDetailAsync(id, token), token => records.GetTagEditRecordsAsync(id, token),
+    public Task<SdkResult<TagPageModel>> GetAsync(int id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
+        => DetailPageRequests.LoadAsync(token => tags.GetTagDetailAsync(id, token, aiMode), token => records.GetTagEditRecordsAsync(id, token),
             (tag, edits) => new TagPageModel(tag, edits)
             {
                 PendingEdits = PendingEditSections.From(
@@ -40,8 +40,8 @@ public sealed class TagPageQueryService(ITagQueryService tags, IExamineQueryServ
 public sealed class PeripheryPageQueryService(IPeripheryQueryService peripheries, IExamineQueryService records,
     ICurrentUserAccessor user, ILogger<PeripheryPageQueryService> logger) : IPeripheryPageQueryService
 {
-    public Task<SdkResult<PeripheryPageModel>> GetAsync(long id, CancellationToken cancellationToken = default)
-        => DetailPageRequests.LoadAsync(token => peripheries.GetPeripheryDetailAsync(id, token), token => records.GetPeripheryEditRecordsAsync(id, token),
+    public Task<SdkResult<PeripheryPageModel>> GetAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
+        => DetailPageRequests.LoadAsync(token => peripheries.GetPeripheryDetailAsync(id, token, aiMode), token => records.GetPeripheryEditRecordsAsync(id, token),
             (periphery, edits) => new PeripheryPageModel(periphery, edits), user, logger, cancellationToken);
 }
 

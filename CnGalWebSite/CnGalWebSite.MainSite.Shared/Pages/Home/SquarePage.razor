@@ -1,6 +1,7 @@
 @page "/square"
 @inject IHomeQueryService HomeQueryService
 @inject PageResponseState PageResponse
+@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 
@@ -126,7 +127,7 @@ else
 
         try
         {
-            var result = await HomeQueryService.GetSquareSummaryAsync(_cts!.Token);
+            var result = await HomeQueryService.GetSquareSummaryAsync(_cts!.Token, AiContentPreference.Mode);
             if (result.Success && result.Data is not null)
             {
                 Model = result.Data;

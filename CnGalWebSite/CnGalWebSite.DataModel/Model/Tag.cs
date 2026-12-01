@@ -51,6 +51,8 @@ namespace CnGalWebSite.DataModel.Model
         /// </summary>
         public ICollection<Entry> Entries { get; set; } = new List<Entry>();
 
+        public AiTagRule AiTagRule { get; set; }
+
         public Tag ParentCodeNavigation { get; set; }
         public ICollection<Tag> InverseParentCodeNavigation { get; set; } = new List<Tag>();
     }

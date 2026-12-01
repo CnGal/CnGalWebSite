@@ -1,5 +1,6 @@
 using System.Collections;
 using CnGalWebSite.DataModel.ViewModel;
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using CnGalWebSite.DataModel.ViewModel.Home;
 using CnGalWebSite.DataModel.ViewModel.Lotteries;
@@ -28,17 +29,17 @@ public sealed class HomeQueryService(
     protected override ILogger Logger => logger;
 
     public async Task<SdkResult<HomeSummaryViewModel>> GetHomeSummaryAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         const string cacheKey = PublicCacheKeys.HomeSummary;
-        if (memoryCache.TryGetValue(cacheKey, out HomeSummaryViewModel? cached, cacheRead) && cached is not null)
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out HomeSummaryViewModel? cached, cacheRead) && cached is not null)
         {
             // 随机推荐数据不走缓存，每次重新请求
             var freshWarnings = new List<SdkErrorModel>();
             var freshRecommends = await GetListSafeAsync<HotRecommendItemModel>(
-                "api/home/ListHotRecommends", "HOME_HOT_RECOMMENDS_FAILED",
+                $"api/home/ListHotRecommends?aiMode={aiMode}", "HOME_HOT_RECOMMENDS_FAILED",
                 freshWarnings, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<HomeSummaryViewModel>(cached with
@@ -53,13 +54,13 @@ public sealed class HomeQueryService(
             warnings, cancellationToken);
         var carouselsTask = GetListSafeAsync<CarouselViewModel>("api/home/GetHomeCarouselsView",
             "HOME_CAROUSELS_FAILED", warnings, cancellationToken);
-        var hotRecommendsTask = GetListSafeAsync<HotRecommendItemModel>("api/home/ListHotRecommends",
+        var hotRecommendsTask = GetListSafeAsync<HotRecommendItemModel>($"api/home/ListHotRecommends?aiMode={aiMode}",
             "HOME_HOT_RECOMMENDS_FAILED", warnings, cancellationToken);
-        var publishedGamesTask = GetListSafeAsync<PublishedGameItemModel>("api/home/ListPublishedGames",
+        var publishedGamesTask = GetListSafeAsync<PublishedGameItemModel>($"api/home/ListPublishedGames?aiMode={aiMode}",
             "HOME_PUBLISHED_GAMES_FAILED", warnings, cancellationToken);
         var recentlyDemoGamesTask = GetListSafeAsync<RecentlyDemoGameItemModel>(
-            "api/home/ListRecentlyDemoGames", "HOME_RECENTLY_DEMO_GAMES_FAILED", warnings, cancellationToken);
-        var upcomingGamesTask = GetListSafeAsync<UpcomingGameItemModel>("api/home/ListUpcomingGames",
+            $"api/home/ListRecentlyDemoGames?aiMode={aiMode}", "HOME_RECENTLY_DEMO_GAMES_FAILED", warnings, cancellationToken);
+        var upcomingGamesTask = GetListSafeAsync<UpcomingGameItemModel>($"api/home/ListUpcomingGames?aiMode={aiMode}",
             "HOME_UPCOMING_GAMES_FAILED", warnings, cancellationToken);
         var activityCarouselsTask = GetListSafeAsync<CarouselViewModel>("api/home/GetActivityCarouselsView",
             "HOME_ACTIVITY_CAROUSELS_FAILED", warnings, cancellationToken);
@@ -81,7 +82,7 @@ public sealed class HomeQueryService(
         var announcementsTask = GetListSafeAsync<AnnouncementItemModel>("api/home/ListAnnouncements",
             "HOME_ANNOUNCEMENTS_FAILED", warnings, cancellationToken);
         var recentlyEditedGamesTask = GetListSafeAsync<RecentlyEditedGameItemModel>(
-            "api/home/ListRecentlyEditedGames", "HOME_RECENTLY_EDITED_GAMES_FAILED", warnings, cancellationToken);
+            $"api/home/ListRecentlyEditedGames?aiMode={aiMode}", "HOME_RECENTLY_EDITED_GAMES_FAILED", warnings, cancellationToken);
         var evaluationsTask = GetListSafeAsync<EvaluationItemModel>("api/home/ListEvaluations",
             "HOME_EVALUATIONS_FAILED", warnings, cancellationToken);
         var hotTagsTask = GetListSafeAsync<HotTagItemModel>("api/home/ListHotTags", "HOME_HOT_TAGS_FAILED",
@@ -89,9 +90,9 @@ public sealed class HomeQueryService(
         var latestCommentsTask = GetListSafeAsync<LatestCommentItemModel>(
             "api/home/ListLatestComments?renderMarkdown=true", "HOME_LATEST_COMMENTS_FAILED", warnings,
             cancellationToken);
-        var freeGamesTask = GetListSafeAsync<FreeGameItemModel>("api/home/ListFreeGames",
+        var freeGamesTask = GetListSafeAsync<FreeGameItemModel>($"api/home/ListFreeGames?aiMode={aiMode}",
             "HOME_FREE_GAMES_FAILED", warnings, cancellationToken);
-        var discountGamesTask = GetListSafeAsync<DiscountGameItemModel>("api/home/ListDiscountGames",
+        var discountGamesTask = GetListSafeAsync<DiscountGameItemModel>($"api/home/ListDiscountGames?aiMode={aiMode}",
             "HOME_DISCOUNT_GAMES_FAILED", warnings, cancellationToken);
 
         // 等待所有请求完成
@@ -138,7 +139,8 @@ public sealed class HomeQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        memoryCache.Set(cacheKey, model with { HotRecommends = [] }, HomeCacheDuration, cacheRead);
+        if (aiMode == AiContentMode.None)
+            memoryCache.Set(cacheKey, model with { HotRecommends = [] }, HomeCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<HomeSummaryViewModel>(model, cacheRead);
     }
@@ -150,7 +152,7 @@ public sealed class HomeQueryService(
         cancellationToken.ThrowIfCancellationRequested();
         var queryString = request.ToQueryParameterString();
         var cacheKey = $"main-site:typed-sort-v1:search:{queryString}";
-        if (memoryCache.TryGetValue(cacheKey, out SearchViewModel? cached, cacheRead) && cached is not null)
+        if (request.AiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out SearchViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<SearchViewModel>(cached, cacheRead);
@@ -159,7 +161,7 @@ public sealed class HomeQueryService(
         var path = $"api/home/search{queryString}";
         var result = await GetAsync<SearchViewModel>(path, "SEARCH", "搜索结果", cancellationToken);
 
-        if (result.Success && result.Data is not null)
+        if (request.AiMode == AiContentMode.None && result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, HomeCacheDuration, cacheRead);
@@ -170,12 +172,12 @@ public sealed class HomeQueryService(
     }
 
     public async Task<SdkResult<SquareSummaryViewModel>> GetSquareSummaryAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         const string cacheKey = "main-site:square-summary";
-        if (memoryCache.TryGetValue(cacheKey, out SquareSummaryViewModel? cached, cacheRead) && cached is not null)
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out SquareSummaryViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<SquareSummaryViewModel>(cached, cacheRead);
@@ -184,7 +186,7 @@ public sealed class HomeQueryService(
         var warnings = new List<SdkErrorModel>();
         const int totalRequests = 4;
 
-        var randomTagsResult = await GetListSafeAsync<RandomTagModel>("api/tags/GetRandomTags",
+        var randomTagsResult = await GetListSafeAsync<RandomTagModel>($"api/tags/GetRandomTags?aiMode={aiMode}",
             "SQUARE_RANDOM_TAGS_FAILED", warnings, cancellationToken);
         var lotteriesResult = await GetListSafeAsync<LotteryCardViewModel>("api/lotteries/GetLotteryCards",
             "SQUARE_LOTTERIES_FAILED", warnings, cancellationToken);
@@ -211,6 +213,7 @@ public sealed class HomeQueryService(
                     Name = e.Name ?? string.Empty,
                     MainImage = e.MainImage ?? string.Empty,
                     Type = e.Type,
+                    IsAiGenerated = e.IsAiGenerated,
                 }).ToList() ?? [],
             }).ToList(),
             Lotteries = lotteriesResult.Select(dto =>
@@ -252,7 +255,7 @@ public sealed class HomeQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        memoryCache.Set(cacheKey, model, HomeCacheDuration, cacheRead);
+        if (aiMode == AiContentMode.None) memoryCache.Set(cacheKey, model, HomeCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<SquareSummaryViewModel>(model, cacheRead);
     }

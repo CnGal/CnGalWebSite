@@ -1,5 +1,6 @@
 ﻿using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Home;
+using CnGalWebSite.DataModel.Model;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -7,23 +8,23 @@ namespace CnGalWebSite.APIServer.Application.Home
 {
     public interface IHomeService
     {
-        Task<List<RecentlyDemoGameItemModel>> ListRecentlyDemoGames();
+        Task<List<RecentlyDemoGameItemModel>> ListRecentlyDemoGames(AiContentMode aiMode = AiContentMode.None);
         /// <summary>
         /// 获取近期发售的游戏
         /// </summary>
         /// <returns></returns>
-        Task<List<PublishedGameItemModel>> ListPublishedGames();
+        Task<List<PublishedGameItemModel>> ListPublishedGames(AiContentMode aiMode = AiContentMode.None);
         /// <summary>
         /// 获取近期编辑的游戏或制作组
         /// </summary>
         /// <returns></returns>
-        Task<List<RecentlyEditedGameItemModel>> ListRecentlyEditedGames();
+        Task<List<RecentlyEditedGameItemModel>> ListRecentlyEditedGames(AiContentMode aiMode = AiContentMode.None);
 
         /// <summary>
         /// 获取即将发售游戏
         /// </summary>
         /// <returns></returns>
-        Task<List<UpcomingGameItemModel>> ListUpcomingGames();
+        Task<List<UpcomingGameItemModel>> ListUpcomingGames(AiContentMode aiMode = AiContentMode.None);
         /// <summary>
         /// 获取友情链接 
         /// </summary>
@@ -46,6 +47,7 @@ namespace CnGalWebSite.APIServer.Application.Home
         /// </summary>
         /// <returns></returns>
         Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync();
+        Task<List<CarouselViewModel>> GetActivityCarouselsViewAsync();
         /// <summary>
         /// 获取动态
         /// </summary>

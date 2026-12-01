@@ -1,5 +1,6 @@
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Examines;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Favorites;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Users;
@@ -85,11 +86,13 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IEditRecordService _editRecordService;
         private readonly IUserService _userService;
         private readonly IQueryService _queryService;
+        private readonly IAiContentService _aiContentService;
 
         public FavoriteFolderAPIController(IRepository<FavoriteFolder, long> favoriteFolderRepository, IRepository<Periphery, long> peripheryRepository, IRepository<Video, long> videoRepository, IRepository<Tag, long> tagRepository,
         IRepository<ApplicationUser, string> userRepository, IRepository<FavoriteObject, long> favoriteObjectRepository, IRepository<Examine, long> examineRepository,
          IFavoriteObjectService favoriteObjectService, IEditRecordService editRecordService, IUserService userService, IQueryService queryService,
-        IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IFavoriteFolderService favoriteFolderService)
+        IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IFavoriteFolderService favoriteFolderService,
+        IAiContentService aiContentService)
         {
             
             _entryRepository = entryRepository;
@@ -107,11 +110,12 @@ namespace CnGalWebSite.APIServer.Controllers
             _editRecordService= editRecordService;
             _userService = userService;
             _queryService = queryService;
+            _aiContentService = aiContentService;
         }
 
         [HttpGet("{id}")]
         [AllowAnonymous]
-        public async Task<ActionResult<FavoriteFolderViewModel>> GetView(long id)
+        public async Task<ActionResult<FavoriteFolderViewModel>> GetView(long id, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
@@ -171,6 +175,29 @@ namespace CnGalWebSite.APIServer.Controllers
 
             //建立视图模型
             var model = _favoriteFolderService.GetViewModel(folder);
+
+            if (aiMode != AiContentMode.None)
+            {
+                var aiGameIds = await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted);
+                model.Objects = model.Objects
+                    .Where(item => item.entry == null || item.entry.Type != EntryType.Game || aiMode switch
+                    {
+                        AiContentMode.Hide => !aiGameIds.Contains(item.entry.Id),
+                        AiContentMode.Only => aiGameIds.Contains(item.entry.Id),
+                        _ => true,
+                    })
+                    .ToList();
+
+                if (aiMode == AiContentMode.Mask)
+                {
+                    foreach (var entry in model.Objects
+                                 .Select(item => item.entry)
+                                 .Where(entry => entry?.Type == EntryType.Game))
+                    {
+                        entry.IsAiGenerated = aiGameIds.Contains(entry.Id);
+                    }
+                }
+            }
 
             if (user != null)
             {

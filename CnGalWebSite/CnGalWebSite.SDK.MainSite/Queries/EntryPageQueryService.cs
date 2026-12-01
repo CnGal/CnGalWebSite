@@ -17,7 +17,7 @@ public sealed class EntryPageQueryService(
     ICurrentUserAccessor currentUser,
     ILogger<EntryPageQueryService> logger) : IEntryPageQueryService
 {
-    public async Task<SdkResult<EntryPageModel>> GetAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<EntryPageModel>> GetAsync(int id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var token = lifetime.Token;
@@ -26,7 +26,7 @@ public sealed class EntryPageQueryService(
         var identityVersion = currentUser.IdentityVersion;
         try
         {
-            var entryTask = entries.GetEntryDetailAsync(id, token); tasks.Add(entryTask);
+            var entryTask = entries.GetEntryDetailAsync(id, token, aiMode); tasks.Add(entryTask);
             var peripheryTask = peripheries.GetEntryOverviewPeripheriesAsync(id, token); tasks.Add(peripheryTask);
             var catalogTask = folders.GetRelateFavoriteFoldersAsync(FavoriteObjectType.Entry, id, token); tasks.Add(catalogTask);
             var recordsTask = examines.GetEntryEditRecordPreviewAsync(id, token); tasks.Add(recordsTask);

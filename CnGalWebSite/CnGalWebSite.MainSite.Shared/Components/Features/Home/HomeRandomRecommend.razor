@@ -8,7 +8,7 @@
         {
             foreach (var item in HotRecommends.Take(8))
             {
-                <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction">
+                <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" IsAiGenerated="@item.IsAiGenerated">
                     @if (item.Reason != RecommendReason.None)
                     {
                         <span class="home-recommend-reason">

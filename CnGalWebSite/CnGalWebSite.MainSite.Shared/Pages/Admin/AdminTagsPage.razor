@@ -1,4 +1,6 @@
 @using CnGalWebSite.DataModel.Sorting
+@using CnGalWebSite.Core.Models
+@using CnGalWebSite.DataModel.ViewModel.Tags
 @page "/admin/listtags"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -7,72 +9,192 @@
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
 @implements IDisposable
-@using CnGalWebSite.Core.Models
-@using CnGalWebSite.DataModel.ViewModel.Tags
 
 <CgPageMeta Title="标签管理" />
-
 <div class="admin-list-page">
-    <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiTagOutline" aria-hidden="true" />
-        标签管理
-    </h1>
-
-    <CgDataTable TItem="TagOverviewModel" TSort="TagSortField"
-                 Title="标签列表"
-                 OnServerQuery="OnServerQuery"
-                 DefaultSortField="TagSortField.Id"
-                 DefaultSortDesc="true"
-                 @ref="_dataTable">
-        <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="Id" SortField="TagSortField.Id" Value="item => item.Id" Width="80px" />
-        <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="名称" SortField="TagSortField.Name" Value="item => item.Name">
-            <ChildContent Context="item">
-                <a class="admin-cell-name" href="@($"/tags/index/{item.Id}")">@item.Name</a>
-            </ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="最后编辑" SortField="TagSortField.LastEditTime" Value="item => item.LastEditTime">
-            <ChildContent Context="item">@item.LastEditTime.ToString("yyyy-MM-dd HH:mm")</ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="状态" SortField="TagSortField.IsHidden" Value="item => item.IsHidden">
-            <ChildContent Context="item">
-                @if (item.IsHidden) { <span class="admin-badge admin-badge--hidden">已隐藏</span> }
-                else { <span class="admin-badge admin-badge--visible">可见</span> }
-            </ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="操作" Sortable="false" Width="80px">
-            <ChildContent Context="item">
-                <div class="admin-actions">
-                    @if (item.IsHidden)
-                    { <button class="admin-action-btn admin-action-btn--show" title="显示" @onclick="() => ToggleHidden(item, false)"><CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" /></button> }
-                    else
-                    { <button class="admin-action-btn admin-action-btn--hide" title="隐藏" @onclick="() => ToggleHidden(item, true)"><CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" /></button> }
-                </div>
-            </ChildContent>
-        </CgDataTableColumn>
-    </CgDataTable>
+    <h1 class="admin-page-title"><CgMdiIcon Name="mdiTagOutline" aria-hidden="true" />标签管理</h1>
+    <CgTabs Items="@_tabs" DefaultActiveKey="tags" Variant="underline" AriaLabel="标签管理" Id="admin-tag-tabs">
+        <PanelTemplate>
+            @if (context == "tags")
+            {
+                <CgDataTable TItem="TagOverviewModel" TSort="TagSortField" Title="标签列表" OnServerQuery="OnServerQuery"
+                             DefaultSortField="TagSortField.Id" DefaultSortDesc="true" @ref="_dataTable">
+                    <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="Id" SortField="TagSortField.Id" Value="item => item.Id" Width="80px" />
+                    <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="名称" SortField="TagSortField.Name" Value="item => item.Name">
+                        <ChildContent Context="item"><a class="admin-cell-name" href="@($"/tags/index/{item.Id}")">@item.Name</a></ChildContent>
+                    </CgDataTableColumn>
+                    <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="最后编辑" SortField="TagSortField.LastEditTime" Value="item => item.LastEditTime">
+                        <ChildContent Context="item">@item.LastEditTime.ToString("yyyy-MM-dd HH:mm")</ChildContent>
+                    </CgDataTableColumn>
+                    <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="状态" SortField="TagSortField.IsHidden" Value="item => item.IsHidden">
+                        <ChildContent Context="item">
+                            @if (item.IsHidden) { <span class="admin-badge admin-badge--hidden">已隐藏</span> }
+                            else { <span class="admin-badge admin-badge--visible">可见</span> }
+                        </ChildContent>
+                    </CgDataTableColumn>
+                    <CgDataTableColumn TItem="TagOverviewModel" TSort="TagSortField" Title="操作" Sortable="false" Width="80px">
+                        <ChildContent Context="item">
+                            @if (item.IsHidden)
+                            { <button class="admin-action-btn admin-action-btn--show" title="显示" @onclick="() => ToggleHidden(item, false)"><CgMdiIcon Name="mdiEyeOutline" /></button> }
+                            else
+                            { <button class="admin-action-btn admin-action-btn--hide" title="隐藏" @onclick="() => ToggleHidden(item, true)"><CgMdiIcon Name="mdiEyeOffOutline" /></button> }
+                        </ChildContent>
+                    </CgDataTableColumn>
+                </CgDataTable>
+            }
+            else
+            {
+                <CgDataTable TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="AI 标签根规则" OnServerQuery="OnAiRulesQuery"
+                             DefaultSortField="AiTagRuleSortField.TagId" DefaultSortDesc="true" @ref="_aiTable">
+                    <ToolbarContent>
+                        <div class="admin-ai-tag-add">
+                            <label>选择标签</label>
+                            <CgAutoComplete RestrictToItems="true" @bind-Value="_selectedTagOption"
+                                            Items="_tagOptions" Placeholder="输入标签名称或 ID 搜索..." />
+                            <CgButton Variant="outline" OnClick="AddAiTagAsync"><CgMdiIcon Name="mdiPlus" />添加</CgButton>
+                        </div>
+                        <p class="admin-ai-tag-help">配置的标签及其全部后代标签都会被视为 AI 标签。</p>
+                    </ToolbarContent>
+                    <ChildContent>
+                        <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="标签 ID" SortField="AiTagRuleSortField.TagId" Value="item => item.TagId" Width="90px" />
+                        <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="名称" SortField="AiTagRuleSortField.Name" Value="item => item.Name">
+                            <ChildContent Context="item"><a class="admin-cell-name" href="@($"/tags/index/{item.TagId}")">@item.Name</a></ChildContent>
+                        </CgDataTableColumn>
+                        <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="状态" SortField="AiTagRuleSortField.IsHidden" Value="item => item.IsHidden">
+                            <ChildContent Context="item">
+                                @if (item.IsHidden) { <span class="admin-badge admin-badge--hidden">已隐藏</span> }
+                                else { <span class="admin-badge admin-badge--visible">可见</span> }
+                            </ChildContent>
+                        </CgDataTableColumn>
+                        <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="覆盖范围" Sortable="false" Width="240px">
+                            <ChildContent Context="item">
+                                <button class="admin-coverage-button" @onclick="() => ToggleCoverageAsync(item)">
+                                    @(item.DescendantCount + 1) 个标签（含根标签）
+                                    <CgMdiIcon Name="@(_coverageByTagId.ContainsKey(item.TagId) ? "mdiChevronUp" : "mdiChevronDown")" />
+                                </button>
+                                @if (_coverageLoading.Contains(item.TagId))
+                                {
+                                    <span class="admin-coverage-status">正在加载...</span>
+                                }
+                                else if (_coverageByTagId.TryGetValue(item.TagId, out var coverage))
+                                {
+                                    <div class="admin-coverage-list">
+                                        @foreach (var tag in coverage.Tags)
+                                        {
+                                            <a href="@($"/tags/index/{tag.TagId}")">@tag.Name (#@tag.TagId)@(tag.IsHidden ? " · 隐藏" : "")</a>
+                                        }
+                                    </div>
+                                }
+                            </ChildContent>
+                        </CgDataTableColumn>
+                        <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="添加时间" SortField="AiTagRuleSortField.CreatedAtUtc" Value="item => item.CreatedAtUtc">
+                            <ChildContent Context="item">@item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</ChildContent>
+                        </CgDataTableColumn>
+                        <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="操作" Sortable="false" Width="80px">
+                            <ChildContent Context="item"><button class="admin-action-btn admin-action-btn--hide" title="移除 AI 标签规则" @onclick="() => RemoveAiTagAsync(item)"><CgMdiIcon Name="mdiDeleteOutline" /></button></ChildContent>
+                        </CgDataTableColumn>
+                    </ChildContent>
+                </CgDataTable>
+            }
+        </PanelTemplate>
+    </CgTabs>
 </div>
 
 @code {
+    private readonly IReadOnlyList<CgTabItem> _tabs =
+    [
+        new("tags", "标签列表", "mdiTagOutline"),
+        new("ai", "AI 标签", "mdiRobotOutline"),
+    ];
     private CancellationTokenSource? _cts = new();
     private CgDataTable<TagOverviewModel, TagSortField>? _dataTable;
+    private CgDataTable<AiTagRuleOverviewModel, AiTagRuleSortField>? _aiTable;
+    private string? _selectedTagOption;
+    private IReadOnlyList<string> _tagOptions = [];
+    private readonly Dictionary<string, int> _tagOptionIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<int, AiTagCoverageModel> _coverageByTagId = [];
+    private readonly HashSet<int> _coverageLoading = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await AdminQueryService.GetTagsAsync(new QueryParameterModel<TagSortField>
+        {
+            Page = 1,
+            ItemsPerPage = 0,
+        }, _cts!.Token);
+        if (!result.Success || result.Data is null)
+        {
+            ToastService.Show(result.Error?.Message ?? "标签候选列表加载失败", variant: "error");
+            return;
+        }
+
+        var options = new List<string>();
+        foreach (var tag in result.Data.Items.OrderBy(tag => tag.Name).ThenBy(tag => tag.Id))
+        {
+            var label = $"{tag.Name} (#{tag.Id}){(tag.IsHidden ? " · 隐藏" : string.Empty)}";
+            options.Add(label);
+            _tagOptionIds[label] = tag.Id;
+        }
+        _tagOptions = options;
+    }
 
     private async Task<CgDataTableResult<TagOverviewModel>> OnServerQuery(CgDataTableRequest<TagSortField> request)
     {
-        var parameter = request.ToQueryParameter();
-        var result = await AdminQueryService.GetTagsAsync(parameter, _cts.Token);
-        return result.Success && result.Data is not null ? new CgDataTableResult<TagOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<TagOverviewModel>([], 0);
+        var result = await AdminQueryService.GetTagsAsync(request.ToQueryParameter(), _cts!.Token);
+        return result.Success && result.Data is not null ? new(result.Data.Items.ToList(), result.Data.Total) : new([], 0);
+    }
+
+    private async Task<CgDataTableResult<AiTagRuleOverviewModel>> OnAiRulesQuery(CgDataTableRequest<AiTagRuleSortField> request)
+    {
+        var result = await AdminQueryService.GetAiTagRulesAsync(request.ToQueryParameter(), _cts!.Token);
+        return result.Success && result.Data is not null ? new(result.Data.Items.ToList(), result.Data.Total) : new([], 0);
     }
 
     private async Task ToggleHidden(TagOverviewModel item, bool hide)
     {
-        var r = await AdminCommandService.HideTagAsync(new[] { item.Id }, hide, _cts.Token);
+        var r = await AdminCommandService.HideTagAsync([item.Id], hide, _cts!.Token);
         if (r.Success) { ToastService.Show(hide ? "已隐藏标签" : "已显示标签", variant: "success"); if (_dataTable is not null) await _dataTable.RefreshAsync(); }
-        else { ToastService.Show(r.Error?.Message ?? "操作失败", variant: "error"); }
+        else ToastService.Show(r.Error?.Message ?? "操作失败", variant: "error");
     }
 
-    public void Dispose()
+    private async Task AddAiTagAsync()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        if (_selectedTagOption is null || !_tagOptionIds.TryGetValue(_selectedTagOption, out var tagId)) { ToastService.Show("请选择现有标签", variant: "warning"); return; }
+        var r = await AdminCommandService.AddAiTagRuleAsync(tagId, _cts!.Token);
+        if (r.Success) { ToastService.Show("已添加 AI 标签规则，全部后代标签将自动生效", variant: "success"); _selectedTagOption = null; if (_aiTable is not null) await _aiTable.RefreshAsync(); }
+        else ToastService.Show(r.Error?.Message ?? "添加失败", variant: "error");
     }
+
+    private async Task RemoveAiTagAsync(AiTagRuleOverviewModel item)
+    {
+        var r = await AdminCommandService.RemoveAiTagRuleAsync(item.TagId, _cts!.Token);
+        if (r.Success)
+        {
+            _coverageByTagId.Remove(item.TagId);
+            var coverage = await AdminQueryService.GetAiTagCoverageAsync(item.TagId, _cts!.Token);
+            ToastService.Show(coverage.Success && coverage.Data?.IsEffective == true
+                ? "已移除根规则，但该标签仍被其他 AI 根标签覆盖"
+                : "已移除 AI 标签规则，标签本身未被删除", variant: "success");
+            if (_aiTable is not null) await _aiTable.RefreshAsync();
+        }
+        else ToastService.Show(r.Error?.Message ?? "移除失败", variant: "error");
+    }
+
+    private async Task ToggleCoverageAsync(AiTagRuleOverviewModel item)
+    {
+        if (_coverageByTagId.Remove(item.TagId)) return;
+        if (!_coverageLoading.Add(item.TagId)) return;
+        try
+        {
+            var result = await AdminQueryService.GetAiTagCoverageAsync(item.TagId, _cts!.Token);
+            if (result.Success && result.Data is not null) _coverageByTagId[item.TagId] = result.Data;
+            else ToastService.Show(result.Error?.Message ?? "覆盖范围加载失败", variant: "error");
+        }
+        finally
+        {
+            _coverageLoading.Remove(item.TagId);
+        }
+    }
+
+    public void Dispose() { _cts?.Cancel(); _cts?.Dispose(); }
 }

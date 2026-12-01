@@ -2,7 +2,7 @@
 @using CnGalWebSite.MainSite.Shared.Components.DesignSystem
 @inject NavigationManager NavigationManager
 
-<a href="/entries/index/@Item.Id" class="revenue-card" @onclick:preventDefault="false">
+<a href="/entries/index/@Item.Id" class="revenue-card @(Item.IsAiGenerated ? "ai-content-mask" : null)" @onclick:preventDefault="false">
     <div class="revenue-card__rank">
         <span class="revenue-card__rank-num">#@Item.Index</span>
     </div>
@@ -55,6 +55,10 @@
             </span>
         }
     </div>
+    @if (Item.IsAiGenerated)
+    {
+        <span class="revenue-card__ai-mask"><CgMdiIcon Name="mdiRobotOutline" />AI 生成作品<br /><small>悬停、聚焦或轻触查看</small></span>
+    }
 </a>
 
 @code {

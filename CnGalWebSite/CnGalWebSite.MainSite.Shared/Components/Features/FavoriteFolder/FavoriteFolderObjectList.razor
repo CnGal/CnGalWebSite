@@ -92,7 +92,8 @@ else
                     <EntryCardItem Url="@($"/entries/index/{item.Id}")"
                                    Image="@item.MainImage"
                                    Title="@item.Name"
-                                   IsSquareCover="isSquare" />
+                                   IsSquareCover="isSquare"
+                                   IsAiGenerated="@item.IsAiGenerated" />
                 }
             </div>
         </div>

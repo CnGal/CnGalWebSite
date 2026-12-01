@@ -37,6 +37,8 @@ public sealed class SquareRandomEntryModel
     public required string MainImage { get; init; }
 
     public required EntryType Type { get; init; }
+
+    public required bool IsAiGenerated { get; init; }
 }
 
 /// <summary>

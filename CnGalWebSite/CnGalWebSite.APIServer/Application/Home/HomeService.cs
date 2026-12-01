@@ -1,5 +1,6 @@
 
 using CnGalWebSite.APIServer.Application.Articles;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.DataModel.Helper;
@@ -24,10 +25,11 @@ namespace CnGalWebSite.APIServer.Application.Home
         private readonly IRepository<Video, int> _videoRepository;
         private readonly IAppHelper _appHelper;
         private readonly IArticleService _articleService;
+        private readonly IAiContentService _aiContentService;
 
         public HomeService(IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<Article, long> articleRepository, IRepository<Video, int> videoRepository,
         IArticleService articleService,
-        IRepository<Carousel, int> carouselRepository, IRepository<FriendLink, int> friendLinkRepository)
+        IRepository<Carousel, int> carouselRepository, IRepository<FriendLink, int> friendLinkRepository, IAiContentService aiContentService)
         {
             _entryRepository = entryRepository;
             _appHelper = appHelper;
@@ -36,15 +38,17 @@ namespace CnGalWebSite.APIServer.Application.Home
             _friendLinkRepository = friendLinkRepository;
             _articleService = articleService;
             _videoRepository = videoRepository;
+            _aiContentService = aiContentService;
         }
 
-        public async Task<List<RecentlyDemoGameItemModel>> ListRecentlyDemoGames()
+        public async Task<List<RecentlyDemoGameItemModel>> ListRecentlyDemoGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<RecentlyDemoGameItemModel>();
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
 
             //获取近期新作
             var tempDateTimeNow = DateTime.Now.ToCstTime().Date;
-            var entry_result3 = await _entryRepository.GetAll().AsNoTracking()
+            var demoQuery = _entryRepository.GetAll().AsNoTracking()
                 .Include(s => s.Tags)
                 .Include(s => s.Releases)
                 .Where(s => s.Type == EntryType.Game && s.Name != null && s.Name != "" && s.IsHidden != true)
@@ -60,7 +64,14 @@ namespace CnGalWebSite.APIServer.Application.Home
                     s.Tags,
                     DemoTime = s.Releases.Where(s => s.Type == GameReleaseType.Demo || s.Type == GameReleaseType.EA).OrderByDescending(s => s.Time).First().Time.Value
                 })
-                .Where(s =>  s.DemoTime.Date <= tempDateTimeNow )
+                .Where(s =>  s.DemoTime.Date <= tempDateTimeNow );
+            demoQuery = aiMode switch
+            {
+                AiContentMode.Hide => demoQuery.Where(s => !aiIds.Contains(s.Id)),
+                AiContentMode.Only => demoQuery.Where(s => aiIds.Contains(s.Id)),
+                _ => demoQuery
+            };
+            var entry_result3 = await demoQuery
                 .OrderByDescending(s => s.DemoTime)
                 .Take(16)
                 .ToListAsync();
@@ -75,7 +86,8 @@ namespace CnGalWebSite.APIServer.Application.Home
                         Name = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
                         Url = "entries/index/" + item.Id,
                         BriefIntroduction = item.BriefIntroduction,
-                        Tags = item.Tags.Where(s => s.Name.Contains("字幕") == false && s.Name.Contains("语音") == false && s.Name.Contains("界面") == false).Select(s => s.Name).ToList()
+                        Tags = item.Tags.Where(s => s.Name.Contains("字幕") == false && s.Name.Contains("语音") == false && s.Name.Contains("界面") == false).Select(s => s.Name).ToList(),
+                        IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.Id)
                     });
                 }
             }
@@ -83,16 +95,19 @@ namespace CnGalWebSite.APIServer.Application.Home
             return model;
         }
 
-        public async Task<List<PublishedGameItemModel>> ListPublishedGames()
+        public async Task<List<PublishedGameItemModel>> ListPublishedGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<PublishedGameItemModel>();
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
 
             //获取近期新作
             var tempDateTimeNow = DateTime.Now.ToCstTime().Date;
-            var entry_result3 = await _entryRepository.GetAll().AsNoTracking()
+            var publishedQuery = _entryRepository.GetAll().AsNoTracking()
                 .Include(s => s.Tags)
                 .Where(s => s.Type == EntryType.Game && s.PubulishTime != null && s.PubulishTime.Value.Date <= tempDateTimeNow && s.Name != null && s.Name != "" && s.IsHidden != true)
-                .OrderByDescending(s => s.PubulishTime)
+                .AsQueryable();
+            publishedQuery = _aiContentService.ApplyGameFilter(publishedQuery, aiMode, aiIds);
+            var entry_result3 = await publishedQuery.OrderByDescending(s => s.PubulishTime)
                 .Take(16)
                 .ToListAsync();
             if (entry_result3 != null)
@@ -106,7 +121,8 @@ namespace CnGalWebSite.APIServer.Application.Home
                         Name = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
                         Url = "entries/index/" + item.Id,
                         BriefIntroduction = item.BriefIntroduction,
-                        Tags = item.Tags.Where(s => s.Name.Contains("字幕") == false && s.Name.Contains("语音") == false && s.Name.Contains("界面") == false).Select(s => s.Name).ToList()
+                        Tags = item.Tags.Where(s => s.Name.Contains("字幕") == false && s.Name.Contains("语音") == false && s.Name.Contains("界面") == false).Select(s => s.Name).ToList(),
+                        IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.Id)
                     });
                 }
             }
@@ -114,20 +130,23 @@ namespace CnGalWebSite.APIServer.Application.Home
             return model;
         }
 
-        public async Task<List<RecentlyEditedGameItemModel>> ListRecentlyEditedGames()
+        public async Task<List<RecentlyEditedGameItemModel>> ListRecentlyEditedGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<RecentlyEditedGameItemModel>();
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
             var tempDateTimeNow = DateTime.Now.ToCstTime().Date;
 
-            var entryIds = await _entryRepository.GetAll().AsNoTracking().OrderByDescending(s => s.PubulishTime)
+            var priorQuery = _aiContentService.ApplyGameFilter(_entryRepository.GetAll().AsNoTracking(), aiMode, aiIds);
+            var entryIds = await priorQuery.OrderByDescending(s => s.PubulishTime)
                     .Where(s => s.Type == EntryType.Game && s.PubulishTime != null && s.PubulishTime.Value.Date < tempDateTimeNow && s.Name != null && s.Name != "" && s.IsHidden != true).Select(s => s.Id).Take(6).ToListAsync();
-            entryIds.AddRange(await _entryRepository.GetAll().AsNoTracking()
+            entryIds.AddRange(await priorQuery
                     .Where(s => s.Type == EntryType.Game && s.Name != null && s.Name != "" && s.IsHidden != true && s.PubulishTime != null && s.PubulishTime.Value.Date > tempDateTimeNow)
                     .OrderBy(s => s.PubulishTime).Select(s => s.Id).Take(6).ToListAsync());
 
 
             //获取近期编辑
-            var entry_result2 = await _entryRepository.GetAll().OrderByDescending(s => s.LastEditTime).AsNoTracking()
+            var recentQuery = _aiContentService.ApplyGameFilter(_entryRepository.GetAll().AsNoTracking(), aiMode, aiIds);
+            var entry_result2 = await recentQuery.OrderByDescending(s => s.LastEditTime)
                 .Where(s => s.Type == EntryType.Game && s.Name != null && s.Name != "" && s.IsHidden != true && entryIds.Contains(s.Id) == false).Take(6).ToListAsync();
             if (entry_result2 != null)
             {
@@ -139,22 +158,26 @@ namespace CnGalWebSite.APIServer.Application.Home
                         Image = _appHelper.GetImagePath(item.MainPicture, "app.png"),
                         Name = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
                         Url = "entries/index/" + item.Id,
-                        PublishTime = item.LastEditTime.ToTimeFromNowString()
+                        PublishTime = item.LastEditTime.ToTimeFromNowString(),
+                        IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.Id)
                     });
                 }
             }
             return model;
         }
 
-        public async Task<List<UpcomingGameItemModel>> ListUpcomingGames()
+        public async Task<List<UpcomingGameItemModel>> ListUpcomingGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<UpcomingGameItemModel>();
+            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
             var dateTime = DateTime.Now.ToCstTime().Date;
             //获取即将发售
-            var entry_result1 = await _entryRepository.GetAll().AsNoTracking()
+            var upcomingQuery = _entryRepository.GetAll().AsNoTracking()
                 .Include(s => s.Releases)
                 .Where(s => s.Type == EntryType.Game && s.Name != null && s.Name != "" && s.IsHidden != true && s.PubulishTime != null && s.PubulishTime.Value.Date > dateTime)
-                .OrderBy(s => s.PubulishTime).Take(16).ToListAsync();
+                .AsQueryable();
+            upcomingQuery = _aiContentService.ApplyGameFilter(upcomingQuery, aiMode, aiIds);
+            var entry_result1 = await upcomingQuery.OrderBy(s => s.PubulishTime).Take(16).ToListAsync();
             if (entry_result1 != null)
             {
                 foreach (var item in entry_result1)
@@ -166,6 +189,7 @@ namespace CnGalWebSite.APIServer.Application.Home
                         Name = string.IsNullOrWhiteSpace(item.DisplayName) ? item.Name : item.DisplayName,
                         Url = "entries/index/" + item.Id,
                         BriefIntroduction = item.BriefIntroduction,
+                        IsAiGenerated = aiMode == AiContentMode.Mask && aiIds.Contains(item.Id),
                     };
 
                     if (item.PubulishTime != null)
@@ -347,8 +371,14 @@ namespace CnGalWebSite.APIServer.Application.Home
         }
 
         public async Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync()
+            => await GetCarouselsViewAsync(CarouselType.Home);
+
+        public async Task<List<CarouselViewModel>> GetActivityCarouselsViewAsync()
+            => await GetCarouselsViewAsync(CarouselType.Activity);
+
+        private async Task<List<CarouselViewModel>> GetCarouselsViewAsync(CarouselType type)
         {
-            var carouses = await _carouselRepository.GetAll().AsNoTracking().Where(s => s.Type == CarouselType.Home && s.Priority >= 0).OrderByDescending(s => s.Priority).ToListAsync();
+            var carouses = await _carouselRepository.GetAll().AsNoTracking().Where(s => s.Type == type && s.Priority >= 0).OrderByDescending(s => s.Priority).ToListAsync();
 
             var model = new List<CarouselViewModel>();
             foreach (var item in carouses)

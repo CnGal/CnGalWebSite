@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICgToastService, CgToastService>();
         services.AddScoped<ICgDeviceIdentificationService, CgDeviceIdentificationService>();
         services.AddScoped<IMiniModeService, MiniModeService>();
+        services.AddScoped<IAiContentPreferenceService, AiContentPreferenceService>();
         services.AddScoped<IKanbanSettingService, KanbanSettingService>();
         services.AddScoped<IKanbanUserDataService, KanbanUserDataService>();
         services.AddScoped<IKanbanEventService, KanbanEventService>();

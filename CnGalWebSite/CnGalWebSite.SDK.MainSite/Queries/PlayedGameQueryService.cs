@@ -1,4 +1,5 @@
 using CnGalWebSite.DataModel.ViewModel.PlayedGames;
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Search;
 using CnGalWebSite.DataModel.ViewModel.Steam;
 using CnGalWebSite.SDK.MainSite.Abstractions;
@@ -56,11 +57,11 @@ public sealed class PlayedGameQueryService(
         return memoryCache.CompleteResult(result, cacheRead);
     }
 
-    public async Task<SdkResult<UserGameRecordsViewModel>> GetUserGameRecordsAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<UserGameRecordsViewModel>> GetUserGameRecordsAsync(string userId, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var path = string.Format(UserRecordsPathTemplate, userId);
+        var path = $"{string.Format(UserRecordsPathTemplate, userId)}?aiMode={aiMode}";
         var result = await GetAsync<List<GameRecordViewModel>>(
             path,
             "USER_GAME_RECORDS",
@@ -203,7 +204,8 @@ public sealed class PlayedGameQueryService(
                     TotalScore = r.TotalSocre,
                     PlayImpressions = r.PlayImpressions,
                     ShowPublicly = r.ShowPublicly,
-                    IsHidden = r.IsHidden
+                    IsHidden = r.IsHidden,
+                    IsAiGenerated = r.IsAiGenerated
                 })
                 .ToList()
         };

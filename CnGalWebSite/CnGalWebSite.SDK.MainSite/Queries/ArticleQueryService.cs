@@ -19,18 +19,18 @@ public sealed class ArticleQueryService(
 
     protected override ILogger Logger => logger;
 
-    public async Task<SdkResult<ArticleDetailViewModel>> GetArticleDetailAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<ArticleDetailViewModel>> GetArticleDetailAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = PublicCacheKeys.Detail("article", id);
-        if (memoryCache.TryGetValue(cacheKey, out ArticleDetailViewModel? cached, cacheRead) && cached is not null)
+        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out ArticleDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<ArticleDetailViewModel>(cached, cacheRead);
         }
 
-        var path = string.Format(ArticleDetailPathTemplate, id);
+        var path = $"{string.Format(ArticleDetailPathTemplate, id)}?aiMode={aiMode}";
         var result = await GetSingleAsync<ArticleViewModel, ArticleDetailViewModel>(
             path,
             MapToViewModel,
@@ -39,7 +39,7 @@ public sealed class ArticleQueryService(
             id,
             cancellationToken);
 
-        if (result.Success && result.Data is not null)
+        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, ArticleCacheDuration, cacheRead);

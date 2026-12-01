@@ -61,6 +61,8 @@ namespace CnGalWebSite.DataModel.ViewModel.Stores
         public string MainImage { get; set; }
 
         public DateTime? PublishTime { get; set; }
+
+        public bool IsAiGenerated { get; set; }
     }
 
     public enum GameRevenueInfoOrderType

@@ -14,9 +14,13 @@
             {
                 <li>
                     <a href="@($"/entries/index/{entry.Id}")"
-                       class="square-tag-entry @(IsPortrait(entry) ? "square-tag-entry--portrait" : "")"
+                       class="square-tag-entry @(IsPortrait(entry) ? "square-tag-entry--portrait" : "") @(entry.IsAiGenerated ? "ai-content-mask" : null)"
                        title="@entry.Name">
                         <img src="@entry.MainImage" alt="@entry.Name" loading="lazy" decoding="async" />
+                        @if (entry.IsAiGenerated)
+                        {
+                            <span class="square-tag-entry__ai-mask"><CgMdiIcon Name="mdiRobotOutline" /><small>AI 生成作品</small></span>
+                        }
                     </a>
                 </li>
             }
@@ -27,6 +31,16 @@
         </a>
     </div>
 }
+
+<style>
+    .square-tag-entry { position: relative; }
+    .square-tag-entry__ai-mask { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; text-align: center; color: #fff; background: rgb(21 25 36 / .9); backdrop-filter: blur(12px); pointer-events: none; transition: opacity .18s ease; }
+    .square-tag-entry__ai-mask svg { margin: 0 auto .2rem; }
+    .square-tag-entry__ai-mask small { font-size: .7rem; font-weight: 700; }
+    .ai-content-mask:hover .square-tag-entry__ai-mask,
+    .ai-content-mask:focus .square-tag-entry__ai-mask,
+    .ai-content-mask.ai-content-mask--revealed .square-tag-entry__ai-mask { opacity: 0; }
+</style>
 
 @code {
     [Parameter, EditorRequired]

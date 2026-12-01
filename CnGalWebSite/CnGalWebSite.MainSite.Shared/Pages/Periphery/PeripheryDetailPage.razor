@@ -1,5 +1,6 @@
 @inject IPeripheryPageQueryService PageQuery
 @inject PageResponseState PageResponse
+@inject IAiContentPreferenceService AiContentPreference
 @page "/peripheries/index/{Id:long}"
 
 
@@ -153,7 +154,7 @@ else
         _model = null; _editRecords = null; _errorMessage = null; _recordsError = null;
         try
         {
-            var result = await PageQuery.GetAsync(Id, request.Token);
+            var result = await PageQuery.GetAsync(Id, request.Token, AiContentPreference.Mode);
             if (request.IsCancellationRequested || version != _requestVersion) return;
             if (result.Success && result.Data is { } page)
             {

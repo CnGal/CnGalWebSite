@@ -9,7 +9,7 @@ public interface IFavoriteFolderQueryService
     /// <summary>
     /// 获取收藏夹详情（公开页面）
     /// </summary>
-    Task<SdkResult<FavoriteFolderDetailViewModel>> GetFavoriteFolderDetailAsync(long id, CancellationToken cancellationToken = default);
+    Task<SdkResult<FavoriteFolderDetailViewModel>> GetFavoriteFolderDetailAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None);
 
     /// <summary>
     /// 获取用户的收藏夹列表（公开 API，过滤隐藏的收藏夹）

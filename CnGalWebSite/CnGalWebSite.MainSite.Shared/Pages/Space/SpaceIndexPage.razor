@@ -19,6 +19,7 @@
 @inject IMainSiteAuthRequestService AuthRequestService
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
+@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 
 @if (_isLoginRequired)
@@ -356,7 +357,7 @@ else
 
     private async Task LoadGameRecordsAsync()
     {
-        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(_model!.Id, _cts!.Token);
+        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(_model!.Id, _cts!.Token, AiContentPreference.Mode);
         var steamInfoTask = PlayedGameQueryService.GetUserSteamInfoAsync(_model.Id, _cts!.Token);
 
         await Task.WhenAll(recordsTask, steamInfoTask);

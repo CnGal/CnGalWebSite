@@ -1,4 +1,4 @@
-<a href="/entries/index/@Item.Id" class="publish-times-card">
+<a href="/entries/index/@Item.Id" class="publish-times-card @(Item.IsAiGenerated ? "ai-content-mask" : null)">
     @if (!string.IsNullOrWhiteSpace(Item.Image))
     {
         <div class="publish-times-card__image-wrap">
@@ -19,6 +19,10 @@
             </span>
         }
     </div>
+    @if (Item.IsAiGenerated)
+    {
+        <span class="publish-times-card__ai-mask"><CgMdiIcon Name="mdiRobotOutline" />AI 生成作品<br /><small>悬停、聚焦或轻触查看</small></span>
+    }
 </a>
 
 @code {

@@ -1,4 +1,4 @@
-<a href="@Url" class="entry-card-item" target="@Target" rel="@(Target == "_blank" ? "noopener noreferrer" : null)">
+<a href="@Url" class="entry-card-item @(IsAiGenerated ? "ai-content-mask" : null)" target="@Target" rel="@(Target == "_blank" ? "noopener noreferrer" : null)">
     <div class="entry-card-item-image @(IsSquareCover ? "is-square" : "")">
         @if (IsSquareCover)
         {
@@ -15,6 +15,10 @@
     <div class="entry-card-item-content">
         <span class="entry-card-item-title">@Title</span>
     </div>
+    @if (IsAiGenerated)
+    {
+        <span class="entry-card-item__ai-mask"><CgMdiIcon Name="mdiRobotOutline" />AI 生成作品<br /><small>悬停、聚焦或轻触查看</small></span>
+    }
 </a>
 
 @code {
@@ -24,4 +28,5 @@
     [Parameter] public string? Target { get; set; }
     [Parameter] public string? Icon { get; set; }
     [Parameter] public bool IsSquareCover { get; set; }
+    [Parameter] public bool IsAiGenerated { get; set; }
 }
