@@ -10,6 +10,10 @@
     <div class="revenue-card__image-wrap">
         <img class="revenue-card__image" src="@Item.MainImage" alt="@Item.Name" loading="lazy" decoding="async" />
         <div class="revenue-card__publisher">@Item.Publisher</div>
+        @if (Item.IsAiGenerated)
+        {
+            <CgAiContentMask />
+        }
     </div>
 
     <div class="revenue-card__body">
@@ -55,10 +59,6 @@
             </span>
         }
     </div>
-    @if (Item.IsAiGenerated)
-    {
-        <CgAiContentMask />
-    }
 </a>
 
 @code {

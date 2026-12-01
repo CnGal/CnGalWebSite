@@ -1,4 +1,4 @@
-<a href="/entries/index/@Item.Id" class="discount-card @(Item.IsAiGenerated ? "ai-content-mask" : null)">
+<a href="/entries/index/@Item.Id" class="discount-card @(Item.IsAiGenerated && !string.IsNullOrWhiteSpace(Item.MainImage) ? "ai-content-mask" : null)">
     @if (!string.IsNullOrWhiteSpace(Item.MainImage))
     {
         <div class="discount-card__image-wrap">
@@ -6,6 +6,10 @@
             @if (Item.CutNow > 0)
             {
                 <span class="discount-card__badge">-@Item.CutNow%</span>
+            }
+            @if (Item.IsAiGenerated)
+            {
+                <CgAiContentMask />
             }
         </div>
     }
@@ -53,10 +57,6 @@
             }
         </div>
     </div>
-    @if (Item.IsAiGenerated)
-    {
-        <CgAiContentMask />
-    }
 </a>
 
 @code {

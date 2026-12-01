@@ -113,14 +113,21 @@
     border-color: color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
 }
 
-.publish-times-timeline__image {
+.publish-times-timeline__image-wrap {
+    position: relative;
     width: 100%;
-    height: auto;
     aspect-ratio: 460 / 215;
     border-radius: var(--cg-radius-md);
-    object-fit: cover;
+    overflow: hidden;
     flex-shrink: 0;
     background: var(--cg-color-bg);
+}
+
+.publish-times-timeline__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .publish-times-timeline__info {
@@ -161,7 +168,7 @@
         align-items: center;
     }
     
-    .publish-times-timeline__image {
+    .publish-times-timeline__image-wrap {
         width: 140px;
     }
 
@@ -219,7 +226,7 @@
         margin-bottom: var(--cg-spacing-6);
     }
     
-    .publish-times-timeline__image {
+    .publish-times-timeline__image-wrap {
         width: 180px;
     }
 }

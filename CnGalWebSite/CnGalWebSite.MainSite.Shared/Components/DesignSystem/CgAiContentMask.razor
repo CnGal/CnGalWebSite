@@ -1,15 +1,17 @@
 @* CgAiContentMask — 全站统一的 AI 生成作品毛玻璃遮罩组件 *@
 <span class="cg-ai-mask @(Compact ? "cg-ai-mask--compact" : null)" aria-hidden="true">
-    <span class="cg-ai-mask__badge">
-        <span class="cg-ai-mask__icon">
-            <CgMdiIcon Name="mdiRobotOutline" aria-hidden="true" />
-        </span>
-        <span class="cg-ai-mask__text">
-            <span class="cg-ai-mask__title">@EffectiveLabel</span>
-            @if (!Compact)
-            {
-                <span class="cg-ai-mask__hint">@Hint</span>
-            }
+    <span class="cg-ai-mask__stage">
+        <span class="cg-ai-mask__badge">
+            <span class="cg-ai-mask__icon">
+                <CgMdiIcon Name="mdiRobotOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-ai-mask__text">
+                <span class="cg-ai-mask__title">@EffectiveLabel</span>
+                @if (!Compact)
+                {
+                    <span class="cg-ai-mask__hint">@Hint</span>
+                }
+            </span>
         </span>
     </span>
 </span>

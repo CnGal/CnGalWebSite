@@ -16,10 +16,16 @@
                         : item.PublishTimeNote)
                 </span>
             </div>
-            <a href="/entries/index/@item.Id" class="publish-times-timeline__content @(item.IsAiGenerated ? "ai-content-mask" : null)">
+            <a href="/entries/index/@item.Id" class="publish-times-timeline__content @(item.IsAiGenerated && !string.IsNullOrWhiteSpace(item.Image) ? "ai-content-mask" : null)">
                 @if (!string.IsNullOrWhiteSpace(item.Image))
                 {
-                    <img src="@item.Image" alt="@item.Name" class="publish-times-timeline__image" loading="lazy" decoding="async" />
+                    <div class="publish-times-timeline__image-wrap">
+                        <img src="@item.Image" alt="@item.Name" class="publish-times-timeline__image" loading="lazy" decoding="async" />
+                        @if (item.IsAiGenerated)
+                        {
+                            <CgAiContentMask Compact="true" />
+                        }
+                    </div>
                 }
                 <div class="publish-times-timeline__info">
                     <h3 class="publish-times-timeline__name">@item.Name</h3>
@@ -28,10 +34,6 @@
                         <p class="publish-times-timeline__desc">@item.BriefIntroduction</p>
                     }
                 </div>
-                @if (item.IsAiGenerated)
-                {
-                    <CgAiContentMask Compact="true" />
-                }
             </a>
         </div>
     }

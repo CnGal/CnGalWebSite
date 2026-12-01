@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CnGalWebSite.SDK.MainSite.Models;
+using Polly.CircuitBreaker;
 using Polly.Timeout;
 
 namespace CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -12,6 +13,8 @@ internal static class SdkFailure
             return SdkResult<T>.Fail("SDK_IDENTITY_CHANGED", exception.Message);
         if (exception is SdkBusinessException business)
             return SdkResult<T>.Fail(code.Replace("_EXCEPTION", "_FAILED"), business.Message, business.StatusCode);
+        if (exception is BrokenCircuitException)
+            return SdkResult<T>.Fail(code.Replace("_EXCEPTION", "_UNAVAILABLE"), "服务暂时不可用，请稍后重试");
         if (exception is TimeoutException or TimeoutRejectedException or OperationCanceledException)
             return SdkResult<T>.Fail(code.Replace("_EXCEPTION", "_TIMEOUT"), "请求超时，请稍后重试");
         if (exception is HttpRequestException http)

@@ -370,18 +370,22 @@ namespace CnGalWebSite.APIServer.Controllers
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            // GET 会合并本人待审核内容，POST 必须使用同一基线，避免重复提交已有草稿。
+            var pending = await _examineService.GetUserInforActiveExamineAsync(user.Id, Operation.UserMainPage);
+            var currentContent = pending != null ? pending.Context : user.MainPageContext;
+            if (MarkdownContentComparer.AreEquivalent(model.MainPage, currentContent))
+            {
+                return new Result { Successful = true };
+            }
+
             //检查是否超过编辑上限
             if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
             {
                 return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
             }
 
-            //判断内容是否修改
-            if (model.MainPage != user.MainPageContext)
-            {
-                //保存并尝试应用审核记录
-                await _editRecordService.SaveAndApplyEditRecord(user, user, model.MainPage, Operation.UserMainPage, model.Note);
-            }
+            //保存并尝试应用审核记录；保留实际提交的 Markdown 原文。
+            await _editRecordService.SaveAndApplyEditRecord(user, user, model.MainPage, Operation.UserMainPage, model.Note);
 
 
             return new Result { Successful = true };

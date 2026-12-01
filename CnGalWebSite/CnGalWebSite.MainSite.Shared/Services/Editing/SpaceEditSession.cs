@@ -5,6 +5,8 @@ using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Models;
 using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.SDK.MainSite.Models.SpaceEdit;
+using CnGalWebSite.DataModel.Helper;
+using System.Text.Json;
 
 namespace CnGalWebSite.MainSite.Shared.Services.Editing;
 
@@ -63,10 +65,18 @@ public sealed class SpaceEditSession(ISpaceCommandService SpaceCommandService,
     {
         if (Model == null) return;
 
-        // 若原始值与当前值都是 null 或空字符串，保持原始值不变，避免产生空的审核记录
-        if (string.IsNullOrEmpty(Model.MainPage.MainPage) && string.IsNullOrEmpty(OriginalData?.MainPage.MainPage))
+        if (OriginalData is not null
+            && MarkdownContentComparer.AreEquivalent(Model.MainPage.MainPage, OriginalData.MainPage.MainPage)
+            && EditableProfileSnapshot(Model.UserData) == EditableProfileSnapshot(OriginalData.UserData))
         {
-            Model.MainPage.MainPage = OriginalData?.MainPage.MainPage;
+            ToastService.Show("没有需要保存的修改", "内容与加载时相同", "info");
+            return;
+        }
+
+        // 保存资料时也会提交主页，保留仅被编辑器规范化的原始内容。
+        if (OriginalData is not null && MarkdownContentComparer.AreEquivalent(Model.MainPage.MainPage, OriginalData.MainPage.MainPage))
+        {
+            Model.MainPage.MainPage = OriginalData.MainPage.MainPage;
         }
 
         // 客户端校验
@@ -105,6 +115,22 @@ public sealed class SpaceEditSession(ISpaceCommandService SpaceCommandService,
             ToastService.Show("发生错误", ex.Message, "error");
         }
     }
+
+    private static string EditableProfileSnapshot(EditUserDataViewModel data) => JsonSerializer.Serialize(new
+    {
+        UserName = data.UserName ?? "",
+        PersonalSignature = data.PersonalSignature ?? "",
+        PhotoName = data.PhotoName ?? "",
+        BackgroundName = data.BackgroundName ?? "",
+        MBgImageName = data.MBgImageName ?? "",
+        SBgImageName = data.SBgImageName ?? "",
+        data.Birthday,
+        data.CanComment,
+        data.IsShowGameRecord,
+        data.IsShowFavorites,
+        SteamIds = data.SteamIds ?? [],
+        Ranks = data.Ranks?.OrderBy(rank => rank.Name).Select(rank => new { rank.Name, rank.IsShow })
+    });
 
     public Task Cancel() => Draft.SaveAndLeaveAsync(() =>
     {
