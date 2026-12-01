@@ -7,6 +7,8 @@ dotnet build CnGalWebSite/CnGalWebSite.MainSite
 dotnet build CnGalWebSite/CnGalWebSite.APIServer
 ```
 
+Windows 深层工作目录可能在检出 IdentityServer 迁移文件时报 `Filename too long`。优先缩短克隆路径，或在新克隆时用 `git clone -c core.longpaths=true <你的 fork URL>`，不必更改全局 Git 配置。
+
 ## 用现成样例验证编辑历史（不需要登录或 MySQL）
 
 ```powershell
@@ -27,9 +29,9 @@ uv run --no-project python CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/examine_a
 
 主站 API 和鉴权中心是两个独立的服务。准备两个独立的本地 MySQL 8 数据库，为每个服务指定它自己的库。不要把两个项目的用户表迁到同一个库。无需修改 `Program.cs` 或把地址写死在源码中：
 
-| 启动项目 | 本地配置键（环境变量写法） | 用途 |
+| 启动项目 | 本地配置（`__` 为环境变量，`--` 为应用参数） | 用途 |
 | --- | --- | --- |
-| `CnGalWebSite.APIServer` | `ConnectionStrings__Default`、`JwtBearer__Authority` | 主站业务库、校验令牌的本地鉴权中心地址 |
+| `CnGalWebSite.APIServer` | `ConnectionStrings__Default`、`JwtBearer__Authority`；查看样例时加 `--Mail:Account= --Mail:Password=` | 主站业务库、本地令牌颁发方；即使只读词条，也会校验邮件服务配置 |
 | `CnGalWebSite.IdentityServer` | `DefaultDBConnection`、`Port` | 鉴权库连接；`Port` 是邮件服务的数字端口，不是鉴权中心的 HTTP 监听端口 |
 | `CnGalWebSite.MainSite` | `MainSiteApi__BaseAddress`、`Oidc__Authority`、`Oidc__ClientId`、`Oidc__ClientSecret` | 指向本地 API，并匹配本地注册的登录客户端 |
 
@@ -51,17 +53,29 @@ dotnet run --file examples/local-demo/Seed.cs
 
 工具只连接 `127.0.0.1` 的上述固定库，执行四个上下文的迁移，再添加授权码客户端、主站使用的身份资源与 API scopes，以及一条「本地示例游戏」。控制台输出样例词条 ID；在本地 API 的 `/api/entries/GetEntryView/{id}` 检查。对同一库重跑不会增加同名样例或轮换已有客户端密钥。它不导入生产数据，也不创建用于登录的用户。
 
-联调时将表格里的连接字符串指向对应的样例库，`Oidc__Authority` 和 `JwtBearer__Authority` 指向自己的本地 HTTPS 鉴权中心。用受本机信任的开发证书，在 `https://localhost:5167` 启动 MainSite（`ASPNETCORE_URLS` 加 `--no-launch-profile`）；种子的登录和登出回调分别是该地址下的 `/signin-oidc` 和 `/signout-callback-oidc`。真实登录仍需要可用的本地账户及鉴权中心的人机验证配置；只测审核页面用前述模拟 API。
+### 查看样例词条
 
-为每个服务配置好本地环境变量后，在三个终端中分别执行以下一条命令。这里的端口仅作为示例：API 的 `JwtBearer__Authority` 与主站的 `Oidc__Authority` 均设为 `https://localhost:5001`，主站的 `MainSiteApi__BaseAddress` 设为 `http://127.0.0.1:5002/`。使用图床或定时任务时也要显式指定相应的本地服务地址。
+将 `ConnectionStrings__Default` 指向 `cngal_demo_site`，`JwtBearer__Authority` 和 `Oidc__Authority` 设为 `https://localhost:5001`，`MainSiteApi__BaseAddress` 设为 `http://127.0.0.1:5002/`。使用图床或定时任务时也要配置相应的本地服务地址。各服务在不同终端中运行，环境变量要在启动对应服务的终端中设置。
+
+匿名查看词条不需要收发邮件，但 API 解析词条服务时仍会校验 `Mail`。默认邮件账号不为空；没有密码时会导致详情请求返回 500。只读联调时使用下面的命令显式清空**账号和密码**，并将 SMTP 指向回环地址。不要通过给 PowerShell 环境变量赋空串来表示这个配置：未设置和显式为空并不等价。需要测试发信时，应改用自己的测试 SMTP 配置。
+
+以下命令统一用 `-- --urls` 指定地址。`--no-launch-profile` 不加载 `launchSettings.json`；未另设 `DOTNET_ENVIRONMENT` 或 `ASPNETCORE_ENVIRONMENT` 时默认为 `Production`。主站的 HTTPS 端口需要本机开发证书。
 
 ```powershell
-dotnet run --project CnGalWebSite/CnGalWebSite.IdentityServer --no-launch-profile -- --urls https://localhost:5001
-dotnet run --project CnGalWebSite/CnGalWebSite.APIServer --no-launch-profile -- --urls http://127.0.0.1:5002
+# 终端 1：主站 API
+dotnet run --project CnGalWebSite/CnGalWebSite.APIServer --no-launch-profile -- --urls http://127.0.0.1:5002 --Mail:Server=127.0.0.1 --Mail:Account= --Mail:Password=
+
+# 终端 2：主站网页
 dotnet run --project CnGalWebSite/CnGalWebSite.MainSite --no-launch-profile -- --urls https://localhost:5167
 ```
 
-先在本地 API 的 `/swagger/index.html` 确认接口已启动，再用种子输出的 ID 打开主站 `/entries/index/{id}`。只需演练前端审核流程时，不必启动这三个真实服务。
+用种子输出的 ID 请求 `http://127.0.0.1:5002/api/entries/GetEntryView/{id}`，应得到 `name` 为「本地示例游戏」、`type` 为 `Game` 的 JSON。再打开 `https://localhost:5167/entries/index/{id}`，应能看到同名词条。确认这两步不需要登录，也不需要启动鉴权中心。
+
+要继续验证真实登录，再在第三个终端为 `DefaultDBConnection` 指定 `cngal_demo_identity`，按上表设置邮件端口，并准备本地账号、人机验证和受信任的 HTTPS 开发证书。用同一份客户端密钥启动主站；种子注册的登录和登出回调分别是 `https://localhost:5167/signin-oidc` 和 `https://localhost:5167/signout-callback-oidc`。
+
+```powershell
+dotnet run --project CnGalWebSite/CnGalWebSite.IdentityServer --no-launch-profile -- --urls https://localhost:5001
+```
 
 ### 不使用样例时：手动迁移建表
 

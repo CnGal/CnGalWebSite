@@ -242,6 +242,7 @@ UI：新版主站使用自研 `Cg` 组件；旧版前端使用 Masa Blazor 等�
 | |—— CnGalWebSite.Maui                            MAUI
 | |—— CnGalWebSite.PostTools                       投稿工具（已弃用）
 | |—— CnGalWebSite.PublicToolbox                   投稿工具
+| |—— CnGalWebSite.RobotClient                     旧版看板娘机器人
 | |—— CnGalWebSite.RobotClientX                    看板娘机器人服务
 | |—— CnGalWebSite.MainSite                        主站 - Blazor 宿主
 | |—— CnGalWebSite.MainSite.Shared                 主站 - 页面与组件
@@ -284,7 +285,7 @@ UI：新版主站使用自研 `Cg` 组件；旧版前端使用 Masa Blazor 等�
 <details>
   <summary>点我 打开/关闭 维护者列表</summary>
 
-- [沙雕の方块](https://github.com/LittleFish-233) - 项目开发者
+- [沙雕の方块](https://github.com/LittleFish-233) - 项目开发者，大三，努力成为全栈工程师中
 
 </details>
 
