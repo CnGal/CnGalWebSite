@@ -308,6 +308,52 @@ public class RecordReviewRegressionTests
         Assert.That(await db.EntryStaffs.Where(s => s.FromEntry == game.Id).Select(s => s.ToEntry).ToListAsync(), Is.EqualTo(new[] { staff.Id, staff.Id }));
     }
 
+    [TestCase(false, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, false)]
+    [TestCase(false, true, true)]
+    [TestCase(true, true, true)]
+    public async Task BookingResolvesTheVisibleLottery(bool create, bool hasTrimmedTwin, bool paddedIsHidden)
+    {
+        await using var db = Context();
+        var trimmed = new Lottery { Name = "奖品" };
+        if (hasTrimmedTwin)
+        {
+            db.Lotteries.Add(trimmed);
+            await db.SaveChangesAsync();
+        }
+        var lottery = new Lottery { Name = " 奖品", IsHidden = paddedIsHidden };
+        db.Lotteries.Add(lottery);
+        await db.SaveChangesAsync();
+
+        int expectedId = (int)(paddedIsHidden ? trimmed.Id : lottery.Id);
+        var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
+        var info = new EditAddInforViewModel { Type = EntryType.Game, Booking = new() { LotteryName = lottery.Name } };
+        int entryId;
+        if (create)
+        {
+            var response = await controller.EstablishEntryAsync(new EstablishEntryViewModel
+            {
+                Main = new() { Name = "预约游戏", DisplayName = "预约游戏", Type = EntryType.Game }, AddInfor = info
+            });
+            Assert.That(response.Value?.Successful, Is.True, response.Value?.Error);
+            entryId = int.Parse(response.Value!.Error);
+        }
+        else
+        {
+            var game = new Entry { Name = "预约游戏", Type = EntryType.Game, Booking = new() { LotteryId = expectedId } };
+            db.Entries.Add(game);
+            await db.SaveChangesAsync();
+            info.Id = entryId = game.Id;
+            db.ChangeTracker.Clear();
+            var response = await controller.EditAddInforAsync(info);
+            Assert.That(response.Value?.Successful, Is.True, response.Value?.Error);
+            Assert.That(await db.Examines.AnyAsync(e => e.EntryId == entryId), Is.False);
+        }
+        Assert.That(await db.Entries.Where(e => e.Id == entryId).Select(e => e.Booking.LotteryId).SingleAsync(), Is.EqualTo(expectedId));
+    }
+
     private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser actor)
     {
         var helper = DispatchProxy.Create<IAppHelper, ReviewApprovalProxy>();

@@ -42,7 +42,7 @@ public class EntryEditNamesTests
         Assert.That((await EntryEditNames.PrepareAsync(model, names)).Error, Does.Contain("重复的项目"));
         model.Staffs.Clear();
         Assert.That((await EntryEditNames.PrepareAsync(model, names)).Error, Does.Contain("重复的预约目标名称"));
-        Assert.That(model.Booking.LotteryName, Is.EqualTo("奖品 A"));
+        Assert.That(model.Booking.LotteryName, Is.EqualTo(" 奖品 A　"), "Preserve the submitted spelling until the lottery lookup.");
     }
 
     [Test]

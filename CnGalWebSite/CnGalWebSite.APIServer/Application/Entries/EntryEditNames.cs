@@ -20,7 +20,6 @@ internal static class EntryEditNames
     internal static async Task<Result> PrepareAsync(EditAddInforViewModel model, IQueryable<string> entries)
     {
         var exact = await FindPaddedNamesAsync((model.Staffs ?? []).Select(s => s.Name), entries);
-        model.Booking.LotteryName = model.Booking.LotteryName?.Trim();
         foreach (var goal in model.Booking.Goals)
         {
             goal.Name = goal.Name?.Trim();

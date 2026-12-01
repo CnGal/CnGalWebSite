@@ -499,6 +499,25 @@ namespace CnGalWebSite.APIServer.Controllers
             return await _entryService.GetEditAddInforViewModel(entry);
         }
 
+        private async Task<int?> FindBookingLotteryIdAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return 0;
+            }
+
+            var trimmed = name.Trim();
+            var candidates = await _lotteryRepository.GetAll()
+                .Where(s => !s.IsHidden && (s.Name == name || s.Name == trimmed))
+                .Select(s => new { s.Id, s.Name, MatchesTrimmed = s.Name == trimmed })
+                .ToListAsync();
+            // Database collations can equate different spellings, so rank exact spellings in memory.
+            var lottery = candidates.FirstOrDefault(s => s.Name == name)
+                ?? candidates.FirstOrDefault(s => s.Name == trimmed)
+                ?? candidates.FirstOrDefault(s => s.MatchesTrimmed);
+            return (int?)lottery?.Id;
+        }
+
         [HttpPost]
         public async Task<ActionResult<Result>> EditAddInforAsync(EditAddInforViewModel model)
         {
@@ -540,23 +559,15 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return validation;
             }
-            int lotteryId = 0;
-            if(string.IsNullOrWhiteSpace( model.Booking.LotteryName)==false)
+            var lotteryId = await FindBookingLotteryIdAsync(model.Booking.LotteryName);
+            if (lotteryId == null)
             {
-                var lottery = await _lotteryRepository.GetAll().AsNoTracking().Where(s => s.IsHidden == false && s.Name == model.Booking.LotteryName).FirstOrDefaultAsync();
-                if(lottery==null)
-                {
-                    return new Result { Successful = false, Error = "预约关联抽奖不存在" };
-                }
-                else
-                {
-                    lotteryId =(int) lottery.Id;
-                }
+                return new Result { Successful = false, Error = "预约关联抽奖不存在" };
             }
 
 
             //设置数据
-            await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model, lotteryId);
+            await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model, lotteryId.Value);
 
             var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
 
@@ -1246,22 +1257,14 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     return validation;
                 }
-                int lotteryId = 0;
-                if (string.IsNullOrWhiteSpace(model.AddInfor.Booking.LotteryName) == false)
+                var lotteryId = await FindBookingLotteryIdAsync(model.AddInfor.Booking.LotteryName);
+                if (lotteryId == null)
                 {
-                    var lottery = await _lotteryRepository.GetAll().AsNoTracking().Where(s => s.IsHidden == false && s.Name == model.AddInfor.Booking.LotteryName).FirstOrDefaultAsync();
-                    if (lottery == null)
-                    {
-                        return new Result { Successful = false, Error = "预约关联抽奖不存在" };
-                    }
-                    else
-                    {
-                        lotteryId = (int)lottery.Id;
-                    }
+                    return new Result { Successful = false, Error = "预约关联抽奖不存在" };
                 }
 
                 var newEntry = new Entry();
-                await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model.AddInfor,lotteryId);
+                await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model.AddInfor, lotteryId.Value);
                 _entryService.SetDataFromEditImagesViewModel(newEntry, model.Images);
                 _entryService.SetDataFromEditMainPageViewModel(newEntry, model.MainPage);
                 _entryService.SetDataFromEditMainViewModel(newEntry, model.Main);
