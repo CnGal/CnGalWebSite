@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.Model;
@@ -16,6 +17,7 @@ using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Models;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -723,6 +725,91 @@ public class ExaminePresentationTests
         Assert.That(renderer.AllText(root), Does.Not.Contain("stale-content"));
     }
 
+    [Test]
+    public async Task PendingEditNoticeAllowsMultiSelectRevocationAndSelectAll()
+    {
+        var revoked = new List<Operation>();
+        var command = Proxy<IExamineCommandService>((method, args) =>
+        {
+            Assert.That(method.Name, Is.EqualTo(nameof(IExamineCommandService.RevokePendingEditAsync)));
+            revoked.Add((Operation)args![2]!);
+            return Task.FromResult(SdkResult<bool>.Ok(true));
+        });
+
+        using var services = AuthorizedServices(command: command);
+        var navigation = (TestNavigation)services.GetRequiredService<NavigationManager>();
+        await using var renderer = new TestRenderer(services);
+        var root = await renderer.Mount<PendingEditNotice>(new()
+        {
+            [nameof(PendingEditNotice.ContentType)] = ExaminedNormalListModelType.Entry,
+            [nameof(PendingEditNotice.ContentId)] = 42L,
+            [nameof(PendingEditNotice.PendingEdits)] = new[] { Operation.EstablishMain, Operation.EstablishAddInfor, Operation.EstablishMainPage },
+            [nameof(PendingEditNotice.EditUrl)] = "/entries/edit/42"
+        });
+
+        var openBtn = renderer.AllChildren<CgButton>(root).Single(b => renderer.AllText(b).Contains("撤销编辑"));
+        await renderer.Click(openBtn);
+
+        var modal = renderer.AllChildren<CgModal>(root).Single();
+        Assert.That(renderer.CountAttributes(modal, "type", "checkbox"), Is.EqualTo(3));
+        Assert.That(renderer.CountAttributes(modal, "type", "radio"), Is.EqualTo(0));
+
+        await renderer.DispatchByAttribute(modal, "value", Operation.EstablishMain.ToString(), "onchange", new ChangeEventArgs { Value = true });
+        await renderer.DispatchByAttribute(modal, "value", Operation.EstablishMainPage.ToString(), "onchange", new ChangeEventArgs { Value = true });
+
+        var confirmBtn = renderer.AllChildren<CgButton>(modal).Single(b => renderer.AllText(b).Contains("确认撤销"));
+        Assert.That(renderer.AllText(confirmBtn), Does.Contain("确认撤销 (2)"));
+        await renderer.Click(confirmBtn);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(revoked, Is.EqualTo(new[] { Operation.EstablishMain, Operation.EstablishMainPage }));
+            Assert.That(navigation.ForceLoadCount, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task PendingEditNoticeReportsPartialFailureAndRemovesSucceededOptions()
+    {
+        var command = Proxy<IExamineCommandService>((_, args) =>
+        {
+            var op = (Operation)args![2]!;
+            return Task.FromResult(op == Operation.EstablishMain
+                ? SdkResult<bool>.Ok(true)
+                : SdkResult<bool>.Fail("TEST", "已被审核"));
+        });
+
+        using var services = AuthorizedServices(command: command);
+        var navigation = (TestNavigation)services.GetRequiredService<NavigationManager>();
+        await using var renderer = new TestRenderer(services);
+        var root = await renderer.Mount<PendingEditNotice>(new()
+        {
+            [nameof(PendingEditNotice.ContentType)] = ExaminedNormalListModelType.Entry,
+            [nameof(PendingEditNotice.ContentId)] = 42L,
+            [nameof(PendingEditNotice.PendingEdits)] = new[] { Operation.EstablishMain, Operation.EstablishMainPage },
+            [nameof(PendingEditNotice.EditUrl)] = "/entries/edit/42"
+        });
+
+        var openBtn = renderer.AllChildren<CgButton>(root).Single(b => renderer.AllText(b).Contains("撤销编辑"));
+        await renderer.Click(openBtn);
+
+        var modal = renderer.AllChildren<CgModal>(root).Single();
+        await renderer.DispatchByClass(modal, "pending-edit-options__toggle", "onclick", new MouseEventArgs());
+        var confirmBtn = renderer.AllChildren<CgButton>(modal).Single(b => renderer.AllText(b).Contains("确认撤销"));
+        await renderer.Click(confirmBtn);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.AllText(modal), Does.Contain("正文（已被审核）"));
+            Assert.That(renderer.CountAttributes(modal, "type", "checkbox"), Is.EqualTo(1));
+            Assert.That(navigation.ForceLoadCount, Is.EqualTo(0));
+        });
+
+        var closeBtn = renderer.AllChildren<CgButton>(modal).Single(b => renderer.AllText(b).Contains("保留编辑"));
+        await renderer.Click(closeBtn);
+        Assert.That(navigation.ForceLoadCount, Is.EqualTo(1));
+    }
+
     public static RecordPreviewModel Content(int mask)
     {
         var items = new List<RecordPreviewItem>();
@@ -773,6 +860,18 @@ public class ExaminePresentationTests
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
             .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
+    private static ServiceProvider AuthorizedServices(IExamineQueryService? query = null, IExamineCommandService? command = null)
+        => new ServiceCollection().AddLogging().AddAuthorizationCore().AddCascadingAuthenticationState().AddSupplyValueFromQueryProvider()
+            .AddSingleton<AuthenticationStateProvider, TestAuthStateProvider>()
+            .AddSingleton(query ?? Proxy<IExamineQueryService>((_, _) => throw new NotSupportedException()))
+            .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
+            .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
+            .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
+    private sealed class TestAuthStateProvider : AuthenticationStateProvider
+    {
+        public override Task<AuthenticationState> GetAuthenticationStateAsync()
+            => Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "tester")], "test"))));
+    }
     private static T Proxy<T>(Func<MethodInfo, object?[]?, object?> handler) where T : class
     {
         var value = DispatchProxy.Create<T, ServiceProxy>();
@@ -786,8 +885,16 @@ public class ExaminePresentationTests
     }
     private sealed class TestNavigation : NavigationManager
     {
+        public int ForceLoadCount { get; private set; }
         public TestNavigation() => Initialize("https://test.example/", "https://test.example/home/editrecord");
-        protected override void NavigateToCore(string uri, bool forceLoad) { Uri = ToAbsoluteUri(uri).ToString(); NotifyLocationChanged(false); }
+        protected override void NavigateToCore(string uri, bool forceLoad)
+        {
+            if (forceLoad) ForceLoadCount++;
+            Uri = ToAbsoluteUri(uri).ToString();
+            NotifyLocationChanged(false);
+        }
+        protected override void NavigateToCore(string uri, NavigationOptions options)
+            => NavigateToCore(uri, options.ForceLoad);
     }
     private sealed class NullJs : IJSRuntime, IJSObjectReference, IDisposable
     {
@@ -809,6 +916,60 @@ public class ExaminePresentationTests
         public Task Render(int id, Dictionary<string, object?> values) => Dispatcher.InvokeAsync(() => RenderRootComponentAsync(id, ParameterView.FromDictionary(values)));
         public async Task<int> Mount<T>(Dictionary<string, object?> values) where T : IComponent { var id = await Attach<T>(); await Render(id, values); return id; }
         public int[] Children<T>(int id) => Frames(id).Where(f => f.FrameType == RenderTreeFrameType.Component && f.ComponentType == typeof(T)).Select(f => f.ComponentId).ToArray();
+        public int[] AllChildren<T>(int id)
+        {
+            var result = new List<int>();
+            foreach (var f in Frames(id))
+            {
+                if (f.FrameType != RenderTreeFrameType.Component) continue;
+                if (f.ComponentType == typeof(T)) result.Add(f.ComponentId);
+                result.AddRange(AllChildren<T>(f.ComponentId));
+            }
+            return result.ToArray();
+        }
+        public int CountAttributes(int id, string name, string value)
+        {
+            var count = 0;
+            foreach (var f in Frames(id))
+            {
+                if (f.FrameType == RenderTreeFrameType.Attribute && f.AttributeName == name && f.AttributeValue?.ToString() == value) count++;
+                else if (f.FrameType == RenderTreeFrameType.Component) count += CountAttributes(f.ComponentId, name, value);
+            }
+            return count;
+        }
+        public Task DispatchByAttribute(int id, string attrName, string attrValue, string eventName, EventArgs args)
+        {
+            var handlerId = FindEventHandler(id, attrName, attrValue, eventName)
+                ?? throw new InvalidOperationException($"Event '{eventName}' not found for {attrName}='{attrValue}'.");
+            return Dispatcher.InvokeAsync(() => DispatchEventAsync(handlerId, null, args));
+        }
+        public Task DispatchByClass(int id, string className, string eventName, EventArgs args)
+            => DispatchByAttribute(id, "class", className, eventName, args);
+        private ulong? FindEventHandler(int id, string attrName, string attrValue, string eventName)
+        {
+            var frames = Frames(id);
+            for (var i = 0; i < frames.Length; i++)
+            {
+                if (frames[i].FrameType == RenderTreeFrameType.Component)
+                {
+                    var nested = FindEventHandler(frames[i].ComponentId, attrName, attrValue, eventName);
+                    if (nested is not null) return nested;
+                }
+                if (frames[i].FrameType != RenderTreeFrameType.Element) continue;
+                var end = i + frames[i].ElementSubtreeLength;
+                var matched = false;
+                ulong? handler = null;
+                for (var j = i + 1; j < end && frames[j].FrameType == RenderTreeFrameType.Attribute; j++)
+                {
+                    if (frames[j].AttributeName == attrName && (frames[j].AttributeValue?.ToString()?.Contains(attrValue, StringComparison.Ordinal) ?? false))
+                        matched = true;
+                    if (frames[j].AttributeName == eventName)
+                        handler = frames[j].AttributeEventHandlerId;
+                }
+                if (matched && handler is not null) return handler;
+            }
+            return null;
+        }
         public object? Attribute(int id, string name) => Frames(id).FirstOrDefault(f => f.FrameType == RenderTreeFrameType.Attribute && f.AttributeName == name).AttributeValue;
         public string AllText(int id) => string.Join("", Frames(id).Select(f => f.FrameType switch
             { RenderTreeFrameType.Text => f.TextContent, RenderTreeFrameType.Markup => f.MarkupContent,

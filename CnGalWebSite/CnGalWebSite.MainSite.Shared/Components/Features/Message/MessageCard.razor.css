@@ -7,17 +7,24 @@
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-5);
-    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    transition: box-shadow var(--cg-transition-fast),
+                border-color var(--cg-transition-fast),
+                transform var(--cg-transition-fast);
 }
 
 .message-card:has(.message-card__link):hover {
-    box-shadow: var(--cg-shadow-md);
-    border-color: var(--cg-color-primary);
+    box-shadow: var(--cg-shadow-card-hover);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    transform: translateY(-1px);
+}
+
+.message-card:has(.message-card__link):hover .message-card__title {
+    color: var(--cg-color-primary);
 }
 
 .message-card--unread {
     border-left: 3px solid var(--cg-color-primary);
-    background: color-mix(in srgb, var(--cg-color-primary) 4%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 4%, var(--cg-color-surface));
 }
 
 /* ── Header ── */
@@ -27,6 +34,10 @@
     align-items: center;
     gap: var(--cg-spacing-3);
     margin-bottom: var(--cg-spacing-3);
+}
+
+.message-card__header:last-child {
+    margin-bottom: 0;
 }
 
 .message-card__avatar {
@@ -123,6 +134,11 @@
 
 .message-card__link {
     text-decoration: none;
+    transition: color var(--cg-transition-fast);
+}
+
+.message-card__link:hover {
+    text-decoration: none;
 }
 
 .message-card__link::after {
@@ -134,8 +150,12 @@
     cursor: pointer;
 }
 
+.message-card__link:focus-visible {
+    outline: none;
+}
+
 .message-card__link:focus-visible::after {
-    outline: 2px solid var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
     outline-offset: 2px;
 }
 

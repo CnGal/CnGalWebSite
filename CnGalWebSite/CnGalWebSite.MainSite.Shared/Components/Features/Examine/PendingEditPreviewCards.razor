@@ -12,13 +12,20 @@
                 var url = GetObjectUrl(item);
                 var name = string.IsNullOrWhiteSpace(item.Name) ? item.Type.GetDisplayName() : item.Name;
                 var image = RecordPresentation.ContentUrl(isThumbnail ? item.Thumbnail : item.MainPicture);
-                <article @key="(item.Type, item.Id)" class="pending-preview-card @(isThumbnail ? "pending-preview-card--thumbnail" : "")">
+                <article @key="(item.Type, item.Id)"
+                         class="pending-preview-card @(isThumbnail ? "pending-preview-card--thumbnail" : "") @(isText ? "pending-preview-card--text" : "") @(url != null ? "pending-preview-card--clickable" : "")">
                     @if (!isText && image != null)
                     {
-                        <img class="pending-preview-card__image" src="@image" alt="" loading="lazy" />
+                        <div class="pending-preview-card__media">
+                            <img class="pending-preview-card__image" src="@image" alt="" loading="lazy" decoding="async" />
+                        </div>
                     }
                     <div class="pending-preview-card__body">
-                        <span class="pending-preview-card__type">@item.Type.GetDisplayName()</span>
+                        <div class="pending-preview-card__meta">
+                            <span class="pending-preview-card__badge pending-preview-card__badge--@GetBadgeClass(item.Type)">
+                                @item.Type.GetDisplayName()
+                            </span>
+                        </div>
                         <h4 class="pending-preview-card__title">
                             @if (url != null)
                             {
@@ -31,7 +38,9 @@
                         </h4>
                         @if (isText && item.Type == ExaminedNormalListModelType.Comment)
                         {
-                            <CgHtmlContent Content="@item.BriefIntroduction" />
+                            <div class="pending-preview-card__richtext">
+                                <CgHtmlContent Content="@item.BriefIntroduction" />
+                            </div>
                         }
                         else if (!string.IsNullOrWhiteSpace(item.BriefIntroduction))
                         {
@@ -46,6 +55,16 @@
 
 @code {
     [Parameter, EditorRequired] public IEnumerable<UserPendingDataModel> Items { get; set; } = [];
+
+    private static string GetBadgeClass(ExaminedNormalListModelType type) => type switch
+    {
+        ExaminedNormalListModelType.Entry => "entry",
+        ExaminedNormalListModelType.Article => "article",
+        ExaminedNormalListModelType.Tag => "tag",
+        ExaminedNormalListModelType.Video => "video",
+        ExaminedNormalListModelType.Periphery => "periphery",
+        _ => "default"
+    };
 
     private static string? GetObjectUrl(UserPendingDataModel item)
     {

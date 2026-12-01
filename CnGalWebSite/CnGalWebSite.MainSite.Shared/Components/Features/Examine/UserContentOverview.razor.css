@@ -14,6 +14,22 @@
     padding: var(--cg-spacing-5);
 }
 
+/* 内部已包含独立卡片网格的区块，去掉外层卡片避免两层卡片嵌套，仅将标题栏作为独立卡片条 */
+.user-content-section--flat {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+}
+
+.user-content-section--flat > .user-content-section__header {
+    background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-lg);
+    padding: var(--cg-spacing-3) var(--cg-spacing-5);
+    box-shadow: var(--cg-shadow-sm);
+}
+
 .user-content-section__header {
     display: flex;
     align-items: center;
@@ -29,6 +45,33 @@
     font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-text);
     margin: 0;
+}
+
+.user-content-section__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    padding: 1px var(--cg-spacing-2);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    color: var(--cg-color-primary);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+.user-content-alert-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-3);
+    flex-wrap: wrap;
+}
+
+.user-content-section__pagination {
+    margin-top: var(--cg-spacing-5);
 }
 
 ::deep .user-content-section__icon {

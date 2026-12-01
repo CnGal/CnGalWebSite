@@ -145,25 +145,31 @@ else if (_model != null)
 
 @if ((!_loading && _previewsLoading) || _previewsError != null || _previews.Count > 0)
 {
-    <section class="user-content-section" aria-labelledby="pending-edit-previews-title">
+    <section class="user-content-section user-content-section--flat" aria-labelledby="pending-edit-previews-title">
         <div class="user-content-section__header">
             <h3 class="user-content-section__title" id="pending-edit-previews-title">
-                <CgMdiIcon Name="mdiEyeOutline" class="user-content-section__icon" aria-hidden="true" />
-                我的待审核编辑预览
+                <CgMdiIcon Name="mdiClockEditOutline" class="user-content-section__icon" aria-hidden="true" />
+                <span>待审核内容</span>
+                @if (!_previewsLoading && _previews.Count > 0)
+                {
+                    <span class="user-content-section__count">@_previews.Count</span>
+                }
             </h3>
         </div>
 
         @if (_previewsLoading)
         {
-            <div class="user-content-loading" role="status" aria-label="正在加载待审核编辑预览">
+            <div class="user-content-loading" role="status" aria-label="正在加载待审核内容">
                 <CgProgressRing />
             </div>
         }
         else if (_previewsError != null)
         {
             <CgAlert Variant="error">
-                @_previewsError
-                <CgButton Variant="secondary" OnClick="RetryPreviewsAsync">重试</CgButton>
+                <div class="user-content-alert-row">
+                    <span>@_previewsError</span>
+                    <CgButton Variant="secondary" Size="sm" OnClick="RetryPreviewsAsync">重试</CgButton>
+                </div>
             </CgAlert>
         }
         else
@@ -171,7 +177,9 @@ else if (_model != null)
             <PendingEditPreviewCards Items="@_previews.Skip((CurrentPreviewPage - 1) * PreviewPageSize).Take(PreviewPageSize)" />
             @if (PreviewTotalPages > 1)
             {
-                <CgPagination CurrentPage="@CurrentPreviewPage" TotalPages="@PreviewTotalPages" CurrentPageChanged="PreviewPageChanged" />
+                <div class="user-content-section__pagination">
+                    <CgPagination CurrentPage="@CurrentPreviewPage" TotalPages="@PreviewTotalPages" CurrentPageChanged="PreviewPageChanged" />
+                </div>
             }
         }
     </section>
