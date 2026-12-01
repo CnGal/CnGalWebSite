@@ -1,11 +1,8 @@
-@page "/times"
-@page "/gamepublishtimelist"
 @rendermode InteractiveServer
 
 @inject IEntryQueryService EntryQueryService
 @inject PageResponseState PageResponse
 @inject NavigationManager NavigationManager
-@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 
@@ -120,6 +117,9 @@
 </div>
 
 @code {
+    [Parameter]
+    public AiContentMode AiMode { get; set; } = AiContentPreferenceService.DefaultMode;
+
     [SupplyParameterFromQuery(Name = "year")]
     public int Year { get; set; }
 
@@ -192,7 +192,7 @@
                 CurrentDate = new DateOnly(Year, Month, 1);
             }
 
-            var result = await EntryQueryService.GetPublishGamesByTimeAsync(Year, Month, Mode, _cts!.Token, AiContentPreference.Mode);
+            var result = await EntryQueryService.GetPublishGamesByTimeAsync(Year, Month, Mode, _cts!.Token, AiMode);
             if (result.Success && result.Data is not null)
             {
                 CardItems = result.Data;
@@ -219,7 +219,7 @@
             var afterMs = After.HasValue ? new DateTimeOffset(After.Value).ToUnixTimeMilliseconds() : 0L;
             var beforeMs = Before.HasValue ? new DateTimeOffset(Before.Value).ToUnixTimeMilliseconds() : 0L;
 
-            var result = await EntryQueryService.GetPublishGamesTimelineAsync(afterMs, beforeMs, Mode, _cts!.Token, AiContentPreference.Mode);
+            var result = await EntryQueryService.GetPublishGamesTimelineAsync(afterMs, beforeMs, Mode, _cts!.Token, AiMode);
             if (result.Success && result.Data is not null)
             {
                 TimelineItems = result.Data;

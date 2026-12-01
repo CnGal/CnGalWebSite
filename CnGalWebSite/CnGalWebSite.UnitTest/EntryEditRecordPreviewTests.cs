@@ -19,6 +19,38 @@ namespace CnGalWebSite.UnitTest;
 
 public class EntryEditRecordPreviewTests
 {
+    [TestCase(Operation.EstablishMain)]
+    [TestCase(Operation.EstablishAddInfor)]
+    [TestCase(Operation.EstablishMainPage)]
+    [TestCase(Operation.EstablishImages)]
+    [TestCase(Operation.EstablishRelevances)]
+    [TestCase(Operation.EstablishTags)]
+    [TestCase(Operation.EstablishAudio)]
+    [TestCase(Operation.EstablishWebsite)]
+    public async Task LockedEditSectionsReturnConflictWhileMissingOrHiddenEntriesRemainNotFound(Operation operation)
+    {
+        await using var fixture = await Fixture.CreateAsync(useRealAppHelper: true);
+        fixture.SignIn("member", "Member");
+        fixture.Db.Examines.Add(new Examine
+        {
+            EntryId = fixture.EntryId,
+            ApplicationUser = new ApplicationUser { Id = "other", UserName = "Other" },
+            Operation = operation,
+        });
+        await fixture.Db.SaveChangesAsync();
+
+        var response = await fixture.GetEditAsync(operation, fixture.EntryId);
+        Assert.That(response, Is.TypeOf<ConflictObjectResult>());
+        var failure = ((ConflictObjectResult)response!).Value as Result;
+        Assert.Multiple(() =>
+        {
+            Assert.That(failure?.Successful, Is.False);
+            Assert.That(failure?.Error, Does.Contain("正在审核"));
+        });
+        Assert.That(await fixture.GetEditAsync(operation, int.MaxValue), Is.TypeOf<NotFoundResult>());
+        Assert.That(await fixture.GetEditAsync(operation, fixture.HiddenEntryId), Is.TypeOf<NotFoundResult>());
+    }
+
     [TestCase(1)]
     [TestCase(40)]
     public async Task PreviewFiltersBeforeLimitingAndReadsRanksInOneQuery(int recordCount)
@@ -171,6 +203,19 @@ public class EntryEditRecordPreviewTests
         }
 
         public Task<ActionResult<EntryIndexViewModel>> GetDetailAsync(int id) => Controller.GetEntryViewAsync(id);
+
+        public async Task<ActionResult?> GetEditAsync(Operation operation, int id) => operation switch
+        {
+            Operation.EstablishMain => (await Controller.EditMainAsync(id)).Result,
+            Operation.EstablishAddInfor => (await Controller.EditAddInforAsync(id)).Result,
+            Operation.EstablishMainPage => (await Controller.EditMainPageAsync(id)).Result,
+            Operation.EstablishImages => (await Controller.EditImagesAsync(id)).Result,
+            Operation.EstablishRelevances => (await Controller.EditRelevances(id)).Result,
+            Operation.EstablishTags => (await Controller.EditTags(id)).Result,
+            Operation.EstablishAudio => (await Controller.EditAudioAsync(id)).Result,
+            Operation.EstablishWebsite => (await Controller.EditWebsiteAsync(id)).Result,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
+        };
 
         public Task<ActionResult<EntryEditRecordPreview>> GetAsync(int id) =>
             Controller.GetEntryEditRecordPreview(id, Ranks, new RepositoryBase<ApplicationUser, string>(db), default);

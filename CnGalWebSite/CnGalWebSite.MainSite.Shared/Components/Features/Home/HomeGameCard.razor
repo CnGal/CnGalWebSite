@@ -2,6 +2,10 @@
     <a href="@Url" class="home-game-card-link @(IsAiGenerated ? "ai-content-mask" : string.Empty)">
         <figure class="home-game-card-image-wrapper">
             <img class="home-game-card-image" src="@Image" alt="@Name" loading="lazy" decoding="async" />
+            @if (IsAiGenerated)
+            {
+                <CgAiContentMask Compact="Horizontal" />
+            }
         </figure>
 
         <div class="home-game-card-body">
@@ -29,10 +33,6 @@
                 </div>
             }
         </div>
-        @if (IsAiGenerated)
-        {
-            <CgAiContentMask />
-        }
     </a>
 </li>
 

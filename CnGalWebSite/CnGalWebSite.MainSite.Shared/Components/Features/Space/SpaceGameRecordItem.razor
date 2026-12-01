@@ -5,15 +5,15 @@
     <div class="space-game-record-item space-game-record-item--clickable @(Model.IsAiGenerated ? "ai-content-mask" : null)" title="@Model.GameName" tabindex="0" role="button" @onclick="OnClick">
         <div class="space-game-record-item__cover">
             <img src="@Model.GameImage" alt="@Model.GameName" loading="lazy" />
+            @if (Model.IsAiGenerated)
+            {
+                <CgAiContentMask />
+            }
         </div>
         <div class="space-game-record-item__info">
             <h3 class="space-game-record-item__name">@Model.GameName</h3>
             <SpaceGameRecordTag Model="Model" />
         </div>
-        @if (Model.IsAiGenerated)
-        {
-            <CgAiContentMask />
-        }
     </div>
 }
 else
@@ -21,15 +21,15 @@ else
     <a href="@($"/entries/index/{Model.GameId}")" class="space-game-record-item @(Model.IsAiGenerated ? "ai-content-mask" : null)" title="@Model.GameName">
         <div class="space-game-record-item__cover">
             <img src="@Model.GameImage" alt="@Model.GameName" loading="lazy" />
+            @if (Model.IsAiGenerated)
+            {
+                <CgAiContentMask />
+            }
         </div>
         <div class="space-game-record-item__info">
             <h3 class="space-game-record-item__name">@Model.GameName</h3>
             <SpaceGameRecordTag Model="Model" />
         </div>
-        @if (Model.IsAiGenerated)
-        {
-            <CgAiContentMask />
-        }
     </a>
 }
 

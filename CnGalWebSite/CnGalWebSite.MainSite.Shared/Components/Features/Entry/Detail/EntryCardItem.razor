@@ -11,14 +11,14 @@
                 <CgMdiIcon Name="@Icon" />
             </div>
         }
+        @if (IsAiGenerated)
+        {
+            <CgAiContentMask />
+        }
     </div>
     <div class="entry-card-item-content">
         <span class="entry-card-item-title">@Title</span>
     </div>
-    @if (IsAiGenerated)
-    {
-        <CgAiContentMask />
-    }
 </a>
 
 @code {

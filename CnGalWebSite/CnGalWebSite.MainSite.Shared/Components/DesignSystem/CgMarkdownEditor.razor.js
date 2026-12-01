@@ -34,12 +34,17 @@ let _imageApiBaseUrl = '';
 let _editorContainer = null;
 let _isComposing = false;
 let _suppressedFinalValue = undefined;
+// Vditor may normalize Markdown on load (e.g. append two newlines).
+// Keep the source until the user changes the normalized editor value.
+let _sourceValue = initialValue ?? '';
+let _editorBaseline;
 
 function notifyEditorValueChanged(value) {
-    if (_suppressChangeEvent || !_dotNetRef) {
+    if (!_ready || _suppressChangeEvent || !_dotNetRef) {
         return;
     }
 
+    value = value === _editorBaseline ? _sourceValue : value;
     clearTimeout(changeTimer);
     changeTimer = setTimeout(() => {
         pendingChange = _dotNetRef?.invokeMethodAsync('OnEditorValueChanged', value, revision)
@@ -166,11 +171,10 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
                 if (_vditor) _disabled ? _vditor.disabled() : _vditor.enable();
                 // 应用在初始化完成前排队的 setValue 调用
                 if (_pendingValue !== undefined && _vditor) {
-                    _suppressChangeEvent = true;
-                    _vditor.setValue(_pendingValue);
-                    _suppressChangeEvent = false;
+                    setValue(_pendingValue, revision);
                     _pendingValue = undefined;
                 }
+                else if (_vditor) _editorBaseline = _vditor.getValue();
             }
         });
     });
@@ -182,9 +186,10 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
  */
 function getValue() {
     if (!_vditor || !_ready) {
-        return _pendingValue ?? initialValue ?? '';
+        return _pendingValue ?? _sourceValue;
     }
-    return _vditor.getValue();
+    const value = _vditor.getValue();
+    return value === _editorBaseline ? _sourceValue : value;
 }
 
 /**
@@ -194,6 +199,8 @@ function getValue() {
 function setValue(value, nextRevision) {
     clearTimeout(changeTimer);
     revision = nextRevision ?? revision + 1;
+    _sourceValue = value ?? '';
+    _suppressedFinalValue = undefined;
     if (!_vditor) { _pendingValue = value ?? ''; return; }
     // 编辑器尚未就绪，排队等待 after 回调
     if (!_ready) {
@@ -202,11 +209,13 @@ function setValue(value, nextRevision) {
     }
     var current = _vditor.getValue();
     if (current === (value || '')) {
+        _editorBaseline = current;
         return;
     }
     _suppressChangeEvent = true;
     _vditor.setValue(value || '');
     _suppressChangeEvent = false;
+    _editorBaseline = _vditor.getValue();
 }
 
 /**

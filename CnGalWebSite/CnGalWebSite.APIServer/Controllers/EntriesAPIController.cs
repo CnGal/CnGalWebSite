@@ -425,7 +425,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(id, user.Id, Operation.EstablishMain))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "主要信息有其他用户的修改正在审核，请审核完成后重试" });
             }
 
             //获取审核记录
@@ -513,7 +513,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(entry.Id, user.Id, Operation.EstablishAddInfor))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "附加信息有其他用户的修改正在审核，请审核完成后重试" });
             }
             //获取审核记录
             //根据类别生成首个视图模型
@@ -631,7 +631,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishImages))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "图片有其他用户的修改正在审核，请审核完成后重试" });
             }
 
             //获取用户的审核信息
@@ -723,7 +723,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishRelevances))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "关联内容有其他用户的修改正在审核，请审核完成后重试" });
             }
 
             //获取用户的审核信息
@@ -850,7 +850,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishMainPage))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "介绍有其他用户的修改正在审核，请审核完成后重试" });
             }
             //获取审核记录
 
@@ -910,7 +910,7 @@ namespace CnGalWebSite.APIServer.Controllers
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
 
             //获取词条
-            var entry = await _entryRepository.GetAll().Include(s => s.Tags).FirstOrDefaultAsync(s => s.Id == Id);
+            var entry = await _entryRepository.GetAll().Include(s => s.Tags).FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
             if (entry == null)
             {
                 return NotFound();
@@ -918,7 +918,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishTags))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "标签有其他用户的修改正在审核，请审核完成后重试" });
             }
 
             //获取用户审核记录
@@ -1011,7 +1011,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishAudio))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "音频有其他用户的修改正在审核，请审核完成后重试" });
             }
 
             //获取用户的审核信息
@@ -1091,7 +1091,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否为锁定状态
             if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishWebsite))
             {
-                return NotFound();
+                return Conflict(new Result { Successful = false, Error = "官方网站有其他用户的修改正在审核，请审核完成后重试" });
             }
 
             //获取用户的审核信息

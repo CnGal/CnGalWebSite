@@ -1,5 +1,3 @@
-@page "/sedai"
-@page "/entries/sedai"
 
 @rendermode InteractiveServer
 
@@ -12,7 +10,6 @@
 @inject PageResponseState PageResponse
 @inject IJSRuntime JS
 @inject ICgToastService ToastService
-@inject IAiContentPreferenceService AiContentPreference
 @implements IAsyncDisposable
 
 <CgPageMeta Title="CnGal 世代"
@@ -130,6 +127,9 @@
 </div>
 
 @code {
+    [Parameter]
+    public AiContentMode AiMode { get; set; } = AiContentPreferenceService.DefaultMode;
+
     private const string CaptureElementId = "sedai-capture-target";
     private const string ImageFileName = "CnGal世代";
 
@@ -166,7 +166,7 @@
         _years = null;
         _selected.Clear();
 
-        var result = await StoreInfoQueryService.GetCnGalGenerationAsync(_cts!.Token, AiContentPreference.Mode);
+        var result = await StoreInfoQueryService.GetCnGalGenerationAsync(_cts!.Token, AiMode);
         if (result.Success && result.Data is not null)
         {
             _years = result.Data;

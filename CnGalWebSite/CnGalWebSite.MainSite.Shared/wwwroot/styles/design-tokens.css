@@ -284,11 +284,21 @@ cg-owned, cg-carousel, cg-edit-nav, cg-tabs { display: block; }
     overflow: hidden;
 }
 
-.ai-content-mask:hover > .cg-ai-mask,
-.ai-content-mask:focus > .cg-ai-mask,
-.ai-content-mask:focus-within > .cg-ai-mask,
-.ai-content-mask.ai-content-mask--revealed > .cg-ai-mask {
+.ai-content-mask:hover .cg-ai-mask,
+.ai-content-mask:focus .cg-ai-mask,
+.ai-content-mask:focus-within .cg-ai-mask,
+.ai-content-mask.ai-content-mask--revealed .cg-ai-mask {
+    background-color: transparent;
+    backdrop-filter: blur(0px) saturate(1);
+    -webkit-backdrop-filter: blur(0px) saturate(1);
+}
+
+.ai-content-mask:hover .cg-ai-mask__badge,
+.ai-content-mask:focus .cg-ai-mask__badge,
+.ai-content-mask:focus-within .cg-ai-mask__badge,
+.ai-content-mask.ai-content-mask--revealed .cg-ai-mask__badge {
     opacity: 0;
+    transform: scale(0.95);
 }
 
 /* ── AI 展示模式动态图标切换（与 site-shell.js 同步） ── */

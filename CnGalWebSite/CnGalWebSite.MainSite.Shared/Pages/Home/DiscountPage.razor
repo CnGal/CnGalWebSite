@@ -1,10 +1,8 @@
-@page "/discount"
 @rendermode InteractiveServer
 
 @inject IStoreInfoQueryService StoreInfoQueryService
 @inject PageResponseState PageResponse
 @inject NavigationManager NavigationManager
-@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel.Steam
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
@@ -74,6 +72,9 @@
 </div>
 
 @code {
+    [Parameter]
+    public AiContentMode AiMode { get; set; } = AiContentPreferenceService.DefaultMode;
+
     // ── URL query parameters ──
     [SupplyParameterFromQuery(Name = "screen")]
     public int QueryScreenType { get; set; }
@@ -148,7 +149,7 @@
 
         try
         {
-            var result = await StoreInfoQueryService.GetAllGameStoreInfoAsync(_cts!.Token, AiContentPreference.Mode);
+            var result = await StoreInfoQueryService.GetAllGameStoreInfoAsync(_cts!.Token, AiMode);
             if (result.Success && result.Data is not null)
             {
                 AllItems = result.Data;

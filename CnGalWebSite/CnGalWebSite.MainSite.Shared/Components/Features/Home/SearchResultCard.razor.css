@@ -31,6 +31,7 @@
 
 /* ── Image ── */
 .search-result-card__image-link {
+    position: relative;
     display: block;
     flex-shrink: 0;
     width: 88px;
