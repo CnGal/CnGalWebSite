@@ -262,8 +262,8 @@ public sealed class SpaceQueryService(
         var vm = new UserEditRecordsViewModel
         {
             TotalCount = result.Data.TotalCount,
-            CurrentPage = currentPage,
-            MaxCount = maxResultCount,
+            CurrentPage = result.Data.CurrentPage,
+            MaxCount = result.Data.MaxResultCount,
             Items = result.Data.Data ?? []
         };
         cancellationToken.ThrowIfCancellationRequested();

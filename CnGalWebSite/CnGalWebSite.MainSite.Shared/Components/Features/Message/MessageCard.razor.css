@@ -123,7 +123,7 @@
 /* ── Body ── */
 
 .message-card__body {
-    padding-left: calc(40px + var(--cg-spacing-3));
+    margin-left: calc(40px + var(--cg-spacing-3));
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-secondary);
     line-height: 1.6;
@@ -159,8 +159,8 @@
     outline-offset: 2px;
 }
 
-/* Keep links in rich-text messages above the card link. */
-.message-card:has(.message-card__link) .message-card__body ::deep a[href] {
+/* Keep text selection and native rich-text controls above the card link. */
+.message-card:has(.message-card__link) .message-card__body {
     position: relative;
     z-index: 2;
 }
@@ -173,7 +173,7 @@
     }
 
     .message-card__body {
-        padding-left: 0;
+        margin-left: 0;
     }
 
     .message-card__avatar {
