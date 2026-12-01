@@ -1,0 +1,43 @@
+@inject IAiContentPreferenceService AiContentPreference
+
+<div class="ai-content-menu" role="group" aria-label="AI 作品展示选项">
+    <button type="button"
+            class="ai-content-menu__item @(AiContentPreference.Mode == AiContentMode.Mask ? "ai-content-menu__item--selected" : null)"
+            data-cg-action="ai-content-save"
+            data-ai-mode="mask"
+            aria-pressed="@(AiContentPreference.Mode == AiContentMode.Mask ? "true" : "false")">
+        <CgAiModeIcon Mode="AiContentMode.Mask" />
+        <span class="ai-content-menu__label">遮挡 AI 作品</span>
+        <CgMdiIcon Name="mdiCheck" Class="ai-content-menu__check" aria-hidden="true" />
+    </button>
+
+    <button type="button"
+            class="ai-content-menu__item @(AiContentPreference.Mode == AiContentMode.Hide ? "ai-content-menu__item--selected" : null)"
+            data-cg-action="ai-content-save"
+            data-ai-mode="hide"
+            aria-pressed="@(AiContentPreference.Mode == AiContentMode.Hide ? "true" : "false")">
+        <CgAiModeIcon Mode="AiContentMode.Hide" />
+        <span class="ai-content-menu__label">屏蔽 AI 作品</span>
+        <CgMdiIcon Name="mdiCheck" Class="ai-content-menu__check" aria-hidden="true" />
+    </button>
+
+    <button type="button"
+            class="ai-content-menu__item @(AiContentPreference.Mode == AiContentMode.None ? "ai-content-menu__item--selected" : null)"
+            data-cg-action="ai-content-save"
+            data-ai-mode="none"
+            aria-pressed="@(AiContentPreference.Mode == AiContentMode.None ? "true" : "false")">
+        <CgAiModeIcon Mode="AiContentMode.None" />
+        <span class="ai-content-menu__label">显示 AI 作品</span>
+        <CgMdiIcon Name="mdiCheck" Class="ai-content-menu__check" aria-hidden="true" />
+    </button>
+
+    <button type="button"
+            class="ai-content-menu__item @(AiContentPreference.Mode == AiContentMode.Only ? "ai-content-menu__item--selected" : null)"
+            data-cg-action="ai-content-save"
+            data-ai-mode="only"
+            aria-pressed="@(AiContentPreference.Mode == AiContentMode.Only ? "true" : "false")">
+        <CgAiModeIcon Mode="AiContentMode.Only" />
+        <span class="ai-content-menu__label">仅看 AI 作品</span>
+        <CgMdiIcon Name="mdiCheck" Class="ai-content-menu__check" aria-hidden="true" />
+    </button>
+</div>

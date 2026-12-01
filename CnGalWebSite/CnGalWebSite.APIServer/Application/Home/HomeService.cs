@@ -44,7 +44,12 @@ namespace CnGalWebSite.APIServer.Application.Home
         public async Task<List<RecentlyDemoGameItemModel>> ListRecentlyDemoGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<RecentlyDemoGameItemModel>();
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
 
             //获取近期新作
             var tempDateTimeNow = DateTime.Now.ToCstTime().Date;
@@ -67,8 +72,8 @@ namespace CnGalWebSite.APIServer.Application.Home
                 .Where(s =>  s.DemoTime.Date <= tempDateTimeNow );
             demoQuery = aiMode switch
             {
-                AiContentMode.Hide => demoQuery.Where(s => !aiIds.Contains(s.Id)),
-                AiContentMode.Only => demoQuery.Where(s => aiIds.Contains(s.Id)),
+                AiContentMode.Hide => demoQuery.Where(s => !aiGameQuery.Contains(s.Id)),
+                AiContentMode.Only => demoQuery.Where(s => aiGameQuery.Contains(s.Id)),
                 _ => demoQuery
             };
             var entry_result3 = await demoQuery
@@ -98,7 +103,12 @@ namespace CnGalWebSite.APIServer.Application.Home
         public async Task<List<PublishedGameItemModel>> ListPublishedGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<PublishedGameItemModel>();
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
 
             //获取近期新作
             var tempDateTimeNow = DateTime.Now.ToCstTime().Date;
@@ -106,7 +116,7 @@ namespace CnGalWebSite.APIServer.Application.Home
                 .Include(s => s.Tags)
                 .Where(s => s.Type == EntryType.Game && s.PubulishTime != null && s.PubulishTime.Value.Date <= tempDateTimeNow && s.Name != null && s.Name != "" && s.IsHidden != true)
                 .AsQueryable();
-            publishedQuery = _aiContentService.ApplyGameFilter(publishedQuery, aiMode, aiIds);
+            publishedQuery = _aiContentService.ApplyGameFilter(publishedQuery, aiMode, aiGameQuery);
             var entry_result3 = await publishedQuery.OrderByDescending(s => s.PubulishTime)
                 .Take(16)
                 .ToListAsync();
@@ -133,10 +143,15 @@ namespace CnGalWebSite.APIServer.Application.Home
         public async Task<List<RecentlyEditedGameItemModel>> ListRecentlyEditedGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<RecentlyEditedGameItemModel>();
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var tempDateTimeNow = DateTime.Now.ToCstTime().Date;
 
-            var priorQuery = _aiContentService.ApplyGameFilter(_entryRepository.GetAll().AsNoTracking(), aiMode, aiIds);
+            var priorQuery = _aiContentService.ApplyGameFilter(_entryRepository.GetAll().AsNoTracking(), aiMode, aiGameQuery);
             var entryIds = await priorQuery.OrderByDescending(s => s.PubulishTime)
                     .Where(s => s.Type == EntryType.Game && s.PubulishTime != null && s.PubulishTime.Value.Date < tempDateTimeNow && s.Name != null && s.Name != "" && s.IsHidden != true).Select(s => s.Id).Take(6).ToListAsync();
             entryIds.AddRange(await priorQuery
@@ -145,7 +160,7 @@ namespace CnGalWebSite.APIServer.Application.Home
 
 
             //获取近期编辑
-            var recentQuery = _aiContentService.ApplyGameFilter(_entryRepository.GetAll().AsNoTracking(), aiMode, aiIds);
+            var recentQuery = _aiContentService.ApplyGameFilter(_entryRepository.GetAll().AsNoTracking(), aiMode, aiGameQuery);
             var entry_result2 = await recentQuery.OrderByDescending(s => s.LastEditTime)
                 .Where(s => s.Type == EntryType.Game && s.Name != null && s.Name != "" && s.IsHidden != true && entryIds.Contains(s.Id) == false).Take(6).ToListAsync();
             if (entry_result2 != null)
@@ -169,14 +184,19 @@ namespace CnGalWebSite.APIServer.Application.Home
         public async Task<List<UpcomingGameItemModel>> ListUpcomingGames(AiContentMode aiMode = AiContentMode.None)
         {
             var model = new List<UpcomingGameItemModel>();
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var dateTime = DateTime.Now.ToCstTime().Date;
             //获取即将发售
             var upcomingQuery = _entryRepository.GetAll().AsNoTracking()
                 .Include(s => s.Releases)
                 .Where(s => s.Type == EntryType.Game && s.Name != null && s.Name != "" && s.IsHidden != true && s.PubulishTime != null && s.PubulishTime.Value.Date > dateTime)
                 .AsQueryable();
-            upcomingQuery = _aiContentService.ApplyGameFilter(upcomingQuery, aiMode, aiIds);
+            upcomingQuery = _aiContentService.ApplyGameFilter(upcomingQuery, aiMode, aiGameQuery);
             var entry_result1 = await upcomingQuery.OrderBy(s => s.PubulishTime).Take(16).ToListAsync();
             if (entry_result1 != null)
             {

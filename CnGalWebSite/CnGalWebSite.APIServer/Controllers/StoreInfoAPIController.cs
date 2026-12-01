@@ -78,14 +78,19 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<StoreInfoCardModel>>> GetAllGameStoreInfo([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var query = _storeInfoRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry)
                 .Where(s => s.State == StoreState.OnSale && s.PriceNow != null && s.Entry != null && s.Entry.IsHidden == false && string.IsNullOrWhiteSpace(s.Entry.Name) == false);
             query = aiMode switch
             {
-                AiContentMode.Hide => query.Where(s => !aiIds.Contains(s.EntryId.Value)),
-                AiContentMode.Only => query.Where(s => aiIds.Contains(s.EntryId.Value)),
+                AiContentMode.Hide => query.Where(s => !aiGameQuery.Contains(s.EntryId.Value)),
+                AiContentMode.Only => query.Where(s => aiGameQuery.Contains(s.EntryId.Value)),
                 _ => query,
             };
             var games = await query.ToListAsync();
@@ -132,7 +137,12 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<GameRevenueInfoViewModel>> GetGameRevenueInfo([FromQuery] int year, [FromQuery] int page = 0, [FromQuery] int max = 20, [FromQuery] int order = 0, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var query = _storeInfoRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry).ThenInclude(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                 .Where(s => s.PriceNow != null && s.PriceNow > 0 && s.Revenue != null && s.Revenue > 0 && s.EstimationOwnersMax != null && s.EstimationOwnersMax > 0 /*&& s.EstimationOwnersMin != null && s.EstimationOwnersMin > 0*/)
@@ -140,8 +150,8 @@ namespace CnGalWebSite.APIServer.Controllers
                 .Where(s => s.State == StoreState.OnSale && s.PriceNow != null && s.Entry.IsHidden == false && string.IsNullOrWhiteSpace(s.Entry.Name) == false);
             query = aiMode switch
             {
-                AiContentMode.Hide => query.Where(s => !aiIds.Contains(s.EntryId.Value)),
-                AiContentMode.Only => query.Where(s => aiIds.Contains(s.EntryId.Value)),
+                AiContentMode.Hide => query.Where(s => !aiGameQuery.Contains(s.EntryId.Value)),
+                AiContentMode.Only => query.Where(s => aiGameQuery.Contains(s.EntryId.Value)),
                 _ => query,
             };
             var games = await query.ToListAsync();
@@ -317,7 +327,12 @@ namespace CnGalWebSite.APIServer.Controllers
         public async Task<List<CnGalGenerationYearModel>> GetCnGalGeneration([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
             int[] excludeEntryIds = [196, 197, 198];
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
 
             // 获取商店信息中的游戏
             var storeQuery = _storeInfoRepository.GetAll().AsNoTracking()
@@ -327,8 +342,8 @@ namespace CnGalWebSite.APIServer.Controllers
                .Where(s => s.State == StoreState.OnSale && s.Entry.IsHidden == false && string.IsNullOrWhiteSpace(s.Entry.Name) == false);
             storeQuery = aiMode switch
             {
-                AiContentMode.Hide => storeQuery.Where(s => !aiIds.Contains(s.EntryId.Value)),
-                AiContentMode.Only => storeQuery.Where(s => aiIds.Contains(s.EntryId.Value)),
+                AiContentMode.Hide => storeQuery.Where(s => !aiGameQuery.Contains(s.EntryId.Value)),
+                AiContentMode.Only => storeQuery.Where(s => aiGameQuery.Contains(s.EntryId.Value)),
                 _ => storeQuery,
             };
             var games = (await storeQuery.ToListAsync())
@@ -377,7 +392,7 @@ namespace CnGalWebSite.APIServer.Controllers
             IQueryable<Entry> entriesQuery = _entryRepository.GetAll().AsNoTracking()
                 .Where(e => e.Type == EntryType.Game && e.PubulishTime != null && e.IsHidden == false && string.IsNullOrWhiteSpace(e.DisplayName) == false)
                 .OrderByDescending(e => e.ReaderCount);
-            entriesQuery = _aiContentService.ApplyGameFilter(entriesQuery, aiMode, aiIds);
+            entriesQuery = _aiContentService.ApplyGameFilter(entriesQuery, aiMode, aiGameQuery);
             var entries = (await entriesQuery
                 .Select(e => new
                 {

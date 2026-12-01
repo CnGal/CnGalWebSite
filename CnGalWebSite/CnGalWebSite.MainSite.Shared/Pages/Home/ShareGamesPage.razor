@@ -3,6 +3,7 @@
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 
 @inject IPlayedGameQueryService PlayedGameQueryService
+@inject IAiContentPreferenceService AiContentPreference
 @inject PageResponseState PageResponse
 @implements IDisposable
 
@@ -78,7 +79,7 @@ else if (_overview is not null)
                         <a href="/articles/index/5">点击阅读教程</a>
                     </div>
 
-                    <ShareGamesUserSection/>
+                    <ShareGamesUserSection AiMode="AiContentPreference.Mode" />
                 </section>
             </Authorized>
             <NotAuthorized>

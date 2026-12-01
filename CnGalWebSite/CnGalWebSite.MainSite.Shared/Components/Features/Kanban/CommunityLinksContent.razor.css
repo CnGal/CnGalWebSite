@@ -1,27 +1,12 @@
-.community-links-content__qr-card {
-    display: grid;
-    gap: var(--cg-spacing-2);
-    text-align: center;
-    color: var(--cg-color-text-muted);
-    font-size: var(--cg-font-size-xs);
-}
-
-.community-links-content__qr-card img {
-    width: 100%;
-    max-width: 11rem;
-    justify-self: center;
-    border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-border);
-    background: var(--cg-color-bg);
-}
-
 .community-links-content__link-list {
     display: grid;
     gap: var(--cg-spacing-2);
-    margin-top: var(--cg-spacing-3);
 }
 
 .community-links-content__link {
+    --community-tone: var(--cg-color-primary);
+    --community-on-tone: var(--cg-color-on-dark);
+
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-2);
@@ -29,6 +14,8 @@
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     color: var(--cg-color-text);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
     text-decoration: none;
     background: color-mix(in oklab, var(--cg-color-border) 24%, transparent);
     transition:
@@ -39,20 +26,71 @@
 
 .community-links-content__link:hover,
 .community-links-content__link:focus-visible {
-    color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    color: var(--community-tone);
+    background: color-mix(in oklab, var(--community-tone) 12%, transparent);
     text-decoration: none;
     transform: translateX(-2px);
 }
 
 .community-links-content__link:focus-visible {
-    outline: 3px solid var(--cg-color-focus-ring);
-    outline-offset: 3px;
+    outline: 3px solid color-mix(in oklab, var(--community-tone) 25%, transparent);
+    outline-offset: 2px;
 }
 
-.community-links-content__link ::deep .cg-mdi-icon {
-    width: 1.15rem;
-    height: 1.15rem;
+.community-links-content__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--cg-radius-md);
+    background: color-mix(in oklab, var(--community-tone) 14%, var(--cg-color-surface));
+    color: var(--community-tone);
     flex-shrink: 0;
-    color: var(--cg-color-primary);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.community-links-content__link:hover .community-links-content__icon,
+.community-links-content__link:focus-visible .community-links-content__icon {
+    background: var(--community-tone);
+    color: var(--community-on-tone);
+}
+
+.community-links-content__icon ::deep .cg-mdi-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.community-links-content__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── 与主页顶部社区卡片一致的图标色调 ── */
+.community-links-content__link.is-primary {
+    --community-tone: var(--cg-color-primary);
+}
+
+.community-links-content__link.is-secondary {
+    --community-tone: var(--cg-color-secondary);
+}
+
+.community-links-content__link.is-purple {
+    --community-tone: var(--cg-color-brand-purple);
+}
+
+.community-links-content__link.is-pink {
+    --community-tone: var(--cg-color-brand-bilibili);
+}
+
+.community-links-content__link.is-red {
+    --community-tone: var(--cg-color-brand-weibo);
+}
+
+.community-links-content__link.is-dark {
+    --community-tone: var(--cg-color-brand-zhihu);
+    --community-on-tone: var(--cg-color-surface);
 }

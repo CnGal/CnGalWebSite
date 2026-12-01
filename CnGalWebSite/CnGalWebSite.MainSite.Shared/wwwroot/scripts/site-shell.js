@@ -138,13 +138,11 @@ function installStatusTopLayer(blazor, onStatusVisible) {
 export function install(blazor) {
     let drawerElement = null;
     let drawerController = null;
-    let aiDialogElement = null;
-    let aiDialogController = null;
 
     const aiModeLabels = {
-        hide: 'AI 作品展示设置（当前：屏蔽 AI 生成作品）',
-        mask: 'AI 作品展示设置（当前：添加遮罩）',
-        none: 'AI 作品展示设置（当前：正常展示）',
+        hide: 'AI 作品展示设置（当前：屏蔽 AI 作品）',
+        mask: 'AI 作品展示设置（当前：遮挡 AI 作品）',
+        none: 'AI 作品展示设置（当前：显示 AI 作品）',
         only: 'AI 作品展示设置（当前：仅看 AI 作品）'
     };
 
@@ -163,85 +161,40 @@ export function install(blazor) {
         const mode = currentAiMode();
         document.documentElement.dataset.aiMode = mode;
         const label = aiModeLabels[mode] ?? aiModeLabels.mask;
-        document.querySelectorAll('[data-cg-action="ai-content-open"]').forEach(btn => {
+        document.querySelectorAll('[data-cg-action="ai-menu-toggle"], .kanban-action-item--ai .kanban-action-btn').forEach(btn => {
             btn.setAttribute('title', label);
             btn.setAttribute('aria-label', label);
+        });
+        document.querySelectorAll('.ai-content-menu__item[data-ai-mode]').forEach(option => {
+            const selected = option.dataset.aiMode === mode;
+            option.classList.toggle('ai-content-menu__item--selected', selected);
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
     }
 
     function syncAiGuideBubble() {
-        document.documentElement.dataset.aiGuide = cookie('cg-ai-guide') === 'show' ? 'show' : 'hidden';
+        const show = !hasValidAiPreference() && cookie('cg-ai-guide') !== 'dismissed';
+        document.documentElement.dataset.aiGuide = show ? 'show' : 'hidden';
     }
 
     function dismissAiGuideBubble() {
-        if (cookie('cg-ai-guide') === 'show') {
+        if (cookie('cg-ai-guide') !== 'dismissed') {
             setCookie('cg-ai-guide', 'dismissed');
         }
         syncAiGuideBubble();
     }
 
-    function completeFirstVisitDialog(shouldShowGuide) {
-        const dialog = aiDialogElement;
-        if (!dialog || dialog.dataset.firstVisit !== 'true') return;
-        dialog.dataset.firstVisit = 'false';
-        if (!hasValidAiPreference()) {
-            setCookie('cg-ai-content', 'v1:mask');
-        }
-        if (shouldShowGuide && cookie('cg-ai-guide') !== 'dismissed') {
-            setCookie('cg-ai-guide', 'show');
-        }
-        applyAiMode();
-        syncAiGuideBubble();
-    }
-
-    function ensureAiDialogController() {
-        const el = document.getElementById('cg-ai-content-dialog');
-        if (!el || el.tagName !== 'DIALOG') {
-            aiDialogController?.dispose();
-            aiDialogElement = null;
-            aiDialogController = null;
-            return null;
-        }
-        if (el !== aiDialogElement) {
-            aiDialogController?.dispose();
-            aiDialogElement = el;
-            aiDialogController = createDialog(el, {
-                animateClose: true,
-                requestClose: () => {
-                    aiDialog(false);
-                }
-            });
-        }
-        return aiDialogController;
-    }
-
-    function aiDialog(open, firstVisit = false, trigger) {
-        const controller = ensureAiDialogController();
-        const dialog = aiDialogElement;
-        if (!controller || !dialog) return;
-        if (open) {
-            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
-            dialog.dataset.firstVisit = firstVisit ? 'true' : 'false';
-            dialog.setAttribute('closedby', 'any');
-            const current = currentAiMode();
-            dialog.querySelectorAll('[data-ai-mode]').forEach(option => {
-                const selected = option.dataset.aiMode === current;
-                option.classList.toggle('ai-content-dialog__option--selected', selected);
-                option.setAttribute('aria-pressed', selected ? 'true' : 'false');
-            });
-            controller.open(trigger);
-        } else {
-            completeFirstVisitDialog(true);
-            if (controller.isOpen) {
-                controller.close(true);
-            }
-        }
+    function setAiMenuState(state) {
+        document.documentElement.dataset.aiMenu = state;
+        const expanded = state === 'open';
+        document.querySelectorAll('[data-cg-action="ai-menu-toggle"]').forEach(btn => {
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
     }
 
     function ensureAiPreference() {
         applyAiMode();
         syncAiGuideBubble();
-        if (!hasValidAiPreference()) aiDialog(true, true);
     }
 
     function syncDrawerTriggerExpanded(expanded) {
@@ -302,6 +255,9 @@ export function install(blazor) {
         if (popupTrigger) {
             popupOpeners.set(popupTrigger, event.target.closest(popupTriggerControls));
         }
+        if (document.documentElement.dataset.aiMenu === 'open' && !event.target.closest?.('.floating-action-toolbar__group--ai')) {
+            setAiMenuState('closed');
+        }
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {
@@ -318,18 +274,19 @@ export function install(blazor) {
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
             case 'scroll-top': scrollToTop(); break;
             case 'ai-guide-dismiss': dismissAiGuideBubble(); break;
-            case 'ai-content-open': dismissAiGuideBubble(); aiDialog(true, false, target); break;
-            case 'ai-content-close': aiDialog(false); break;
+            case 'ai-menu-toggle': {
+                dismissAiGuideBubble();
+                setAiMenuState(document.documentElement.dataset.aiMenu === 'open' ? 'closed' : 'open');
+                break;
+            }
             case 'ai-content-save': {
                 const mode = target.dataset.aiMode;
                 if (!['hide', 'mask', 'none', 'only'].includes(mode)) break;
-                const wasFirstVisit = aiDialogElement?.dataset.firstVisit === 'true';
-                if (aiDialogElement) aiDialogElement.dataset.firstVisit = 'false';
+                setAiMenuState('closed');
                 setCookie('cg-ai-content', 'v1:' + mode);
-                if (wasFirstVisit && cookie('cg-ai-guide') !== 'dismissed') {
-                    setCookie('cg-ai-guide', 'show');
-                }
+                setCookie('cg-ai-guide', 'dismissed');
                 applyAiMode();
+                syncAiGuideBubble();
                 const url = new URL(location.href);
                 url.searchParams.delete('Page');
                 url.searchParams.delete('page');
@@ -356,6 +313,11 @@ export function install(blazor) {
         }
     });
     document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.documentElement.dataset.aiMenu === 'open') {
+            setAiMenuState('closed');
+            document.querySelector('[data-cg-action="ai-menu-toggle"]')?.focus({ preventScroll: true });
+            return;
+        }
         if (event.target.matches?.('.cg-select__trigger[data-cg-has-options]:not(:disabled)')) {
             const open = event.target.getAttribute('aria-expanded') === 'true';
             if ((navigationKeys.has(event.key) && (open || event.key === 'ArrowDown' || event.key === 'ArrowUp')) ||
@@ -389,12 +351,10 @@ export function install(blazor) {
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
-        ensureAiDialogController();
         ensureAiPreference();
     });
     applyTheme();
     ensureDrawerController();
-    ensureAiDialogController();
     ensureAiPreference();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };

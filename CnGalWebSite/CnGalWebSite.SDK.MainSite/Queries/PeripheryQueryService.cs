@@ -22,8 +22,8 @@ public sealed class PeripheryQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("periphery", id);
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out PeripheryDetailViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = PublicCacheKeys.Detail("periphery", id, aiMode);
+        if (memoryCache.TryGetValue(cacheKey, out PeripheryDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<PeripheryDetailViewModel>(cached, cacheRead);
@@ -37,7 +37,7 @@ public sealed class PeripheryQueryService(
             id,
             cancellationToken);
 
-        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, CacheDuration, cacheRead);

@@ -33,8 +33,8 @@ public sealed class HomeQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        const string cacheKey = PublicCacheKeys.HomeSummary;
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out HomeSummaryViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = $"main-site:home-summary:{aiMode}";
+        if (memoryCache.TryGetValue(cacheKey, out HomeSummaryViewModel? cached, cacheRead) && cached is not null)
         {
             // 随机推荐数据不走缓存，每次重新请求
             var freshWarnings = new List<SdkErrorModel>();
@@ -139,8 +139,7 @@ public sealed class HomeQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None)
-            memoryCache.Set(cacheKey, model with { HotRecommends = [] }, HomeCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, model with { HotRecommends = [] }, HomeCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<HomeSummaryViewModel>(model, cacheRead);
     }
@@ -152,7 +151,7 @@ public sealed class HomeQueryService(
         cancellationToken.ThrowIfCancellationRequested();
         var queryString = request.ToQueryParameterString();
         var cacheKey = $"main-site:typed-sort-v1:search:{queryString}";
-        if (request.AiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out SearchViewModel? cached, cacheRead) && cached is not null)
+        if (memoryCache.TryGetValue(cacheKey, out SearchViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<SearchViewModel>(cached, cacheRead);
@@ -161,7 +160,7 @@ public sealed class HomeQueryService(
         var path = $"api/home/search{queryString}";
         var result = await GetAsync<SearchViewModel>(path, "SEARCH", "搜索结果", cancellationToken);
 
-        if (request.AiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, HomeCacheDuration, cacheRead);
@@ -176,8 +175,8 @@ public sealed class HomeQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        const string cacheKey = "main-site:square-summary";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out SquareSummaryViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = $"main-site:square-summary:{aiMode}";
+        if (memoryCache.TryGetValue(cacheKey, out SquareSummaryViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<SquareSummaryViewModel>(cached, cacheRead);
@@ -255,7 +254,7 @@ public sealed class HomeQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None) memoryCache.Set(cacheKey, model, HomeCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, model, HomeCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<SquareSummaryViewModel>(model, cacheRead);
     }

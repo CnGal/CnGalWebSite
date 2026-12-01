@@ -5,10 +5,11 @@ namespace CnGalWebSite.APIServer.Application.AiContent;
 
 public interface IAiContentService
 {
-    Task<HashSet<int>> GetEffectiveTagIdsAsync(CancellationToken cancellationToken = default);
-    Task<HashSet<int>> GetAiGameIdsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlySet<int>> GetEffectiveTagIdsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlySet<int>> GetAiGameIdsAsync(CancellationToken cancellationToken = default);
+    Task<IQueryable<int>> QueryAiGameIdsAsync(CancellationToken cancellationToken = default);
     Task<Dictionary<int, bool>> ClassifyGamesAsync(IEnumerable<int> gameIds, CancellationToken cancellationToken = default);
-    IQueryable<Entry> ApplyGameFilter(IQueryable<Entry> query, AiContentMode mode, IReadOnlySet<int> aiGameIds);
+    IQueryable<Entry> ApplyGameFilter(IQueryable<Entry> query, AiContentMode mode, IQueryable<int> aiGameIds);
     Task<int> GetDescendantCountAsync(int tagId, CancellationToken cancellationToken = default);
     Task<Dictionary<int, int>> GetDescendantCountsAsync(IEnumerable<int> tagIds, CancellationToken cancellationToken = default);
     Task<HashSet<int>> GetDescendantTagIdsAsync(int tagId, CancellationToken cancellationToken = default);

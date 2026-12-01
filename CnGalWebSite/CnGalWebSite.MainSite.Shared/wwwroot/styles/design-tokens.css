@@ -320,6 +320,12 @@ html[data-ai-mode="only"] .cg-ai-mode-icon.cg-ai-mode-icon--dynamic .cg-ai-mode-
     display: none;
 }
 
-html[data-ai-guide="show"] [data-cg-ai-guide] {
+html[data-ai-guide="show"]:not([data-ai-menu="open"]) [data-cg-ai-guide] {
     display: inline-flex;
+}
+
+/* ── AI 弹出菜单固定展开态（轻触点击展开） ── */
+html[data-ai-menu="open"] .floating-action-toolbar__panel--ai {
+    opacity: 1;
+    pointer-events: auto;
 }

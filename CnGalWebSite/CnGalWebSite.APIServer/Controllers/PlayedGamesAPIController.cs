@@ -381,13 +381,19 @@ namespace CnGalWebSite.APIServer.Controllers
                 .Where(s => s.ApplicationUserId == id)
                 .Where(s => isCurrentUser || (!s.IsHidden && s.ShowPublicly));
 
-            var aiGameIds = aiMode == AiContentMode.None
-                ? []
-                : await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted);
+            if (isCurrentUser && aiMode is AiContentMode.Hide or AiContentMode.Only)
+                aiMode = AiContentMode.None;
+
+            var aiGameIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted)
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync(HttpContext.RequestAborted)
+                : null;
             gamesQuery = aiMode switch
             {
-                AiContentMode.Hide => gamesQuery.Where(s => !s.EntryId.HasValue || !aiGameIds.Contains(s.EntryId.Value)),
-                AiContentMode.Only => gamesQuery.Where(s => s.EntryId.HasValue && aiGameIds.Contains(s.EntryId.Value)),
+                AiContentMode.Hide => gamesQuery.Where(s => !s.EntryId.HasValue || !aiGameQuery.Contains(s.EntryId.Value)),
+                AiContentMode.Only => gamesQuery.Where(s => s.EntryId.HasValue && aiGameQuery.Contains(s.EntryId.Value)),
                 _ => gamesQuery,
             };
 

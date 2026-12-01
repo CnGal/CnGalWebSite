@@ -149,3 +149,27 @@
     width: 0.85rem;
     height: 0.85rem;
 }
+
+.kanban-action-item--ai:has(.cg-popup-menu-panel) .kanban-ai-guide {
+    display: none;
+}
+
+.kanban-ai-menu {
+    padding: var(--cg-spacing-1);
+}
+
+.kanban-ai-menu__header {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    margin-bottom: var(--cg-spacing-3);
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+.kanban-ai-menu__header ::deep .cg-mdi-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    color: var(--cg-color-primary);
+}

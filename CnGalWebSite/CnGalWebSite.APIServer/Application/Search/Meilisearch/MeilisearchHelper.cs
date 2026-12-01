@@ -33,6 +33,7 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
         private readonly IAppHelper _appHelper;
         private readonly IAiContentService _aiContentService;
         private readonly string _indexName = "SearchCache";
+        private static readonly SemaphoreSlim FilterSettingsUpdate = new(1);
 
         /// <summary>
         /// WaitForTaskAsync 超时时间（毫秒），默认 5 分钟
@@ -99,7 +100,31 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
             };
 
             var updateTask = await index.UpdateSettingsAsync(settings);
-            await _client.WaitForTaskAsync(updateTask.TaskUid, TaskTimeoutMs);
+            await WaitForSettingsUpdateAsync(updateTask.TaskUid);
+        }
+
+        private async Task WaitForSettingsUpdateAsync(int taskId)
+        {
+            var completed = await _client.WaitForTaskAsync(taskId, TaskTimeoutMs);
+            if (completed.Status != TaskInfoStatus.Succeeded)
+                throw new InvalidOperationException($"搜索索引设置任务 {taskId} 未成功：{completed.Status}");
+        }
+
+        private async Task EnsureOriginalIdIsFilterableAsync(global::Meilisearch.Index index)
+        {
+            await FilterSettingsUpdate.WaitAsync();
+            try
+            {
+                var attributes = await index.GetFilterableAttributesAsync();
+                if (attributes.Contains("originalId")) return;
+
+                var update = await index.UpdateFilterableAttributesAsync(attributes.Append("originalId"));
+                await WaitForSettingsUpdateAsync(update.TaskUid);
+            }
+            finally
+            {
+                FilterSettingsUpdate.Release();
+            }
         }
 
         private async System.Threading.Tasks.Task UpdateEntries(DateTime LastUpdateTime, bool updateAll = false)
@@ -525,7 +550,8 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
             var aiGameIds = model.AiMode == AiContentMode.None
                 ? new HashSet<int>()
                 : await _aiContentService.GetAiGameIdsAsync();
-            if (model.AiMode == AiContentMode.Hide && aiGameIds.Count > 0)
+            var filtersByGameId = aiGameIds.Count > 0 && model.AiMode is AiContentMode.Hide or AiContentMode.Only;
+            if (model.AiMode == AiContentMode.Hide && filtersByGameId)
             {
                 filterParts.Add($"(originalType != {(int)SearchType.Game} OR NOT (originalId IN [{string.Join(", ", aiGameIds)}]))");
             }
@@ -556,7 +582,16 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
 
             // 进行搜索
             var index = _client.Index(_indexName);
-            var searchResult = await index.SearchAsync<SearchCache>(searchQuery.Q, searchQuery);
+            ISearchable<SearchCache> searchResult;
+            try
+            {
+                searchResult = await index.SearchAsync<SearchCache>(searchQuery.Q, searchQuery);
+            }
+            catch (MeilisearchApiError error) when (filtersByGameId && error.Code == "invalid_search_filter")
+            {
+                await EnsureOriginalIdIsFilterableAsync(index);
+                searchResult = await index.SearchAsync<SearchCache>(searchQuery.Q, searchQuery);
+            }
 
             var result = await ProcSearchResult(searchResult, model.CurrentPage);
             if (model.AiMode == AiContentMode.Mask)

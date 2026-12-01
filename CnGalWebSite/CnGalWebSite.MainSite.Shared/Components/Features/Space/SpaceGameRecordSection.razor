@@ -5,7 +5,6 @@
 
 @inject IPlayedGameQueryService PlayedGameQueryService
 @inject ISpaceQueryService SpaceQueryService
-@inject IAiContentPreferenceService AiContentPreference
 
 @if (_gameRecords is not null)
 {
@@ -25,6 +24,9 @@
     [Parameter]
     public string SteamId { get; set; } = string.Empty;
 
+    [Parameter]
+    public AiContentMode AiMode { get; set; } = AiContentMode.Mask;
+
     /// <summary>
     /// 站内已收录游戏总数（用于计算收集率），由外部传入。
     /// </summary>
@@ -43,7 +45,7 @@
 
     private async Task LoadDataAsync()
     {
-        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(UserId, aiMode: AiContentPreference.Mode);
+        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(UserId, aiMode: AiMode);
         var steamInfoTask = PlayedGameQueryService.GetUserSteamInfoAsync(UserId);
 
         await Task.WhenAll(recordsTask, steamInfoTask);

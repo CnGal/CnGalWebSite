@@ -173,6 +173,13 @@
 }
 
 /* ── AI 设置首次引导气泡 ── */
+.floating-action-toolbar__ai-slot {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+
 .floating-action-toolbar__guide {
     position: absolute;
     right: calc(100% + var(--floating-action-toolbar-panel-gap));
@@ -261,6 +268,11 @@
     .floating-action-toolbar__guide {
         animation: none;
     }
+}
+
+.floating-action-toolbar__group--ai:hover + .floating-action-toolbar__guide,
+.floating-action-toolbar__group--ai:focus-within + .floating-action-toolbar__guide {
+    display: none;
 }
 
 @media (min-width: 768px) {

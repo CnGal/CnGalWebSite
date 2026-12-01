@@ -1664,7 +1664,12 @@ namespace CnGalWebSite.APIServer.Controllers
             // mode=1：按游戏最新Demo/EA日期筛选
             if (mode == 1)
             {
-                var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+                var aiIds = aiMode == AiContentMode.Mask
+                    ? await _aiContentService.GetAiGameIdsAsync()
+                    : null;
+                var demoAiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                    ? await _aiContentService.QueryAiGameIdsAsync()
+                    : null;
                 var gamesByDemoQuery = _entryRepository.GetAll().AsNoTracking()
                     .Where(s => s.IsHidden == false && string.IsNullOrWhiteSpace(s.Name) == false)
                     .Where(s => s.Type == EntryType.Game)
@@ -1681,8 +1686,8 @@ namespace CnGalWebSite.APIServer.Controllers
                     .Where(s => s.LatestDemoTime != null && s.LatestDemoTime.Value.Year == year && s.LatestDemoTime.Value.Month == month);
                 gamesByDemoQuery = aiMode switch
                 {
-                    AiContentMode.Hide => gamesByDemoQuery.Where(s => !aiIds.Contains(s.Entry.Id)),
-                    AiContentMode.Only => gamesByDemoQuery.Where(s => aiIds.Contains(s.Entry.Id)),
+                    AiContentMode.Hide => gamesByDemoQuery.Where(s => !demoAiGameQuery.Contains(s.Entry.Id)),
+                    AiContentMode.Only => gamesByDemoQuery.Where(s => demoAiGameQuery.Contains(s.Entry.Id)),
                     _ => gamesByDemoQuery,
                 };
                 var gamesByDemo = await gamesByDemoQuery.ToListAsync();
@@ -1699,14 +1704,19 @@ namespace CnGalWebSite.APIServer.Controllers
                 return demoModel;
             }
 
-            var publishAiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var publishAiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var gamesQuery = _entryRepository.GetAll().AsNoTracking()
                 .Where(s => s.IsHidden == false && string.IsNullOrWhiteSpace(s.Name) == false)
                 .Where(s => s.Type == EntryType.Game)
                 .Where(s => s.PubulishTime != null && s.PubulishTime.Value.Year == year && s.PubulishTime.Value.Month == month)
                 .Where(s => s.Releases.Any(s => s.Time != null && s.Type == GameReleaseType.Official))
                 .Where(s => string.IsNullOrWhiteSpace(s.Releases.OrderBy(s => s.Time).First(s => s.Time != null && s.Type == GameReleaseType.Official).TimeNote) || s.PubulishTime < time);
-            gamesQuery = _aiContentService.ApplyGameFilter(gamesQuery, aiMode, publishAiIds);
+            gamesQuery = _aiContentService.ApplyGameFilter(gamesQuery, aiMode, aiGameQuery);
             var games = await gamesQuery.ToListAsync();
 
             var model = new List<EntryInforTipViewModel>();
@@ -1759,7 +1769,12 @@ namespace CnGalWebSite.APIServer.Controllers
             // mode=1：按游戏最新Demo/EA日期筛选
             if (mode == 1)
             {
-                var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+                var aiIds = aiMode == AiContentMode.Mask
+                    ? await _aiContentService.GetAiGameIdsAsync()
+                    : null;
+                var demoAiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                    ? await _aiContentService.QueryAiGameIdsAsync()
+                    : null;
                 var gamesByDemoQuery = _entryRepository.GetAll().AsNoTracking()
                     .Where(s => s.IsHidden == false && string.IsNullOrWhiteSpace(s.Name) == false)
                     .Where(s => s.Type == EntryType.Game)
@@ -1784,8 +1799,8 @@ namespace CnGalWebSite.APIServer.Controllers
                         && s.LatestDemoRelease.Time.Value.Date < before);
                 gamesByDemoQuery = aiMode switch
                 {
-                    AiContentMode.Hide => gamesByDemoQuery.Where(s => !aiIds.Contains(s.Entry.Id)),
-                    AiContentMode.Only => gamesByDemoQuery.Where(s => aiIds.Contains(s.Entry.Id)),
+                    AiContentMode.Hide => gamesByDemoQuery.Where(s => !demoAiGameQuery.Contains(s.Entry.Id)),
+                    AiContentMode.Only => gamesByDemoQuery.Where(s => demoAiGameQuery.Contains(s.Entry.Id)),
                     _ => gamesByDemoQuery,
                 };
                 var gamesByDemo = await gamesByDemoQuery.OrderByDescending(s => s.LatestDemoRelease.Time).ToListAsync();
@@ -1805,7 +1820,12 @@ namespace CnGalWebSite.APIServer.Controllers
                 return demoModel;
             }
 
-            var timelineAiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var timelineAiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             IQueryable<Entry> timelineQuery = _entryRepository.GetAll().AsNoTracking()
                 .Include(s=>s.Releases)
                 .Where(s => s.IsHidden == false && string.IsNullOrWhiteSpace(s.Name) == false)
@@ -1815,7 +1835,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 .Where(s => s.Releases.Any(s => s.Time != null && s.Type == GameReleaseType.Official))
                 .Where(s => string.IsNullOrWhiteSpace(s.Releases.OrderBy(s => s.Time).First(s => s.Time != null && s.Type == GameReleaseType.Official).TimeNote) || s.PubulishTime < time)
                 .OrderByDescending(s=>s.PubulishTime);
-            timelineQuery = _aiContentService.ApplyGameFilter(timelineQuery, aiMode, timelineAiIds);
+            timelineQuery = _aiContentService.ApplyGameFilter(timelineQuery, aiMode, aiGameQuery);
             var games = await timelineQuery.ToListAsync();
 
             var model = new List<PublishGamesTimelineModel>();

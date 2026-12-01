@@ -28,8 +28,8 @@ public sealed class FavoriteFolderQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = $"main-site:favorite-folder-detail:{id}";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out FavoriteFolderDetailViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = $"main-site:favorite-folder-detail:{id}:{aiMode}";
+        if (memoryCache.TryGetValue(cacheKey, out FavoriteFolderDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<FavoriteFolderDetailViewModel>(cached, cacheRead);
@@ -44,7 +44,7 @@ public sealed class FavoriteFolderQueryService(
             id,
             cancellationToken);
 
-        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, FolderDetailCacheDuration, cacheRead);

@@ -532,7 +532,7 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<FreeGameItemModel>>> ListFreeGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.None ? new HashSet<int>() : await _aiContentService.GetAiGameIdsAsync();
             var entryIds = await _tagRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entries)
                 .Where(s => s.Name == "免费")
@@ -574,14 +574,19 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<DiscountGameItemModel>>> ListDiscountGames([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var storeQuery = _storeInfoRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry)
                 .Where(s => s.PriceNow != null && s.CutNow != null && s.CutNow > 0 && s.Entry.IsHidden == false && string.IsNullOrWhiteSpace(s.Entry.Name) == false);
             storeQuery = aiMode switch
             {
-                AiContentMode.Hide => storeQuery.Where(x => !aiIds.Contains(x.Entry.Id)),
-                AiContentMode.Only => storeQuery.Where(x => aiIds.Contains(x.Entry.Id)),
+                AiContentMode.Hide => storeQuery.Where(x => !aiGameQuery.Contains(x.Entry.Id)),
+                AiContentMode.Only => storeQuery.Where(x => aiGameQuery.Contains(x.Entry.Id)),
                 _ => storeQuery
             };
             var entryIds = await storeQuery.Select(s => s.Id)
@@ -740,14 +745,19 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<HotRecommendItemModel>>> ListHotRecommends([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var aiIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync();
+            var aiIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync()
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync()
+                : null;
             var recommendQuery = _recommendRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry)
                 .Where(s => s.Entry != null && s.Entry.IsHidden == false && s.IsHidden == false);
             recommendQuery = aiMode switch
             {
-                AiContentMode.Hide => recommendQuery.Where(x => !aiIds.Contains(x.EntryId)),
-                AiContentMode.Only => recommendQuery.Where(x => aiIds.Contains(x.EntryId)),
+                AiContentMode.Hide => recommendQuery.Where(x => !aiGameQuery.Contains(x.EntryId)),
+                AiContentMode.Only => recommendQuery.Where(x => aiGameQuery.Contains(x.EntryId)),
                 _ => recommendQuery
             };
             var entryIds = await recommendQuery

@@ -816,7 +816,12 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<RandomTagModel>>> GetRandomTagsAsync([FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
-            var aiGameIds = aiMode == AiContentMode.None ? [] : await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted);
+            var aiGameIds = aiMode == AiContentMode.Mask
+                ? await _aiContentService.GetAiGameIdsAsync(HttpContext.RequestAborted)
+                : null;
+            var aiGameQuery = aiMode is AiContentMode.Hide or AiContentMode.Only
+                ? await _aiContentService.QueryAiGameIdsAsync(HttpContext.RequestAborted)
+                : null;
             var tagIds = await _tagRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entries)
                 .Where(s => s.Entries.Count(entry => string.IsNullOrWhiteSpace(entry.Name) == false
@@ -824,8 +829,8 @@ namespace CnGalWebSite.APIServer.Controllers
                     && (entry.Type != EntryType.Game
                         || aiMode == AiContentMode.None
                         || aiMode == AiContentMode.Mask
-                        || (aiMode == AiContentMode.Hide && !aiGameIds.Contains(entry.Id))
-                        || (aiMode == AiContentMode.Only && aiGameIds.Contains(entry.Id)))) > 3
+                        || (aiMode == AiContentMode.Hide && !aiGameQuery.Contains(entry.Id))
+                        || (aiMode == AiContentMode.Only && aiGameQuery.Contains(entry.Id)))) > 3
                     && s.Name != "免费")
                 .Select(s => s.Id)
                 .ToListAsync();
@@ -844,8 +849,8 @@ namespace CnGalWebSite.APIServer.Controllers
                         && (entry.Type != EntryType.Game
                             || aiMode == AiContentMode.None
                             || aiMode == AiContentMode.Mask
-                            || (aiMode == AiContentMode.Hide && !aiGameIds.Contains(entry.Id))
-                            || (aiMode == AiContentMode.Only && aiGameIds.Contains(entry.Id))))
+                            || (aiMode == AiContentMode.Hide && !aiGameQuery.Contains(entry.Id))
+                            || (aiMode == AiContentMode.Only && aiGameQuery.Contains(entry.Id))))
                         .OrderBy(x => EF.Functions.Random()).Take(12)
                 })
                 .ToListAsync();

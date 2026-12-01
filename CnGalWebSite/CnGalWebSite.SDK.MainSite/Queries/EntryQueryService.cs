@@ -25,8 +25,8 @@ public sealed class EntryQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("entry", id);
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out EntryDetailViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = PublicCacheKeys.Detail("entry", id, aiMode);
+        if (memoryCache.TryGetValue(cacheKey, out EntryDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<EntryDetailViewModel>(cached, cacheRead);
@@ -41,7 +41,7 @@ public sealed class EntryQueryService(
             id,
             cancellationToken);
 
-        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, EntryCacheDuration, cacheRead);
@@ -57,7 +57,7 @@ public sealed class EntryQueryService(
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:publish-games-by-time:{year}:{month}:{mode}:{aiMode}";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesCardItem>? cached, cacheRead) && cached is not null)
+        if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesCardItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<IReadOnlyList<GamePublishTimesCardItem>>(cached, cacheRead);
@@ -83,8 +83,7 @@ public sealed class EntryQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None)
-            memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<IReadOnlyList<GamePublishTimesCardItem>>(items, cacheRead);
     }
@@ -95,7 +94,7 @@ public sealed class EntryQueryService(
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:publish-games-timeline:{afterTime}:{beforeTime}:{mode}:{aiMode}";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesTimelineItem>? cached, cacheRead) && cached is not null)
+        if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<GamePublishTimesTimelineItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<IReadOnlyList<GamePublishTimesTimelineItem>>(cached, cacheRead);
@@ -121,8 +120,7 @@ public sealed class EntryQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None)
-            memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, items, EntryCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<IReadOnlyList<GamePublishTimesTimelineItem>>(items, cacheRead);
     }

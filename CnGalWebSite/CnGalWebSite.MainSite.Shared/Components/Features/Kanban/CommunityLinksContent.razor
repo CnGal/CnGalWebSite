@@ -1,15 +1,29 @@
-﻿<div class="community-links-content__qr-card">
-    <img src="https://image.cngal.org/images/2022/06/02/76142d8159b0.jpg" alt="CnGal 微信公众号二维码" />
-    <span>扫码加入微信公众号</span>
+﻿<div class="community-links-content__link-list">
+    @foreach (var item in Links)
+    {
+        <a class="community-links-content__link @item.ToneClass"
+           href="@item.Url"
+           target="_blank"
+           rel="noopener noreferrer"
+           title="@item.Title">
+            <span class="community-links-content__icon" aria-hidden="true">
+                <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
+            </span>
+            <span class="community-links-content__label">@item.Title</span>
+        </a>
+    }
 </div>
 
-<div class="community-links-content__link-list">
-    <a class="community-links-content__link" href="https://weibo.com/cngalorg?sudaref=www.cngal.org" target="_blank" rel="noopener noreferrer">
-        <CgMdiIcon Name="mdiSinaWeibo" aria-hidden="true" />
-        <span>微博</span>
-    </a>
-    <a class="community-links-content__link" href="https://qm.qq.com/q/bgKC6yy5ri" target="_blank" rel="noopener noreferrer">
-        <CgMdiIcon Name="mdiQqchat" aria-hidden="true" />
-        <span>QQ 群</span>
-    </a>
-</div>
+@code {
+    private sealed record CommunityLinkItem(string Title, string Url, string Icon, string ToneClass);
+
+    private static readonly IReadOnlyList<CommunityLinkItem> Links =
+    [
+        new("CnGal玩家交流群", "https://qm.qq.com/q/bgKC6yy5ri", "mdiQqchat", "is-pink"),
+        new("CnGal编辑者交流与Bug反馈群", "https://jq.qq.com/?_wv=1027&k=JzuI1IkF", "mdiBug", "is-secondary"),
+        new("QQ频道", "https://qun.qq.com/qqweb/qunpro/share?_wv=3&_wwv=128&inviteCode=onAQQ&from=246610&biz=ka", "mdiHub", "is-purple"),
+        new("Bilibili", "https://space.bilibili.com/145239325", "mdiTelevisionClassic", "is-primary"),
+        new("微博", "https://weibo.com/cngalorg", "mdiSinaWeibo", "is-red"),
+        new("小黑盒", "https://www.xiaoheihe.cn/app/user/profile/30519991", "mdiCube", "is-dark"),
+    ];
+}

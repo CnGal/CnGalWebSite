@@ -26,7 +26,7 @@ public sealed class StoreInfoQueryService(
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:all-game-store-info:{aiMode}";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out IReadOnlyList<DiscountGameItem>? cached, cacheRead) && cached is not null)
+        if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<DiscountGameItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<IReadOnlyList<DiscountGameItem>>(cached, cacheRead);
@@ -50,8 +50,7 @@ public sealed class StoreInfoQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None)
-            memoryCache.Set(cacheKey, items, StoreInfoCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, items, StoreInfoCacheDuration, cacheRead);
 
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<IReadOnlyList<DiscountGameItem>>(items, cacheRead);
@@ -84,7 +83,7 @@ public sealed class StoreInfoQueryService(
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:game-revenue-info:{year}:{page}:{max}:{order}:{aiMode}";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out GameRevenueInfoViewModel? cached, cacheRead) && cached is not null)
+        if (memoryCache.TryGetValue(cacheKey, out GameRevenueInfoViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<GameRevenueInfoViewModel>(cached, cacheRead);
@@ -106,8 +105,7 @@ public sealed class StoreInfoQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None)
-            memoryCache.Set(cacheKey, result.Data, StoreInfoCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, result.Data, StoreInfoCacheDuration, cacheRead);
 
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<GameRevenueInfoViewModel>(result.Data, cacheRead);
@@ -119,7 +117,7 @@ public sealed class StoreInfoQueryService(
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:cngal-generation:{aiMode}";
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out IReadOnlyList<CnGalGenerationYearItem>? cached, cacheRead) && cached is not null)
+        if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<CnGalGenerationYearItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<IReadOnlyList<CnGalGenerationYearItem>>(cached, cacheRead);
@@ -154,8 +152,7 @@ public sealed class StoreInfoQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (aiMode == AiContentMode.None)
-            memoryCache.Set(cacheKey, items, StoreInfoCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, items, StoreInfoCacheDuration, cacheRead);
 
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<IReadOnlyList<CnGalGenerationYearItem>>(items, cacheRead);

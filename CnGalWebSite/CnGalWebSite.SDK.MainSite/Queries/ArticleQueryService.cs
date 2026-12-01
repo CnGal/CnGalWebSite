@@ -23,8 +23,8 @@ public sealed class ArticleQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("article", id);
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out ArticleDetailViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = PublicCacheKeys.Detail("article", id, aiMode);
+        if (memoryCache.TryGetValue(cacheKey, out ArticleDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<ArticleDetailViewModel>(cached, cacheRead);
@@ -39,7 +39,7 @@ public sealed class ArticleQueryService(
             id,
             cancellationToken);
 
-        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, ArticleCacheDuration, cacheRead);

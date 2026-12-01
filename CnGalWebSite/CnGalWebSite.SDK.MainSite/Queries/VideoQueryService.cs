@@ -23,8 +23,8 @@ public sealed class VideoQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("video", id);
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out VideoDetailViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = PublicCacheKeys.Detail("video", id, aiMode);
+        if (memoryCache.TryGetValue(cacheKey, out VideoDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<VideoDetailViewModel>(cached, cacheRead);
@@ -39,7 +39,7 @@ public sealed class VideoQueryService(
             id,
             cancellationToken);
 
-        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, VideoCacheDuration, cacheRead);

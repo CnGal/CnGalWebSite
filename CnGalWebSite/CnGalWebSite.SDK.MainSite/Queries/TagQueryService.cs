@@ -51,8 +51,8 @@ public sealed class TagQueryService(
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("tag", id);
-        if (aiMode == AiContentMode.None && memoryCache.TryGetValue(cacheKey, out TagIndexViewModel? cached, cacheRead) && cached is not null)
+        var cacheKey = PublicCacheKeys.Detail("tag", id, aiMode);
+        if (memoryCache.TryGetValue(cacheKey, out TagIndexViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<TagIndexViewModel>(cached, cacheRead);
@@ -66,7 +66,7 @@ public sealed class TagQueryService(
             id,
             cancellationToken);
 
-        if (aiMode == AiContentMode.None && result.Success && result.Data is not null)
+        if (result.Success && result.Data is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, result.Data, CacheDuration, cacheRead);
