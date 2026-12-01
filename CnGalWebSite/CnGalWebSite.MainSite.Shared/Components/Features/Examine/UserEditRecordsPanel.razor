@@ -1,0 +1,112 @@
+@using CnGalWebSite.DataModel.Sorting
+@using CnGalWebSite.DataModel.ViewModel.Admin
+@inject ISpaceQueryService SpaceQueryService
+@implements IDisposable
+
+@if (_error != null)
+{
+    <div class="edit-record-error">
+        <CgAlert Variant="error">
+            @_error
+            <CgButton Size="sm" Variant="secondary" Async OnClick="RefreshAsync">重试</CgButton>
+        </CgAlert>
+    </div>
+}
+
+<CgDataTable TItem="ExaminedNormalListModel" TSort="ExamineSortField"
+             Title="编辑记录"
+             State="State"
+             StateChanged="StateChanged"
+             StateCorrected="StateCorrected"
+             OnServerQuery="LoadRecordsAsync"
+             DefaultSortField="ExamineSortField.ApplyTime"
+             @ref="_dataTable">
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="Id" SortField="ExamineSortField.Id" Value="item => item.Id" Width="80px" />
+
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="编辑对象" Sortable="false">
+        <ChildContent Context="item">
+            @(string.IsNullOrWhiteSpace(item.RelatedName) ? item.Type.GetDisplayName() : item.RelatedName)
+        </ChildContent>
+    </CgDataTableColumn>
+
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false">
+        <ChildContent Context="item">
+            @item.Operation.GetDisplayName()
+        </ChildContent>
+    </CgDataTableColumn>
+
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="状态" Sortable="false">
+        <ChildContent Context="item">
+            <ExamineStatusBadge IsPassed="@item.IsPassed" />
+        </ChildContent>
+    </CgDataTableColumn>
+
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="处理时间" SortField="ExamineSortField.PassedTime" Value="item => item.PassedTime">
+        <ChildContent Context="item">
+            @(item.PassedTime?.ToString("yyyy-MM-dd HH:mm") ?? "—")
+        </ChildContent>
+    </CgDataTableColumn>
+
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="申请时间" SortField="ExamineSortField.ApplyTime" Value="item => item.ApplyTime">
+        <ChildContent Context="item">
+            @item.ApplyTime.ToString("yyyy-MM-dd HH:mm")
+        </ChildContent>
+    </CgDataTableColumn>
+
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false" Width="80px">
+        <ChildContent Context="item">
+            <a class="edit-record-view" href="@RecordPresentation.RecordUrl(item)" title="查看" aria-label="@($"查看编辑记录 {item.Id}")">
+                <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
+            </a>
+        </ChildContent>
+    </CgDataTableColumn>
+</CgDataTable>
+
+@code {
+    [Parameter] public CgDataTableRequest<ExamineSortField>? State { get; set; }
+    [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateChanged { get; set; }
+    [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateCorrected { get; set; }
+
+    private CgDataTable<ExaminedNormalListModel, ExamineSortField>? _dataTable;
+    private CancellationTokenSource? _queryCancellation;
+    private string? _error;
+
+    private async Task<CgDataTableResult<ExaminedNormalListModel>> LoadRecordsAsync(CgDataTableRequest<ExamineSortField> request)
+    {
+        _queryCancellation?.Cancel();
+        _queryCancellation?.Dispose();
+        _queryCancellation = new();
+        var token = _queryCancellation.Token;
+
+        try
+        {
+            var result = await SpaceQueryService.GetMyEditRecordsAsync(request.Page, request.PageSize,
+                request.SortField ?? ExamineSortField.ApplyTime, request.SortDesc, request.SearchText, token);
+            token.ThrowIfCancellationRequested();
+
+            var error = result.Success && result.Data != null
+                ? null : result.Error?.Message ?? "加载编辑记录失败";
+            if (_error != error)
+            {
+                _error = error;
+                StateHasChanged();
+            }
+
+            return error == null && result.Data != null
+                ? new(result.Data.Items, result.Data.TotalCount)
+                : new([], 0, Success: false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return new([], 0, Success: false);
+        }
+    }
+
+    private Task RefreshAsync() => _dataTable?.RefreshAsync() ?? Task.CompletedTask;
+
+    public void Dispose()
+    {
+        _queryCancellation?.Cancel();
+        _queryCancellation?.Dispose();
+    }
+}

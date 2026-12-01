@@ -285,15 +285,30 @@
     white-space: nowrap;
 }
 
-/* 收窄 CgSelect 在 page-size 场景下的宽度 */
+/* 收窄并统一 CgSelect 在 page-size 场景下的高度与下拉选项尺寸 */
 ::deep .cg-datatable__page-size .cg-select {
     min-width: auto;
+    width: auto;
 }
 
 ::deep .cg-datatable__page-size .cg-select__trigger {
-    padding: var(--cg-spacing-1) var(--cg-spacing-2);
-    font-size: var(--cg-font-size-xs);
-    min-width: 72px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 var(--cg-spacing-3);
+    font-size: var(--cg-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    min-width: 82px;
+}
+
+::deep .cg-datatable__page-size .cg-select__menu {
+    min-width: 100%;
+    padding: 4px;
+}
+
+::deep .cg-datatable__page-size .cg-select__option {
+    padding: 0.35rem 0.65rem;
+    font-size: var(--cg-font-size-sm);
+    font-variant-numeric: tabular-nums;
 }
 
 /* ── 响应式 ── */

@@ -4,7 +4,7 @@ Run: python CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/examine_api.py
 import json
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 PORT = 5361
 MEDIA = f"http://127.0.0.1:{PORT}/fixture-image.svg"
@@ -230,6 +230,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(svg, content_type="image/svg+xml")
         if "missing" in path or "fixture-audio" in path:
             return self.send({}, 404)
+        if path == "/api/space/getuserview/editor-test":
+            return self.send({
+                "id": "editor-test", "userCertification": None,
+                "basicInfor": {"id": "editor-test", "name": "星海编辑", "photoPath": MEDIA},
+            })
+        if path == "/api/space/getusereditrecord":
+            query = {key.lower(): value[0] for key, value in parse_qs(urlparse(self.path).query).items()}
+            if query.get("userid") != "editor-test":
+                return self.send({}, 404)
+            statuses = {"Passed": True, "Passing": None, "UnPassed": False}
+            status = query.get("screeningconditions")
+            result = []
+            for record_id in range(1, 15):
+                passed = [None, True, False][record_id % 3]
+                if status in statuses and passed is not statuses[status]:
+                    continue
+                result.append({
+                    "id": record_id, "type": 0, "operation": 2, "isPassed": passed,
+                    "relatedId": "42", "relatedName": f"词条编辑 {record_id}",
+                    "applyTime": f"2026-11-{record_id:02}T09:00:00",
+                    "passedTime": f"2026-11-{record_id + 1:02}T10:00:00" if passed is not None else None,
+                })
+            sort_key = {"PassedTime": "passedTime", "ApplyTime": "applyTime"}.get(query.get("sortfield"), "id")
+            result.sort(key=lambda record: (record[sort_key] is not None, record[sort_key]),
+                        reverse=query.get("sortdirection") == "Descending")
+            page = int(query["currentpage"])
+            size = int(query["maxresultcount"])
+            start = (page - 1) * size
+            return self.send({"data": result[start:start + size], "totalCount": len(result)})
         if path == "/api/entries/getentryview/42":
             return self.send({
                 "id": 42, "name": "图片注释测试", "type": 1,

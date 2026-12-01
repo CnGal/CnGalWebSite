@@ -1,3 +1,5 @@
+using CnGalWebSite.DataModel.Sorting;
+using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.SDK.MainSite.Models;
 
@@ -36,6 +38,12 @@ public interface ISpaceQueryService
     /// 获取用户编辑记录列表（分页）。
     /// </summary>
     Task<SdkResult<UserEditRecordsViewModel>> GetUserEditRecordsAsync(string userId, int currentPage = 1, int maxResultCount = 12, CancellationToken cancellationToken = default);
+
+    Task<SdkResult<UserEditRecordsViewModel>> GetUserEditRecordsAsync(string userId, int currentPage, int maxResultCount,
+        ExamineSortField sortField, bool sortDescending, ExaminedNormalListPassType status, CancellationToken cancellationToken = default);
+
+    Task<SdkResult<UserEditRecordsViewModel>> GetMyEditRecordsAsync(int currentPage, int maxResultCount,
+        ExamineSortField sortField, bool sortDescending, string? searchText, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 获取用户热力图数据。

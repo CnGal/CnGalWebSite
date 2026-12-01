@@ -6,6 +6,7 @@ using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Search;
+using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Models;
 using Microsoft.AspNetCore.WebUtilities;
@@ -95,7 +96,12 @@ public class MainSiteEditorStateTests
             UnReviewEntries = Enumerable.Range(1, 11).Select(i => new EntryInforTipViewModel { Id = i, Name = $"最近编辑{i}" }).ToList(),
         };
         var query = DispatchProxy.Create<IExamineQueryService, ServiceProxy>();
-        ((ServiceProxy)(object)query).Handler = (_, _) => Task.FromResult(SdkResult<UserContentCenterViewModel>.Ok(model));
+        ((ServiceProxy)(object)query).Handler = (method, _) => method.Name switch
+        {
+            nameof(IExamineQueryService.GetUserContentCenterAsync) => Task.FromResult(SdkResult<UserContentCenterViewModel>.Ok(model)),
+            nameof(IExamineQueryService.GetUserPendingDataAsync) => Task.FromResult(SdkResult<List<UserPendingDataModel>>.Ok([])),
+            _ => throw new NotSupportedException(method.Name)
+        };
         var command = DispatchProxy.Create<IExamineCommandService, ServiceProxy>();
         ((ServiceProxy)(object)command).Handler = (_, _) => Task.FromResult(SdkResult<bool>.Ok(true));
         using var services = new ServiceCollection().AddLogging()
@@ -103,22 +109,22 @@ public class MainSiteEditorStateTests
             .AddSingleton<ICgToastService, CgToastService>()
             .AddSingleton<NavigationManager, TestNavigation>().BuildServiceProvider();
         await using var renderer = new ComponentRenderer(services);
-        var corrected = new List<(int, int, int)>();
+        var corrected = new List<(int, int, int, int)>();
         var (_, root) = await renderer.MountAsync<UserContentOverview>(new Dictionary<string, object?>
         {
             ["UnReviewPage"] = page, ["PendingPage"] = page, ["EntryPage"] = page,
-            ["PagesCorrected"] = EventCallback.Factory.Create<(int, int, int)>(corrected, value => corrected.Add(value)),
+            ["PagesCorrected"] = EventCallback.Factory.Create<(int, int, int, int)>(corrected, value => corrected.Add(value)),
         });
         Assert.That(renderer.Text(root), Does.Contain("未读11").And.Not.Contain("未读10")
             .And.Contain("待审核11").And.Not.Contain("待审核10")
             .And.Contain("最近编辑11").And.Not.Contain("最近编辑10"));
         Assert.That(renderer.Attribute(root, "href")?.ToString(), Does.Contain("11"));
-        Assert.That(corrected, Is.EqualTo(page == 99 ? new[] { (2, 2, 2) } : Array.Empty<(int, int, int)>()));
+        Assert.That(corrected, Is.EqualTo(page == 99 ? new[] { (2, 2, 2, 1) } : Array.Empty<(int, int, int, int)>()));
         corrected.Clear();
         // Mark the only item on page 2 read (the "all read" button is a separate child component).
         await renderer.EventAsync(root, "onclick", new MouseEventArgs());
         Assert.That(model.UnReviewExamines.Count, Is.EqualTo(10));
-        Assert.That(corrected, Is.EqualTo(new[] { (1, 2, 2) }));
+        Assert.That(corrected, Is.EqualTo(new[] { (1, 2, 2, 1) }));
     }
 
     [TestCase("词", "")]

@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text.RegularExpressions;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.Model;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
@@ -13,6 +14,7 @@ using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.MainSite.Shared.Components.DesignSystem;
 using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
 using CnGalWebSite.MainSite.Shared.Pages.Examine;
+using CnGalWebSite.MainSite.Shared.Pages.UserCenter;
 using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Models;
@@ -31,6 +33,80 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class ExaminePresentationTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UserCenterOnlyLoadsReviewListWithAccess(bool canReview)
+    {
+        var reviewListCalls = 0;
+        var query = Proxy<IExamineQueryService>((method, _) => method.Name switch
+        {
+            nameof(IExamineQueryService.GetExamineAccessAsync) => Task.FromResult(SdkResult<bool>.Ok(canReview)),
+            nameof(IExamineQueryService.GetExaminesAsync) => LoadEmptyReviewList(),
+            nameof(IExamineQueryService.GetUserContentCenterAsync) => Task.FromResult(SdkResult<UserContentCenterViewModel>.Ok(new())),
+            nameof(IExamineQueryService.GetUserPendingDataAsync) => Task.FromResult(SdkResult<List<UserPendingDataModel>>.Ok([])),
+            _ => throw new InvalidOperationException(method.Name)
+        });
+
+        Task<SdkResult<QueryResultModel<ExamineOverviewModel, ExamineSortField>>> LoadEmptyReviewList()
+        {
+            reviewListCalls++;
+            return Task.FromResult(SdkResult<QueryResultModel<ExamineOverviewModel, ExamineSortField>>.Ok(new()
+            {
+                Items = [],
+                Total = 0
+            }));
+        }
+
+        using var services = AuthorizedServices(query);
+        await using var renderer = new TestRenderer(services);
+        await renderer.Navigate("/usercenter?tab=examines");
+        var root = await renderer.Mount<UserCenterPage>(new());
+        var navigation = services.GetRequiredService<NavigationManager>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.AllText(root), Does.Contain("编辑记录"));
+            Assert.That(renderer.AllChildren<ExamineListPanel>(root), Has.Length.EqualTo(canReview ? 1 : 0));
+            Assert.That(reviewListCalls, Is.EqualTo(canReview ? 1 : 0));
+            Assert.That(navigation.Uri, Does.EndWith(canReview ? "?tab=examines" : "?tab=overview"));
+        });
+    }
+
+    [Test]
+    public async Task UserCenterShowsSearchableEditRecordTableImmediatelyAfterOverview()
+    {
+        var query = Proxy<IExamineQueryService>((method, _) => method.Name == nameof(IExamineQueryService.GetExamineAccessAsync)
+            ? Task.FromResult(SdkResult<bool>.Ok(false))
+            : throw new InvalidOperationException(method.Name));
+        var spaceQuery = Proxy<ISpaceQueryService>((method, args) =>
+        {
+            Assert.That(method.Name, Is.EqualTo(nameof(ISpaceQueryService.GetMyEditRecordsAsync)));
+            Assert.That(args!.Take(5), Is.EqualTo(new object[] { 2, 10, ExamineSortField.PassedTime, true, "approved & title" }));
+            return Task.FromResult(SdkResult<UserEditRecordsViewModel>.Ok(new()
+            {
+                TotalCount = 20,
+                CurrentPage = 2,
+                MaxCount = 10,
+                Items = [new() { Id = 42, RelatedName = "my-approved-entry", IsPassed = true, PassedTime = new(2026, 11, 30) }]
+            }));
+        });
+
+        using var services = AuthorizedServices(query, spaceQuery: spaceQuery);
+        await using var renderer = new TestRenderer(services);
+        await renderer.Navigate("/usercenter?tab=editrecords&page=2&sort=PassedTime&search=approved%20%26%20title");
+        var root = await renderer.Mount<UserCenterPage>(new());
+        var tabs = renderer.AllChildren<CgTabs>(root).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.AllText(tabs), Does.Match("概览.*编辑记录.*审阅记录"));
+            Assert.That(renderer.AllText(root), Does.Contain("my-approved-entry").And.Contain("处理时间"));
+            Assert.That(renderer.AllChildren<CgDataTable<ExaminedNormalListModel, ExamineSortField>>(root), Has.Length.EqualTo(1));
+            Assert.That(renderer.CountAttributes(root, "type", "search"), Is.EqualTo(1));
+            Assert.That(renderer.AllChildren<CgEnumSelect<ExaminedNormalListPassType>>(root), Is.Empty);
+            Assert.That(renderer.CountAttributes(root, "href", "/home/editrecord?ContrastId=42&Mode=record"), Is.EqualTo(1));
+            Assert.That(renderer.AllChildren<ExamineListPanel>(root), Is.Empty);
+        });
+    }
+
     [Test]
     public async Task OverviewShowsPersonalPreviewsWithoutReviewQueueAndCorrectsPreviewPage()
     {
@@ -860,17 +936,19 @@ public class ExaminePresentationTests
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
             .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
-    private static ServiceProvider AuthorizedServices(IExamineQueryService? query = null, IExamineCommandService? command = null)
+    private static ServiceProvider AuthorizedServices(IExamineQueryService? query = null, IExamineCommandService? command = null, ISpaceQueryService? spaceQuery = null)
         => new ServiceCollection().AddLogging().AddAuthorizationCore().AddCascadingAuthenticationState().AddSupplyValueFromQueryProvider()
             .AddSingleton<AuthenticationStateProvider, TestAuthStateProvider>()
             .AddSingleton(query ?? Proxy<IExamineQueryService>((_, _) => throw new NotSupportedException()))
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
+            .AddSingleton(spaceQuery ?? Proxy<ISpaceQueryService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
             .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
     private sealed class TestAuthStateProvider : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync()
-            => Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "tester")], "test"))));
+            => Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.Name, "tester"), new Claim("sub", "test-user")], "test"))));
     }
     private static T Proxy<T>(Func<MethodInfo, object?[]?, object?> handler) where T : class
     {

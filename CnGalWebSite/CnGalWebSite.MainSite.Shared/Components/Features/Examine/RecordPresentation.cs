@@ -14,6 +14,11 @@ public static class RecordPresentation
         ExaminedNormalListModelType.Tag or ExaminedNormalListModelType.Periphery or
         ExaminedNormalListModelType.Video;
 
+    public static string RecordUrl(ExaminedNormalListModel record) =>
+        record.IsPassed == true && SupportsHistory(record.Type)
+            ? $"/home/editrecord?ContrastId={record.Id}&Mode=record"
+            : $"/examine?Id={record.Id}";
+
     public static string? ObjectUrl(ExaminedNormalListModelType type, long id, string? userId = null) => type switch
     {
         ExaminedNormalListModelType.Entry => id > 0 ? "/entries/index/" + id : null,

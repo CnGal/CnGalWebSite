@@ -47,6 +47,49 @@ public class ExamineBrowserTests
     }
 
     [Test]
+    public async Task ProfileEditRecordsPreserveFiltersSortingAndHistory()
+    {
+        await _page.SetViewportSizeAsync(375, 850);
+        await _page.GotoAsync(Site + "/space/index/editor-test?tab=editrecords&editRecordsPage=2");
+        var list = _page.GetByRole(AriaRole.List, new() { Name = "编辑记录" });
+        var cards = list.GetByRole(AriaRole.Listitem);
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 4", Exact = true })).ToBeVisibleAsync();
+        await Expect(_page.GetByRole(AriaRole.Table)).ToHaveCountAsync(0);
+        await _page.GetByRole(AriaRole.Button, new() { Name = "上一页" }).ClickAsync();
+        await Expect(cards.First).ToContainTextAsync("词条编辑 14");
+        var filter = _page.GetByRole(AriaRole.Combobox, new() { Name = "审核状态筛选" });
+        await filter.ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new() { Name = "已通过", Exact = true }).ClickAsync();
+        await Expect(cards).ToHaveCountAsync(5);
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 13", Exact = true }))
+            .ToHaveAttributeAsync("href", "/entries/index/42");
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 13" }))
+            .ToHaveAttributeAsync("href", "/home/editrecord?ContrastId=13&Mode=record");
+        await Expect(list.GetByText("待审核", new() { Exact = true })).ToHaveCountAsync(0);
+        await _page.GetByRole(AriaRole.Combobox, new() { Name = "编辑记录排序" }).ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new() { Name = "处理时间升序", Exact = true }).ClickAsync();
+        await Expect(cards.First).ToContainTextAsync("词条编辑 1");
+        await _page.ReloadAsync();
+        await Expect(cards.First).ToContainTextAsync("词条编辑 1");
+        await Expect(filter).ToContainTextAsync("已通过");
+        await NoOverflow();
+
+        await filter.ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new() { Name = "待审核", Exact = true }).ClickAsync();
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 12" }))
+            .ToHaveAttributeAsync("href", "/examine?Id=12");
+        await _page.GoBackAsync();
+        await Expect(filter).ToContainTextAsync("已通过");
+        await Expect(cards.First).ToContainTextAsync("词条编辑 1");
+
+        await filter.ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new() { Name = "未通过", Exact = true }).ClickAsync();
+        await Expect(cards.First).ToContainTextAsync("未通过");
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 2" }))
+            .ToHaveAttributeAsync("href", "/examine?Id=2");
+    }
+
+    [Test]
     public async Task ResponsiveThemesAndRecordNavigation()
     {
         var output = OutputDirectory();
@@ -345,7 +388,8 @@ public class ExamineBrowserTests
     [Test]
     public async Task ModalKeepsItsContentAndHeightUntilFadeOutFinishes()
     {
-        await _page.GotoAsync(Site + "/expo/lottery");
+        await _page.RunAndWaitForWebSocketAsync(() => _page.GotoAsync(Site + "/expo/lottery"),
+            new() { Predicate = socket => new Uri(socket.Url).AbsolutePath == "/_blazor" });
         var modal = _page.Locator(".cg-modal-panel").Filter(new() { Has = _page.Locator(".cg-rules-dialog") });
         foreach (var closeMethod in new[] { "button", "Escape", "backdrop" })
         {

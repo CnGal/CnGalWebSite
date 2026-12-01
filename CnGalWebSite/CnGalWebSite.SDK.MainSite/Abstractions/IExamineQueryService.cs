@@ -15,6 +15,9 @@ namespace CnGalWebSite.SDK.MainSite.Abstractions;
 /// </summary>
 public interface IExamineQueryService
 {
+    /// <summary>当前用户是否可访问审核列表。</summary>
+    Task<SdkResult<bool>> GetExamineAccessAsync(CancellationToken cancellationToken = default);
+
     /// <summary>
     /// 分页查询审核列表。
     /// </summary>

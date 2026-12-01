@@ -1,28 +1,44 @@
-﻿.cg-select {
+﻿/* ═══════════════════════════════════════════════════
+   CgSelect — 通用下拉选择器
+   ═══════════════════════════════════════════════════ */
+
+.cg-select {
     position: relative;
     width: 100%;
 }
 
 .cg-select__trigger {
     width: 100%;
-    min-height: 2.4rem;
+    min-height: 36px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: var(--cg-spacing-2);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
-    padding: 0.4rem 0.7rem;
+    padding: 0.4rem 0.75rem;
     background-color: var(--cg-color-surface);
     color: var(--cg-color-text);
+    font-family: var(--cg-font-family);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
+    line-height: 1.4;
     cursor: pointer;
     text-align: left;
-    transition: border-color .15s ease, box-shadow .15s ease;
+    transition: border-color var(--cg-transition-fast),
+                box-shadow var(--cg-transition-fast),
+                background-color var(--cg-transition-fast);
 }
 
+.cg-select__trigger:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
+}
+
+.cg-select__trigger[aria-expanded="true"],
 .cg-select__trigger:focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
+    outline: none;
     border-color: var(--cg-color-primary);
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
 }
 
 .cg-select__value {
@@ -32,17 +48,28 @@
 }
 
 .cg-select__value--placeholder {
-    color: var(--cg-color-text-muted, color-mix(in oklab, var(--cg-color-text) 65%, transparent));
+    color: var(--cg-color-text-muted);
+    font-weight: normal;
 }
 
 .cg-select__arrow {
-    width: 0;
-    height: 0;
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
-    border-top: 6px solid currentColor;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
     flex-shrink: 0;
-    opacity: 0.7;
+    color: var(--cg-color-text-muted);
+    transition: transform var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.cg-select__trigger:hover:not(:disabled) .cg-select__arrow,
+.cg-select__trigger[aria-expanded="true"] .cg-select__arrow {
+    color: var(--cg-color-primary);
+}
+
+.cg-select__trigger[aria-expanded="true"] .cg-select__arrow {
+    transform: translateY(2px) rotate(-135deg);
 }
 
 .cg-select__backdrop {
@@ -57,16 +84,20 @@
 
 .cg-select__menu {
     position: absolute;
-    top: calc(100% + 0.25rem);
+    top: calc(100% + var(--cg-spacing-1));
     left: 0;
     right: 0;
+    min-width: 100%;
     list-style: none;
     margin: 0;
-    padding: 0.25rem;
+    padding: var(--cg-spacing-1);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
     background-color: var(--cg-color-surface);
-    box-shadow: 0 10px 30px color-mix(in oklab, var(--cg-color-text) 12%, transparent);
+    box-shadow: var(--cg-shadow-lg);
     max-height: 16rem;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -77,8 +108,8 @@
 
 .cg-select--dropup .cg-select__menu {
     top: auto;
-    bottom: calc(100% + 0.25rem);
-    box-shadow: 0 -10px 30px color-mix(in oklab, var(--cg-color-text) 12%, transparent);
+    bottom: calc(100% + var(--cg-spacing-1));
+    box-shadow: 0 -8px 20px -4px rgba(0, 0, 0, 0.12), 0 -2px 6px -2px rgba(0, 0, 0, 0.06);
 }
 
 .cg-select__option {
@@ -86,26 +117,40 @@
     border: 0;
     background: transparent;
     color: var(--cg-color-text);
+    font-size: var(--cg-font-size-sm);
+    font-weight: normal;
+    line-height: 1.4;
     text-align: left;
-    padding: 0.45rem 0.5rem;
+    padding: 0.4rem 0.65rem;
     border-radius: var(--cg-radius-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
+    user-select: none;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
 .cg-select__option:hover,
 .cg-select__option.is-active {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background-color: var(--cg-color-hover-overlay);
 }
 
 .cg-select__option.is-selected {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 18%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+.cg-select__option.is-selected:hover,
+.cg-select__option.is-selected.is-active {
+    background-color: color-mix(in oklab, var(--cg-color-primary) 18%, transparent);
 }
 
 .cg-select__trigger:disabled {
-    background-color: var(--cg-color-surface-2, color-mix(in oklab, var(--cg-color-surface) 92%, black));
-    color: var(--cg-color-text-muted, color-mix(in oklab, var(--cg-color-text) 65%, transparent));
-    border-color: var(--cg-color-border-muted, color-mix(in oklab, var(--cg-color-border) 75%, transparent));
+    background-color: var(--cg-color-section-bg);
+    color: var(--cg-color-text-muted);
+    border-color: var(--cg-color-border);
     cursor: not-allowed;
-    opacity: 0.85;
+    opacity: 0.65;
 }

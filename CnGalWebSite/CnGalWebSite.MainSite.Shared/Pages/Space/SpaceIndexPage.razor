@@ -104,7 +104,7 @@ else if (_model != null)
                                 break;
 
                             case "editrecords":
-                                <SpaceEditRecordList Model="_editRecords" PaginationHrefTemplate="@GetPaginationHref("editRecordsPage")" />
+                                <SpaceEditRecordList UserId="@_model.Id" />
                                 break;
 
                             case "articles":
@@ -177,9 +177,6 @@ else
     [SupplyParameterFromQuery(Name = "articlesPage")]
     public int ArticlesPage { get; set; } = 1;
 
-    [SupplyParameterFromQuery(Name = "editRecordsPage")]
-    public int EditRecordsPage { get; set; } = 1;
-
     private string _activeTab => string.IsNullOrWhiteSpace(Tab) ? "home" : Tab;
 
     private SpaceDetailViewModel? _model;
@@ -188,7 +185,6 @@ else
     private IReadOnlyList<FavoriteFolderSummaryItem>? _favoriteFolders;
     private UserArticlesViewModel? _articles;
     private UserVideosViewModel? _videos;
-    private UserEditRecordsViewModel? _editRecords;
     private IReadOnlyList<GameOverviewPeripheryListModel>? _peripheries;
     private UserHeatMapViewModel? _signInHeatMap;
     private UserHeatMapViewModel? _editHeatMap;
@@ -236,12 +232,10 @@ else
     }
 
     private int _prevArticlesPage;
-    private int _prevEditRecordsPage;
 
     protected override async Task OnInitializedAsync()
     {
         _prevArticlesPage = ArticlesPage;
-        _prevEditRecordsPage = EditRecordsPage;
         _cts = new CancellationTokenSource();
         try
         {
@@ -257,7 +251,6 @@ else
             _cts?.Cancel();
             _cts = new CancellationTokenSource();
             _prevArticlesPage = ArticlesPage;
-            _prevEditRecordsPage = EditRecordsPage;
             try
             {
                 await LoadDataAsync();
@@ -267,26 +260,10 @@ else
         }
 
         // 仅分页参数变化时，只重载对应数据
-        if (_model != null)
+        if (_model != null && ArticlesPage != _prevArticlesPage)
         {
-            var tasks = new List<Task>();
-
-            if (ArticlesPage != _prevArticlesPage)
-            {
-                _prevArticlesPage = ArticlesPage;
-                tasks.Add(LoadArticlesAsync());
-            }
-
-            if (EditRecordsPage != _prevEditRecordsPage)
-            {
-                _prevEditRecordsPage = EditRecordsPage;
-                tasks.Add(LoadEditRecordsAsync());
-            }
-
-            if (tasks.Count > 0)
-            {
-                await Task.WhenAll(tasks);
-            }
+            _prevArticlesPage = ArticlesPage;
+            await LoadArticlesAsync();
         }
     }
 
@@ -307,7 +284,6 @@ else
         _favoriteFolders = null;
         _articles = null;
         _videos = null;
-        _editRecords = null;
         _peripheries = null;
         _signInHeatMap = null;
         _editHeatMap = null;
@@ -340,9 +316,6 @@ else
             {
                 case "home":
                     tasks.Add(LoadHeatMapsAsync());
-                    break;
-                case "editrecords":
-                    tasks.Add(LoadEditRecordsAsync());
                     break;
                 case "articles":
                     if (_model.ArticleCount > 0)
@@ -418,13 +391,6 @@ else
     {
         var result = await SpaceQueryService.GetUserVideosAsync(_model!.Id, _cts!.Token);
         _videos = result.Success ? result.Data : null;
-    }
-
-    private async Task LoadEditRecordsAsync()
-    {
-        var page = Math.Max(1, EditRecordsPage);
-        var result = await SpaceQueryService.GetUserEditRecordsAsync(_model!.Id, currentPage: page, cancellationToken: _cts!.Token);
-        _editRecords = result.Success ? result.Data : null;
     }
 
     private string _basePath => string.IsNullOrWhiteSpace(Id) ? "/space/index" : $"/space/index/{Id}";

@@ -35,6 +35,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Result = CnGalWebSite.DataModel.Model.Result;
 
@@ -842,14 +843,14 @@ namespace CnGalWebSite.APIServer.Controllers
             //若不是管理员 则检查认证词条
             if (_userService.CheckCurrentUserRole( "Admin") == false)
             {
-                var userCertification = await _userCertificationRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id && s.EntryId != null);
-                if (userCertification == null)
+                var certifiedEntryId = await GetCertifiedEntryIdAsync(user.Id, HttpContext.RequestAborted);
+                if (certifiedEntryId == null)
                 {
                     allExamines = allExamines.Where(s => false);
                 }
                 else
                 {
-                    allExamines = allExamines.Where(s => s.EntryId == userCertification.EntryId);
+                    allExamines = allExamines.Where(s => s.EntryId == certifiedEntryId);
                 }
             }
            
@@ -921,9 +922,29 @@ namespace CnGalWebSite.APIServer.Controllers
             };
         }
         /// <summary>
-        /// 获取用户有权限查看的所有审核记录
+        /// 获取当前用户是否可访问审核列表。
         /// </summary>
-        /// <returns></returns>
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<bool>> GetExamineAccess(CancellationToken cancellationToken)
+        {
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            if (user == null)
+                return Unauthorized();
+
+            return _userService.CheckCurrentUserRole("Admin")
+                || await GetCertifiedEntryIdAsync(user.Id, cancellationToken) != null;
+        }
+
+        private Task<int?> GetCertifiedEntryIdAsync(string userId, CancellationToken cancellationToken) =>
+            _userCertificationRepository.GetAll().AsNoTracking()
+                .Where(certification => certification.ApplicationUserId == userId && certification.EntryId != null)
+                .Select(certification => certification.EntryId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        /// <summary>
+        /// 获取用户有权限查看的所有审核记录。
+        /// </summary>
         [Authorize]
         [HttpPost]
         public async Task<QueryResultModel<ExamineOverviewModel, ExamineSortField>> ListExamines(QueryParameterModel<ExamineSortField> model)
@@ -934,14 +955,14 @@ namespace CnGalWebSite.APIServer.Controllers
             //若不是管理员 则检查认证词条
             if (_userService.CheckCurrentUserRole("Admin") == false)
             {
-                var userCertification = await _userCertificationRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id && s.EntryId != null);
-                if (userCertification == null)
+                var certifiedEntryId = await GetCertifiedEntryIdAsync(user.Id, HttpContext.RequestAborted);
+                if (certifiedEntryId == null)
                 {
                     _query = _query.Where(s => false);
                 }
                 else
                 {
-                    _query = _query.Where(s => s.EntryId == userCertification.EntryId);
+                    _query = _query.Where(s => s.EntryId == certifiedEntryId);
                 }
             }
             var (items, total) = await _queryService.QueryAsync<Examine, ExamineSortField>(_query.AsSingleQuery(), model,

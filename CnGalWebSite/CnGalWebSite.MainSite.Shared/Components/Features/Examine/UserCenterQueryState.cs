@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.MainSite.Shared.Components.DesignSystem;
 
 namespace CnGalWebSite.MainSite.Shared.Components.Features.Examine;
@@ -15,14 +16,25 @@ public static class UserCenterQueryState
     public const string PendingPageParameter = "pendingPage";
     public const string EntryPageParameter = "entryPage";
     public const string PreviewPageParameter = "previewPage";
+    public const string EditStatusParameter = "status";
 
     public static readonly string[] TableParameterNames =
-        [PageParameter, PageSizeParameter, SearchParameter, SortParameter, DescParameter];
+        [PageParameter, PageSizeParameter, SearchParameter, SortParameter, DescParameter, EditStatusParameter];
 
     public static readonly string[] OverviewParameterNames =
         [UnReviewPageParameter, PendingPageParameter, EntryPageParameter, PreviewPageParameter];
 
-    public static string GetTab(string? tab) => tab is "examines" or "reviews" or "monitors" ? tab : "overview";
+    public static string GetTab(string? tab, bool canViewExamineList = false) => tab switch
+    {
+        "examines" when canViewExamineList => tab,
+        "editrecords" or "reviews" or "monitors" => tab,
+        _ => "overview"
+    };
+
+    public static CgDataTableRequest<ExamineSortField> GetEditTableState(
+        string? page, string? pageSize, string? search, string? sort, string? desc) =>
+        GetTableState(page, pageSize, search, sort == "ExamineTime" ? nameof(ExamineSortField.PassedTime) : sort, desc,
+            ExamineSortField.ApplyTime, ExamineSortField.Id, ExamineSortField.ApplyTime, ExamineSortField.PassedTime);
 
     public static int GetPage(string? page) => int.TryParse(page, out var value) && value > 0 ? value : 1;
 

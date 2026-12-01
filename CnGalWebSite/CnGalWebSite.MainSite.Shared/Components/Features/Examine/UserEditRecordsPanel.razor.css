@@ -1,0 +1,22 @@
+.edit-record-error {
+    margin-bottom: var(--cg-spacing-3);
+}
+
+.edit-record-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--cg-radius-md);
+    color: var(--cg-color-primary);
+}
+
+.edit-record-view:hover {
+    background: var(--cg-color-hover-overlay);
+}
+
+.edit-record-view ::deep .cg-mdi-icon {
+    width: 18px;
+    height: 18px;
+}
