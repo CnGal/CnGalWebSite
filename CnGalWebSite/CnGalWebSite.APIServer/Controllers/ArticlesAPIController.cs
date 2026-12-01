@@ -1,5 +1,6 @@
 ﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
@@ -69,13 +70,14 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly IEditRecordService _editRecordService;
         private readonly IQueryService _queryService;
+        private readonly IAiContentService _aiContentService;
 
         private readonly RecordHistoryService _recordHistory;
 
         public ArticlesAPIController(IArticleService articleService, IRepository<Comment, long> commentUpRepository, IRepository<ThumbsUp, long> thumbsUpRepository, IUserService userService, IVideoService videoService, IRepository<Video, long> videoRepository,
         IExamineService examineService, IEntryService entryService, IRepository<ApplicationUser, string> userRepository, IWebHostEnvironment webHostEnvironment, IEditRecordService editRecordService,
          IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Examine, long> examineRepository,
-        IRepository<Entry, int> entryRepository, IQueryService queryService, RecordHistoryService recordHistory)
+        IRepository<Entry, int> entryRepository, IQueryService queryService, RecordHistoryService recordHistory, IAiContentService aiContentService)
         {
             
             _entryRepository = entryRepository;
@@ -95,11 +97,12 @@ namespace CnGalWebSite.APIServer.Controllers
             _videoService = videoService;
             _queryService = queryService;
             _recordHistory = recordHistory;
+            _aiContentService = aiContentService;
         }
 
         [AllowAnonymous]
         [HttpGet("{id}")]
-        public async Task<ActionResult<ArticleViewModel>> GetArticleViewAsync(long id,[FromQuery] bool renderMarkdown=true)
+        public async Task<ActionResult<ArticleViewModel>> GetArticleViewAsync(long id,[FromQuery] bool renderMarkdown=true, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
@@ -168,6 +171,7 @@ namespace CnGalWebSite.APIServer.Controllers
 
             //建立视图模型
             var model = _articleService.GetArticleViewModelAsync(article,renderMarkdown);
+            model.RelatedEntries = await _aiContentService.ApplyToEntryCardsAsync(model.RelatedEntries, aiMode, HttpContext.RequestAborted);
             model.CommentCount = await _commentUpRepository.LongCountAsync(s => s.ArticleId == id);
 
             if (user != null)

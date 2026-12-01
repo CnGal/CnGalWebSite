@@ -163,6 +163,12 @@ public sealed class AdminCommandService(HttpClient httpClient, PublicDataCache p
         return result;
     }
 
+    public Task<SdkResult<bool>> AddAiTagRuleAsync(int tagId, CancellationToken cancellationToken = default)
+        => PostCommandAsync("api/tags/AddAiTag", new EditAiTagRuleModel { TagId = tagId }, "ADD_AI_TAG", "添加 AI 标签", cancellationToken);
+
+    public Task<SdkResult<bool>> RemoveAiTagRuleAsync(int tagId, CancellationToken cancellationToken = default)
+        => PostCommandAsync("api/tags/RemoveAiTag", new EditAiTagRuleModel { TagId = tagId }, "REMOVE_AI_TAG", "移除 AI 标签", cancellationToken);
+
     // ─── 抽奖 ───
 
     public Task<SdkResult<bool>> EditLotteryPriorityAsync(long[] ids, int plusPriority, CancellationToken cancellationToken = default)

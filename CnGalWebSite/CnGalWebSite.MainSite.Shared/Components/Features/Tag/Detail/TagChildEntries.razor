@@ -9,7 +9,7 @@
             @foreach (var entry in Entries)
             {
                 <li>
-                    <EntryCardItem Url="@($"/entries/index/{entry.Id}")" Image="@entry.MainImage" Title="@entry.Name" IsSquareCover="entry.Type == EntryType.Role || entry.Type == EntryType.Staff" />
+                    <EntryCardItem Url="@($"/entries/index/{entry.Id}")" Image="@entry.MainImage" Title="@entry.Name" IsSquareCover="entry.Type == EntryType.Role || entry.Type == EntryType.Staff" IsAiGenerated="entry.IsAiGenerated" />
                 </li>
             }
         }

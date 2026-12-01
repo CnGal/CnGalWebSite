@@ -1,12 +1,50 @@
+@using CnGalWebSite.MainSite.Shared.Components.Features.Kanban
 @using CnGalWebSite.MainSite.Shared.Services
 @inject NavigationManager NavigationManager
 @inject IMainSiteAuthRequestService AuthRequestService
 @inject IKanbanVisibilityService KanbanVisibilityService
 @inject IKanbanSettingService KanbanSettingService
 @inject IKanbanLive2DService Live2DService
+@inject IAiContentPreferenceService AiContentPreference
 @inject IJSRuntime JS
 
 <nav class="floating-action-toolbar" aria-label="浮动工具栏">
+    <div class="floating-action-toolbar__ai-slot">
+        <div class="floating-action-toolbar__group floating-action-toolbar__group--ai">
+            <button class="floating-action-toolbar__button"
+                    type="button"
+                    title="@AiModeTooltip"
+                    aria-label="@AiModeTooltip"
+                    aria-haspopup="true"
+                    data-cg-action="ai-menu-toggle">
+                <CgAiModeIcon Mode="AiContentPreference.Mode" Dynamic="true" />
+                <span class="floating-action-toolbar__label">AI 作品</span>
+            </button>
+
+            <div class="floating-action-toolbar__panel floating-action-toolbar__panel--ai"
+                 role="group"
+                 aria-label="AI 作品展示">
+                <div class="floating-action-toolbar__panel-header">
+                    <CgMdiIcon Name="mdiRobotOutline" aria-hidden="true" />
+                    <span>AI 作品展示</span>
+                </div>
+                <AiContentPreferenceMenu />
+            </div>
+        </div>
+
+        <div class="floating-action-toolbar__guide"
+             role="status"
+             data-cg-ai-guide>
+            <span class="floating-action-toolbar__guide-text">可随时在这里修改 AI 作品展示方式</span>
+            <button type="button"
+                    class="floating-action-toolbar__guide-close"
+                    data-cg-action="ai-guide-dismiss"
+                    aria-label="关闭引导提示">
+                <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+            </button>
+        </div>
+    </div>
+
     <div class="floating-action-toolbar__group">
         <button class="floating-action-toolbar__button"
                 type="button"
@@ -15,7 +53,7 @@
             <CgMdiIcon Name="mdiLink" aria-hidden="true" />
             <span class="floating-action-toolbar__label">社区</span>
         </button>
-        <div class="floating-action-toolbar__panel floating-action-toolbar__panel--community" role="group" aria-label="社区交流">
+        <div class="floating-action-toolbar__panel" role="group" aria-label="社区交流">
             <div class="floating-action-toolbar__panel-header">
                 <CgMdiIcon Name="mdiWechat" aria-hidden="true" />
                 <span>社区交流</span>
@@ -80,6 +118,14 @@
     public bool ShowKanbanSwitch { get; set; } = true;
 
     private string CurrentReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
+
+    private string AiModeTooltip => AiContentPreference.Mode switch
+    {
+        AiContentMode.Hide => "AI 作品展示设置（当前：屏蔽 AI 作品）",
+        AiContentMode.Mask => "AI 作品展示设置（当前：遮挡 AI 作品）",
+        AiContentMode.Only => "AI 作品展示设置（当前：仅看 AI 作品）",
+        _ => "AI 作品展示设置（当前：显示 AI 作品）",
+    };
 
     private async Task HandleSwitchToKanban()
     {

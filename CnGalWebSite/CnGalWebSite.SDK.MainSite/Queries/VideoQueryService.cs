@@ -19,18 +19,18 @@ public sealed class VideoQueryService(
 
     protected override ILogger Logger => logger;
 
-    public async Task<SdkResult<VideoDetailViewModel>> GetVideoDetailAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<VideoDetailViewModel>> GetVideoDetailAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("video", id);
+        var cacheKey = PublicCacheKeys.Detail("video", id, aiMode);
         if (memoryCache.TryGetValue(cacheKey, out VideoDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<VideoDetailViewModel>(cached, cacheRead);
         }
 
-        var path = string.Format(VideoDetailPathTemplate, id);
+        var path = $"{string.Format(VideoDetailPathTemplate, id)}?aiMode={aiMode}";
         var result = await GetSingleAsync<VideoViewModel, VideoDetailViewModel>(
             path,
             MapToViewModel,

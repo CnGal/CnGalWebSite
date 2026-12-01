@@ -91,6 +91,29 @@ public class MainSiteSdkRegressionTests
     }
 
     [Test]
+    public async Task EntryDetailCacheKeepsAiModesIndependent()
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        var requests = 0;
+        using var client = CreateClient((request, _) =>
+        {
+            requests++;
+            var mode = request.RequestUri!.Query.Split('=').Last();
+            return Task.FromResult(Json(HttpStatusCode.OK, $$"""{"id":42,"name":"{{mode}}"}"""));
+        });
+        var entries = new EntryQueryService(client, new(storage, new User()), NullLogger<EntryQueryService>.Instance);
+
+        var modes = Enum.GetValues<AiContentMode>();
+        foreach (var mode in modes.Concat(modes))
+        {
+            var result = await entries.GetEntryDetailAsync(42, aiMode: mode);
+            Assert.That(result.Data?.Name, Is.EqualTo(mode.ToString()), result.Error?.Message);
+        }
+
+        Assert.That(requests, Is.EqualTo(modes.Length));
+    }
+
+    [Test]
     public async Task InvalidationPreservesAnExistingQueryFailure()
     {
         using var storage = new MemoryCache(new MemoryCacheOptions());

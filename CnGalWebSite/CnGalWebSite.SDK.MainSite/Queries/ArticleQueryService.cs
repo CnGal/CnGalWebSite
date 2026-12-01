@@ -19,18 +19,18 @@ public sealed class ArticleQueryService(
 
     protected override ILogger Logger => logger;
 
-    public async Task<SdkResult<ArticleDetailViewModel>> GetArticleDetailAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<ArticleDetailViewModel>> GetArticleDetailAsync(long id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("article", id);
+        var cacheKey = PublicCacheKeys.Detail("article", id, aiMode);
         if (memoryCache.TryGetValue(cacheKey, out ArticleDetailViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<ArticleDetailViewModel>(cached, cacheRead);
         }
 
-        var path = string.Format(ArticleDetailPathTemplate, id);
+        var path = $"{string.Format(ArticleDetailPathTemplate, id)}?aiMode={aiMode}";
         var result = await GetSingleAsync<ArticleViewModel, ArticleDetailViewModel>(
             path,
             MapToViewModel,

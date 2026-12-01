@@ -14,9 +14,13 @@
             {
                 <li>
                     <a href="@($"/entries/index/{entry.Id}")"
-                       class="square-tag-entry @(IsPortrait(entry) ? "square-tag-entry--portrait" : "")"
+                       class="square-tag-entry @(IsPortrait(entry) ? "square-tag-entry--portrait" : "") @(entry.IsAiGenerated ? "ai-content-mask" : null)"
                        title="@entry.Name">
                         <img src="@entry.MainImage" alt="@entry.Name" loading="lazy" decoding="async" />
+                        @if (entry.IsAiGenerated)
+                        {
+                            <CgAiContentMask Compact="true" />
+                        }
                     </a>
                 </li>
             }

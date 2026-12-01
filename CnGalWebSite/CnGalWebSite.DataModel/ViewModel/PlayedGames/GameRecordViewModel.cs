@@ -79,5 +79,7 @@ namespace CnGalWebSite.DataModel.ViewModel.PlayedGames
         public bool IsScored => MusicSocre != 0 && ShowSocre != 0 && TotalSocre != 0 && PaintSocre != 0 && ScriptSocre != 0 && CVSocre != 0 && SystemSocre != 0;
 
         public bool IsHidden { get; set; }
+
+        public bool IsAiGenerated { get; set; }
     }
 }

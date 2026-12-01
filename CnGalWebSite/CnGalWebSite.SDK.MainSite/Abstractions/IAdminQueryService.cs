@@ -79,6 +79,12 @@ public interface IAdminQueryService
         QueryParameterModel<TagSortField> parameter,
         CancellationToken cancellationToken = default);
 
+    Task<SdkResult<QueryResultModel<AiTagRuleOverviewModel, AiTagRuleSortField>>> GetAiTagRulesAsync(
+        QueryParameterModel<AiTagRuleSortField> parameter,
+        CancellationToken cancellationToken = default);
+
+    Task<SdkResult<AiTagCoverageModel>> GetAiTagCoverageAsync(int tagId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// 分页查询用户列表。
     /// </summary>

@@ -4,6 +4,7 @@ using CnGalWebSite.APIServer.Application.News;
 using CnGalWebSite.APIServer.Application.Mcp;
 using CnGalWebSite.APIServer.Application.Search;
 using CnGalWebSite.APIServer.Application.Search.Meilisearch;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.CustomMiddlewares;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.APIServer.Extentions;
@@ -64,10 +65,13 @@ namespace CnGalWebSite.APIServer
             services.AddProblemDetails();
             services.AddExceptionHandler<ConfigurationExceptionHandler>();
             services.AddConfiguredMeilisearch();
+            services.AddSingleton<AiContentCache>();
             //添加数据库连接池
             services.AddDbContextPool<AppDbContext>((provider, options) =>
             {
-                    var connection = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.Default;
+                var invalidation = new AiContentCacheInvalidation(provider.GetRequiredService<AiContentCache>());
+                options.AddInterceptors(invalidation, invalidation.CreateCommitInterceptor());
+                var connection = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.Default;
                 options.UseMySql(connection, ServerVersion.AutoDetect(connection),
                     o =>
                     {

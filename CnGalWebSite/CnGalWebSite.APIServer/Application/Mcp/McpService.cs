@@ -78,13 +78,13 @@ public sealed class McpService(
     }
 
     public Task<McpQueryResult> GetLatestGamesAsync(CancellationToken cancellationToken = default)
-        => HomeAsync(home.ListPublishedGames, x => x.BriefIntroduction, cancellationToken);
+        => HomeAsync(() => home.ListPublishedGames(), x => x.BriefIntroduction, cancellationToken);
     public Task<McpQueryResult> GetLatestDemoGamesAsync(CancellationToken cancellationToken = default)
-        => HomeAsync(home.ListRecentlyDemoGames, x => x.BriefIntroduction, cancellationToken);
+        => HomeAsync(() => home.ListRecentlyDemoGames(), x => x.BriefIntroduction, cancellationToken);
     public Task<McpQueryResult> GetUpcomingGamesAsync(CancellationToken cancellationToken = default)
-        => HomeAsync(home.ListUpcomingGames, x => $"{x.PublishTime} {x.BriefIntroduction}", cancellationToken);
+        => HomeAsync(() => home.ListUpcomingGames(), x => $"{x.PublishTime} {x.BriefIntroduction}", cancellationToken);
     public Task<McpQueryResult> GetRecentlyUpdatedGamesAsync(CancellationToken cancellationToken = default)
-        => HomeAsync(home.ListRecentlyEditedGames, x => x.PublishTime, cancellationToken);
+        => HomeAsync(() => home.ListRecentlyEditedGames(), x => x.PublishTime, cancellationToken);
 
     public async Task<McpQueryResult> GetNewsAsync(CancellationToken cancellationToken = default)
     {

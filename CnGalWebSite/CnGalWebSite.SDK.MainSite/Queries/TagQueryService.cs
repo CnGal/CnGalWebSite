@@ -1,4 +1,5 @@
 using CnGalWebSite.DataModel.ViewModel.Tags;
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.ThematicPages;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -46,11 +47,11 @@ public sealed class TagQueryService(
             : SdkResult<IReadOnlyList<TagTreeModel>>.Fail(result.Error!.Code, result.Error!.Message, result.Error!.StatusCode);
     }
 
-    public async Task<SdkResult<TagIndexViewModel>> GetTagDetailAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<SdkResult<TagIndexViewModel>> GetTagDetailAsync(int id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = PublicCacheKeys.Detail("tag", id);
+        var cacheKey = PublicCacheKeys.Detail("tag", id, aiMode);
         if (memoryCache.TryGetValue(cacheKey, out TagIndexViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -58,7 +59,7 @@ public sealed class TagQueryService(
         }
 
         var result = await GetSingleAsync<TagIndexViewModel, TagIndexViewModel>(
-            $"api/tags/gettag/{id}",
+            $"api/tags/gettag/{id}?aiMode={aiMode}",
             dto => dto,
             "TAG",
             "标签",

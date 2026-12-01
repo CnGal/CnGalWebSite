@@ -1,5 +1,6 @@
 ﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Entries;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Peripheries;
@@ -60,12 +61,13 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IEditRecordService _editRecordService;
         private readonly IUserService _userService;
         private readonly IQueryService _queryService;
+        private readonly IAiContentService _aiContentService;
 
         private readonly RecordHistoryService _recordHistory;
 
         public PeripheriesAPIController(IPeripheryService peripheryService, IEntryService entryService, IEditRecordService editRecordService, IQueryService queryService,
         IRepository<PeripheryRelevanceUser, long> userOwnedPeripheryRepository, IUserService userService, IRepository<ApplicationUser, string> userRepository,
-        IExamineService examineService, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<Periphery, long> peripheryRepository, IRepository<Examine, long> examineRepository, RecordHistoryService recordHistory)
+        IExamineService examineService, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<Periphery, long> peripheryRepository, IRepository<Examine, long> examineRepository, RecordHistoryService recordHistory, IAiContentService aiContentService)
         {
             
             _entryRepository = entryRepository;
@@ -81,12 +83,13 @@ namespace CnGalWebSite.APIServer.Controllers
             _userRepository = userRepository;
             _queryService = queryService;
             _recordHistory = recordHistory;
+            _aiContentService = aiContentService;
         }
 
 
         [AllowAnonymous]
         [HttpGet("{id}")]
-        public async Task<ActionResult<PeripheryViewModel>> GetPeripheryViewAsync(long id)
+        public async Task<ActionResult<PeripheryViewModel>> GetPeripheryViewAsync(long id, [FromQuery] AiContentMode aiMode = AiContentMode.None)
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
@@ -154,6 +157,7 @@ namespace CnGalWebSite.APIServer.Controllers
 
             //建立视图模型
             var model = _peripheryService.GetPeripheryViewModel(periphery);
+            model.Entries = await _aiContentService.ApplyToEntryCardsAsync(model.Entries, aiMode, HttpContext.RequestAborted);
 
 
             if (user != null)

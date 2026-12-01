@@ -27,6 +27,8 @@ namespace CnGalWebSite.DataModel.ViewModel.Search
 
         public int CommentCount { get; set; }
 
+        public bool IsAiGenerated { get; set; }
+
         public List<EntryInforTipAddInforModel> AddInfors { get; set; } = new List<EntryInforTipAddInforModel>() { };
 
         public List<EditAudioAloneModel> Audio { get; set; } = new List<EditAudioAloneModel>();

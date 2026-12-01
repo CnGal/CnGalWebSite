@@ -1,4 +1,5 @@
 using CnGalWebSite.DataModel.ViewModel.Entries;
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Steam;
 using CnGalWebSite.DataModel.ViewModel.Stores;
 using CnGalWebSite.SDK.MainSite.Abstractions;
@@ -20,11 +21,11 @@ public sealed class StoreInfoQueryService(
     protected override ILogger Logger => logger;
 
     public async Task<SdkResult<IReadOnlyList<DiscountGameItem>>> GetAllGameStoreInfoAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        const string cacheKey = "main-site:all-game-store-info";
+        var cacheKey = $"main-site:all-game-store-info:{aiMode}";
         if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<DiscountGameItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -32,7 +33,7 @@ public sealed class StoreInfoQueryService(
         }
 
         var result = await GetAsync<List<StoreInfoCardModel>>(
-            "api/storeinfo/GetAllGameStoreInfo",
+            $"api/storeinfo/GetAllGameStoreInfo?aiMode={aiMode}",
             "STORE_INFO",
             "商店折扣信息",
             cancellationToken);
@@ -72,15 +73,16 @@ public sealed class StoreInfoQueryService(
             EvaluationCount = dto.EvaluationCount ?? 0,
             RecommendationRate = dto.RecommendationRate ?? 0,
             PlayTime = dto.PlayTime ?? 0,
+            IsAiGenerated = dto.IsAiGenerated,
         };
     }
 
     public async Task<SdkResult<GameRevenueInfoViewModel>> GetGameRevenueInfoAsync(
-        int year, int page, int max, int order, CancellationToken cancellationToken = default)
+        int year, int page, int max, int order, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var cacheKey = $"main-site:game-revenue-info:{year}:{page}:{max}:{order}";
+        var cacheKey = $"main-site:game-revenue-info:{year}:{page}:{max}:{order}:{aiMode}";
         if (memoryCache.TryGetValue(cacheKey, out GameRevenueInfoViewModel? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -88,7 +90,7 @@ public sealed class StoreInfoQueryService(
         }
 
         var result = await GetAsync<GameRevenueInfoViewModel>(
-            $"api/storeinfo/GetGameRevenueInfo?year={year}&page={page}&max={max}&order={order}",
+            $"api/storeinfo/GetGameRevenueInfo?year={year}&page={page}&max={max}&order={order}&aiMode={aiMode}",
             "STORE_REVENUE_INFO",
             "游戏销量信息",
             cancellationToken);
@@ -110,11 +112,11 @@ public sealed class StoreInfoQueryService(
     }
 
     public async Task<SdkResult<IReadOnlyList<CnGalGenerationYearItem>>> GetCnGalGenerationAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)
     {
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        const string cacheKey = "main-site:cngal-generation";
+        var cacheKey = $"main-site:cngal-generation:{aiMode}";
         if (memoryCache.TryGetValue(cacheKey, out IReadOnlyList<CnGalGenerationYearItem>? cached, cacheRead) && cached is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -122,7 +124,7 @@ public sealed class StoreInfoQueryService(
         }
 
         var result = await GetAsync<List<CnGalGenerationYearModel>>(
-            "api/storeinfo/GetCnGalGeneration",
+            $"api/storeinfo/GetCnGalGeneration?aiMode={aiMode}",
             "CNGAL_GENERATION",
             "CnGal 世代列表",
             cancellationToken);
@@ -142,7 +144,9 @@ public sealed class StoreInfoQueryService(
                 Year = year.Year,
                 Games = [.. (year.Games ?? []).Select(game => new CnGalGenerationGameItem
                 {
+                    Id = game?.Id ?? 0,
                     Name = game?.Name ?? string.Empty,
+                    IsAiGenerated = game?.IsAiGenerated ?? false,
                 })],
             })];
 

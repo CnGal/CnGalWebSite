@@ -1,4 +1,5 @@
 using CnGalWebSite.SDK.MainSite.Models;
+using CnGalWebSite.DataModel.Model;
 
 namespace CnGalWebSite.SDK.MainSite.Abstractions;
 
@@ -12,7 +13,7 @@ public interface IPlayedGameQueryService
     /// <summary>
     /// 获取用户的游玩记录列表。
     /// </summary>
-    Task<SdkResult<UserGameRecordsViewModel>> GetUserGameRecordsAsync(string userId, CancellationToken cancellationToken = default);
+    Task<SdkResult<UserGameRecordsViewModel>> GetUserGameRecordsAsync(string userId, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None);
 
     /// <summary>
     /// 获取用户的 Steam 账号信息列表。

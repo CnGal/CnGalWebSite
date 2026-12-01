@@ -10,6 +10,7 @@ public sealed class GamePublishTimesCardItem
     public string Image { get; set; } = "";
     public string BriefIntroduction { get; set; } = "";
     public DateTime? PublishTime { get; set; }
+    public bool IsAiGenerated { get; set; }
 }
 
 /// <summary>
@@ -24,4 +25,5 @@ public sealed class GamePublishTimesTimelineItem
     public string Thumbnail { get; set; } = "";
     public DateTime? PublishTime { get; set; }
     public string? PublishTimeNote { get; set; }
+    public bool IsAiGenerated { get; set; }
 }

@@ -50,6 +50,7 @@ public sealed class GameRecordItem
     public required string? PlayImpressions { get; init; }
     public required bool ShowPublicly { get; init; }
     public required bool IsHidden { get; init; }
+    public required bool IsAiGenerated { get; init; }
 
     public bool IsScored => MusicScore != 0 && ShowScore != 0 && TotalScore != 0
                          && PaintScore != 0 && ScriptScore != 0 && CVScore != 0 && SystemScore != 0;

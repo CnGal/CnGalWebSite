@@ -4,6 +4,7 @@
 @inject IStoreInfoQueryService StoreInfoQueryService
 @inject PageResponseState PageResponse
 @inject NavigationManager NavigationManager
+@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel.Steam
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
@@ -147,7 +148,7 @@
 
         try
         {
-            var result = await StoreInfoQueryService.GetAllGameStoreInfoAsync(_cts!.Token);
+            var result = await StoreInfoQueryService.GetAllGameStoreInfoAsync(_cts!.Token, AiContentPreference.Mode);
             if (result.Success && result.Data is not null)
             {
                 AllItems = result.Data;

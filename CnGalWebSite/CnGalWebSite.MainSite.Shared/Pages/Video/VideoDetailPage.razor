@@ -1,5 +1,6 @@
 @inject IVideoPageQueryService PageQuery
 @inject PageResponseState PageResponse
+@inject IAiContentPreferenceService AiContentPreference
 @page "/videos/index/{Id:long}"
 
 
@@ -97,7 +98,7 @@ else if (Model is not null)
                     @foreach (var item in Model.RelatedEntries)
                     {
                         <li>
-                            <EntryCardItem Url="@($"/entries/index/{item.Id}")" Image="@item.MainImage" Title="@item.Name" IsSquareCover="item.Type == EntryType.Role || item.Type == EntryType.Staff" />
+                            <EntryCardItem Url="@($"/entries/index/{item.Id}")" Image="@item.MainImage" Title="@item.Name" IsSquareCover="item.Type == EntryType.Role || item.Type == EntryType.Staff" IsAiGenerated="item.IsAiGenerated" />
                         </li>
                     }
                 </EntryCardList>
@@ -176,7 +177,7 @@ else
         Model = null; _editRecords = null; ErrorMessage = null; _recordsError = null;
         try
         {
-            var result = await PageQuery.GetAsync(Id, request.Token);
+            var result = await PageQuery.GetAsync(Id, request.Token, AiContentPreference.Mode);
             if (request.IsCancellationRequested || version != _requestVersion) return;
             if (result.Success && result.Data is { } page)
             {

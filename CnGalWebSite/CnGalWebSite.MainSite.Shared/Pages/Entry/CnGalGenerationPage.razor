@@ -12,6 +12,7 @@
 @inject PageResponseState PageResponse
 @inject IJSRuntime JS
 @inject ICgToastService ToastService
+@inject IAiContentPreferenceService AiContentPreference
 @implements IAsyncDisposable
 
 <CgPageMeta Title="CnGal 世代"
@@ -68,10 +69,14 @@
                             {
                                 var isSelected = _selected.Contains(GameKey(year.Year, game));
                                 <button type="button"
-                                        class="sedai-card__game @(isSelected ? "sedai-card__game--active" : "")"
+                                        class="sedai-card__game @(isSelected ? "sedai-card__game--active" : "") @(game.IsAiGenerated ? "ai-content-mask" : null)"
                                         aria-pressed="@(isSelected ? "true" : "false")"
                                         @onclick="() => ToggleGame(year.Year, game)">
                                     <span class="sedai-card__game-text">@game.Name</span>
+                                    @if (game.IsAiGenerated)
+                                    {
+                                        <CgAiContentMask Compact="true" />
+                                    }
                                 </button>
                             }
                         </div>
@@ -161,7 +166,7 @@
         _years = null;
         _selected.Clear();
 
-        var result = await StoreInfoQueryService.GetCnGalGenerationAsync(_cts!.Token);
+        var result = await StoreInfoQueryService.GetCnGalGenerationAsync(_cts!.Token, AiContentPreference.Mode);
         if (result.Success && result.Data is not null)
         {
             _years = result.Data;
@@ -175,7 +180,7 @@
 
     private static string GameKey(int year, CnGalGenerationGameItem game)
     {
-        return $"{year}::{game.Name}";
+        return $"{year}::{game.Id}";
     }
 
     private void ToggleGame(int year, CnGalGenerationGameItem game)

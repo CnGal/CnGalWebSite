@@ -139,6 +139,64 @@ export function install(blazor) {
     let drawerElement = null;
     let drawerController = null;
 
+    const aiModeLabels = {
+        hide: 'AI 作品展示设置（当前：屏蔽 AI 作品）',
+        mask: 'AI 作品展示设置（当前：遮挡 AI 作品）',
+        none: 'AI 作品展示设置（当前：显示 AI 作品）',
+        only: 'AI 作品展示设置（当前：仅看 AI 作品）'
+    };
+
+    const validAiCookieValues = ['v1:hide', 'v1:mask', 'v1:none', 'v1:only'];
+
+    function hasValidAiPreference() {
+        return validAiCookieValues.includes(cookie('cg-ai-content'));
+    }
+
+    function currentAiMode() {
+        const value = cookie('cg-ai-content');
+        return validAiCookieValues.includes(value) ? value.slice(3) : 'mask';
+    }
+
+    function applyAiMode() {
+        const mode = currentAiMode();
+        document.documentElement.dataset.aiMode = mode;
+        const label = aiModeLabels[mode] ?? aiModeLabels.mask;
+        document.querySelectorAll('[data-cg-action="ai-menu-toggle"], .kanban-action-item--ai .kanban-action-btn').forEach(btn => {
+            btn.setAttribute('title', label);
+            btn.setAttribute('aria-label', label);
+        });
+        document.querySelectorAll('.ai-content-menu__item[data-ai-mode]').forEach(option => {
+            const selected = option.dataset.aiMode === mode;
+            option.classList.toggle('ai-content-menu__item--selected', selected);
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+    }
+
+    function syncAiGuideBubble() {
+        const show = !hasValidAiPreference() && cookie('cg-ai-guide') !== 'dismissed';
+        document.documentElement.dataset.aiGuide = show ? 'show' : 'hidden';
+    }
+
+    function dismissAiGuideBubble() {
+        if (cookie('cg-ai-guide') !== 'dismissed') {
+            setCookie('cg-ai-guide', 'dismissed');
+        }
+        syncAiGuideBubble();
+    }
+
+    function setAiMenuState(state) {
+        document.documentElement.dataset.aiMenu = state;
+        const expanded = state === 'open';
+        document.querySelectorAll('[data-cg-action="ai-menu-toggle"]').forEach(btn => {
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
+    }
+
+    function ensureAiPreference() {
+        applyAiMode();
+        syncAiGuideBubble();
+    }
+
     function syncDrawerTriggerExpanded(expanded) {
         document.querySelectorAll('[data-cg-action="drawer-open"]').forEach(btn => {
             btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
@@ -185,9 +243,20 @@ export function install(blazor) {
     }
 
     document.addEventListener('click', event => {
+        const maskedCard = event.target.closest?.('.ai-content-mask');
+        if (maskedCard && matchMedia('(hover: none)').matches && !maskedCard.classList.contains('ai-content-mask--revealed')) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            maskedCard.classList.add('ai-content-mask--revealed');
+        }
+    }, true);
+    document.addEventListener('click', event => {
         const popupTrigger = event.target.closest?.('.cg-popup-menu__trigger');
         if (popupTrigger) {
             popupOpeners.set(popupTrigger, event.target.closest(popupTriggerControls));
+        }
+        if (document.documentElement.dataset.aiMenu === 'open' && !event.target.closest?.('.floating-action-toolbar__group--ai')) {
+            setAiMenuState('closed');
         }
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
@@ -204,6 +273,26 @@ export function install(blazor) {
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
             case 'scroll-top': scrollToTop(); break;
+            case 'ai-guide-dismiss': dismissAiGuideBubble(); break;
+            case 'ai-menu-toggle': {
+                dismissAiGuideBubble();
+                setAiMenuState(document.documentElement.dataset.aiMenu === 'open' ? 'closed' : 'open');
+                break;
+            }
+            case 'ai-content-save': {
+                const mode = target.dataset.aiMode;
+                if (!['hide', 'mask', 'none', 'only'].includes(mode)) break;
+                setAiMenuState('closed');
+                setCookie('cg-ai-content', 'v1:' + mode);
+                setCookie('cg-ai-guide', 'dismissed');
+                applyAiMode();
+                syncAiGuideBubble();
+                const url = new URL(location.href);
+                url.searchParams.delete('Page');
+                url.searchParams.delete('page');
+                location.replace(url.href);
+                break;
+            }
             case 'reload': location.reload(); break;
             case 'audio-select': {
                 const playlist = target.closest('.cg-audio-playlist');
@@ -224,6 +313,11 @@ export function install(blazor) {
         }
     });
     document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && document.documentElement.dataset.aiMenu === 'open') {
+            setAiMenuState('closed');
+            document.querySelector('[data-cg-action="ai-menu-toggle"]')?.focus({ preventScroll: true });
+            return;
+        }
         if (event.target.matches?.('.cg-select__trigger[data-cg-has-options]:not(:disabled)')) {
             const open = event.target.getAttribute('aria-expanded') === 'true';
             if ((navigationKeys.has(event.key) && (open || event.key === 'ArrowDown' || event.key === 'ArrowUp')) ||
@@ -250,16 +344,18 @@ export function install(blazor) {
     selectObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-activedescendant'] });
     installStatusTopLayer(blazor, () => drawer(false, undefined, { instant: true }));
     systemTheme.addEventListener('change', applyTheme);
-    matchMedia('(min-width: 768px)').addEventListener('change', e => {
+    matchMedia('(min-width: 1024px)').addEventListener('change', e => {
         if (e.matches) drawer(false, undefined, { instant: true });
     });
     document.addEventListener('cg-navigation-start', () => drawer(false, undefined, { instant: true }));
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
+        ensureAiPreference();
     });
     applyTheme();
     ensureDrawerController();
+    ensureAiPreference();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };
     clarity.async = true;

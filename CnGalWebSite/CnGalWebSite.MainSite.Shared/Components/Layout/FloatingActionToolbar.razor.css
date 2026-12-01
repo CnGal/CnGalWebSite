@@ -172,6 +172,109 @@
     margin-top: var(--cg-spacing-3);
 }
 
+/* ── AI 设置首次引导气泡 ── */
+.floating-action-toolbar__ai-slot {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+
+.floating-action-toolbar__guide {
+    position: absolute;
+    right: calc(100% + var(--floating-action-toolbar-panel-gap));
+    top: 50%;
+    transform: translateY(-50%);
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+    max-width: calc(100vw - 6rem);
+    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface);
+    color: var(--cg-color-text);
+    box-shadow: var(--cg-shadow-lg);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: auto;
+    animation: cg-ai-guide-in 0.22s ease-out;
+}
+
+.floating-action-toolbar__guide::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translateY(-50%) rotate(45deg);
+    background: var(--cg-color-surface);
+    border-top: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    border-right: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+}
+
+.floating-action-toolbar__guide-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-full);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.floating-action-toolbar__guide-close:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
+}
+
+.floating-action-toolbar__guide-close:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 1px;
+}
+
+.floating-action-toolbar__guide-close ::deep .cg-mdi-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+@keyframes cg-ai-guide-in {
+    from {
+        opacity: 0;
+        transform: translate(6px, -50%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(0, -50%);
+    }
+}
+
+@media (max-width: 420px) {
+    .floating-action-toolbar__guide {
+        white-space: normal;
+        width: max-content;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .floating-action-toolbar__guide {
+        animation: none;
+    }
+}
+
+.floating-action-toolbar__group--ai:hover + .floating-action-toolbar__guide,
+.floating-action-toolbar__group--ai:focus-within + .floating-action-toolbar__guide {
+    display: none;
+}
+
 @media (min-width: 768px) {
     .floating-action-toolbar {
         right: var(--cg-spacing-8);

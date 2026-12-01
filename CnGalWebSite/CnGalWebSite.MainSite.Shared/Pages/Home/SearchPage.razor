@@ -3,6 +3,7 @@
 @using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.Core.Models
 @page "/search"
+@inject IAiContentPreferenceService AiContentPreference
 
 @inject IHomeQueryService HomeQueryService
 @using CnGalWebSite.DataModel.ViewModel.Home
@@ -192,7 +193,9 @@
 
         try
         {
-            var result = await HomeQueryService.SearchAsync(CnGalWebSite.DataModel.Application.Search.Dtos.SearchInputModel.Parse(FilterTypes.ToArray(), FilterTimes.ToArray(), SearchText, SortValue, Direction, CurrentPage), request.Token);
+            var input = CnGalWebSite.DataModel.Application.Search.Dtos.SearchInputModel.Parse(FilterTypes.ToArray(), FilterTimes.ToArray(), SearchText, SortValue, Direction, CurrentPage);
+            input.AiMode = AiContentPreference.Mode;
+            var result = await HomeQueryService.SearchAsync(input, request.Token);
             if (request.IsCancellationRequested || version != _requestVersion) return;
             if (result.Success && result.Data is not null)
             {

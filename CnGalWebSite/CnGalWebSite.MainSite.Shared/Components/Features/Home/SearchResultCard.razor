@@ -1,7 +1,7 @@
 @using CnGalWebSite.DataModel.ViewModel.Search
 @using CnGalWebSite.DataModel.Model
 
-<a href="@DetailUrl" class="search-result-card">
+<a href="@DetailUrl" class="search-result-card @(Item.entry?.IsAiGenerated == true ? "ai-content-mask" : string.Empty)">
     @if (!string.IsNullOrWhiteSpace(ImageUrl))
     {
         <div class="search-result-card__image-link">
@@ -52,6 +52,10 @@
             }
         </div>
     </div>
+    @if (Item.entry?.IsAiGenerated == true)
+    {
+        <CgAiContentMask />
+    }
 </a>
 
 @code {

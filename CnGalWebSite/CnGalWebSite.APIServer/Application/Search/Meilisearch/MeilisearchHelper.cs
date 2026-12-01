@@ -2,6 +2,7 @@ using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Search;
+using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.APIServer.Model;
 
@@ -30,7 +31,9 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
         private readonly IRepository<SearchCache, long> _searchCacheRepository;
         private readonly ILogger<MeilisearchHelper> _logger;
         private readonly IAppHelper _appHelper;
+        private readonly IAiContentService _aiContentService;
         private readonly string _indexName = "SearchCache";
+        private static readonly SemaphoreSlim FilterSettingsUpdate = new(1);
 
         /// <summary>
         /// WaitForTaskAsync 超时时间（毫秒），默认 5 分钟
@@ -38,7 +41,7 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
         private const double TaskTimeoutMs = 300_000;
 
         public MeilisearchHelper(MeilisearchClient client, IRepository<Entry, int> entryRepository, IRepository<SearchCache, long> searchCacheRepository, IRepository<Video, long> videoRepository, ILogger<MeilisearchHelper> logger,
-        IRepository<Tag, int> tagRepository, IRepository<Article, long> articleRepository, IRepository<Periphery, long> peripheryRepository, IAppHelper appHelper)
+        IRepository<Tag, int> tagRepository, IRepository<Article, long> articleRepository, IRepository<Periphery, long> peripheryRepository, IAppHelper appHelper, IAiContentService aiContentService)
         {
             _client = client;
             _entryRepository = entryRepository;
@@ -49,6 +52,7 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
             _searchCacheRepository = searchCacheRepository;
             _videoRepository = videoRepository;
             _logger = logger;
+            _aiContentService = aiContentService;
         }
 
         public async System.Threading.Tasks.Task UpdateDataToSearchService(DateTime LastUpdateTime, bool updateAll = false)
@@ -91,12 +95,36 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
             var settings = new Settings
             {
                 SearchableAttributes = new[] { "name", "displayName", "anotherName", "briefIntroduction", "mainPage" },
-                FilterableAttributes = new[] { "type", "originalType", "pubulishTime", "lastEditTime" },
+                FilterableAttributes = new[] { "type", "originalType", "originalId", "pubulishTime", "lastEditTime" },
                 SortableAttributes = new[] { "lastEditTime", "pubulishTime", "createTime", "readerCount", "originalId" }
             };
 
             var updateTask = await index.UpdateSettingsAsync(settings);
-            await _client.WaitForTaskAsync(updateTask.TaskUid, TaskTimeoutMs);
+            await WaitForSettingsUpdateAsync(updateTask.TaskUid);
+        }
+
+        private async Task WaitForSettingsUpdateAsync(int taskId)
+        {
+            var completed = await _client.WaitForTaskAsync(taskId, TaskTimeoutMs);
+            if (completed.Status != TaskInfoStatus.Succeeded)
+                throw new InvalidOperationException($"搜索索引设置任务 {taskId} 未成功：{completed.Status}");
+        }
+
+        private async Task EnsureOriginalIdIsFilterableAsync(global::Meilisearch.Index index)
+        {
+            await FilterSettingsUpdate.WaitAsync();
+            try
+            {
+                var attributes = await index.GetFilterableAttributesAsync();
+                if (attributes.Contains("originalId")) return;
+
+                var update = await index.UpdateFilterableAttributesAsync(attributes.Append("originalId"));
+                await WaitForSettingsUpdateAsync(update.TaskUid);
+            }
+            finally
+            {
+                FilterSettingsUpdate.Release();
+            }
         }
 
         private async System.Threading.Tasks.Task UpdateEntries(DateTime LastUpdateTime, bool updateAll = false)
@@ -519,6 +547,21 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
                 }
             }
 
+            var aiGameIds = model.AiMode == AiContentMode.None
+                ? new HashSet<int>()
+                : await _aiContentService.GetAiGameIdsAsync();
+            var filtersByGameId = aiGameIds.Count > 0 && model.AiMode is AiContentMode.Hide or AiContentMode.Only;
+            if (model.AiMode == AiContentMode.Hide && filtersByGameId)
+            {
+                filterParts.Add($"(originalType != {(int)SearchType.Game} OR NOT (originalId IN [{string.Join(", ", aiGameIds)}]))");
+            }
+            else if (model.AiMode == AiContentMode.Only)
+            {
+                filterParts.Add(aiGameIds.Count == 0
+                    ? $"originalType != {(int)SearchType.Game}"
+                    : $"(originalType != {(int)SearchType.Game} OR originalId IN [{string.Join(", ", aiGameIds)}])");
+            }
+
             // 构建搜索查询
             var searchQuery = new SearchQuery
             {
@@ -539,9 +582,23 @@ namespace CnGalWebSite.APIServer.Application.Search.Meilisearch
 
             // 进行搜索
             var index = _client.Index(_indexName);
-            var searchResult = await index.SearchAsync<SearchCache>(searchQuery.Q, searchQuery);
+            ISearchable<SearchCache> searchResult;
+            try
+            {
+                searchResult = await index.SearchAsync<SearchCache>(searchQuery.Q, searchQuery);
+            }
+            catch (MeilisearchApiError error) when (filtersByGameId && error.Code == "invalid_search_filter")
+            {
+                await EnsureOriginalIdIsFilterableAsync(index);
+                searchResult = await index.SearchAsync<SearchCache>(searchQuery.Q, searchQuery);
+            }
 
             var result = await ProcSearchResult(searchResult, model.CurrentPage);
+            if (model.AiMode == AiContentMode.Mask)
+            {
+                foreach (var item in result.Data.Where(x => x.entry?.Type == EntryType.Game))
+                    item.entry.IsAiGenerated = aiGameIds.Contains(item.entry.Id);
+            }
             result.MaxResultCount = model.MaxResultCount;
 
             return result;

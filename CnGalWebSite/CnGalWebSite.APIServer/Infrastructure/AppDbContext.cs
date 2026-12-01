@@ -57,6 +57,7 @@ namespace CnGalWebSite.APIServer.Infrastructure
         public DbSet<Message> Messages { get; set; }
         public DbSet<SteamInfor> SteamInfors { get; set; }
         public DbSet<Tag> Tags { get; set; }
+        public DbSet<AiTagRule> AiTagRules { get; set; }
         public DbSet<Comment> Comments { get; set; }
         public DbSet<HistoryUser> HistoryUsers { get; set; }
         public DbSet<UserSpaceCommentManager> UserSpaceCommentManagers { get; set; }
@@ -184,6 +185,12 @@ namespace CnGalWebSite.APIServer.Infrastructure
             modelBuilder.Entity<Entry>().HasIndex(g => g.Name).IsUnique();
             modelBuilder.Entity<Article>().HasIndex(g => g.Name).IsUnique();
             modelBuilder.Entity<Tag>().HasIndex(g => g.Name).IsUnique();
+            modelBuilder.Entity<AiTagRule>().HasKey(g => g.TagId);
+            modelBuilder.Entity<AiTagRule>()
+                .HasOne(g => g.Tag)
+                .WithOne(g => g.AiTagRule)
+                .HasForeignKey<AiTagRule>(g => g.TagId)
+                .OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<Rank>().HasIndex(g => g.Name).IsUnique();
             modelBuilder.Entity<Periphery>().HasIndex(g => g.Name).IsUnique();
             modelBuilder.Entity<Vote>().HasIndex(g => g.Name).IsUnique();

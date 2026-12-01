@@ -12,7 +12,7 @@
     <header class="cg-layout__header">
         <div class="cg-topbar">
             <div class="cg-topbar__left">
-                @* 汉堡菜单按钮 — 仅 < 768px 显示 *@
+                @* 汉堡菜单按钮 — 仅 < 1024px 显示 *@
                 <CgMiniModeContainer>
                     <button type="button"
                             class="cg-topbar__menu-toggle"
@@ -31,7 +31,7 @@
 
                 <nav class="cg-topbar__nav" aria-label="主导航">
                     <a href="/discount" aria-current="@GetNavAriaCurrent("/discount")">游戏折扣</a>
-                    <a href="/lotteries/home" aria-current="@GetNavAriaCurrent("/lotteries")">抽奖</a>
+                    <a href="/lotteries/home" aria-current="@GetNavAriaCurrent("/lotteries", "/lotteries/createlottery")">抽奖</a>
                     <a href="/square" aria-current="@GetNavAriaCurrent("/square")">广场</a>
                     <a href="/sharegames" aria-current="@GetNavAriaCurrent("/sharegames")">分享游玩记录</a>
                 </nav>
@@ -75,117 +75,59 @@
                     <CgMdiIcon Name="mdiClose" aria-hidden="true" />
                 </button>
             </div>
-            <div class="cg-drawer__links">
-                <a href="/" data-cg-action="drawer-close">
-                    <CgMdiIcon Name="mdiHomeOutline" aria-hidden="true" />
-                    <span>主页</span>
-                </a>
-            </div>
-
-            <div class="cg-drawer__divider"></div>
-            <div class="cg-drawer__section-title">周年庆活动</div>
-            <div class="cg-drawer__links">
-                <a href="/expo/lottery" data-cg-action="drawer-close">
-                    <CgMdiIcon Name="mdiGift" aria-hidden="true" />
-                    <span>预约抽奖</span>
-                </a>
-                <a href="/expo/anniversary" data-cg-action="drawer-close">
-                    <CgMdiIcon Name="mdiWalletGiftcard" aria-hidden="true" />
-                    <span>直播抽号</span>
-                </a>
-            </div>
-
-            <div class="cg-drawer__divider"></div>
-            <div class="cg-drawer__section-title">设置</div>
-            <div class="cg-drawer__links">
-                <button class="cg-drawer__theme-btn"
-                        data-cg-action="theme-toggle"
-                        aria-label="切换颜色主题">
-                    <CgMdiIcon Name="mdiThemeLightDark" aria-hidden="true" />
-                    <span>夜间模式</span>
-                </button>
-            </div>
+            @{
+                RenderFragment drawerMainNav = @<div class="cg-drawer__links">
+                    <a href="/" aria-current="@GetNavAriaCurrent("/")" data-cg-action="drawer-close">
+                        <CgMdiIcon Name="mdiHomeOutline" aria-hidden="true" />
+                        <span>主页</span>
+                    </a>
+                    <a href="/discount" aria-current="@GetNavAriaCurrent("/discount")" data-cg-action="drawer-close">
+                        <CgMdiIcon Name="mdiSale" aria-hidden="true" />
+                        <span>游戏折扣</span>
+                    </a>
+                    <a href="/lotteries/home" aria-current="@GetNavAriaCurrent("/lotteries", "/lotteries/createlottery")" data-cg-action="drawer-close">
+                        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+                        <span>抽奖</span>
+                    </a>
+                    <a href="/square" aria-current="@GetNavAriaCurrent("/square")" data-cg-action="drawer-close">
+                        <CgMdiIcon Name="mdiShapeOutline" aria-hidden="true" />
+                        <span>广场</span>
+                    </a>
+                    <a href="/sharegames" aria-current="@GetNavAriaCurrent("/sharegames")" data-cg-action="drawer-close">
+                        <CgMdiIcon Name="mdiControllerClassicOutline" aria-hidden="true" />
+                        <span>分享游玩记录</span>
+                    </a>
+                </div>;
+            }
 
             <AuthorizeView>
                 <Authorized>
-                    @* ── 我的 ── *@
-                    <div class="cg-drawer__divider"></div>
-                    <div class="cg-drawer__section-title">我的</div>
-                    <div class="cg-drawer__links">
-                        <a href="@($"/space/index/{context.User.Claims.FirstOrDefault(c => c.Type == "sub")?.Value}")" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiAccountCircleOutline" aria-hidden="true" />
-                            <span>@context.User.Identity?.Name</span>
-                        </a>
-                        <a href="/space/messages" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
-                            <span>消息通知</span>
-                        </a>
-                        <a href="/usercenter" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
-                            <span>内容中心</span>
-                        </a>
-                        <a href="/tasks" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiClipboardCheckOutline" aria-hidden="true" />
-                            <span>每日任务</span>
-                        </a>
-                        <AuthorizeView Roles="Admin">
-                            <Authorized Context="adminContext">
-                                <a href="/admin" data-cg-action="drawer-close">
-                                    <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
-                                    <span>管理后台</span>
-                                </a>
-                            </Authorized>
-                        </AuthorizeView>
-                    </div>
-                    @* ── 创建内容 ── *@
-                    <div class="cg-drawer__divider"></div>
-                    <div class="cg-drawer__section-title">创建内容</div>
-                    <div class="cg-drawer__links">
-                        <a href="/entries/create" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
-                            <span>创建词条</span>
-                        </a>
-                        <a href="/articles/create" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiFileDocumentOutline" aria-hidden="true" />
-                            <span>创建文章</span>
-                        </a>
-                        <a href="/tags/create" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiTagOutline" aria-hidden="true" />
-                            <span>创建标签</span>
-                        </a>
-                        <a href="/videos/create" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiVideoOutline" aria-hidden="true" />
-                            <span>发布视频</span>
-                        </a>
-                        <a href="/peripheries/create" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiGiftOpenOutline" aria-hidden="true" />
-                            <span>创建周边</span>
-                        </a>
-                        <a href="/lotteries/createlottery" data-cg-action="drawer-close">
-                            <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
-                            <span>创建抽奖</span>
-                        </a>
-                    </div>
-
-
-                    @* ── 退出登录 ── *@
-                    <div class="cg-drawer__divider"></div>
-                    <div class="cg-drawer__footer">
-                        <form class="cg-drawer__logout-form" method="post" action="@AuthRequestService.BuildLogoutUrl(CurrentReturnUrl)">
-                            <button class="cg-drawer__logout-link" type="submit">
-                                <CgMdiIcon Name="mdiLogout" aria-hidden="true" />
-                                <span>退出登录</span>
-                            </button>
-                        </form>
+                    <DrawerUserSection UserName="@context.User.Identity?.Name"
+                                       UserId="@context.User.Claims.FirstOrDefault(c => c.Type == "sub")?.Value">
+                        @drawerMainNav
+                    </DrawerUserSection>
+                    <div class="cg-drawer__mobile-only">
+                        <div class="cg-drawer__divider"></div>
+                        <div class="cg-drawer__footer">
+                            <form class="cg-drawer__logout-form" method="post" action="@AuthRequestService.BuildLogoutUrl(CurrentReturnUrl)">
+                                <button class="cg-drawer__logout-link" type="submit">
+                                    <CgMdiIcon Name="mdiLogout" aria-hidden="true" />
+                                    <span>退出登录</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </Authorized>
                 <NotAuthorized>
-                    <div class="cg-drawer__divider"></div>
-                    <div class="cg-drawer__footer">
-                        <a class="cg-drawer__login-link" href="@AuthRequestService.BuildLoginUrl(CurrentReturnUrl)">
-                            <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
-                            <span>登录 / 注册</span>
-                        </a>
+                    @drawerMainNav
+                    <div class="cg-drawer__mobile-only">
+                        <div class="cg-drawer__divider"></div>
+                        <div class="cg-drawer__footer">
+                            <a class="cg-drawer__login-link" href="@AuthRequestService.BuildLoginUrl(CurrentReturnUrl)">
+                                <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
+                                <span>登录 / 注册</span>
+                            </a>
+                        </div>
                     </div>
                 </NotAuthorized>
             </AuthorizeView>
@@ -331,12 +273,23 @@
 @code {
     private string CurrentReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
 
-    private string? GetNavAriaCurrent(string prefix)
+    private string? GetNavAriaCurrent(string prefix, string? excludePrefix = null)
     {
         var path = new Uri(NavigationManager.Uri).AbsolutePath;
-        return path.Equals(prefix, StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase)
-            ? "page"
-            : null;
+        if (prefix == "/")
+        {
+            return path.Equals("/", StringComparison.OrdinalIgnoreCase) ? "page" : null;
+        }
+
+        if (!string.IsNullOrEmpty(excludePrefix) && MatchesPathPrefix(path, excludePrefix))
+        {
+            return null;
+        }
+
+        return MatchesPathPrefix(path, prefix) ? "page" : null;
     }
+
+    private static bool MatchesPathPrefix(string path, string prefix) =>
+        path.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
 }

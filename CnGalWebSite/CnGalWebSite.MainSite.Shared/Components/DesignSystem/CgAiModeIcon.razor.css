@@ -1,0 +1,13 @@
+.cg-ai-mode-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+}
+
+.cg-ai-mode-icon__svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    vertical-align: middle;
+}

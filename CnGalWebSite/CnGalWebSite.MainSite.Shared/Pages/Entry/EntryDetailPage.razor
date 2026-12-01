@@ -4,6 +4,7 @@
 
 
 @inject NavigationManager NavigationManager
+@inject IAiContentPreferenceService AiContentPreference
 @using CnGalWebSite.DataModel.Model
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel
@@ -258,7 +259,7 @@ else
         RelateFolders = null; ErrorMessage = null; _page = null;
         try
         {
-            var result = await EntryPageQueryService.GetAsync(Id, request.Token);
+            var result = await EntryPageQueryService.GetAsync(Id, request.Token, AiContentPreference.Mode);
             if (request.IsCancellationRequested || version != _requestVersion) return;
             if (result.Success && result.Data is { } page)
             {
@@ -504,7 +505,7 @@ else
                     @foreach (var item in items)
                     {
                         <li>
-                            <EntryCardItem Url="@BuildEntryUrl(item.Id)" Image="@item.MainImage" Title="@item.Name" IsSquareCover="item.Type == EntryType.Role || item.Type == EntryType.Staff" />
+                            <EntryCardItem Url="@BuildEntryUrl(item.Id)" Image="@item.MainImage" Title="@item.Name" IsSquareCover="item.Type == EntryType.Role || item.Type == EntryType.Staff" IsAiGenerated="item.IsAiGenerated" />
                         </li>
                     }
                 </EntryCardList>

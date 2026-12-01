@@ -1,6 +1,7 @@
 ﻿@inject PageResponseState PageResponse
 @page "/"
 @inject IHomeQueryService HomeQueryService
+@inject IAiContentPreferenceService AiContentPreference
 @using CnGalWebSite.DataModel.ViewModel.Home
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 @implements IDisposable
@@ -63,7 +64,7 @@ else
                 <ul class="home-game-grid">
                     @foreach (var item in Model.PublishedGames.Take(8))
                     {
-                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" Tags="@item.Tags"/>
+                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" Tags="@item.Tags" IsAiGenerated="@item.IsAiGenerated"/>
                     }
                 </ul>
             </ChildContent>
@@ -80,7 +81,7 @@ else
                 <ul class="home-game-grid">
                     @foreach (var item in Model.RecentlyDemoGames.Take(8))
                     {
-                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" Tags="@item.Tags"/>
+                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" Tags="@item.Tags" IsAiGenerated="@item.IsAiGenerated"/>
                     }
                 </ul>
             </ChildContent>
@@ -94,7 +95,7 @@ else
                     <ul class="home-carousel-grid">
                         @foreach (var item in Model.ActivityCarousels.Take(3))
                         {
-                            <HomeCarouselCard Link="@item.Link" Image="@item.Image" Note="@item.Note"/>
+                            <HomeCarouselCard Link="@item.Link" Image="@item.Image" Note="@item.Note" />
                         }
                     </ul>
                 </HomeSection>
@@ -112,7 +113,7 @@ else
                 <ul class="home-game-grid">
                     @foreach (var item in Model.UpcomingGames.Take(8))
                     {
-                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction">
+                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" IsAiGenerated="@item.IsAiGenerated">
                             <span class="home-upcoming-date">
                                 <CgMdiIcon Name="mdiCalendarClock" aria-hidden="true"/>
                                 @DisplayOrUnknown(item.PublishTime)
@@ -298,7 +299,7 @@ else
                 <ul class="home-list home-list-connected">
                     @foreach (var item in Model.RecentlyEditedGames.Take(8))
                     {
-                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" Horizontal="true">
+                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" Horizontal="true" IsAiGenerated="@item.IsAiGenerated">
                             <small>
                                 <CgMdiIcon Name="mdiClockOutline" aria-hidden="true"/>
                                 @item.PublishTime
@@ -353,7 +354,7 @@ else
                 <ul class="home-bottom-game-grid">
                     @foreach (var item in Model.FreeGames.Take(6))
                     {
-                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" Tags="@item.Tags"/>
+                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" Tags="@item.Tags" IsAiGenerated="@item.IsAiGenerated"/>
                     }
                 </ul>
             </ChildContent>
@@ -374,7 +375,7 @@ else
                 <ul class="home-bottom-game-grid">
                     @foreach (var item in Model.DiscountGames.Take(6))
                     {
-                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction">
+                        <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" IsAiGenerated="@item.IsAiGenerated">
                             <div class="home-discount-label">
                                 <span class="home-discount-cut">-@item.Cut%</span>
                                 <span class="home-discount-price">¥ @item.Price.ToString("0.00")</span>
@@ -459,7 +460,7 @@ else
         _cts = new CancellationTokenSource();
         try
         {
-            var result = await HomeQueryService.GetHomeSummaryAsync(cancellationToken: _cts.Token);
+            var result = await HomeQueryService.GetHomeSummaryAsync(_cts.Token, AiContentPreference.Mode);
             if (result.Success && result.Data is not null)
             {
                 PageResponse.Succeeded();

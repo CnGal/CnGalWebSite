@@ -18,4 +18,5 @@ public sealed class DiscountGameItem
     public int EvaluationCount { get; init; }
     public double RecommendationRate { get; init; }
     public int PlayTime { get; init; }
+    public bool IsAiGenerated { get; init; }
 }

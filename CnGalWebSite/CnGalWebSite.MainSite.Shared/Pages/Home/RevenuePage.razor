@@ -4,6 +4,7 @@
 @inject IStoreInfoQueryService StoreInfoQueryService
 @inject PageResponseState PageResponse
 @inject NavigationManager NavigationManager
+@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel.Stores
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
@@ -156,7 +157,7 @@
 
         try
         {
-            var result = await StoreInfoQueryService.GetGameRevenueInfoAsync(Year, CurrentPage - 1, Max, Order, _cts!.Token);
+            var result = await StoreInfoQueryService.GetGameRevenueInfoAsync(Year, CurrentPage - 1, Max, Order, _cts!.Token, AiContentPreference.Mode);
             if (result.Success && result.Data is not null)
             {
                 Items = result.Data.Items;

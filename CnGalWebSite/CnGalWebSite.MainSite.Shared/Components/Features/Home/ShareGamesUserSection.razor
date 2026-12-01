@@ -17,10 +17,13 @@
 }
 else if (_spaceDetail is not null)
 {
-    <SpaceGameRecordSection UserId="@_spaceDetail.Id" SteamId="@_spaceDetail.SteamId" TotalGameCount="_totalGameCount" />
+    <SpaceGameRecordSection UserId="@_spaceDetail.Id" SteamId="@_spaceDetail.SteamId" TotalGameCount="_totalGameCount" AiMode="AiMode" />
 }
 
 @code {
+    [Parameter]
+    public AiContentMode AiMode { get; set; } = AiContentMode.Mask;
+
     private SpaceDetailViewModel? _spaceDetail;
     private int _totalGameCount;
     private bool _isLoading = true;

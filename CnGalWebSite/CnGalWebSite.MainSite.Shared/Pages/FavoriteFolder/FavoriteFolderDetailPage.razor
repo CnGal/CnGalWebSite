@@ -8,6 +8,7 @@
 @inject IFavoriteFolderQueryService FavoriteFolderQueryService
 @inject PageResponseState PageResponse
 @inject NavigationManager NavigationManager
+@inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 
 @if (_isNotFound)
@@ -89,7 +90,7 @@ else
             _isError = false;
             _model = null;
 
-            var result = await FavoriteFolderQueryService.GetFavoriteFolderDetailAsync(Id, cancellationToken: _cts.Token);
+            var result = await FavoriteFolderQueryService.GetFavoriteFolderDetailAsync(Id, cancellationToken: _cts.Token, aiMode: AiContentPreference.Mode);
 
             if (result.Success && result.Data != null)
             {

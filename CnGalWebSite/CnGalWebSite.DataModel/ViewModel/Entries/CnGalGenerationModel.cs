@@ -8,9 +8,13 @@ namespace CnGalWebSite.DataModel.ViewModel.Entries
 {
     public class CnGalGenerationModel
     {
+        public int Id { get; set; }
+
         public string Name { get; set; }
 
         public bool Selected { get; set; }
+
+        public bool IsAiGenerated { get; set; }
     }
 
     public class CnGalGenerationYearModel

@@ -15,5 +15,7 @@ public sealed class CnGalGenerationYearItem
 /// </summary>
 public sealed class CnGalGenerationGameItem
 {
+    public required int Id { get; init; }
     public required string Name { get; init; }
+    public bool IsAiGenerated { get; init; }
 }
