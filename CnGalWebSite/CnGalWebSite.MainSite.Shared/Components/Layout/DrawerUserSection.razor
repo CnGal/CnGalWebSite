@@ -1,0 +1,175 @@
+@using CnGalWebSite.DataModel.ViewModel.Ranks
+@using CnGalWebSite.SDK.MainSite.Abstractions
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Http
+@implements IDisposable
+
+@inject ISpaceQueryService SpaceQueryService
+@inject NavigationManager NavigationManager
+
+<div class="cg-drawer-user__mobile-only">
+    <a class="cg-drawer-user__profile" href="@SpaceHref" aria-current="@GetNavAriaCurrent(SpaceHref)" data-cg-action="drawer-close">
+        <div class="cg-drawer-user__avatar">
+            @if (_avatarReady)
+            {
+                <img src="@_avatarUrl" alt="@($"{UserName ?? "用户"}头像")" />
+            }
+            else
+            {
+                <CgMdiIcon Name="mdiAccountCircleOutline" aria-hidden="true" />
+            }
+        </div>
+        <div class="cg-drawer-user__info">
+            <div class="cg-drawer-user__name">@UserName</div>
+            @if (_ranks?.Any() == true)
+            {
+                <div class="cg-drawer-user__ranks">
+                    <CgRankList Model="_ranks" />
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(_personalSignature))
+            {
+                <div class="cg-drawer-user__signature">@_personalSignature</div>
+            }
+        </div>
+    </a>
+    <div class="cg-drawer-user__divider"></div>
+</div>
+
+@ChildContent
+
+<div class="cg-drawer-user__mobile-only">
+    <div class="cg-drawer-user__divider"></div>
+    <CreateContentDialog />
+
+    <div class="cg-drawer-user__divider"></div>
+    <div class="cg-drawer-user__section-title">我的</div>
+    <div class="cg-drawer-user__links">
+        <a href="/space/messages" aria-current="@GetNavAriaCurrent("/space/messages")" data-cg-action="drawer-close">
+            <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
+            <span class="cg-drawer-user__link-text">消息通知</span>
+            @if (_unreadCount > 0)
+            {
+                <span class="cg-drawer-user__badge" aria-label="@($"{_unreadCount} 条未读")">@FormatBadge(_unreadCount)</span>
+            }
+        </a>
+        <a href="/usercenter" aria-current="@GetNavAriaCurrent("/usercenter")" data-cg-action="drawer-close">
+            <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
+            <span class="cg-drawer-user__link-text">内容中心</span>
+        </a>
+        <a href="/tasks" aria-current="@GetNavAriaCurrent("/tasks")" data-cg-action="drawer-close">
+            <CgMdiIcon Name="mdiClipboardCheckOutline" aria-hidden="true" />
+            <span class="cg-drawer-user__link-text">每日任务</span>
+        </a>
+        <AuthorizeView Roles="Admin">
+            <Authorized Context="adminContext">
+                <a href="/admin" aria-current="@GetNavAriaCurrent("/admin")" data-cg-action="drawer-close">
+                    <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
+                    <span class="cg-drawer-user__link-text">管理后台</span>
+                </a>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? UserName { get; set; }
+    [Parameter] public string? UserId { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string? _lastLoadedUserId;
+    private string _avatarUrl = string.Empty;
+    private string _personalSignature = string.Empty;
+    private IReadOnlyList<RankViewModel>? _ranks;
+    private long _unreadCount;
+    private CancellationTokenSource? _request;
+    private long _requestVersion;
+    private bool _disposed;
+
+    private bool _avatarReady => !string.IsNullOrWhiteSpace(_avatarUrl);
+    private string SpaceHref => string.IsNullOrEmpty(UserId) ? "/space/index" : $"/space/index/{UserId}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_disposed || _lastLoadedUserId == UserId)
+        {
+            return;
+        }
+
+        var version = ++_requestVersion;
+        _request?.Cancel();
+        _avatarUrl = string.Empty;
+        _personalSignature = string.Empty;
+        _ranks = null;
+        _unreadCount = 0;
+
+        if (string.IsNullOrWhiteSpace(UserId))
+        {
+            _lastLoadedUserId = null;
+            return;
+        }
+
+        _lastLoadedUserId = UserId;
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(HttpContext?.RequestAborted ?? CancellationToken.None);
+        _request = request;
+
+        try
+        {
+            var spaceTask = SpaceQueryService.GetSpaceDetailAsync(UserId, request.Token);
+            var unreadTask = SpaceQueryService.GetUnreadMessageCountAsync(request.Token);
+            await Task.WhenAll(spaceTask, unreadTask);
+            if (request.IsCancellationRequested || version != _requestVersion)
+            {
+                return;
+            }
+
+            var spaceResult = spaceTask.Result;
+            if (spaceResult.Success && spaceResult.Data is not null)
+            {
+                _avatarUrl = spaceResult.Data.PhotoPath ?? string.Empty;
+                _personalSignature = spaceResult.Data.PersonalSignature ?? string.Empty;
+                _ranks = spaceResult.Data.Ranks;
+            }
+
+            var unreadResult = unreadTask.Result;
+            _unreadCount = unreadResult.Success ? unreadResult.Data : 0;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+            if (version == _requestVersion)
+            {
+                _lastLoadedUserId = null;
+            }
+        }
+        catch
+        {
+            // 获取用户信息失败时静默降级，保证抽屉导航可用
+        }
+        finally
+        {
+            if (ReferenceEquals(_request, request))
+            {
+                _request = null;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        ++_requestVersion;
+        _request?.Cancel();
+    }
+
+    private string? GetNavAriaCurrent(string prefix)
+    {
+        var path = new Uri(NavigationManager.Uri).AbsolutePath;
+        return path.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase)
+            ? "page"
+            : null;
+    }
+
+    private static string FormatBadge(long count) => count > 99 ? "99+" : count.ToString();
+}

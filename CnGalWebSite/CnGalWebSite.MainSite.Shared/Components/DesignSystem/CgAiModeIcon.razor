@@ -39,9 +39,17 @@ else
     private RenderFragment RenderSvg(AiContentMode mode, bool isActive) => __builder =>
     {
         var key = ModeKey(mode);
-        var cls = Dynamic
-            ? $"cg-mdi-icon cg-ai-mode-icon__svg{(isActive ? " cg-ai-mode-icon__svg--active" : string.Empty)}"
-            : (string.IsNullOrWhiteSpace(Class) ? "cg-mdi-icon cg-ai-mode-icon__svg" : $"cg-mdi-icon cg-ai-mode-icon__svg {Class}");
+        var extraClass = Dynamic
+            ? $"cg-ai-mode-icon__svg{(isActive ? " cg-ai-mode-icon__svg--active" : string.Empty)}"
+            : (string.IsNullOrWhiteSpace(Class) ? "cg-ai-mode-icon__svg" : $"cg-ai-mode-icon__svg {Class}");
+
+        if (mode == AiContentMode.None)
+        {
+            <CgMdiIcon Name="mdiCreation" Class="@extraClass" data-ai-icon="@key" aria-hidden="true" />
+            return;
+        }
+
+        var cls = $"cg-mdi-icon {extraClass}";
 
         <svg class="@cls"
              data-ai-icon="@key"
@@ -73,15 +81,6 @@ else
                         <path d="M6.5 16 L9.25 8 L12 16 M7.45 13.4 H11.05" />
                         <path d="M14.75 8 H17.75 M16.25 8 V16 M14.75 16 H17.75" />
                     </g>
-                    break;
-
-                default:
-                    @* 正常展示：与“仅看 AI 作品”同尺寸同位置的大写 AI，右上角直接叠加无描边四芒星 *@
-                    <path d="M3.75 18.5 L8 5.5 L12.25 18.5 M5.15 14.3 H10.85" stroke-width="2.2" />
-                    <path d="M15.25 5.5 H20.25 M17.75 5.5 V18.5 M15.25 18.5 H20.25" stroke-width="2.2" />
-                    <path d="M17.5 0 C17.5 4.4 19.6 6.5 24 6.5 C19.6 6.5 17.5 8.6 17.5 13 C17.5 8.6 15.4 6.5 11 6.5 C15.4 6.5 17.5 4.4 17.5 0 Z"
-                          fill="currentColor"
-                          stroke="none" />
                     break;
             }
         </svg>

@@ -382,7 +382,7 @@ export function install(blazor) {
     selectObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-activedescendant'] });
     installStatusTopLayer(blazor, () => drawer(false, undefined, { instant: true }));
     systemTheme.addEventListener('change', applyTheme);
-    matchMedia('(min-width: 768px)').addEventListener('change', e => {
+    matchMedia('(min-width: 1024px)').addEventListener('change', e => {
         if (e.matches) drawer(false, undefined, { instant: true });
     });
     document.addEventListener('cg-navigation-start', () => drawer(false, undefined, { instant: true }));

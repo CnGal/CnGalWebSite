@@ -1,0 +1,89 @@
+@rendermode InteractiveServer
+
+<div class="cg-drawer-create">
+    <button type="button"
+            class="cg-drawer-create__trigger"
+            aria-haspopup="dialog"
+            @onclick="Open">
+        <CgMdiIcon Name="mdiPlusCircleOutline" aria-hidden="true" />
+        <span>创建内容</span>
+    </button>
+</div>
+
+<CgModal IsOpen="_isOpen" Title="创建内容" Width="560px" OnClose="Close">
+    <div class="cg-drawer-create__options">
+        <a class="cg-drawer-create__option" href="/entries/create" data-cg-action="drawer-close" @onclick="Close">
+            <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--blue" aria-hidden="true">
+                <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-drawer-create__option-content">
+                <span class="cg-drawer-create__option-title">创建词条</span>
+                <span class="cg-drawer-create__option-desc">添加游戏、制作组等</span>
+            </span>
+        </a>
+
+        <a class="cg-drawer-create__option" href="/articles/create" data-cg-action="drawer-close" @onclick="Close">
+            <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--green" aria-hidden="true">
+                <CgMdiIcon Name="mdiFileDocumentOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-drawer-create__option-content">
+                <span class="cg-drawer-create__option-title">创建文章</span>
+                <span class="cg-drawer-create__option-desc">撰写攻略、评测等</span>
+            </span>
+        </a>
+
+        <a class="cg-drawer-create__option" href="/tags/create" data-cg-action="drawer-close" @onclick="Close">
+            <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--amber" aria-hidden="true">
+                <CgMdiIcon Name="mdiTagOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-drawer-create__option-content">
+                <span class="cg-drawer-create__option-title">创建标签</span>
+                <span class="cg-drawer-create__option-desc">建立分类标签</span>
+            </span>
+        </a>
+
+        <a class="cg-drawer-create__option" href="/videos/create" data-cg-action="drawer-close" @onclick="Close">
+            <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--pink" aria-hidden="true">
+                <CgMdiIcon Name="mdiVideoOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-drawer-create__option-content">
+                <span class="cg-drawer-create__option-title">发布视频</span>
+                <span class="cg-drawer-create__option-desc">分享相关视频</span>
+            </span>
+        </a>
+
+        <a class="cg-drawer-create__option" href="/peripheries/create" data-cg-action="drawer-close" @onclick="Close">
+            <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--teal" aria-hidden="true">
+                <CgMdiIcon Name="mdiGiftOpenOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-drawer-create__option-content">
+                <span class="cg-drawer-create__option-title">创建周边</span>
+                <span class="cg-drawer-create__option-desc">添加周边商品信息</span>
+            </span>
+        </a>
+
+        <a class="cg-drawer-create__option" href="/lotteries/createlottery" data-cg-action="drawer-close" @onclick="Close">
+            <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--purple" aria-hidden="true">
+                <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+            </span>
+            <span class="cg-drawer-create__option-content">
+                <span class="cg-drawer-create__option-title">创建抽奖</span>
+                <span class="cg-drawer-create__option-desc">发起抽奖活动</span>
+            </span>
+        </a>
+    </div>
+</CgModal>
+
+@code {
+    private bool _isOpen;
+
+    private void Open()
+    {
+        _isOpen = true;
+    }
+
+    private void Close()
+    {
+        _isOpen = false;
+    }
+}
