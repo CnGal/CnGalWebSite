@@ -10,6 +10,7 @@ using CnGalWebSite.DataModel.ViewModel.EditRecords;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using CnGalWebSite.DataModel.ViewModel.Home;
 using CnGalWebSite.DataModel.ViewModel.Peripheries;
+using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.DataModel.ViewModel.Tags;
 using CnGalWebSite.DataModel.ViewModel.Videos;
 using CnGalWebSite.Extensions;
@@ -114,6 +115,10 @@ public sealed class ExamineQueryService(
 
     // ─── 审核列表 ───
 
+    public Task<SdkResult<bool>> GetExamineAccessAsync(CancellationToken cancellationToken = default)
+        => WithIdentityAsync((_, token) => GetAsync<bool>(
+            "api/examines/GetExamineAccess", "EXAMINE_ACCESS", "审核列表权限", token), cancellationToken);
+
     public Task<SdkResult<QueryResultModel<ExamineOverviewModel, ExamineSortField>>> GetExaminesAsync(
         QueryParameterModel<ExamineSortField> parameter, CancellationToken cancellationToken = default)
         => QueryListAsync<ExamineOverviewModel, ExamineSortField>("api/examines/ListExamines", "EXAMINE", "审核", parameter, cancellationToken);
@@ -146,6 +151,11 @@ public sealed class ExamineQueryService(
                 token),
             cancellation, userCache.GetReviewQueueGeneration(HttpClient.BaseAddress)), cancellationToken);
     }
+
+    public Task<SdkResult<List<UserPendingDataModel>>> GetUserPendingDataAsync(
+        CancellationToken cancellationToken = default)
+        => WithIdentityAsync((_, token) => GetAsync<List<UserPendingDataModel>>(
+            "api/space/GetUserPendingData", "EXAMINE_PENDING_PREVIEWS", "待审核编辑预览", token), cancellationToken);
 
     // ─── 编辑记录概览 ───
 

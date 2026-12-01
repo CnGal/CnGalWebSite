@@ -176,7 +176,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     model.MainState = EditState.Preview;
                 }
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleMain))
+                if (examineQuery.Any(s => s.Operation == Operation.EditArticleMainPage))
                 {
                     model.MainPageState = EditState.Preview;
                 }

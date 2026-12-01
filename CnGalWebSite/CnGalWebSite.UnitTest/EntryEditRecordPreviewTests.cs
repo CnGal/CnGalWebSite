@@ -1,11 +1,13 @@
 using System.Data.Common;
 using System.Security.Claims;
+using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Ranks;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.Controllers;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.DataModel.Model;
+using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -76,6 +78,43 @@ public class EntryEditRecordPreviewTests
         Assert.That(fixture.Commands.Sql, Has.Count.EqualTo(2));
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase(" \t")]
+    public async Task EntryDetailReturnsNotFoundForBlankUniqueName(string? name)
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var entry = new Entry { Name = name, DisplayName = "Visible title" };
+        fixture.Db.Entries.Add(entry);
+        await fixture.Db.SaveChangesAsync();
+
+        Assert.That((await fixture.GetDetailAsync(entry.Id)).Result, Is.TypeOf<NotFoundResult>());
+    }
+
+    [Test]
+    public async Task EntryDetailUsesTheSubmittersPendingUniqueName()
+    {
+        await using var fixture = await Fixture.CreateAsync(useRealAppHelper: true);
+        var entry = new Entry();
+        fixture.Db.Entries.Add(entry);
+        fixture.Db.Add(new EntryInformationType { Name = "QQ群" });
+        fixture.Db.Examines.Add(new Examine
+        {
+            Entry = entry,
+            ApplicationUserId = "member",
+            Operation = Operation.EstablishMain,
+            Context = """{"Items":[{"Key":"Name","Value":"Pending name"}]}""",
+        });
+        await fixture.Db.SaveChangesAsync();
+
+        Assert.That((await fixture.GetDetailAsync(entry.Id)).Result, Is.TypeOf<NotFoundResult>());
+
+        fixture.SignIn("member", "Member");
+        var result = await fixture.GetDetailAsync(entry.Id);
+        Assert.That(result.Value?.UniqueName, Is.EqualTo("Pending name"));
+        Assert.That(await fixture.Db.Entries.Where(value => value.Id == entry.Id).Select(value => value.Name).SingleAsync(), Is.Null);
+    }
+
     private sealed class Fixture(SqliteConnection connection, AppDbContext db, SqlCounter commands) : IAsyncDisposable
     {
         public AppDbContext Db => db;
@@ -85,7 +124,7 @@ public class EntryEditRecordPreviewTests
         private EntriesAPIController Controller { get; init; } = null!;
         private IRankService Ranks { get; init; } = null!;
 
-        public static async Task<Fixture> CreateAsync()
+        public static async Task<Fixture> CreateAsync(bool useRealAppHelper = false)
         {
             var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
@@ -108,6 +147,11 @@ public class EntryEditRecordPreviewTests
                     [typeof(IHttpContextAccessor)] = new FixtureContextAccessor { HttpContext = context },
                 };
                 var resolvers = new RealRecordServices(db, services);
+                if (useRealAppHelper)
+                {
+                    services[typeof(IAppHelper)] = resolvers.Get<AppHelper>();
+                }
+
                 var ranks = resolvers.Get<RankService>();
                 services[typeof(IRankService)] = ranks;
                 services[typeof(IUserService)] = resolvers.Get<UserService>();
@@ -125,6 +169,8 @@ public class EntryEditRecordPreviewTests
                 throw;
             }
         }
+
+        public Task<ActionResult<EntryIndexViewModel>> GetDetailAsync(int id) => Controller.GetEntryViewAsync(id);
 
         public Task<ActionResult<EntryEditRecordPreview>> GetAsync(int id) =>
             Controller.GetEntryEditRecordPreview(id, Ranks, new RepositoryBase<ApplicationUser, string>(db), default);

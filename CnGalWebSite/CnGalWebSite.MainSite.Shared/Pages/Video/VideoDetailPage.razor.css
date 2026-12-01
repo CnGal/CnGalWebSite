@@ -1,4 +1,5 @@
 .video-page {
+    --cg-pending-edit-margin: var(--cg-spacing-5);
     position: relative;
     display: flex;
     flex-direction: column;

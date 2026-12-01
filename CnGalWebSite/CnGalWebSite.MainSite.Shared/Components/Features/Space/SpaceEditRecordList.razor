@@ -1,99 +1,290 @@
-@using CnGalWebSite.SDK.MainSite.Models
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.DataModel.ViewModel.Admin
-@using CnGalWebSite.DataModel.Model
-@using CnGalWebSite.MainSite.Shared.Components.DesignSystem
+@using CnGalWebSite.MainSite.Shared.Components.Features.Examine
+@inject NavigationManager NavigationManager
+@inject ISpaceQueryService SpaceQueryService
+@implements IDisposable
 
-@if (Model is null || Model.Items.Count == 0)
+<div class="cg-edit-record-toolbar">
+    <div class="cg-edit-record-filters" role="group" aria-label="审核状态筛选">
+        @foreach (var option in StatusOptions)
+        {
+            var isActive = Status == option.Value;
+            <button type="button"
+                    class="cg-edit-record-filter-btn @(isActive ? "is-active" : "")"
+                    aria-pressed="@isActive.ToString().ToLowerInvariant()"
+                    @onclick="() => ChangeStatus(option.Value)">
+                @option.Label
+            </button>
+        }
+    </div>
+
+    <div class="cg-edit-record-sort">
+        <CgMdiIcon Name="mdiFilterVariant" Class="cg-edit-record-sort-icon" aria-hidden="true" />
+        <CgSelect Value="@SortKey(State.SortField ?? ExamineSortField.Id, State.SortDesc)"
+                  ValueChanged="ChangeSort"
+                  AriaLabel="编辑记录排序"
+                  Options="SortOptions" />
+    </div>
+</div>
+
+@if (_loading)
 {
-    <div class="cg-space-tab-empty">
-        <CgMdiIcon Name="mdiScriptTextOutline" aria-hidden="true" />
-        <p>暂无编辑记录</p>
+    <div class="cg-edit-record-state-card" role="status">
+        <CgProgressRing />
+        <span class="cg-edit-record-state-text">正在加载编辑记录...</span>
+    </div>
+}
+else if (_error != null)
+{
+    <div class="cg-edit-record-error">
+        <CgAlert Variant="error">
+            <div class="cg-edit-record-error-body">
+                <span>@_error</span>
+                <CgButton Size="sm" Variant="secondary" Async OnClick="LoadRecordsAsync">重试</CgButton>
+            </div>
+        </CgAlert>
+    </div>
+}
+else if (_model?.Items.Count > 0)
+{
+    <ul class="cg-edit-record-list" role="list" aria-label="编辑记录">
+        @foreach (var record in _model.Items)
+        {
+            var type = record.Type.GetDisplayName();
+            var operation = record.Operation.GetDisplayName();
+            var targetName = string.IsNullOrWhiteSpace(record.RelatedName) ? type : record.RelatedName;
+            <li @key="record.Id" class="cg-edit-record-item">
+                <div class="cg-edit-record-main">
+                    <div class="cg-edit-record-header">
+                        <span class="cg-edit-record-type-badge @GetTypeBadgeClass(record.Type)">@type</span>
+                        @if (GetObjectUrl(record) is { } url)
+                        {
+                            <a class="cg-edit-record-target" href="@url">@targetName</a>
+                        }
+                        else
+                        {
+                            <span class="cg-edit-record-target cg-edit-record-target--plain">@targetName</span>
+                        }
+                    </div>
+
+                    <div class="cg-edit-record-meta">
+                        <a class="cg-edit-record-op"
+                           href="@RecordPresentation.RecordUrl(record)"
+                           aria-label="@($"查看编辑记录 #{record.Id} · {operation}")">
+                            <CgMdiIcon Name="mdiPencil" Class="cg-edit-record-meta-icon" aria-hidden="true" />
+                            <span>@operation</span>
+                        </a>
+
+                        <span class="cg-edit-record-meta-item" title="申请时间">
+                            <CgMdiIcon Name="mdiClockOutline" Class="cg-edit-record-meta-icon" aria-hidden="true" />
+                            <time datetime="@record.ApplyTime.ToString("O")">@record.ApplyTime.ToString("yyyy-MM-dd HH:mm")</time>
+                        </span>
+
+                        @if (record.PassedTime is { } processed)
+                        {
+                            <span class="cg-edit-record-meta-item" title="处理时间">
+                                <CgMdiIcon Name="mdiCalendarClock" Class="cg-edit-record-meta-icon" aria-hidden="true" />
+                                <span>处理于 <time datetime="@processed.ToString("O")">@processed.ToString("yyyy-MM-dd HH:mm")</time></span>
+                            </span>
+                        }
+
+                        <span class="cg-edit-record-id">#@record.Id</span>
+                    </div>
+                </div>
+
+                <div class="cg-edit-record-aside">
+                    <ExamineStatusBadge IsPassed="@record.IsPassed" />
+                    <CgMdiIcon Name="mdiChevronRight" Class="cg-edit-record-chevron" aria-hidden="true" />
+                </div>
+            </li>
+        }
+    </ul>
+
+    <div class="cg-edit-record-footer">
+        <div class="cg-edit-record-footer-info">
+            <span class="cg-edit-record-total">共 @_model.TotalCount 条记录</span>
+            <div class="cg-edit-record-page-size">
+                <CgSelect Value="@State.PageSize.ToString()"
+                          ValueChanged="ChangePageSize"
+                          AriaLabel="每页条数"
+                          Options="PageSizeOptions"
+                          DropUp="true" />
+            </div>
+        </div>
+
+        @if (_model.TotalPages > 1)
+        {
+            <div class="cg-edit-record-pagination">
+                <CgPagination CurrentPage="@_model.CurrentPage"
+                              TotalPages="@_model.TotalPages"
+                              CurrentPageChanged="ChangePage" />
+            </div>
+        }
     </div>
 }
 else
 {
-    <div class="cg-space-edit-record-list">
-        @foreach (var record in Model.Items)
+    <div class="cg-edit-record-state-card">
+        <CgMdiIcon Name="mdiScriptTextOutline" Class="cg-edit-record-empty-icon" aria-hidden="true" />
+        <p class="cg-edit-record-state-text">
+            @(Status == ExaminedNormalListPassType.All ? "暂无编辑记录" : $"暂无「{Status.GetDisplayName()}」的编辑记录")
+        </p>
+        @if (Status != ExaminedNormalListPassType.All)
         {
-            <a class="cg-space-edit-record-item" href="@GetEditRecordUrl(record)">
-                <div class="cg-space-edit-record-status @GetStatusClass(record.IsPassed)">
-                    <CgMdiIcon Name="@GetStatusIcon(record.IsPassed)" aria-hidden="true" />
-                </div>
-                <div class="cg-space-edit-record-info">
-                    <div class="cg-space-edit-record-title">
-                        <span class="cg-space-edit-record-type-badge">@GetTypeText(record.Type)</span>
-                        <span>@record.RelatedName</span>
-                    </div>
-                    <div class="cg-space-edit-record-meta">
-                        <span>@record.ApplyTime.ToString("yyyy-MM-dd HH:mm")</span>
-                        <span class="cg-space-edit-record-op">@GetOperationText(record.Operation)</span>
-                    </div>
-                </div>
-            </a>
+            <CgButton Size="sm" Variant="secondary" OnClick="() => ChangeStatus(ExaminedNormalListPassType.All)">查看全部状态</CgButton>
         }
     </div>
-
-    @if (Model.TotalPages > 1)
-    {
-        <CgPagination CurrentPage="Model.CurrentPage"
-                      TotalPages="Model.TotalPages"
-                      HrefTemplate="@PaginationHrefTemplate" />
-    }
 }
 
 @code {
-    [Parameter, EditorRequired]
-    public required UserEditRecordsViewModel? Model { get; set; }
+    private const string PageParameter = "editRecordsPage";
+    private const string PageSizeParameter = "editRecordsPageSize";
+    private const string StatusParameter = "editRecordsStatus";
+    private const string SortParameter = "editRecordsSort";
+    private const string DescParameter = "editRecordsDesc";
 
-    /// <summary>
-    /// 分页链接模板，供 SSR 模式使用。例如: "/space/index/abc?editRecordsPage={0}"
-    /// </summary>
-    [Parameter]
-    public string? PaginationHrefTemplate { get; set; }
+    [Parameter, EditorRequired] public string UserId { get; set; } = string.Empty;
+    [SupplyParameterFromQuery(Name = PageParameter)] public string? PageQuery { get; set; }
+    [SupplyParameterFromQuery(Name = PageSizeParameter)] public string? PageSizeQuery { get; set; }
+    [SupplyParameterFromQuery(Name = StatusParameter)] public string? StatusQuery { get; set; }
+    [SupplyParameterFromQuery(Name = SortParameter)] public string? SortQuery { get; set; }
+    [SupplyParameterFromQuery(Name = DescParameter)] public string? DescQuery { get; set; }
 
-    private static string GetStatusClass(bool? isPassed) => isPassed switch
+    private static readonly (ExaminedNormalListPassType Value, string Label)[] StatusOptions =
+        Enum.GetValues<ExaminedNormalListPassType>()
+            .Select(status => (status, status == ExaminedNormalListPassType.All ? "全部" : status.GetDisplayName()))
+            .ToArray();
+
+    private static readonly (ExamineSortField Field, string Label)[] SortFields =
+        [(ExamineSortField.Id, "记录编号"), (ExamineSortField.ApplyTime, "申请时间"), (ExamineSortField.PassedTime, "处理时间")];
+
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> SortOptions = SortFields
+        .SelectMany(sort => new[]
+        {
+            KeyValuePair.Create(SortKey(sort.Field, true), $"{sort.Label}降序"),
+            KeyValuePair.Create(SortKey(sort.Field, false), $"{sort.Label}升序")
+        }).ToArray();
+
+    private static readonly IReadOnlyList<KeyValuePair<string, string>> PageSizeOptions = CgDataTableDefaults.PageSizeOptions
+        .Select(size => KeyValuePair.Create(size.ToString(), $"每页 {size} 条")).ToArray();
+
+    private (string UserId, ExaminedNormalListPassType Status, CgDataTableRequest<ExamineSortField> State)? _request;
+    private CancellationTokenSource? _loadCancellation;
+    private UserEditRecordsViewModel? _model;
+    private string? _error;
+    private bool _loading = true;
+
+    private ExaminedNormalListPassType Status =>
+        Enum.TryParse<ExaminedNormalListPassType>(StatusQuery, out var status) && Enum.IsDefined(status)
+            ? status : ExaminedNormalListPassType.All;
+
+    private CgDataTableRequest<ExamineSortField> State => UserCenterQueryState.GetTableState(
+        PageQuery, PageSizeQuery, null, SortQuery, DescQuery, ExamineSortField.Id,
+        ExamineSortField.Id, ExamineSortField.ApplyTime, ExamineSortField.PassedTime);
+
+    protected override Task OnParametersSetAsync() =>
+        _request == (UserId, Status, State) ? Task.CompletedTask : LoadRecordsAsync();
+
+    private async Task LoadRecordsAsync()
     {
-        true => "cg-space-edit-record-status--passed",
-        false => "cg-space-edit-record-status--failed",
-        null => "cg-space-edit-record-status--pending"
-    };
+        var request = (UserId, Status, State);
+        _request = request;
+        _loadCancellation?.Cancel();
+        _loadCancellation?.Dispose();
+        _loadCancellation = new();
+        var token = _loadCancellation.Token;
+        _loading = true;
+        _error = null;
+        _model = null;
 
-    private static string GetStatusIcon(bool? isPassed) => isPassed switch
-    {
-        true => "mdiCheckCircleOutline",
-        false => "mdiCloseCircleOutline",
-        null => "mdiClockOutline"
-    };
+        try
+        {
+            var result = await SpaceQueryService.GetUserEditRecordsAsync(request.UserId, request.State.Page,
+                request.State.PageSize, request.State.SortField ?? ExamineSortField.Id, request.State.SortDesc, request.Status, token);
+            token.ThrowIfCancellationRequested();
 
-    private static string GetTypeText(ExaminedNormalListModelType type) => type switch
-    {
-        ExaminedNormalListModelType.Entry => "词条",
-        ExaminedNormalListModelType.Article => "文章",
-        ExaminedNormalListModelType.Tag => "标签",
-        ExaminedNormalListModelType.Video => "视频",
-        ExaminedNormalListModelType.Periphery => "周边",
-        ExaminedNormalListModelType.Comment => "评论",
-        ExaminedNormalListModelType.User => "用户",
-        ExaminedNormalListModelType.PlayedGame => "游玩记录",
-        ExaminedNormalListModelType.FavoriteFolder => "收藏夹",
-        _ => "其他"
-    };
+            if (!result.Success || result.Data == null)
+            {
+                _error = result.Error?.Message ?? "加载编辑记录失败";
+                return;
+            }
 
-    private static string GetOperationText(Operation operation)
-    {
-        // Simplified operation names
-        var name = operation.ToString();
-        if (name.StartsWith("Establish")) return "创建";
-        if (name.Contains("Main")) return "编辑主要信息";
-        if (name.Contains("Image")) return "编辑图片";
-        if (name.Contains("Relevance")) return "编辑关联";
-        if (name.Contains("Tag")) return "编辑标签";
-        if (name.Contains("MainPage")) return "编辑主页";
-        return "编辑";
+            var lastPage = Math.Max(1, result.Data.TotalPages);
+            if (request.State.Page > lastPage)
+            {
+                Navigate(new() { [PageParameter] = lastPage }, replaceHistory: true);
+                return;
+            }
+
+            _model = result.Data;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested) _loading = false;
+        }
     }
 
-    private static string GetEditRecordUrl(ExaminedNormalListModel record)
+    private string? GetObjectUrl(ExaminedNormalListModel record)
     {
-        return $"/examine?Id={record.Id}";
+        long.TryParse(record.RelatedId, out var id);
+        return RecordPresentation.ObjectUrl(record.Type, id, UserId);
+    }
+
+    private static string GetTypeBadgeClass(ExaminedNormalListModelType type) => type switch
+    {
+        ExaminedNormalListModelType.Entry => "cg-edit-record-type-badge--entry",
+        ExaminedNormalListModelType.Article => "cg-edit-record-type-badge--article",
+        ExaminedNormalListModelType.Tag => "cg-edit-record-type-badge--tag",
+        ExaminedNormalListModelType.Video => "cg-edit-record-type-badge--video",
+        ExaminedNormalListModelType.Periphery => "cg-edit-record-type-badge--periphery",
+        _ => "cg-edit-record-type-badge--default"
+    };
+
+    private void ChangeStatus(ExaminedNormalListPassType status) => Navigate(new()
+    {
+        [StatusParameter] = status == ExaminedNormalListPassType.All ? null : status.ToString(),
+        [PageParameter] = null
+    }, replaceHistory: false);
+
+    private static string SortKey(ExamineSortField field, bool descending) => $"{field}-{(descending ? "desc" : "asc")}";
+
+    private void ChangeSort(string? value)
+    {
+        var parts = value?.Split('-');
+        if (parts?.Length != 2) return;
+
+        Navigate(new()
+        {
+            [SortParameter] = parts[0],
+            [DescParameter] = parts[1] == "desc",
+            [PageParameter] = null
+        }, replaceHistory: false);
+    }
+
+    private void ChangePageSize(string? size) => Navigate(new()
+    {
+        [PageSizeParameter] = size,
+        [PageParameter] = null
+    }, replaceHistory: false);
+
+    private void ChangePage(int page) =>
+        Navigate(new() { [PageParameter] = page }, replaceHistory: false);
+
+    private void Navigate(Dictionary<string, object?> parameters, bool replaceHistory)
+    {
+        var uri = NavigationManager.GetUriWithQueryParameters(parameters);
+        if (uri != NavigationManager.Uri)
+            NavigationManager.NavigateTo(uri, new NavigationOptions { ReplaceHistoryEntry = replaceHistory });
+    }
+
+    public void Dispose()
+    {
+        _loadCancellation?.Cancel();
+        _loadCancellation?.Dispose();
     }
 }

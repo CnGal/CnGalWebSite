@@ -47,6 +47,55 @@ public class ExamineBrowserTests
     }
 
     [Test]
+    public async Task ProfileEditRecordsPreserveFiltersSortingAndHistory()
+    {
+        await _page.SetViewportSizeAsync(375, 850);
+        await _page.GotoAsync(Site + "/space/index/editor-test?tab=editrecords&editRecordsPage=2");
+        var list = _page.GetByRole(AriaRole.List, new() { Name = "编辑记录" });
+        var cards = list.GetByRole(AriaRole.Listitem);
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 4", Exact = true })).ToBeVisibleAsync();
+        await Expect(cards).ToHaveCountAsync(4);
+        await Expect(cards.First.GetByText("已通过", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(cards.First.GetByText("词条", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(_page.GetByRole(AriaRole.Table)).ToHaveCountAsync(0);
+        await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "第 2 页" })).ToHaveAttributeAsync("aria-current", "page");
+        await _page.GetByRole(AriaRole.Button, new() { Name = "上一页" }).ClickAsync();
+        await Expect(cards.First).ToContainTextAsync("词条编辑 14");
+        var filters = _page.GetByRole(AriaRole.Group, new() { Name = "审核状态筛选" });
+        var passedFilter = filters.GetByRole(AriaRole.Button, new() { Name = "已通过", Exact = true });
+        await passedFilter.ClickAsync();
+        await Expect(cards).ToHaveCountAsync(5);
+        var objectLink = list.GetByRole(AriaRole.Link, new() { Name = "词条编辑 13", Exact = true });
+        await Expect(objectLink).ToHaveAttributeAsync("href", "/entries/index/42");
+        await objectLink.ClickAsync(new() { Trial = true });
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 #13 · 编辑词条主要信息" }))
+            .ToHaveAttributeAsync("href", "/home/editrecord?ContrastId=13&Mode=record");
+        await Expect(list.GetByText("待审核", new() { Exact = true })).ToHaveCountAsync(0);
+        await _page.GetByRole(AriaRole.Combobox, new() { Name = "编辑记录排序" }).ClickAsync();
+        await _page.GetByRole(AriaRole.Option, new() { Name = "处理时间升序", Exact = true }).ClickAsync();
+        await Expect(cards.First.GetByRole(AriaRole.Link, new() { Name = "词条编辑 1", Exact = true })).ToBeVisibleAsync();
+        await _page.ReloadAsync();
+        await Expect(cards.First.GetByRole(AriaRole.Link, new() { Name = "词条编辑 1", Exact = true })).ToBeVisibleAsync();
+        await Expect(passedFilter).ToHaveAttributeAsync("aria-pressed", "true");
+        await NoOverflow();
+
+        await filters.GetByRole(AriaRole.Button, new() { Name = "待审核", Exact = true }).ClickAsync();
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 #12 · 编辑词条主要信息" }))
+            .ToHaveAttributeAsync("href", "/examine?Id=12");
+        await _page.GoBackAsync();
+        await Expect(passedFilter).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(cards.First.GetByRole(AriaRole.Link, new() { Name = "词条编辑 1", Exact = true })).ToBeVisibleAsync();
+
+        await filters.GetByRole(AriaRole.Button, new() { Name = "未通过", Exact = true }).ClickAsync();
+        var rejectedLink = _page.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 #2 · 编辑词条主要信息" });
+        var rejectedCard = cards.Filter(new() { Has = rejectedLink });
+        await Expect(rejectedCard.GetByText("未通过", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(rejectedLink).ToHaveAttributeAsync("href", "/examine?Id=2");
+        await rejectedLink.ClickAsync();
+        await Expect(_page).ToHaveURLAsync(Site + "/examine?Id=2");
+    }
+
+    [Test]
     public async Task ResponsiveThemesAndRecordNavigation()
     {
         var output = OutputDirectory();
@@ -129,14 +178,22 @@ public class ExamineBrowserTests
         await Expect(_page.Locator(".edit-record-page__state")).ToContainTextAsync("有效的编辑记录 ID");
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=not-a-number");
         await Expect(_page.Locator(".edit-record-page__state")).ToContainTextAsync("有效的编辑记录 ID");
-        await _page.GotoAsync(Site + "/examine?Id=not-a-number");
-        await Expect(_page.Locator(".examine-detail-page__error")).ToContainTextAsync("有效的审核记录 ID");
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=900");
         await Expect(_page.Locator(".edit-record-page__state")).ToHaveTextAsync("此对象暂无已通过的编辑记录。");
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=901");
         await Expect(_page.Locator(".edit-record-detail")).ToBeVisibleAsync();
         await _page.GetByRole(AriaRole.Link, new() { Name = "历史版本对比", Exact = true }).ClickAsync();
         await Expect(_page.Locator(".edit-record-page__notice")).ToHaveTextAsync("两个版本相同。");
+    }
+
+    [Test]
+    public async Task ExamineDetailReportsInvalidIdOnBothRoutes()
+    {
+        foreach (var path in new[] { "/examine?Id=not-a-number", "/home/examines" })
+        {
+            await _page.GotoAsync(Site + path);
+            await Expect(_page.Locator(".examine-detail-page__error")).ToContainTextAsync("有效的审核记录 ID");
+        }
     }
 
     [Test]
@@ -303,6 +360,19 @@ public class ExamineBrowserTests
     [Test]
     public async Task SubmissionFailureRetainsCommentsAndSuccessReturnsToContentCenter()
     {
+        await _context.AddInitScriptAsync("""
+            const inspect = node => {
+                if (node.textContent?.includes('请提供有效的审核记录 ID')) {
+                    sessionStorage.setItem('invalid-examine-flash', 'true');
+                }
+            };
+            new MutationObserver(changes => {
+                for (const change of changes) {
+                    if (change.type === 'characterData') inspect(change.target);
+                    for (const node of change.addedNodes) inspect(node);
+                }
+            }).observe(document, { subtree: true, childList: true, characterData: true });
+            """);
         await _page.GotoAsync(Site + "/examine?Id=107");
         var comments = _page.GetByLabel("批注", new() { Exact = true });
         await comments.FillAsync("审核说明：已核对来源");
@@ -312,10 +382,58 @@ public class ExamineBrowserTests
         await Expect(comments).ToHaveValueAsync("审核说明：已核对来源");
         await _page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true }).ClickAsync();
         await Expect(_page).ToHaveURLAsync(Site + "/usercenter");
+        await Expect(_page.Locator(".user-center-page")).ToBeVisibleAsync();
+        Assert.That(await _page.EvaluateAsync<string?>("sessionStorage.getItem('invalid-examine-flash')"), Is.Null,
+            "The invalid-ID message must not render while returning to the content center.");
         await _page.GotoAsync(Site + "/examine?Id=108");
         await _page.GetByRole(AriaRole.Button, new() { Name = "驳回", Exact = true }).ClickAsync();
         await Expect(_page.Locator(".examine-detail-panel__error")).ToContainTextAsync("此记录已被处理");
         await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Test]
+    public async Task ModalKeepsItsContentAndHeightUntilFadeOutFinishes()
+    {
+        await _page.RunAndWaitForWebSocketAsync(() => _page.GotoAsync(Site + "/expo/lottery"),
+            new() { Predicate = socket => new Uri(socket.Url).AbsolutePath == "/_blazor" });
+        var modal = _page.Locator(".cg-modal-panel").Filter(new() { Has = _page.Locator(".cg-rules-dialog") });
+        foreach (var closeMethod in new[] { "button", "Escape", "backdrop" })
+        {
+            await _page.GetByText("抽奖规则", new() { Exact = true }).ClickAsync();
+            await Expect(modal).ToBeVisibleAsync();
+            await modal.EvaluateAsync("""
+                async element => {
+                    await Promise.allSettled(element.getAnimations().map(animation => animation.finished));
+                    const height = element.offsetHeight;
+                    element.exitFrames = new Promise(resolve => {
+                        let sampled = false, collapsed = false;
+                        function sample() {
+                            const { display, opacity, flexDirection } = getComputedStyle(element);
+                            if (display === 'none') {
+                                resolve(sampled && !collapsed);
+                                return;
+                            }
+                            if (Number(opacity) > 0 && Number(opacity) < 1) {
+                                sampled = true;
+                                collapsed ||= element.offsetHeight !== height || flexDirection !== 'column'
+                                    || !element.querySelector('.cg-rules-dialog');
+                            }
+                            requestAnimationFrame(sample);
+                        }
+                        requestAnimationFrame(sample);
+                    });
+                }
+                """);
+            var element = (await modal.ElementHandleAsync())!;
+            switch (closeMethod)
+            {
+                case "button": await modal.GetByRole(AriaRole.Button, new() { Name = "关闭" }).ClickAsync(); break;
+                case "Escape": await _page.Keyboard.PressAsync("Escape"); break;
+                case "backdrop": await _page.Mouse.ClickAsync(8, 8); break;
+            }
+            await Expect(_page.Locator(".cg-rules-dialog")).ToHaveCountAsync(0);
+            Assert.That(await element.EvaluateAsync<bool>("element => element.exitFrames"), Is.True, closeMethod);
+        }
     }
 
     private async Task NoOverflow()

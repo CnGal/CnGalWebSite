@@ -8,6 +8,7 @@
     background: var(--cg-color-surface);
     box-shadow: var(--cg-shadow-card-hover);
     border: 1px solid var(--cg-color-border);
+    flex-direction: column;
     opacity: 0;
     transform: var(--cg-modal-closed-transform);
     transition-property: opacity, transform, display, overlay;
@@ -24,7 +25,6 @@
 
 .cg-modal-panel[open] {
     display: flex;
-    flex-direction: column;
 }
 
 .cg-modal-panel[open]:not([data-closing]) {

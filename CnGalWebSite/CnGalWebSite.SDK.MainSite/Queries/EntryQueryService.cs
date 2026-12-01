@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using CnGalWebSite.DataModel.ViewModel.Search;
@@ -212,6 +213,15 @@ public sealed class EntryQueryService(
             SmallBackgroundPicture = entry.SmallBackgroundPicture ?? string.Empty,
             IsEdit = entry.IsEdit,
             IsHidden = entry.IsHidden,
+            PendingEdits = PendingEditSections.From(
+                (entry.MainState, Operation.EstablishMain),
+                (entry.InforState, Operation.EstablishAddInfor),
+                (entry.ImagesState, Operation.EstablishImages),
+                (entry.MainPageState, Operation.EstablishMainPage),
+                (entry.RelevancesState, Operation.EstablishRelevances),
+                (entry.TagState, Operation.EstablishTags),
+                (entry.AudioState, Operation.EstablishAudio),
+                (entry.WebsiteState, Operation.EstablishWebsite)),
             IsHideOutlink = entry.IsHideOutlink,
             IsScored = entry.IsScored,
             CanComment = entry.CanComment,

@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Peripheries;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -109,6 +110,11 @@ public sealed class PeripheryQueryService(
             BackgroundPicture = dto.BackgroundPicture ?? string.Empty,
             SmallBackgroundPicture = dto.SmallBackgroundPicture ?? string.Empty,
             IsHidden = dto.IsHidden,
+            PendingEdits = PendingEditSections.From(
+                (dto.MainState, Operation.EditPeripheryMain),
+                (dto.ImagesState, Operation.EditPeripheryImages),
+                (dto.RelatedEntriesState, Operation.EditPeripheryRelatedEntries),
+                (dto.RelatedPeripheriesState, Operation.EditPeripheryRelatedPeripheries)),
             Type = dto.Type,
             Category = dto.Category ?? string.Empty,
             Brand = dto.Brand ?? string.Empty,

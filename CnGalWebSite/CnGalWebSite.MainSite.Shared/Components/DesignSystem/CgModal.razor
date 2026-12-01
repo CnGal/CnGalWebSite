@@ -64,8 +64,12 @@
             _callback ??= DotNetObjectReference.Create(this);
             _controller ??= await _module.InvokeAsync<IJSObjectReference>("create", _root, _callback);
             if (_disposed) { await _controller.InvokeVoidAsync("dispose"); await _controller.DisposeAsync(); return; }
-            await _controller.InvokeVoidAsync("setOpen", IsOpen);
-            if (!IsOpen && _renderContent) { _renderContent = false; StateHasChanged(); }
+            var closed = await _controller.InvokeAsync<bool>("setOpen", IsOpen);
+            if (!_disposed && closed && !IsOpen && _renderContent)
+            {
+                _renderContent = false;
+                StateHasChanged();
+            }
         }
         catch (JSDisconnectedException) { }
         catch (JSException ex) { _loadError = "弹层加载失败，内容已在页面中显示"; Console.Error.WriteLine($"CgModal mount: {ex.Message}"); if (!_disposed) StateHasChanged(); }

@@ -26,7 +26,7 @@
         </nav>
     </header>
 
-    @if (Id <= 0 && _model is null)
+    @if (_loadedId is <= 0)
     {
         <div class="examine-detail-page__error" role="alert">
             <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
@@ -71,6 +71,16 @@
     private bool _disposed;
     private CancellationTokenSource? _cts;
 
+    private bool IsCurrentPage
+    {
+        get
+        {
+            var path = NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('?', '#')[0].TrimEnd('/');
+            return string.Equals(path, "examine", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(path, "home/examines", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     protected override Task OnParametersSetAsync()
     {
         return _loadedId == Id || _disposed ? Task.CompletedTask : LoadDataAsync();
@@ -78,7 +88,8 @@
 
     private async Task LoadDataAsync()
     {
-        if (_disposed) return;
+        // Blazor can deliver the destination's query parameters before disposing this page.
+        if (_disposed || !IsCurrentPage) return;
         var id = Id;
         _loadedId = id;
         _cts?.Cancel();
@@ -87,7 +98,7 @@
         var token = _cts.Token;
         _isError = false;
         _model = null;
-        if (Id <= 0)
+        if (id <= 0)
         {
             _isLoading = false;
             return;

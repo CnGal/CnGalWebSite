@@ -1,0 +1,228 @@
+@using CnGalWebSite.DataModel.ViewModel.Admin
+@inject IExamineCommandService ExamineCommands
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<AuthorizeView>
+    <section class="pending-edit-notice" aria-label="待审核编辑">
+        <div class="pending-edit-notice__body">
+            <div class="pending-edit-notice__status">
+                <ExamineStatusBadge />
+                <div class="pending-edit-notice__chips" aria-label="待审核区块">
+                    @foreach (var operation in PendingEdits)
+                    {
+                        <span class="pending-edit-notice__chip">@SectionName(operation)</span>
+                    }
+                </div>
+            </div>
+            <p class="pending-edit-notice__desc">当前展示的是你的编辑预览，审核通过后其他用户才能看到这些修改。</p>
+        </div>
+        <div class="pending-edit-notice__actions">
+            <CgButton Href="@EditUrl" Variant="secondary" Size="sm">
+                <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
+                <span>继续编辑</span>
+            </CgButton>
+            <CgButton Variant="ghost-danger" Size="sm" OnClick="OpenConfirmation">
+                <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
+                <span>撤销编辑</span>
+            </CgButton>
+        </div>
+    </section>
+
+    <CgModal IsOpen="_isConfirming" Title="撤销待审核编辑" Width="490px" OnClose="CloseConfirmation">
+        <ChildContent>
+            <div class="pending-edit-modal">
+                @if (RevokesWholeArticle)
+                {
+                    <p class="pending-edit-modal__lead">本次将撤销你在这篇文章上的全部待审核编辑（<strong>@SectionNames</strong>）。</p>
+                }
+                else if (PendingEdits.Length == 1)
+                {
+                    <p class="pending-edit-modal__lead">本次将撤销「<strong>@SectionNames</strong>」的待审核编辑。</p>
+                }
+                else
+                {
+                    <fieldset class="pending-edit-options" disabled="@_isRevoking">
+                        <div class="pending-edit-options__header">
+                            <legend class="pending-edit-options__legend">选择要撤销的区块</legend>
+                            @if (RemainingEdits.Length > 1)
+                            {
+                                <button type="button" class="pending-edit-options__toggle"
+                                        disabled="@_isRevoking" @onclick="ToggleSelectAll">
+                                    @(IsAllSelected ? "取消全选" : "全选")
+                                </button>
+                            }
+                        </div>
+                        <div class="pending-edit-options__list">
+                            @foreach (var operation in RemainingEdits)
+                            {
+                                <label @key="operation" class="pending-edit-option">
+                                    <input class="pending-edit-option__checkbox" type="checkbox"
+                                           value="@operation"
+                                           checked="@_selectedOperations.Contains(operation)"
+                                           @onchange="args => ToggleOperation(operation, args)" />
+                                    <span class="pending-edit-option__label">@SectionName(operation)</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+                }
+
+                <CgAlert Variant="warning">撤销后，这部分提交的修改将被删除，且无法恢复。</CgAlert>
+
+                @if (_error is not null)
+                {
+                    <CgAlert Variant="error">@_error</CgAlert>
+                }
+            </div>
+        </ChildContent>
+        <Footer>
+            <CgButton Variant="secondary" Disabled="_isRevoking" OnClick="CloseConfirmation">保留编辑</CgButton>
+            <CgButton Variant="danger" Disabled="@(_isRevoking || _selectedOperations.Count == 0)" Async="true" OnClick="RevokeAsync">@ConfirmButtonText</CgButton>
+        </Footer>
+    </CgModal>
+</AuthorizeView>
+
+@code {
+    [Parameter, EditorRequired] public ExaminedNormalListModelType ContentType { get; set; }
+    [Parameter, EditorRequired] public long ContentId { get; set; }
+    [Parameter, EditorRequired] public Operation[] PendingEdits { get; set; } = [];
+    [Parameter, EditorRequired] public string EditUrl { get; set; } = string.Empty;
+
+    private bool _isConfirming;
+    private bool _isRevoking;
+    private readonly HashSet<Operation> _selectedOperations = [];
+    private readonly HashSet<Operation> _revokedOperations = [];
+    private string? _error;
+
+    private bool RevokesWholeArticle => ContentType == ExaminedNormalListModelType.Article;
+    private Operation[] RemainingEdits => PendingEdits.Where(op => !_revokedOperations.Contains(op)).ToArray();
+    private bool IsAllSelected => RemainingEdits.Length > 0 && RemainingEdits.All(_selectedOperations.Contains);
+    private string SectionNames => string.Join("、", PendingEdits.Select(SectionName));
+    private string ConfirmButtonText => !RevokesWholeArticle && PendingEdits.Length > 1 && _selectedOperations.Count > 0
+        ? $"确认撤销 ({_selectedOperations.Count})"
+        : "确认撤销";
+
+    private void OpenConfirmation()
+    {
+        _error = null;
+        _selectedOperations.Clear();
+        if (RevokesWholeArticle)
+        {
+            _selectedOperations.Add(Operation.None);
+        }
+        else if (PendingEdits.Length == 1 && !_revokedOperations.Contains(PendingEdits[0]))
+        {
+            _selectedOperations.Add(PendingEdits[0]);
+        }
+
+        _isConfirming = true;
+    }
+
+    private void CloseConfirmation()
+    {
+        if (_isRevoking) return;
+        _isConfirming = false;
+        if (_revokedOperations.Count > 0)
+        {
+            Navigation.Refresh(forceReload: true);
+        }
+    }
+
+    private void ToggleOperation(Operation operation, ChangeEventArgs args)
+    {
+        var isChecked = args.Value is bool value
+            ? value
+            : string.Equals(args.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+
+        if (isChecked)
+        {
+            _selectedOperations.Add(operation);
+        }
+        else
+        {
+            _selectedOperations.Remove(operation);
+        }
+    }
+
+    private void ToggleSelectAll()
+    {
+        if (IsAllSelected)
+        {
+            _selectedOperations.Clear();
+        }
+        else
+        {
+            foreach (var operation in RemainingEdits)
+            {
+                _selectedOperations.Add(operation);
+            }
+        }
+    }
+
+    private async Task RevokeAsync()
+    {
+        var targets = RevokesWholeArticle
+            ? (_selectedOperations.Contains(Operation.None) ? new[] { Operation.None } : Array.Empty<Operation>())
+            : RemainingEdits.Where(_selectedOperations.Contains).ToArray();
+
+        if (_isRevoking || targets.Length == 0) return;
+
+        _isRevoking = true;
+        _error = null;
+        var pageUrl = Navigation.Uri;
+        var failures = new List<(Operation Operation, string Message)>();
+        try
+        {
+            foreach (var operation in targets)
+            {
+                var result = await ExamineCommands.RevokePendingEditAsync(ContentType, ContentId, operation);
+                if (result.Success)
+                {
+                    _revokedOperations.Add(operation);
+                    _selectedOperations.Remove(operation);
+                }
+                else
+                {
+                    failures.Add((operation, result.Error?.Message ?? "撤销编辑失败，请稍后重试。"));
+                }
+            }
+
+            if (failures.Count == 0)
+            {
+                // 详情主体由静态 SSR 渲染，重新加载后才能同步撤销后的预览。
+                if (Navigation.Uri == pageUrl) Navigation.Refresh(forceReload: true);
+            }
+            else if (targets.Length == 1)
+            {
+                _error = failures[0].Message;
+            }
+            else
+            {
+                _error = $"以下区块撤销失败：{string.Join("；", failures.Select(f => $"{SectionName(f.Operation)}（{f.Message}）"))}";
+            }
+        }
+        finally
+        {
+            _isRevoking = false;
+        }
+    }
+
+    private static string SectionName(Operation operation) => operation switch
+    {
+        Operation.EstablishMain or Operation.EditArticleMain or Operation.EditVideoMain or
+            Operation.EditTagMain or Operation.EditPeripheryMain => "主要信息",
+        Operation.EstablishAddInfor => "附加信息",
+        Operation.EstablishImages or Operation.EditVideoImages or Operation.EditPeripheryImages => "图片",
+        Operation.EstablishMainPage or Operation.EditArticleMainPage or Operation.EditVideoMainPage => "正文",
+        Operation.EstablishRelevances or Operation.EditArticleRelevanes or Operation.EditVideoRelevanes => "关联信息",
+        Operation.EstablishTags => "标签",
+        Operation.EstablishAudio => "音频",
+        Operation.EstablishWebsite => "官网模板",
+        Operation.EditTagChildEntries => "子词条",
+        Operation.EditTagChildTags => "子标签",
+        Operation.EditPeripheryRelatedEntries => "关联词条",
+        Operation.EditPeripheryRelatedPeripheries => "关联周边",
+        _ => operation.GetDisplayName()
+    };
+}

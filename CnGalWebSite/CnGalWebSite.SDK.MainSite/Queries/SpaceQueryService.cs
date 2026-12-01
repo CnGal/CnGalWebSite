@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CnGalWebSite.DataModel.Model;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Dtos;
@@ -233,11 +234,21 @@ public sealed class SpaceQueryService(
         return memoryCache.Complete<UserVideosViewModel>(vm, cacheRead);
     }
 
-    public async Task<SdkResult<UserEditRecordsViewModel>> GetUserEditRecordsAsync(string userId, int currentPage = 1, int maxResultCount = 12, CancellationToken cancellationToken = default)
+    public Task<SdkResult<UserEditRecordsViewModel>> GetUserEditRecordsAsync(string userId, int currentPage = 1, int maxResultCount = 12, CancellationToken cancellationToken = default)
+        => GetUserEditRecordsAsync(userId, currentPage, maxResultCount,
+            ExamineSortField.ApplyTime, true, ExaminedNormalListPassType.All, cancellationToken);
+
+    public async Task<SdkResult<UserEditRecordsViewModel>> GetUserEditRecordsAsync(string userId, int currentPage, int maxResultCount,
+        ExamineSortField sortField, bool sortDescending, ExaminedNormalListPassType status, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(userId))
+            return SdkResult<UserEditRecordsViewModel>.Fail("SPACE_USER_REQUIRED", "缺少用户 ID");
+
+        var direction = sortDescending ? "Descending" : "Ascending";
+        var queryPage = Math.Clamp(currentPage, 1, int.MaxValue / Math.Max(1, maxResultCount));
+        var path = $"api/space/GetUserEditRecord?userId={Uri.EscapeDataString(userId)}&sortField={sortField}&sortDirection={direction}&maxResultCount={maxResultCount}&currentPage={queryPage}&screeningConditions={status}";
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var path = $"api/space/GetUserEditRecord?userId={userId}&sortField=ApplyTime&sortDirection=Descending&maxResultCount={maxResultCount}&currentPage={currentPage}&screeningConditions=全部";
         var result = await GetAsync<PagedResultDto<ExaminedNormalListModel>>(path, "SPACE", "用户编辑记录", cancellationToken);
 
         if (!result.Success || result.Data is null)
@@ -251,8 +262,8 @@ public sealed class SpaceQueryService(
         var vm = new UserEditRecordsViewModel
         {
             TotalCount = result.Data.TotalCount,
-            CurrentPage = currentPage,
-            MaxCount = maxResultCount,
+            CurrentPage = result.Data.CurrentPage,
+            MaxCount = result.Data.MaxResultCount,
             Items = result.Data.Data ?? []
         };
         cancellationToken.ThrowIfCancellationRequested();

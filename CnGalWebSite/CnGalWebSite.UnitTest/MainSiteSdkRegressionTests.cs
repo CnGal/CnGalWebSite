@@ -17,6 +17,30 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteSdkRegressionTests
 {
+    [TestCase(2, 50, 2, 50)]
+    [TestCase(0, 100, 1, 50)]
+    public async Task UserEditRecordsReportEffectivePaging(int requestedPage, int requestedSize, int effectivePage, int effectiveSize)
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var client = CreateClient((request, _) =>
+        {
+            Assert.That(request.RequestUri?.Query, Does.Contain($"&currentPage={effectivePage}&"));
+            return Task.FromResult(Json(HttpStatusCode.OK,
+                $$"""{"currentPage":{{effectivePage}},"maxResultCount":{{effectiveSize}},"totalCount":100,"data":[]}"""));
+        });
+        var service = new SpaceQueryService(client, new(storage, new User()), NullLogger<SpaceQueryService>.Instance);
+
+        var result = await service.GetUserEditRecordsAsync("test-user", requestedPage, requestedSize);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Success, Is.True, result.Error?.Message);
+            Assert.That(result.Data?.CurrentPage, Is.EqualTo(effectivePage));
+            Assert.That(result.Data?.MaxCount, Is.EqualTo(effectiveSize));
+            Assert.That(result.Data?.TotalPages, Is.EqualTo(2));
+        });
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task ConcurrentCommentDoesNotFailEntryReadOrRefillInvalidatedCache(bool writeSucceeded)

@@ -220,8 +220,13 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
 
-            //建立视图模型
             _entryRepository.Clear();
+            if (string.IsNullOrWhiteSpace(entry.Name))
+            {
+                return NotFound();
+            }
+
+            //建立视图模型
             var model = await _entryService.GetEntryIndexViewModelAsync(entry, renderMarkdown);
 
             if (user != null)

@@ -4,6 +4,8 @@
 @using CnGalWebSite.MainSite.Shared.Components.Features.Examine
 @using CnGalWebSite.DataModel.Sorting
 @inject NavigationManager NavigationManager
+@inject IExamineQueryService ExamineQueryService
+@implements IDisposable
 
 <CgPageMeta Title="内容中心" />
 
@@ -17,7 +19,7 @@
                 </h1>
             </header>
 
-            <CgTabs Items="@_tabs"
+            <CgTabs @key="_userId" Items="@(CanViewExamineList ? _reviewerTabs : _standardTabs)"
                     Variant="underline"
                     DefaultActiveKey="@ActiveTab"
                     HrefTemplate="@GetTabHref()"
@@ -31,17 +33,42 @@
                                 <UserContentOverview UnReviewPage="@UserCenterQueryState.GetPage(UnReviewPage)"
                                                      PendingPage="@UserCenterQueryState.GetPage(PendingPage)"
                                                      EntryPage="@UserCenterQueryState.GetPage(EntryPage)"
+                                                     PreviewPage="@UserCenterQueryState.GetPage(PreviewPage)"
                                                      PagesCorrected="CorrectOverviewPages"
                                                      UnReviewPageChanged="@(p => SetOverviewPage("unReviewPage", p))"
                                                      PendingPageChanged="@(p => SetOverviewPage("pendingPage", p))"
-                                                     EntryPageChanged="@(p => SetOverviewPage("entryPage", p))" />
+                                                     EntryPageChanged="@(p => SetOverviewPage("entryPage", p))"
+                                                     PreviewPageChanged="@(p => SetOverviewPage(UserCenterQueryState.PreviewPageParameter, p))" />
                             </div>
                             break;
-                        case "examines":
+                        case "examines" when CanViewExamineList:
                             <div class="user-center-page__panel">
                                 <ExamineListPanel State="@GetTableState(ExamineSortField.PassedTime, ExamineSortField.Id, ExamineSortField.PassedTime, ExamineSortField.ApplyTime)"
                                                   StateChanged="@(state => SetTableState(state))"
                                                   StateCorrected="@(state => SetCorrectedTableState(state))" />
+                            </div>
+                            break;
+                        case "review-access":
+                            <div class="user-center-page__panel">
+                                @if (_reviewAccessError)
+                                {
+                                    <CgAlert Variant="error">
+                                        无法确认审核权限
+                                        <CgButton Size="sm" Variant="secondary" Async OnClick="LoadReviewAccessAsync">重试</CgButton>
+                                    </CgAlert>
+                                }
+                                else
+                                {
+                                    <div role="status"><CgProgressRing /> 正在确认审核权限</div>
+                                }
+                            </div>
+                            break;
+                        case "editrecords" when !string.IsNullOrWhiteSpace(_userId):
+                            <div class="user-center-page__panel">
+                                <UserEditRecordsPanel UserId="@_userId"
+                                                      State="@UserCenterQueryState.GetEditTableState(Page, PageSize, Sort, Desc)"
+                                                      StateChanged="@(state => SetTableState(state))"
+                                                      StateCorrected="@(state => SetCorrectedTableState(state))" />
                             </div>
                             break;
                         case "reviews":
@@ -67,7 +94,7 @@
         <div class="user-center-page user-center-page--unauth">
             <CgMdiIcon Name="mdiLockOutline" class="user-center-unauth__icon" aria-hidden="true" />
             <h2>请先登录</h2>
-            <p>登录后即可查看你的审核记录、审阅和关注的词条。</p>
+            <p>登录后即可查看你的编辑记录、审阅记录和关注的词条。</p>
             <a href="/authentication/login" class="cg-btn cg-btn--primary">登录</a>
         </div>
     </NotAuthorized>
@@ -83,15 +110,84 @@
     [SupplyParameterFromQuery(Name = UserCenterQueryState.UnReviewPageParameter)] public string? UnReviewPage { get; set; }
     [SupplyParameterFromQuery(Name = UserCenterQueryState.PendingPageParameter)] public string? PendingPage { get; set; }
     [SupplyParameterFromQuery(Name = UserCenterQueryState.EntryPageParameter)] public string? EntryPage { get; set; }
+    [SupplyParameterFromQuery(Name = UserCenterQueryState.PreviewPageParameter)] public string? PreviewPage { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string ActiveTab => UserCenterQueryState.GetTab(Tab);
-    private static readonly IReadOnlyList<CgTabItem> _tabs = new CgTabItem[]
+    private CancellationTokenSource? _accessCancellation;
+    private Task<AuthenticationState>? _loadedAuthenticationState;
+    private string? _userId;
+    private bool? _canViewExamineList;
+    private bool _reviewAccessError;
+
+    private bool CanViewExamineList => _canViewExamineList == true;
+    private string ActiveTab => Tab == "examines" && _canViewExamineList is null
+        ? "review-access" : UserCenterQueryState.GetTab(Tab, CanViewExamineList);
+
+    private static readonly IReadOnlyList<CgTabItem> _reviewerTabs = new CgTabItem[]
     {
         new("overview", "概览", "mdiViewDashboardOutline"),
+        new("editrecords", "编辑记录", "mdiScriptTextOutline"),
         new("examines", "审核记录", "mdiFileDocumentCheckOutline"),
         new("reviews", "审阅记录", "mdiEmailCheckOutline"),
         new("monitors", "关注的词条", "mdiHeartOutline"),
     };
+    private static readonly IReadOnlyList<CgTabItem> _standardTabs = _reviewerTabs.Where(tab => tab.Key != "examines").ToArray();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedAuthenticationState != AuthenticationStateTask)
+            await LoadReviewAccessAsync();
+        else
+            RedirectFromUnavailableReviewTab();
+    }
+
+    private async Task LoadReviewAccessAsync()
+    {
+        var authState = AuthenticationStateTask;
+        _loadedAuthenticationState = authState;
+        _accessCancellation?.Cancel();
+        _accessCancellation?.Dispose();
+        _accessCancellation = new CancellationTokenSource();
+        var token = _accessCancellation.Token;
+        _canViewExamineList = null;
+        _reviewAccessError = false;
+        _userId = null;
+
+        if (authState == null) return;
+        var user = (await authState).User;
+        if (token.IsCancellationRequested || user.Identity?.IsAuthenticated != true) return;
+
+        _userId = user.FindFirst("sub")?.Value;
+        StateHasChanged();
+        try
+        {
+            var result = await ExamineQueryService.GetExamineAccessAsync(token);
+            if (token.IsCancellationRequested) return;
+
+            _reviewAccessError = !result.Success;
+            if (result.Success)
+            {
+                _canViewExamineList = result.Data;
+                RedirectFromUnavailableReviewTab();
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+    }
+
+    private void RedirectFromUnavailableReviewTab()
+    {
+        if (Tab == "examines" && _canViewExamineList == false)
+            NavigationManager.NavigateTo(string.Format(GetTabHref(), "overview"),
+                new NavigationOptions { ReplaceHistoryEntry = true });
+    }
+
+    public void Dispose()
+    {
+        _accessCancellation?.Cancel();
+        _accessCancellation?.Dispose();
+    }
 
     private CgDataTableRequest<TSort> GetTableState<TSort>(TSort defaultSort, params TSort[] sortableFields)
         where TSort : struct, Enum => UserCenterQueryState.GetTableState(
@@ -112,6 +208,7 @@
             [UserCenterQueryState.SearchParameter] = state.SearchText,
             [UserCenterQueryState.SortParameter] = state.SortField?.ToString(),
             [UserCenterQueryState.DescParameter] = state.SortDesc,
+            [UserCenterQueryState.EditStatusParameter] = null,
         }, replaceHistory);
 
     private void SetOverviewPage(string parameter, int page) => Navigate(new()
@@ -120,12 +217,13 @@
         [parameter] = page,
     });
 
-    private void CorrectOverviewPages((int UnReviewPage, int PendingPage, int EntryPage) pages) => Navigate(new()
+    private void CorrectOverviewPages((int UnReviewPage, int PendingPage, int EntryPage, int PreviewPage) pages) => Navigate(new()
     {
         [UserCenterQueryState.TabParameter] = "overview",
         [UserCenterQueryState.UnReviewPageParameter] = pages.UnReviewPage,
         [UserCenterQueryState.PendingPageParameter] = pages.PendingPage,
         [UserCenterQueryState.EntryPageParameter] = pages.EntryPage,
+        [UserCenterQueryState.PreviewPageParameter] = pages.PreviewPage,
     }, replaceHistory: true);
 
     private void Navigate(Dictionary<string, object?> parameters, bool replaceHistory = false)
@@ -139,14 +237,14 @@
     {
         var parameters = new Dictionary<string, object?>
         {
-            [UserCenterQueryState.TabParameter] = "__cg_tab__",
+            [UserCenterQueryState.TabParameter] = "__cg_value__",
         };
         foreach (var name in UserCenterQueryState.TableParameterNames.Concat(UserCenterQueryState.OverviewParameterNames))
         {
             parameters[name] = null;
         }
 
-        var uri = NavigationManager.GetUriWithQueryParameters(parameters);
-        return uri.Replace("{", "{{").Replace("}", "}}").Replace("__cg_tab__", "{0}");
+        return NavigationManager.GetUriWithQueryParameters(parameters)
+            .Replace("{", "{{").Replace("}", "}}").Replace("__cg_value__", "{0}");
     }
 }

@@ -1,21 +1,30 @@
 /* ── MessageCard ── */
 
 .message-card {
+    position: relative;
+    isolation: isolate;
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-5);
-    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    transition: box-shadow var(--cg-transition-fast),
+                border-color var(--cg-transition-fast),
+                transform var(--cg-transition-fast);
 }
 
-.message-card:hover {
-    box-shadow: var(--cg-shadow-md);
-    border-color: var(--cg-color-primary);
+.message-card:has(.message-card__link):hover {
+    box-shadow: var(--cg-shadow-card-hover);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    transform: translateY(-1px);
+}
+
+.message-card:has(.message-card__link):hover .message-card__title {
+    color: var(--cg-color-primary);
 }
 
 .message-card--unread {
     border-left: 3px solid var(--cg-color-primary);
-    background: color-mix(in srgb, var(--cg-color-primary) 4%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 4%, var(--cg-color-surface));
 }
 
 /* ── Header ── */
@@ -25,6 +34,10 @@
     align-items: center;
     gap: var(--cg-spacing-3);
     margin-bottom: var(--cg-spacing-3);
+}
+
+.message-card__header:last-child {
+    margin-bottom: 0;
 }
 
 .message-card__avatar {
@@ -110,42 +123,46 @@
 /* ── Body ── */
 
 .message-card__body {
-    padding-left: calc(40px + var(--cg-spacing-3));
+    margin-left: calc(40px + var(--cg-spacing-3));
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-secondary);
     line-height: 1.6;
     word-break: break-word;
 }
 
-/* ── Actions ── */
-
-.message-card__actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--cg-spacing-3);
-    padding-left: calc(40px + var(--cg-spacing-3));
-}
+/* ── Card link ── */
 
 .message-card__link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--cg-spacing-1);
-    font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-medium);
-    color: var(--cg-color-primary);
     text-decoration: none;
-    padding: var(--cg-spacing-1) var(--cg-spacing-3);
-    border-radius: var(--cg-radius-md);
-    transition: background var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
 }
 
 .message-card__link:hover {
-    background: var(--cg-color-hover-overlay);
+    text-decoration: none;
 }
 
-.message-card__link ::deep .cg-mdi-icon {
-    width: 14px;
-    height: 14px;
+.message-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--cg-radius-lg);
+    cursor: pointer;
+}
+
+.message-card__link:focus-visible {
+    outline: none;
+}
+
+.message-card__link:focus-visible::after {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
+/* Keep text selection and native rich-text controls above the card link. */
+.message-card:has(.message-card__link) .message-card__body {
+    position: relative;
+    z-index: 2;
 }
 
 /* ── Responsive ── */
@@ -155,9 +172,8 @@
         padding: var(--cg-spacing-3);
     }
 
-    .message-card__body,
-    .message-card__actions {
-        padding-left: 0;
+    .message-card__body {
+        margin-left: 0;
     }
 
     .message-card__avatar {
