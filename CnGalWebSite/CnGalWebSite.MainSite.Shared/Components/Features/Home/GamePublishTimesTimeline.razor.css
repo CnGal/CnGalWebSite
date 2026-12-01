@@ -16,10 +16,6 @@
     gap: 0;
 }
 
-.publish-times-timeline__content.ai-content-mask { position: relative; overflow: hidden; }
-.publish-times-timeline__ai-mask { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; text-align: center; color: #fff; background: rgb(21 25 36 / .9); backdrop-filter: blur(16px); pointer-events: none; transition: opacity .18s ease; font-weight: 700; }
-.ai-content-mask:hover .publish-times-timeline__ai-mask, .ai-content-mask:focus .publish-times-timeline__ai-mask, .ai-content-mask.ai-content-mask--revealed .publish-times-timeline__ai-mask { opacity: 0; }
-
 /* Ensure mobile-first layout */
 .publish-times-timeline__item {
     display: grid;

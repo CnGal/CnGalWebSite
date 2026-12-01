@@ -82,3 +82,70 @@
     background-color: var(--cg-color-border);
     border-radius: var(--cg-radius-full);
 }
+
+/* ── AI 设置首次引导气泡 ── */
+.kanban-action-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.kanban-ai-guide {
+    position: absolute;
+    right: calc(100% + var(--cg-spacing-3));
+    top: 50%;
+    transform: translateY(-50%);
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+    max-width: calc(100vw - 6rem);
+    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface);
+    color: var(--cg-color-text);
+    box-shadow: var(--cg-shadow-lg);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.kanban-ai-guide::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translateY(-50%) rotate(45deg);
+    background: var(--cg-color-surface);
+    border-top: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    border-right: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+}
+
+.kanban-ai-guide__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-full);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.kanban-ai-guide__close:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
+}
+
+.kanban-ai-guide__close ::deep .cg-mdi-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+}

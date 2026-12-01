@@ -1,5 +1,6 @@
 @using CnGalWebSite.MainSite.Shared.Services
 @inject IKanbanVisibilityService KanbanVisibilityService
+@inject IAiContentPreferenceService AiContentPreference
 
 <div id="kanban-button-group" class="kanban-button-group">
     <CgPopupMenu Placement="left-bottom">
@@ -57,12 +58,25 @@
         </ChildContent>
     </CgPopupMenu>
 
+    <div class="kanban-action-item">
+        <button class="kanban-action-btn" type="button" title="@AiModeTooltip" aria-label="@AiModeTooltip" data-cg-action="ai-content-open">
+            <CgAiModeIcon Mode="AiContentPreference.Mode" Dynamic="true" />
+        </button>
+        <div class="kanban-ai-guide"
+             role="status"
+             data-cg-ai-guide>
+            <span>可随时在这里修改 AI 作品展示方式</span>
+            <button type="button"
+                    class="kanban-ai-guide__close"
+                    data-cg-action="ai-guide-dismiss"
+                    aria-label="关闭引导提示">
+                <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+            </button>
+        </div>
+    </div>
+
     <button class="kanban-action-btn" type="button" title="回到顶部" aria-label="回到顶部" @onclick="() => OnBackToTop.InvokeAsync()">
         <CgMdiIcon Name="mdiArrowUp" aria-hidden="true" />
-    </button>
-
-    <button class="kanban-action-btn" type="button" title="AI 作品展示设置" aria-label="AI 作品展示设置" data-cg-action="ai-content-open">
-        <CgMdiIcon Name="mdiRobotOutline" aria-hidden="true" />
     </button>
 
     <button class="kanban-action-btn" type="button" title="切换为浮动按钮" aria-label="切换为浮动按钮" @onclick="HandleSwitchToToolbar">
@@ -88,6 +102,14 @@
 
     [Parameter]
     public EventCallback OnBackToTop { get; set; }
+
+    private string AiModeTooltip => AiContentPreference.Mode switch
+    {
+        AiContentMode.Hide => "AI 作品展示设置（当前：屏蔽 AI 生成作品）",
+        AiContentMode.Mask => "AI 作品展示设置（当前：添加遮罩）",
+        AiContentMode.Only => "AI 作品展示设置（当前：仅看 AI 作品）",
+        _ => "AI 作品展示设置（当前：正常展示）",
+    };
 
     private async Task HandleSwitchToToolbar()
     {

@@ -67,7 +67,7 @@ public sealed class AiContentTests
     public void MissingOrUnknownPreferenceRequiresAnotherChoice(string? value)
     {
         Assert.That(AiContentPreferenceService.TryParse(value, out var mode), Is.False);
-        Assert.That(mode, Is.EqualTo(AiContentMode.None));
+        Assert.That(mode, Is.EqualTo(AiContentMode.Mask));
     }
 
     [Test]

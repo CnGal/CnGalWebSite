@@ -1,9 +1,303 @@
-.admin-ai-tag-add { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-.admin-ai-tag-add ::deep .cg-autocomplete { width: min(28rem, 100%); }
-.admin-ai-tag-help { margin: .5rem 0 0; color: var(--cg-color-text-secondary); font-size: .875rem; }
-.admin-coverage-button { display: inline-flex; align-items: center; gap: .25rem; padding: 0; border: 0; background: transparent; color: var(--cg-color-primary); cursor: pointer; }
-.admin-coverage-button ::deep svg { width: 1rem; height: 1rem; }
-.admin-coverage-status { display: block; margin-top: .35rem; color: var(--cg-color-text-secondary); font-size: .8rem; }
-.admin-coverage-list { display: grid; gap: .2rem; max-height: 12rem; overflow: auto; margin-top: .45rem; padding: .5rem; border: 1px solid var(--cg-color-border); border-radius: .4rem; background: var(--cg-color-bg); }
-.admin-coverage-list a { color: var(--cg-color-text); font-size: .8rem; text-decoration: none; }
-.admin-coverage-list a:hover { color: var(--cg-color-primary); }
+/* ═══════════════════════════════════════════════════
+   AdminTagsPage — 标签管理与 AI 标签规则配置样式
+   ═══════════════════════════════════════════════════ */
+
+/* ── 覆盖范围触发胶囊按钮 ── */
+.admin-coverage-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    padding: 0.25rem 0.65rem;
+    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    color: var(--cg-color-primary);
+    font-family: var(--cg-font-family);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast),
+                border-color var(--cg-transition-fast),
+                transform var(--cg-transition-fast);
+}
+
+.admin-coverage-trigger:hover {
+    background: color-mix(in oklab, var(--cg-color-primary) 16%, transparent);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, transparent);
+}
+
+.admin-coverage-trigger:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
+.admin-coverage-trigger ::deep .cg-mdi-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+/* ── 添加弹窗：加载失败重试区 ── */
+.admin-modal-error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cg-spacing-3);
+}
+
+/* ── 添加弹窗：候选标签多选器 ── */
+.admin-tag-picker {
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-surface);
+    overflow: hidden;
+}
+
+.admin-tag-picker__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--cg-spacing-1);
+    max-height: 240px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
+}
+
+.admin-tag-picker__item {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--cg-radius-sm);
+    background: transparent;
+    color: var(--cg-color-text);
+    font-family: var(--cg-font-family);
+    font-size: var(--cg-font-size-sm);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast),
+                border-color var(--cg-transition-fast),
+                color var(--cg-transition-fast);
+}
+
+.admin-tag-picker__item:hover {
+    background: var(--cg-color-hover-overlay);
+}
+
+.admin-tag-picker__item:focus-visible {
+    outline: none;
+    border-color: var(--cg-color-primary);
+    box-shadow: inset 0 0 0 1px var(--cg-color-primary);
+}
+
+.admin-tag-picker__item--selected {
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
+    color: var(--cg-color-primary);
+}
+
+.admin-tag-picker__item--selected:hover {
+    background: color-mix(in oklab, var(--cg-color-primary) 15%, transparent);
+}
+
+.admin-tag-picker__checkbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-sm);
+    background: var(--cg-color-surface);
+    color: var(--cg-color-on-primary);
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+}
+
+.admin-tag-picker__item--selected .admin-tag-picker__checkbox {
+    background: var(--cg-color-primary);
+    border-color: var(--cg-color-primary);
+}
+
+.admin-tag-picker__checkbox ::deep .cg-mdi-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+.admin-tag-picker__main {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.admin-tag-picker__name {
+    font-weight: var(--cg-font-weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.admin-tag-picker__item--selected .admin-tag-picker__name {
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+.admin-tag-picker__id {
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-tag-picker__empty {
+    padding: var(--cg-spacing-6) var(--cg-spacing-4);
+    text-align: center;
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-muted);
+}
+
+.admin-tag-picker__footer {
+    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    border-top: 1px solid var(--cg-color-border);
+    background: var(--cg-color-section-bg);
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-muted);
+}
+
+/* ── 添加弹窗：已选标签汇总栏 ── */
+.admin-selected-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+    margin-top: var(--cg-spacing-4);
+    padding: var(--cg-spacing-3);
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-section-bg);
+}
+
+.admin-selected-bar__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-2);
+}
+
+.admin-selected-bar__count {
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-secondary);
+}
+
+.admin-selected-bar__count strong {
+    color: var(--cg-color-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-selected-bar__clear {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    font-family: var(--cg-font-family);
+    font-size: var(--cg-font-size-xs);
+    cursor: pointer;
+    transition: color var(--cg-transition-fast);
+}
+
+.admin-selected-bar__clear:hover {
+    color: var(--cg-color-error);
+}
+
+.admin-selected-bar__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+    max-height: 7.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
+}
+
+.admin-selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.4rem 0.2rem 0.6rem;
+    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 28%, transparent);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.4;
+}
+
+.admin-selected-chip__name {
+    font-weight: var(--cg-font-weight-medium);
+}
+
+.admin-selected-chip__id {
+    color: var(--cg-color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-selected-chip__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-full);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.admin-selected-chip__remove:hover {
+    background: color-mix(in oklab, var(--cg-color-error) 14%, transparent);
+    color: var(--cg-color-error);
+}
+
+.admin-selected-chip__remove ::deep .cg-mdi-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+/* ── 覆盖范围详情弹窗 ── */
+.admin-coverage-modal__summary {
+    margin-bottom: var(--cg-spacing-3);
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-secondary);
+}
+
+.admin-coverage-modal__summary strong {
+    color: var(--cg-color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-coverage-modal__table-wrap {
+    max-height: 52vh;
+    overflow-y: auto;
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
+}
+
+.admin-coverage-modal__id {
+    font-variant-numeric: tabular-nums;
+    color: var(--cg-color-text-muted);
+    white-space: nowrap;
+}
+
+.admin-coverage-modal__name-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    flex-wrap: wrap;
+}

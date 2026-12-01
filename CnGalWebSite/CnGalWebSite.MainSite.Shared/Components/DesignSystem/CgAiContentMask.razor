@@ -1,0 +1,39 @@
+@* CgAiContentMask — 全站统一的 AI 生成作品毛玻璃遮罩组件 *@
+<span class="cg-ai-mask @(Compact ? "cg-ai-mask--compact" : null)" aria-hidden="true">
+    <span class="cg-ai-mask__badge">
+        <span class="cg-ai-mask__icon">
+            <CgMdiIcon Name="mdiRobotOutline" aria-hidden="true" />
+        </span>
+        <span class="cg-ai-mask__text">
+            <span class="cg-ai-mask__title">@EffectiveLabel</span>
+            @if (!Compact)
+            {
+                <span class="cg-ai-mask__hint">@Hint</span>
+            }
+        </span>
+    </span>
+</span>
+
+@code {
+    /// <summary>
+    /// 紧凑模式：适用于缩略图、时间轴或高密度方格等小尺寸容器。
+    /// </summary>
+    [Parameter]
+    public bool Compact { get; set; }
+
+    /// <summary>
+    /// 自定义主标题；未指定时默认使用“AI 生成作品”（紧凑模式为“AI 作品”）。
+    /// </summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>
+    /// 标准模式下的辅助提示文案。
+    /// </summary>
+    [Parameter]
+    public string Hint { get; set; } = "悬停或轻触查看";
+
+    private string EffectiveLabel => string.IsNullOrWhiteSpace(Label)
+        ? (Compact ? "AI 作品" : "AI 生成作品")
+        : Label;
+}

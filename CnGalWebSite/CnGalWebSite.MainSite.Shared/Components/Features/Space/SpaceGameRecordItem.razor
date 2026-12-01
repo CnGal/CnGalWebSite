@@ -12,7 +12,7 @@
         </div>
         @if (Model.IsAiGenerated)
         {
-            <span class="space-game-record-item__ai-mask"><CgMdiIcon Name="mdiRobotOutline" />AI 生成作品<br /><small>悬停、聚焦或轻触查看</small></span>
+            <CgAiContentMask />
         }
     </div>
 }
@@ -28,7 +28,7 @@ else
         </div>
         @if (Model.IsAiGenerated)
         {
-            <span class="space-game-record-item__ai-mask"><CgMdiIcon Name="mdiRobotOutline" />AI 生成作品<br /><small>悬停、聚焦或轻触查看</small></span>
+            <CgAiContentMask />
         }
     </a>
 }

@@ -1,15 +1,291 @@
-.ai-content-dialog { width: min(94vw, 44rem); padding: 0; border: 0; border-radius: 1rem; color: var(--cg-color-on-surface); background: var(--cg-color-surface); box-shadow: 0 1.5rem 5rem rgb(0 0 0 / .35); }
-.ai-content-dialog::backdrop { background: rgb(8 12 24 / .72); backdrop-filter: blur(5px); }
-.ai-content-dialog__card { padding: 1.4rem; }
-.ai-content-dialog__header { display: flex; gap: 1rem; justify-content: space-between; }
-.ai-content-dialog__header h2 { margin: 0 0 .4rem; font-size: 1.35rem; }
-.ai-content-dialog__header p { margin: 0; color: var(--cg-color-text-secondary); line-height: 1.55; }
-.ai-content-dialog__close { border: 0; background: transparent; color: inherit; font-size: 1.7rem; cursor: pointer; }
-.ai-content-dialog[data-required="true"] .ai-content-dialog__close { display: none; }
-.ai-content-dialog__options { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1.2rem; }
-.ai-content-dialog__options button { display: grid; grid-template-columns: 2rem 1fr; gap: .18rem .6rem; text-align: left; padding: 1rem; border: 1px solid var(--cg-color-border); border-radius: .75rem; background: var(--cg-color-surface-container); color: inherit; cursor: pointer; }
-.ai-content-dialog__options button:hover, .ai-content-dialog__options button:focus-visible { border-color: var(--cg-color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cg-color-primary) 22%, transparent); }
-.ai-content-dialog__options .ai-content-dialog__option--selected { border-color: var(--cg-color-primary); background: color-mix(in srgb, var(--cg-color-primary) 12%, var(--cg-color-surface-container)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cg-color-primary) 18%, transparent); }
-.ai-content-dialog__options svg { grid-row: 1 / 3; align-self: center; }
-.ai-content-dialog__options span { color: var(--cg-color-text-secondary); font-size: .86rem; line-height: 1.4; }
-@media (max-width: 600px) { .ai-content-dialog__options { grid-template-columns: 1fr; } }
+/* ═══════════════════════════════════════════════════
+   AiContentPreferenceDialog — AI 生成作品展示偏好弹窗
+   视觉与进出场动效完全对齐 CgModal，兼容静态 SSR
+   ═══════════════════════════════════════════════════ */
+
+.ai-content-dialog {
+    --ai-dialog-closed-transform: none;
+    width: min(640px, 92vw);
+    max-height: calc(100dvh - 4rem);
+    padding: 0;
+    color: var(--cg-color-text);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface);
+    box-shadow: var(--cg-shadow-card-hover);
+    border: 1px solid var(--cg-color-border);
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    transform: var(--ai-dialog-closed-transform);
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ai-content-dialog {
+        --ai-dialog-closed-transform: scale(0.95) translateY(10px);
+    }
+}
+
+.ai-content-dialog[open] {
+    display: flex;
+}
+
+.ai-content-dialog[open]:not([data-closing]) {
+    opacity: 1;
+    transform: none;
+}
+
+@starting-style {
+    .ai-content-dialog[open]:not([data-closing]) {
+        opacity: 0;
+        transform: var(--ai-dialog-closed-transform);
+    }
+}
+
+.ai-content-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+}
+
+.ai-content-dialog[open]:not([data-closing])::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+@starting-style {
+    .ai-content-dialog[open]:not([data-closing])::backdrop {
+        background-color: rgba(0, 0, 0, 0);
+        backdrop-filter: blur(0px);
+        -webkit-backdrop-filter: blur(0px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-content-dialog,
+    .ai-content-dialog::backdrop {
+        transition-duration: 0.08s;
+    }
+}
+
+/* ── Header ── */
+.ai-content-dialog__header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-3);
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--cg-color-border);
+}
+
+.ai-content-dialog__title-group {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-3);
+    min-width: 0;
+}
+
+.ai-content-dialog__title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--cg-radius-md);
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    color: var(--cg-color-primary);
+    flex-shrink: 0;
+}
+
+.ai-content-dialog__title-icon ::deep .cg-mdi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ai-content-dialog__header h2 {
+    margin: 0;
+    font-size: var(--cg-font-size-lg);
+    font-weight: var(--cg-font-weight-bold);
+    color: var(--cg-color-text-primary);
+    line-height: 1.3;
+}
+
+.ai-content-dialog__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-md);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.ai-content-dialog__close:hover {
+    background-color: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
+}
+
+.ai-content-dialog__close:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
+.ai-content-dialog__close ::deep .cg-mdi-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* ── Body & Options ── */
+.ai-content-dialog__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 1.5rem;
+}
+
+.ai-content-dialog__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cg-spacing-3);
+}
+
+.ai-content-dialog__option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cg-spacing-3);
+    width: 100%;
+    padding: var(--cg-spacing-4);
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-section-bg);
+    color: var(--cg-color-text);
+    font-family: var(--cg-font-family);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--cg-transition-fast),
+                background-color var(--cg-transition-fast),
+                box-shadow var(--cg-transition-fast),
+                transform var(--cg-transition-fast);
+}
+
+.ai-content-dialog__option:hover {
+    border-color: color-mix(in oklab, var(--cg-color-primary) 55%, var(--cg-color-border));
+    background: color-mix(in oklab, var(--cg-color-primary) 5%, var(--cg-color-surface));
+    box-shadow: var(--cg-shadow-sm);
+    transform: translateY(-1px);
+}
+
+.ai-content-dialog__option:focus-visible {
+    outline: none;
+    border-color: var(--cg-color-primary);
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+}
+
+.ai-content-dialog__option--selected {
+    border-color: var(--cg-color-primary);
+    background: color-mix(in oklab, var(--cg-color-primary) 9%, var(--cg-color-surface));
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--cg-color-primary) 35%, transparent);
+}
+
+.ai-content-dialog__option--selected:hover {
+    border-color: var(--cg-color-primary);
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, var(--cg-color-surface));
+}
+
+.ai-content-dialog__option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--cg-radius-md);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
+    color: var(--cg-color-primary);
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.ai-content-dialog__option-icon ::deep .cg-mdi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.ai-content-dialog__option--selected .ai-content-dialog__option-icon {
+    background: var(--cg-color-primary);
+    color: var(--cg-color-on-primary);
+}
+
+.ai-content-dialog__option-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.ai-content-dialog__option-title {
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-text);
+    line-height: 1.35;
+}
+
+.ai-content-dialog__option--selected .ai-content-dialog__option-title {
+    color: var(--cg-color-primary);
+}
+
+.ai-content-dialog__option-desc {
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-secondary);
+    line-height: 1.45;
+}
+
+.ai-content-dialog__option-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cg-color-primary);
+    flex-shrink: 0;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity var(--cg-transition-fast), transform var(--cg-transition-fast);
+}
+
+.ai-content-dialog__option-check ::deep .cg-mdi-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.ai-content-dialog__option--selected .ai-content-dialog__option-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+@media (max-width: 640px) {
+    .ai-content-dialog__header {
+        padding: 1rem 1.25rem;
+    }
+
+    .ai-content-dialog__body {
+        padding: 1.25rem;
+    }
+
+    .ai-content-dialog__options {
+        grid-template-columns: 1fr;
+    }
+}

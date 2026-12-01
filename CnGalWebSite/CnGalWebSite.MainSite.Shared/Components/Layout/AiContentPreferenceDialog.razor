@@ -1,17 +1,75 @@
-<dialog id="cg-ai-content-dialog" class="ai-content-dialog" aria-labelledby="cg-ai-content-title">
-    <div class="ai-content-dialog__card">
-        <div class="ai-content-dialog__header">
-            <div>
-                <h2 id="cg-ai-content-title">AI 生成作品展示方式</h2>
-                <p>请选择本站如何展示带有 AI 标签的游戏作品。以后可通过右下角“AI 作品”按钮修改。</p>
-            </div>
-            <button type="button" class="ai-content-dialog__close" data-cg-action="ai-content-close" aria-label="关闭">×</button>
+<dialog id="cg-ai-content-dialog"
+        class="ai-content-dialog"
+        closedby="any"
+        aria-labelledby="cg-ai-content-title">
+    <header class="ai-content-dialog__header">
+        <div class="ai-content-dialog__title-group">
+            <span class="ai-content-dialog__title-icon" aria-hidden="true">
+                <CgMdiIcon Name="mdiRobotOutline" aria-hidden="true" />
+            </span>
+            <h2 id="cg-ai-content-title">AI 生成作品展示设置</h2>
         </div>
+        <button type="button"
+                class="ai-content-dialog__close"
+                data-cg-action="ai-content-close"
+                aria-label="关闭">
+            <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+        </button>
+    </header>
+
+    <div class="ai-content-dialog__body">
         <div class="ai-content-dialog__options">
-            <button type="button" data-cg-action="ai-content-save" data-ai-mode="hide"><CgMdiIcon Name="mdiEyeOffOutline" /><strong>屏蔽 AI 生成作品</strong><span>从游戏列表、搜索和推荐中移除</span></button>
-            <button type="button" data-cg-action="ai-content-save" data-ai-mode="mask"><CgMdiIcon Name="mdiBlur" /><strong>添加遮罩</strong><span>默认遮住卡片，悬停、聚焦或轻触后展示</span></button>
-            <button type="button" data-cg-action="ai-content-save" data-ai-mode="none"><CgMdiIcon Name="mdiEyeOutline" /><strong>不处理</strong><span>按网站默认方式展示全部作品</span></button>
-            <button type="button" data-cg-action="ai-content-save" data-ai-mode="only"><CgMdiIcon Name="mdiRobotOutline" /><strong>仅展示 AI 生成作品</strong><span>游戏列表只保留 AI 作品</span></button>
+            <button type="button" class="ai-content-dialog__option" data-cg-action="ai-content-save" data-ai-mode="hide">
+                <span class="ai-content-dialog__option-icon" aria-hidden="true">
+                    <CgAiModeIcon Mode="AiContentMode.Hide" />
+                </span>
+                <span class="ai-content-dialog__option-content">
+                    <span class="ai-content-dialog__option-title">屏蔽 AI 生成作品</span>
+                    <span class="ai-content-dialog__option-desc">从游戏列表、搜索和推荐中隐藏</span>
+                </span>
+                <span class="ai-content-dialog__option-check" aria-hidden="true">
+                    <CgMdiIcon Name="mdiCheckCircle" aria-hidden="true" />
+                </span>
+            </button>
+
+            <button type="button" class="ai-content-dialog__option" data-cg-action="ai-content-save" data-ai-mode="mask">
+                <span class="ai-content-dialog__option-icon" aria-hidden="true">
+                    <CgAiModeIcon Mode="AiContentMode.Mask" />
+                </span>
+                <span class="ai-content-dialog__option-content">
+                    <span class="ai-content-dialog__option-title">添加遮罩</span>
+                    <span class="ai-content-dialog__option-desc">默认毛玻璃遮挡，悬停/轻触查看</span>
+                </span>
+                <span class="ai-content-dialog__option-check" aria-hidden="true">
+                    <CgMdiIcon Name="mdiCheckCircle" aria-hidden="true" />
+                </span>
+            </button>
+
+            <button type="button" class="ai-content-dialog__option" data-cg-action="ai-content-save" data-ai-mode="none">
+                <span class="ai-content-dialog__option-icon" aria-hidden="true">
+                    <CgAiModeIcon Mode="AiContentMode.None" />
+                </span>
+                <span class="ai-content-dialog__option-content">
+                    <span class="ai-content-dialog__option-title">正常展示</span>
+                    <span class="ai-content-dialog__option-desc">按网站默认方式展示全部作品</span>
+                </span>
+                <span class="ai-content-dialog__option-check" aria-hidden="true">
+                    <CgMdiIcon Name="mdiCheckCircle" aria-hidden="true" />
+                </span>
+            </button>
+
+            <button type="button" class="ai-content-dialog__option" data-cg-action="ai-content-save" data-ai-mode="only">
+                <span class="ai-content-dialog__option-icon" aria-hidden="true">
+                    <CgAiModeIcon Mode="AiContentMode.Only" />
+                </span>
+                <span class="ai-content-dialog__option-content">
+                    <span class="ai-content-dialog__option-title">仅看 AI 作品</span>
+                    <span class="ai-content-dialog__option-desc">游戏列表仅保留 AI 生成作品</span>
+                </span>
+                <span class="ai-content-dialog__option-check" aria-hidden="true">
+                    <CgMdiIcon Name="mdiCheckCircle" aria-hidden="true" />
+                </span>
+            </button>
         </div>
     </div>
 </dialog>

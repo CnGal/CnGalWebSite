@@ -12,9 +12,10 @@ public interface IAiContentPreferenceService
 public sealed class AiContentPreferenceService(IHttpContextAccessor httpContextAccessor) : IAiContentPreferenceService
 {
     public const string CookieName = "cg-ai-content";
+    public const AiContentMode DefaultMode = AiContentMode.Mask;
     private readonly string? _value = httpContextAccessor.HttpContext?.Request.Cookies[CookieName];
     public bool HasChoice => TryParse(_value, out _);
-    public AiContentMode Mode => TryParse(_value, out var mode) ? mode : AiContentMode.None;
+    public AiContentMode Mode => TryParse(_value, out var mode) ? mode : DefaultMode;
 
     public static bool TryParse(string? value, out AiContentMode mode)
     {
@@ -22,9 +23,10 @@ public sealed class AiContentPreferenceService(IHttpContextAccessor httpContextA
         {
             "v1:hide" => AiContentMode.Hide,
             "v1:mask" => AiContentMode.Mask,
+            "v1:none" => AiContentMode.None,
             "v1:only" => AiContentMode.Only,
-            _ => AiContentMode.None,
+            _ => DefaultMode,
         };
-        return value is "v1:hide" or "v1:mask" or "v1:only" or "v1:none";
+        return value is "v1:hide" or "v1:mask" or "v1:none" or "v1:only";
     }
 }

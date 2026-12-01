@@ -276,7 +276,3 @@
         grid-template-columns: repeat(12, minmax(0, 1fr));
     }
 }
-.sedai-card__game.ai-content-mask { position: relative; overflow: hidden; }
-.sedai-card__ai-mask { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; color: #fff; background: rgb(21 25 36 / .92); backdrop-filter: blur(10px); pointer-events: none; transition: opacity .18s ease; font-size: .72rem; font-weight: 700; }
-.sedai-card__ai-mask ::deep svg { width: 1rem; height: 1rem; margin: 0 auto .15rem; }
-.ai-content-mask:hover .sedai-card__ai-mask, .ai-content-mask:focus .sedai-card__ai-mask, .ai-content-mask.ai-content-mask--revealed .sedai-card__ai-mask { opacity: 0; }

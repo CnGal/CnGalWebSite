@@ -277,3 +277,49 @@ dialog::backdrop {
 
 /* Light DOM hosts retain normal block layout before their modules load. */
 cg-owned, cg-carousel, cg-edit-nav, cg-tabs { display: block; }
+
+/* ── AI 生成作品卡片遮罩宿主 ── */
+.ai-content-mask {
+    position: relative;
+    overflow: hidden;
+}
+
+.ai-content-mask:hover > .cg-ai-mask,
+.ai-content-mask:focus > .cg-ai-mask,
+.ai-content-mask:focus-within > .cg-ai-mask,
+.ai-content-mask.ai-content-mask--revealed > .cg-ai-mask {
+    opacity: 0;
+}
+
+/* ── AI 展示模式动态图标切换（与 site-shell.js 同步） ── */
+.cg-ai-mode-icon__svg {
+    display: inline-block;
+}
+
+.cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg {
+    display: none;
+}
+
+.cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg--active {
+    display: block;
+}
+
+html[data-ai-mode] .cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg {
+    display: none;
+}
+
+html[data-ai-mode="hide"] .cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg[data-ai-icon="hide"],
+html[data-ai-mode="mask"] .cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg[data-ai-icon="mask"],
+html[data-ai-mode="none"] .cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg[data-ai-icon="none"],
+html[data-ai-mode="only"] .cg-ai-mode-icon--dynamic .cg-ai-mode-icon__svg[data-ai-icon="only"] {
+    display: block;
+}
+
+/* ── AI 设置首次引导气泡显隐（与 site-shell.js 同步） ── */
+[data-cg-ai-guide] {
+    display: none;
+}
+
+html[data-ai-guide="show"] [data-cg-ai-guide] {
+    display: inline-flex;
+}

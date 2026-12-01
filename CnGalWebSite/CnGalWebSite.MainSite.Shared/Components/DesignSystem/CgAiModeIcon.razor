@@ -1,0 +1,89 @@
+@using CnGalWebSite.DataModel.Model
+
+@* CgAiModeIcon — 四种 AI 生成作品展示模式的专属矢量图标 *@
+@if (Dynamic)
+{
+    <span class="cg-ai-mode-icon cg-ai-mode-icon--dynamic @Class" aria-hidden="true">
+        @RenderSvg(AiContentMode.Hide, Mode == AiContentMode.Hide)
+        @RenderSvg(AiContentMode.Mask, Mode == AiContentMode.Mask)
+        @RenderSvg(AiContentMode.None, Mode == AiContentMode.None)
+        @RenderSvg(AiContentMode.Only, Mode == AiContentMode.Only)
+    </span>
+}
+else
+{
+    @RenderSvg(Mode, isActive: true)
+}
+
+@code {
+    [Parameter]
+    public AiContentMode Mode { get; set; } = AiContentMode.None;
+
+    /// <summary>
+    /// 启用后渲染全部四种模式图标，并根据 html[data-ai-mode] 在客户端即时切换（兼容 CDN 缓存页与静态 SSR）。
+    /// </summary>
+    [Parameter]
+    public bool Dynamic { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private static string ModeKey(AiContentMode mode) => mode switch
+    {
+        AiContentMode.Hide => "hide",
+        AiContentMode.Mask => "mask",
+        AiContentMode.Only => "only",
+        _ => "none",
+    };
+
+    private RenderFragment RenderSvg(AiContentMode mode, bool isActive) => __builder =>
+    {
+        var key = ModeKey(mode);
+        var cls = Dynamic
+            ? $"cg-mdi-icon cg-ai-mode-icon__svg{(isActive ? " cg-ai-mode-icon__svg--active" : string.Empty)}"
+            : (string.IsNullOrWhiteSpace(Class) ? "cg-mdi-icon cg-ai-mode-icon__svg" : $"cg-mdi-icon cg-ai-mode-icon__svg {Class}");
+
+        <svg class="@cls"
+             data-ai-icon="@key"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+            @switch (mode)
+            {
+                case AiContentMode.Only:
+                    @* 仅看 AI 作品：纯粹醒目的大写 AI *@
+                    <path d="M3.75 18.5 L8 5.5 L12.25 18.5 M5.15 14.3 H10.85" stroke-width="2.2" />
+                    <path d="M15.25 5.5 H20.25 M17.75 5.5 V18.5 M15.25 18.5 H20.25" stroke-width="2.2" />
+                    break;
+
+                case AiContentMode.Hide:
+                    @* 屏蔽 AI 作品：清晰大写 AI 叠加贯穿禁用斜线 *@
+                    <path d="M4.5 17.5 L8.25 6.5 L12 17.5 M5.8 14 H10.7" stroke-width="2" />
+                    <path d="M15.5 6.5 H19.5 M17.5 6.5 V17.5 M15.5 17.5 H19.5" stroke-width="2" />
+                    <path d="M3.25 3.25 L20.75 20.75" stroke-width="2.1" />
+                    break;
+
+                case AiContentMode.Mask:
+                    @* 添加遮罩：虚线遮罩框内包裹柔化半透明 AI *@
+                    <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="4.5" stroke-width="1.8" stroke-dasharray="3.2 2.4" />
+                    <g opacity="0.58" stroke-width="1.9">
+                        <path d="M6.5 16 L9.25 8 L12 16 M7.45 13.4 H11.05" />
+                        <path d="M14.75 8 H17.75 M16.25 8 V16 M14.75 16 H17.75" />
+                    </g>
+                    break;
+
+                default:
+                    @* 正常展示：与“仅看 AI 作品”同尺寸同位置的大写 AI，右上角直接叠加无描边四芒星 *@
+                    <path d="M3.75 18.5 L8 5.5 L12.25 18.5 M5.15 14.3 H10.85" stroke-width="2.2" />
+                    <path d="M15.25 5.5 H20.25 M17.75 5.5 V18.5 M15.25 18.5 H20.25" stroke-width="2.2" />
+                    <path d="M17.5 0 C17.5 4.4 19.6 6.5 24 6.5 C19.6 6.5 17.5 8.6 17.5 13 C17.5 8.6 15.4 6.5 11 6.5 C15.4 6.5 17.5 4.4 17.5 0 Z"
+                          fill="currentColor"
+                          stroke="none" />
+                    break;
+            }
+        </svg>
+    };
+}

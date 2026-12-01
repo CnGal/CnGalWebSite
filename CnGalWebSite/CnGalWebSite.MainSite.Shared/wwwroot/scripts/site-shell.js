@@ -138,27 +138,110 @@ function installStatusTopLayer(blazor, onStatusVisible) {
 export function install(blazor) {
     let drawerElement = null;
     let drawerController = null;
+    let aiDialogElement = null;
+    let aiDialogController = null;
 
-    function aiDialog(open, required = false) {
-        const dialog = document.getElementById('cg-ai-content-dialog');
-        if (!dialog) return;
+    const aiModeLabels = {
+        hide: 'AI 作品展示设置（当前：屏蔽 AI 生成作品）',
+        mask: 'AI 作品展示设置（当前：添加遮罩）',
+        none: 'AI 作品展示设置（当前：正常展示）',
+        only: 'AI 作品展示设置（当前：仅看 AI 作品）'
+    };
+
+    const validAiCookieValues = ['v1:hide', 'v1:mask', 'v1:none', 'v1:only'];
+
+    function hasValidAiPreference() {
+        return validAiCookieValues.includes(cookie('cg-ai-content'));
+    }
+
+    function currentAiMode() {
+        const value = cookie('cg-ai-content');
+        return validAiCookieValues.includes(value) ? value.slice(3) : 'mask';
+    }
+
+    function applyAiMode() {
+        const mode = currentAiMode();
+        document.documentElement.dataset.aiMode = mode;
+        const label = aiModeLabels[mode] ?? aiModeLabels.mask;
+        document.querySelectorAll('[data-cg-action="ai-content-open"]').forEach(btn => {
+            btn.setAttribute('title', label);
+            btn.setAttribute('aria-label', label);
+        });
+    }
+
+    function syncAiGuideBubble() {
+        document.documentElement.dataset.aiGuide = cookie('cg-ai-guide') === 'show' ? 'show' : 'hidden';
+    }
+
+    function dismissAiGuideBubble() {
+        if (cookie('cg-ai-guide') === 'show') {
+            setCookie('cg-ai-guide', 'dismissed');
+        }
+        syncAiGuideBubble();
+    }
+
+    function completeFirstVisitDialog(shouldShowGuide) {
+        const dialog = aiDialogElement;
+        if (!dialog || dialog.dataset.firstVisit !== 'true') return;
+        dialog.dataset.firstVisit = 'false';
+        if (!hasValidAiPreference()) {
+            setCookie('cg-ai-content', 'v1:mask');
+        }
+        if (shouldShowGuide && cookie('cg-ai-guide') !== 'dismissed') {
+            setCookie('cg-ai-guide', 'show');
+        }
+        applyAiMode();
+        syncAiGuideBubble();
+    }
+
+    function ensureAiDialogController() {
+        const el = document.getElementById('cg-ai-content-dialog');
+        if (!el || el.tagName !== 'DIALOG') {
+            aiDialogController?.dispose();
+            aiDialogElement = null;
+            aiDialogController = null;
+            return null;
+        }
+        if (el !== aiDialogElement) {
+            aiDialogController?.dispose();
+            aiDialogElement = el;
+            aiDialogController = createDialog(el, {
+                animateClose: true,
+                requestClose: () => {
+                    aiDialog(false);
+                }
+            });
+        }
+        return aiDialogController;
+    }
+
+    function aiDialog(open, firstVisit = false, trigger) {
+        const controller = ensureAiDialogController();
+        const dialog = aiDialogElement;
+        if (!controller || !dialog) return;
         if (open) {
-            dialog.dataset.required = required ? 'true' : 'false';
-            const current = cookie('cg-ai-content')?.replace('v1:', '');
+            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
+            dialog.dataset.firstVisit = firstVisit ? 'true' : 'false';
+            dialog.setAttribute('closedby', 'any');
+            const current = currentAiMode();
             dialog.querySelectorAll('[data-ai-mode]').forEach(option => {
                 const selected = option.dataset.aiMode === current;
                 option.classList.toggle('ai-content-dialog__option--selected', selected);
                 option.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
-            if (!dialog.open) dialog.showModal();
-        } else if (dialog.open && dialog.dataset.required !== 'true') {
-            dialog.close();
+            controller.open(trigger);
+        } else {
+            completeFirstVisitDialog(true);
+            if (controller.isOpen) {
+                controller.close(true);
+            }
         }
     }
 
     function ensureAiPreference() {
-        const value = cookie('cg-ai-content');
-        if (!['v1:hide', 'v1:mask', 'v1:none', 'v1:only'].includes(value)) aiDialog(true, true);
+        applyAiMode();
+        syncAiGuideBubble();
+        if (!hasValidAiPreference()) aiDialog(true, true);
     }
 
     function syncDrawerTriggerExpanded(expanded) {
@@ -234,12 +317,19 @@ export function install(blazor) {
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
             case 'scroll-top': scrollToTop(); break;
-            case 'ai-content-open': aiDialog(true, false); break;
+            case 'ai-guide-dismiss': dismissAiGuideBubble(); break;
+            case 'ai-content-open': dismissAiGuideBubble(); aiDialog(true, false, target); break;
             case 'ai-content-close': aiDialog(false); break;
             case 'ai-content-save': {
                 const mode = target.dataset.aiMode;
                 if (!['hide', 'mask', 'none', 'only'].includes(mode)) break;
+                const wasFirstVisit = aiDialogElement?.dataset.firstVisit === 'true';
+                if (aiDialogElement) aiDialogElement.dataset.firstVisit = 'false';
                 setCookie('cg-ai-content', 'v1:' + mode);
+                if (wasFirstVisit && cookie('cg-ai-guide') !== 'dismissed') {
+                    setCookie('cg-ai-guide', 'show');
+                }
+                applyAiMode();
                 const url = new URL(location.href);
                 url.searchParams.delete('Page');
                 url.searchParams.delete('page');
@@ -299,13 +389,12 @@ export function install(blazor) {
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
+        ensureAiDialogController();
         ensureAiPreference();
     });
     applyTheme();
     ensureDrawerController();
-    document.addEventListener('cancel', event => {
-        if (event.target?.id === 'cg-ai-content-dialog' && event.target.dataset.required === 'true') event.preventDefault();
-    });
+    ensureAiDialogController();
     ensureAiPreference();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };
