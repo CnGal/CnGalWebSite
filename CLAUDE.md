@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 CnGal 资料站 — a non-profit, wiki-style Chinese Galgame/AVG encyclopedia website. This is the second-generation full rewrite, organized as a .NET monorepo with ~62 projects targeting net10.0 (migrating from net7.0/net8.0). The main site is at `https://www.cngal.org/`.
 
-## Build, and Lint Commands
+## Build, run and test
+
+Run the commands below from the repository root with the .NET 10 SDK. For local service configuration, MySQL migrations and the login-free sample API, see [the local development guide](Docs/development/HowToRun.md).
 
 ```bash
 # Build the API Server (REST backend)
@@ -15,14 +17,22 @@ dotnet build ./CnGalWebSite/CnGalWebSite.APIServer
 # Build the new MainSite (Blazor Server, InteractiveServer mode)
 dotnet build ./CnGalWebSite/CnGalWebSite.MainSite
 
-# Format code per .editorconfig conventions
-dotnet format
+# Run MainSite after setting its local endpoints (see HowToRun.md)
+dotnet run --project ./CnGalWebSite/CnGalWebSite.MainSite --no-launch-profile
+
+# NUnit tests without the browser suite; or run just one SQLite regression
+dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest --filter 'TestCategory!=Browser&FullyQualifiedName!~ExamineBrowserTests'
+dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest --filter 'Name=RecordWithoutObjectIsRejectedWithoutThrowing'
+
+# Check formatting without rewriting the repository
+dotnet format CnGalWebSite.sln --verify-no-changes
 
 # Docker build (each deployable service has its own Dockerfile)
 docker build -f ./CnGalWebSite/CnGalWebSite.APIServer/Dockerfile .
 ```
 
-- **CI**: GitHub Actions (`.github/workflows/dotnet.yml` builds APIServer + Server on PR/push to master; 15 separate workflows handle per-service Docker image publishing)
+- Browser tests are separate: `CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/Examine.md` gives the local fixture, host settings and Edge test command.
+- The legacy `.github/workflows/dotnet.yml` is manually disabled on GitHub. It requests .NET 7, builds APIServer and the old Server host, and targets the hosts instead of the NUnit test project. Use the .NET 10 build and test commands above to verify MainSite changes.
 - **No dedicated linter** — code style is enforced by `.editorconfig` at the solution level
 
 ## Architecture
@@ -54,7 +64,7 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 
 - `CnGalWebSite.MainSite` — Blazor Web host (`Program.cs` top-level statements)
 - `CnGalWebSite.MainSite.Shared` — pages, layouts, services, and the in-house `Cg*` design system components
-- `CnGalWebSite.SDK.MainSite` — CQS (Command Query Separation) SDK with typed `HttpClient` per service interface
+- `CnGalWebSite.SDK.MainSite` — query and command services for the main API, image API and task API
 - `CnGalWebSite.Components` — new reusable component library (DataTables, Cards, Buttons, Inputs, etc.)
 
 **Prefer working in the new `MainSite` / `MainSite.Shared` / `SDK.MainSite` stack unless the task explicitly targets the legacy system.**
@@ -68,6 +78,10 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 - **DateTime values** are automatically converted to/from UTC (±8 hours for China timezone)
 - **Search**: Meilisearch
 
+### Editing and review
+
+The new `EntryCommandService` submits to the same `api/entries` create or section-edit actions as the older clients. Controllers resolve submitted names to entities; `EntryService.ExaminesCompletion` computes the differences and `IEditRecordService.SaveAndApplyEditRecord` handles the resulting review record. Normalize or validate input before these steps; historical replay in `RecordHistoryService` must still interpret older records as written.
+
 ### Authentication
 
 - IdentityServer4 (forked `Cnblogs.IdentityServer4.*` packages) issues JWT tokens
@@ -78,7 +92,7 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 ### DI Conventions
 
 - **Legacy APIServer**: Automated registration — any class ending in `Service` or `Provider` registers as its public interfaces (scoped). Repositories register as transient.
-- **New MainSite**: Explicit registration via `AddMainSiteSdk()` extension — each SDK service gets its own typed `HttpClient` with `AccessTokenHandler` (DelegatingHandler for JWT injection). All SDK services are transient.
+- **New MainSite**: `AddMainSiteSdk()` wires the SDK to the host. See the [frontend standard](Docs/development/frontend-standards.md) for named HTTP clients and the authenticated host adapter.
 
 ### Key Middleware (MainSite, in order)
 

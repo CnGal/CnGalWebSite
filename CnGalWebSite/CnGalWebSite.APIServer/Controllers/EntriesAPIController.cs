@@ -427,6 +427,11 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
             }
+            var validation = EntryEditNames.Prepare(model);
+            if (!validation.Successful)
+            {
+                return validation;
+            }
             //判断名称是否重复
             if (await _entryRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
             {
@@ -499,6 +504,26 @@ namespace CnGalWebSite.APIServer.Controllers
             return await _entryService.GetEditAddInforViewModel(entry);
         }
 
+        private async Task<int?> FindBookingLotteryIdAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return 0;
+            }
+
+            var trimmed = name.Trim();
+            var candidates = await _lotteryRepository.GetAll()
+                .Where(s => !s.IsHidden && (s.Name == name || s.Name == trimmed))
+                .Select(s => new { s.Id, s.Name, MatchesRaw = s.Name == name, MatchesTrimmed = s.Name == trimmed })
+                .ToListAsync();
+            // Database collations can equate different spellings, so rank exact spellings in memory.
+            var lottery = candidates.FirstOrDefault(s => s.Name == name)
+                ?? candidates.FirstOrDefault(s => s.Name == trimmed)
+                ?? candidates.FirstOrDefault(s => s.MatchesRaw)
+                ?? candidates.FirstOrDefault(s => s.MatchesTrimmed);
+            return (int?)lottery?.Id;
+        }
+
         [HttpPost]
         public async Task<ActionResult<Result>> EditAddInforAsync(EditAddInforViewModel model)
         {
@@ -535,23 +560,20 @@ namespace CnGalWebSite.APIServer.Controllers
                 return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
             }
             //检查预约关联抽奖是否存在
-            int lotteryId = 0;
-            if(string.IsNullOrWhiteSpace( model.Booking.LotteryName)==false)
+            var validation = await EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name));
+            if (!validation.Successful)
             {
-                var lottery = await _lotteryRepository.GetAll().AsNoTracking().Where(s => s.IsHidden == false && s.Name == model.Booking.LotteryName).FirstOrDefaultAsync();
-                if(lottery==null)
-                {
-                    return new Result { Successful = false, Error = "预约关联抽奖不存在" };
-                }
-                else
-                {
-                    lotteryId =(int) lottery.Id;
-                }
+                return validation;
+            }
+            var lotteryId = await FindBookingLotteryIdAsync(model.Booking.LotteryName);
+            if (lotteryId == null)
+            {
+                return new Result { Successful = false, Error = "预约关联抽奖不存在" };
             }
 
 
             //设置数据
-            await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model, lotteryId);
+            await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model, lotteryId.Value);
 
             var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
 
@@ -691,6 +713,10 @@ namespace CnGalWebSite.APIServer.Controllers
             return _entryService.GetEditRelevancesViewModel(entry);
         }
 
+        private Task PrepareRelevancesAsync(EditRelevancesViewModel model) =>
+            EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name),
+                _articleRepository.GetAll().Select(a => a.Name), _videoRepository.GetAll().Select(v => v.Name));
+
         [HttpPost]
         public async Task<ActionResult<Result>> EditRelevances(EditRelevancesViewModel model)
         {
@@ -724,15 +750,7 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
             }
-            //处理原始数据 删除空项目
-            model.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.Games.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.articles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.news.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-            model.others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            await PrepareRelevancesAsync(model);
 
             //预处理 建立词条关联信息
             //判断关联是否存在
@@ -888,10 +906,10 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> EditTagsAsync(EditEntryTagViewModel model)
         {
-            //如果列表为空则进行创建
-            if (model.Tags == null)
+            var validation = await EntryEditNames.PrepareAsync(model, _tagRepository.GetAll().Select(t => t.Name));
+            if (!validation.Successful)
             {
-                model.Tags = new List<RelevancesModel>();
+                return validation;
             }
 
 
@@ -919,9 +937,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断关联是否存在
             var tags = new List<Tag>();
 
-            var tagNames = new List<string>();
-            tagNames.AddRange(model.Tags.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-            tagNames = tagNames.Distinct().ToList();
+            var tagNames = model.Tags.Select(tag => tag.DisplayName).Distinct();
 
             foreach (var item in tagNames)
             {
@@ -1130,6 +1146,11 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
                 }
+                var validation = EntryEditNames.Prepare(model.Main);
+                if (!validation.Successful)
+                {
+                    return validation;
+                }
                 //判断名称是否重复
                 if (await _entryRepository.FirstOrDefaultAsync(s => s.Name == model.Main.Name) != null)
                 {
@@ -1176,9 +1197,12 @@ namespace CnGalWebSite.APIServer.Controllers
                 //判断关联是否存在
                 var tags = new List<Tag>();
 
-                var tagNames = new List<string>();
-                tagNames.AddRange(model.Tags.Tags.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-                tagNames = tagNames.Distinct().ToList();
+                validation = await EntryEditNames.PrepareAsync(model.Tags, _tagRepository.GetAll().Select(t => t.Name));
+                if (!validation.Successful)
+                {
+                    return validation;
+                }
+                var tagNames = model.Tags.Tags.Select(tag => tag.DisplayName).Distinct();
 
                 foreach (var item in tagNames)
                 {
@@ -1193,15 +1217,7 @@ namespace CnGalWebSite.APIServer.Controllers
                     }
                 }
 
-                //处理原始数据 删除空项目
-                model.Relevances.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.Games.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.articles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.news.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Relevances.videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+                await PrepareRelevancesAsync(model.Relevances);
 
                 //预处理 建立词条关联信息
                 //判断关联是否存在
@@ -1242,22 +1258,19 @@ namespace CnGalWebSite.APIServer.Controllers
                 var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
                 var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
                 //检查预约关联抽奖是否存在
-                int lotteryId = 0;
-                if (string.IsNullOrWhiteSpace(model.AddInfor.Booking.LotteryName) == false)
+                validation = await EntryEditNames.PrepareAsync(model.AddInfor, _entryRepository.GetAll().Select(e => e.Name));
+                if (!validation.Successful)
                 {
-                    var lottery = await _lotteryRepository.GetAll().AsNoTracking().Where(s => s.IsHidden == false && s.Name == model.AddInfor.Booking.LotteryName).FirstOrDefaultAsync();
-                    if (lottery == null)
-                    {
-                        return new Result { Successful = false, Error = "预约关联抽奖不存在" };
-                    }
-                    else
-                    {
-                        lotteryId = (int)lottery.Id;
-                    }
+                    return validation;
+                }
+                var lotteryId = await FindBookingLotteryIdAsync(model.AddInfor.Booking.LotteryName);
+                if (lotteryId == null)
+                {
+                    return new Result { Successful = false, Error = "预约关联抽奖不存在" };
                 }
 
                 var newEntry = new Entry();
-                await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model.AddInfor,lotteryId);
+                await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model.AddInfor, lotteryId.Value);
                 _entryService.SetDataFromEditImagesViewModel(newEntry, model.Images);
                 _entryService.SetDataFromEditMainPageViewModel(newEntry, model.MainPage);
                 _entryService.SetDataFromEditMainViewModel(newEntry, model.Main);

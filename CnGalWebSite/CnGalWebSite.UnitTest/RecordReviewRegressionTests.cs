@@ -1,4 +1,5 @@
 using System.Reflection;
+using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Ranks;
@@ -43,6 +44,27 @@ public class RecordReviewRegressionTests
     public void TearDown() => keeper.Dispose();
 
     private AppDbContext Context() => new(options);
+
+    private sealed class NoCaseDb(DbContextOptions<AppDbContext> options) : AppDbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Lottery>().Property(e => e.Name).UseCollation("NOCASE");
+            modelBuilder.Entity<Entry>().Property(e => e.Name).UseCollation("NOCASE");
+            modelBuilder.Entity<Tag>().Property(e => e.Name).UseCollation("NOCASE");
+        }
+    }
+
+    private static async Task<AppDbContext> OpenNoCaseDbAsync()
+    {
+        var db = new NoCaseDb(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:").Options);
+        await db.Database.OpenConnectionAsync();
+        await db.Database.EnsureCreatedAsync();
+        db.Users.Add(new ApplicationUser { Id = AuthorId, UserName = "review-editor" });
+        await db.SaveChangesAsync();
+        return db;
+    }
 
     [TestCase(false)]
     [TestCase(true)]
@@ -223,6 +245,167 @@ public class RecordReviewRegressionTests
         ApplyTime = new DateTime(2020, 1, 1).AddMinutes(offset), PassedTime = new DateTime(2020, 1, 1).AddMinutes(offset)
     };
 
+    [Test]
+    public async Task FreshGameCanBeDisplayedWithoutOptionalInformationTypes()
+    {
+        await using var db = Context();
+        await db.EntryInformationTypes.ExecuteDeleteAsync();
+        var game = new Entry { Type = EntryType.Game, Name = "本地游戏", DisplayName = "本地游戏" };
+        db.Entries.Add(game);
+        await db.SaveChangesAsync();
+        var view = await new RealRecordServices(db).Get<EntryService>().GetEntryIndexViewModelAsync(game);
+        Assert.That(view.Name, Is.EqualTo("本地游戏"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task CreateAndRenameCheckTheTrimmedUniqueName(bool create)
+    {
+        await using var db = Context();
+        db.Entries.Add(new Entry { Name = "游戏 A" });
+        await db.SaveChangesAsync();
+        var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
+        var main = new EditMainViewModel { Name = "　游戏 A\t", DisplayName = "游戏" };
+        var response = create
+            ? await controller.EstablishEntryAsync(new EstablishEntryViewModel { Main = main })
+            : await controller.EditMainAsync(main);
+        Assert.That(response.Value?.Error, Is.EqualTo("该词条的名称与其他词条重复"));
+        Assert.That(await db.Examines.AnyAsync(), Is.False);
+    }
+
+    [Test]
+    public async Task PaddedStaffAndDelimitedPublisherNamesLinkToTheExistingEntry()
+    {
+        await using var db = Context();
+        var staff = new Entry { Name = "A B" };
+        db.Entries.Add(staff);
+        await db.SaveChangesAsync();
+        var model = new EditAddInforViewModel
+        {
+            Type = EntryType.Game, Publisher = " ， A B 、\tA B, ",
+            Staffs = [new() { Name = "　A B\t", PositionOfficial = "编剧" }]
+        };
+        var game = new Entry();
+        Assert.That((await EntryEditNames.PrepareAsync(model, db.Entries.Select(e => e.Name))).Successful, Is.True);
+        await new RealRecordServices(db).Get<EntryService>().SetDataFromEditAddInforViewModelAsync(game, model, 0);
+        Assert.That(game.EntryStaffFromEntryNavigation.Select(s => s.ToEntry), Is.EqualTo(new[] { staff.Id, staff.Id }));
+        Assert.That(game.EntryStaffFromEntryNavigation.All(s => s.Name == null), Is.True);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task UnchangedLinksKeepTheirPaddedTargets(bool hasTrimmedTwin)
+    {
+        await using var db = Context();
+        await AssertPaddedLinksAsync(db, hasTrimmedTwin, " A");
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task NoCaseLinksKeepTheirPaddedTargets(bool hasTrimmedTwin)
+    {
+        await using var db = await OpenNoCaseDbAsync();
+        await AssertPaddedLinksAsync(db, hasTrimmedTwin, " a");
+    }
+
+    private static async Task AssertPaddedLinksAsync(AppDbContext db, bool hasTrimmedTwin, string submitted)
+    {
+        if (hasTrimmedTwin)
+        {
+            db.AddRange(new Entry { Name = "A" }, new Tag { Name = "A" });
+            await db.SaveChangesAsync();
+        }
+        var staff = new Entry { Name = " A", DisplayName = " A", Type = EntryType.Staff };
+        var tag = new Tag { Name = " A" };
+        var game = new Entry { Name = "Game", Type = EntryType.Game, Tags = [tag], Booking = new Booking() };
+        game.EntryRelationFromEntryNavigation.Add(new EntryRelation { ToEntryNavigation = staff });
+        game.EntryStaffFromEntryNavigation.Add(new EntryStaff { ToEntryNavigation = staff, PositionOfficial = "编剧" });
+        game.EntryStaffFromEntryNavigation.Add(new EntryStaff { ToEntryNavigation = staff,
+            PositionGeneral = PositionGeneralType.Publisher, PositionOfficial = PositionGeneralType.Publisher.GetDisplayName() });
+        db.Add(game);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
+        var relations = new EditRelevancesViewModel { Id = game.Id, staffs = [new() { DisplayName = submitted }] };
+        var tags = new EditEntryTagViewModel { Id = game.Id, Tags = [new() { DisplayName = submitted }] };
+        var credits = new EditAddInforViewModel { Id = game.Id, Type = EntryType.Game, Publisher = submitted,
+            Staffs = [new() { Name = submitted, PositionOfficial = "编剧" }] };
+        foreach (var result in new[] { await controller.EditRelevances(relations), await controller.EditTagsAsync(tags),
+            await controller.EditAddInforAsync(credits) })
+        {
+            Assert.That(result.Value?.Successful, Is.True, result.Value?.Error);
+        }
+        Assert.That(await db.Examines.AnyAsync(), Is.False, "Resubmitting the existing IDs should produce no diff.");
+        Assert.That(await db.EntryRelations.Where(r => r.FromEntry == game.Id).Select(r => r.ToEntry).SingleAsync(), Is.EqualTo(staff.Id));
+        Assert.That(await db.Entries.Where(e => e.Id == game.Id).SelectMany(e => e.Tags).Select(t => t.Id).SingleAsync(), Is.EqualTo(tag.Id));
+        Assert.That(await db.EntryStaffs.Where(s => s.FromEntry == game.Id).Select(s => s.ToEntry).ToListAsync(), Is.EqualTo(new[] { staff.Id, staff.Id }));
+    }
+
+    [TestCase(false, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, false)]
+    [TestCase(false, true, true)]
+    [TestCase(true, true, true)]
+    public async Task BookingResolvesTheVisibleLottery(bool create, bool hasTrimmedTwin, bool paddedIsHidden)
+    {
+        await using var db = Context();
+        await AssertBookingLotteryAsync(db, create, " 奖品", " 奖品", hasTrimmedTwin ? "奖品" : null, paddedIsHidden, paddedIsHidden);
+    }
+
+    [TestCase(false, null, false)]
+    [TestCase(true, null, false)]
+    [TestCase(false, "Prize", false)]
+    [TestCase(true, "Prize", false)]
+    [TestCase(false, "prize", true)]
+    [TestCase(true, "prize", true)]
+    public async Task NoCaseBookingUsesThePreferredLottery(bool create, string? twin, bool expectTwin)
+    {
+        await using var db = await OpenNoCaseDbAsync();
+        await AssertBookingLotteryAsync(db, create, " prize", " Prize", twin, false, expectTwin);
+    }
+
+    private static async Task AssertBookingLotteryAsync(AppDbContext db, bool create, string submitted, string stored,
+        string? twin, bool paddedIsHidden, bool expectTwin)
+    {
+        var trimmed = new Lottery { Name = twin };
+        if (twin != null)
+        {
+            db.Lotteries.Add(trimmed);
+            await db.SaveChangesAsync();
+        }
+        var lottery = new Lottery { Name = stored, IsHidden = paddedIsHidden };
+        db.Lotteries.Add(lottery);
+        await db.SaveChangesAsync();
+
+        int expectedId = (int)(expectTwin ? trimmed.Id : lottery.Id);
+        var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
+        var info = new EditAddInforViewModel { Type = EntryType.Game, Booking = new() { LotteryName = submitted } };
+        int entryId;
+        if (create)
+        {
+            var response = await controller.EstablishEntryAsync(new EstablishEntryViewModel
+            {
+                Main = new() { Name = "预约游戏", DisplayName = "预约游戏", Type = EntryType.Game }, AddInfor = info
+            });
+            Assert.That(response.Value?.Successful, Is.True, response.Value?.Error);
+            entryId = int.Parse(response.Value!.Error);
+        }
+        else
+        {
+            var game = new Entry { Name = "预约游戏", Type = EntryType.Game, Booking = new() { LotteryId = expectedId } };
+            db.Entries.Add(game);
+            await db.SaveChangesAsync();
+            info.Id = entryId = game.Id;
+            db.ChangeTracker.Clear();
+            var response = await controller.EditAddInforAsync(info);
+            Assert.That(response.Value?.Successful, Is.True, response.Value?.Error);
+            Assert.That(await db.Examines.AnyAsync(e => e.EntryId == entryId), Is.False);
+        }
+        Assert.That(await db.Entries.Where(e => e.Id == entryId).Select(e => e.Booking.LotteryId).SingleAsync(), Is.EqualTo(expectedId));
+    }
+
     private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser actor)
     {
         var helper = DispatchProxy.Create<IAppHelper, ReviewApprovalProxy>();
@@ -242,6 +425,7 @@ public class ReviewApprovalProxy : DispatchProxy
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
     {
         "GetAPICurrentUserAsync" => Task.FromResult(Actor),
+        "IsEntryLockedAsync" => Task.FromResult(false),
         "CheckCurrentUserRole" => true,
         "UpdateUserIntegral" or "UpdateUserRanks" => Task.CompletedTask,
         _ => throw new InvalidOperationException("Unexpected approval dependency: " + method.Name)
