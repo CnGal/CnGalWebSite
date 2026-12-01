@@ -72,15 +72,15 @@ public class ExaminePresentationTests
     }
 
     [Test]
-    public async Task UserCenterShowsSearchableEditRecordTableImmediatelyAfterOverview()
+    public async Task UserCenterShowsEditRecordTableWithoutSearchImmediatelyAfterOverview()
     {
         var query = Proxy<IExamineQueryService>((method, _) => method.Name == nameof(IExamineQueryService.GetExamineAccessAsync)
             ? Task.FromResult(SdkResult<bool>.Ok(false))
             : throw new InvalidOperationException(method.Name));
         var spaceQuery = Proxy<ISpaceQueryService>((method, args) =>
         {
-            Assert.That(method.Name, Is.EqualTo(nameof(ISpaceQueryService.GetMyEditRecordsAsync)));
-            Assert.That(args!.Take(5), Is.EqualTo(new object[] { 2, 10, ExamineSortField.PassedTime, true, "approved & title" }));
+            Assert.That(method.Name, Is.EqualTo(nameof(ISpaceQueryService.GetUserEditRecordsAsync)));
+            Assert.That(args!.Take(6), Is.EqualTo(new object[] { "test-user", 2, 10, ExamineSortField.PassedTime, true, ExaminedNormalListPassType.All }));
             return Task.FromResult(SdkResult<UserEditRecordsViewModel>.Ok(new()
             {
                 TotalCount = 20,
@@ -100,7 +100,7 @@ public class ExaminePresentationTests
             Assert.That(renderer.AllText(tabs), Does.Match("概览.*编辑记录.*审阅记录"));
             Assert.That(renderer.AllText(root), Does.Contain("my-approved-entry").And.Contain("处理时间"));
             Assert.That(renderer.AllChildren<CgDataTable<ExaminedNormalListModel, ExamineSortField>>(root), Has.Length.EqualTo(1));
-            Assert.That(renderer.CountAttributes(root, "type", "search"), Is.EqualTo(1));
+            Assert.That(renderer.CountAttributes(root, "type", "search"), Is.Zero);
             Assert.That(renderer.AllChildren<CgEnumSelect<ExaminedNormalListPassType>>(root), Is.Empty);
             Assert.That(renderer.CountAttributes(root, "href", "/home/editrecord?ContrastId=42&Mode=record"), Is.EqualTo(1));
             Assert.That(renderer.AllChildren<ExamineListPanel>(root), Is.Empty);

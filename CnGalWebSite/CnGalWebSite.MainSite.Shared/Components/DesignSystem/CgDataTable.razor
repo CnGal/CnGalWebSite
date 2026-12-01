@@ -14,19 +14,22 @@
         <div class="cg-datatable__spacer"></div>
         <div class="cg-datatable__actions">
             @ToolbarContent
-            <search class="cg-datatable__search">
-                <CgMdiIcon Name="mdiMagnify" class="cg-datatable__search-icon" aria-hidden="true" />
-                <input class="cg-datatable__search-input"
-                       type="search"
-                       aria-label="@($"搜索{Title ?? "表格"}")"
-                       placeholder="搜索…"
-                       value="@_search"
-                       autocorrect="off"
-                       autocapitalize="none"
-                       spellcheck="false"
-                       data-cg-ime-input="true"
-                       @oncginputcommit="OnSearchInput" />
-            </search>
+            @if (ShowSearch)
+            {
+                <search class="cg-datatable__search">
+                    <CgMdiIcon Name="mdiMagnify" class="cg-datatable__search-icon" aria-hidden="true" />
+                    <input class="cg-datatable__search-input"
+                           type="search"
+                           aria-label="@($"搜索{Title ?? "表格"}")"
+                           placeholder="搜索…"
+                           value="@_search"
+                           autocorrect="off"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           data-cg-ime-input="true"
+                           @oncginputcommit="OnSearchInput" />
+                </search>
+            }
         </div>
     </div>
 
@@ -210,6 +213,9 @@
     /// </summary>
     [Parameter]
     public RenderFragment? ToolbarContent { get; set; }
+
+    [Parameter]
+    public bool ShowSearch { get; set; } = true;
 
     /// <summary>
     /// 列定义子组件。

@@ -65,7 +65,8 @@
                             break;
                         case "editrecords" when !string.IsNullOrWhiteSpace(_userId):
                             <div class="user-center-page__panel">
-                                <UserEditRecordsPanel State="@UserCenterQueryState.GetEditTableState(Page, PageSize, Search, Sort, Desc)"
+                                <UserEditRecordsPanel UserId="@_userId"
+                                                      State="@UserCenterQueryState.GetEditTableState(Page, PageSize, Sort, Desc)"
                                                       StateChanged="@(state => SetTableState(state))"
                                                       StateCorrected="@(state => SetCorrectedTableState(state))" />
                             </div>

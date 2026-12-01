@@ -209,17 +209,10 @@ namespace CnGalWebSite.APIServer.Application.Examines
                         operation = Operation.EditArticleMainPage;
                         break;
                 }
-                var recordId = long.TryParse(input.FilterText, out var parsedId) ? parsedId : 0;
-                query = query.Where(s => s.Id == recordId
-                  || s.ApplicationUser.UserName.Contains(input.FilterText)
+                query = query.Where(s => s.ApplicationUser.UserName.Contains(input.FilterText)
                   || s.Context.Contains(input.FilterText)
                   || (s.Entry != null && s.Entry.Name.Contains(input.FilterText))
                   || (s.Article != null && s.Article.Name.Contains(input.FilterText))
-                  || (s.Tag != null && s.Tag.Name.Contains(input.FilterText))
-                  || (s.Video != null && s.Video.Name.Contains(input.FilterText))
-                  || (s.Periphery != null && s.Periphery.Name.Contains(input.FilterText))
-                  || (s.Disambig != null && s.Disambig.Name.Contains(input.FilterText))
-                  || (s.FavoriteFolder != null && s.FavoriteFolder.Name.Contains(input.FilterText))
                   || s.Operation == operation);
             }
             //统计查询数据的总条数

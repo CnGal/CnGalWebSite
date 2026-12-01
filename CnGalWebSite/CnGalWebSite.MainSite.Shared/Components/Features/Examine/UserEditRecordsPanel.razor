@@ -15,6 +15,7 @@
 
 <CgDataTable TItem="ExaminedNormalListModel" TSort="ExamineSortField"
              Title="编辑记录"
+             ShowSearch="false"
              State="State"
              StateChanged="StateChanged"
              StateCorrected="StateCorrected"
@@ -63,6 +64,7 @@
 </CgDataTable>
 
 @code {
+    [Parameter, EditorRequired] public string UserId { get; set; } = string.Empty;
     [Parameter] public CgDataTableRequest<ExamineSortField>? State { get; set; }
     [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateChanged { get; set; }
     [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateCorrected { get; set; }
@@ -80,8 +82,8 @@
 
         try
         {
-            var result = await SpaceQueryService.GetMyEditRecordsAsync(request.Page, request.PageSize,
-                request.SortField ?? ExamineSortField.ApplyTime, request.SortDesc, request.SearchText, token);
+            var result = await SpaceQueryService.GetUserEditRecordsAsync(UserId, request.Page, request.PageSize,
+                request.SortField ?? ExamineSortField.ApplyTime, request.SortDesc, ExaminedNormalListPassType.All, token);
             token.ThrowIfCancellationRequested();
 
             var error = result.Success && result.Data != null

@@ -32,8 +32,8 @@ public static class UserCenterQueryState
     };
 
     public static CgDataTableRequest<ExamineSortField> GetEditTableState(
-        string? page, string? pageSize, string? search, string? sort, string? desc) =>
-        GetTableState(page, pageSize, search, sort == "ExamineTime" ? nameof(ExamineSortField.PassedTime) : sort, desc,
+        string? page, string? pageSize, string? sort, string? desc) =>
+        GetTableState(page, pageSize, null, sort == "ExamineTime" ? nameof(ExamineSortField.PassedTime) : sort, desc,
             ExamineSortField.ApplyTime, ExamineSortField.Id, ExamineSortField.ApplyTime, ExamineSortField.PassedTime);
 
     public static int GetPage(string? page) => int.TryParse(page, out var value) && value > 0 ? value : 1;

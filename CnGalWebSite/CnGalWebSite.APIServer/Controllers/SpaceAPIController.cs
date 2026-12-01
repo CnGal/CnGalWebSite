@@ -274,27 +274,6 @@ namespace CnGalWebSite.APIServer.Controllers
         }
 
         [HttpGet]
-        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        public async Task<ActionResult<PagedResultDto<ExaminedNormalListModel>>> GetMyEditRecords(
-            ExamineSortField sortField, SortDirection sortDirection, int maxResultCount = 10, int currentPage = 1, string searchText = null)
-        {
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            if (string.IsNullOrWhiteSpace(user?.Id))
-                return Unauthorized();
-
-            var pageSize = Math.Clamp(maxResultCount, 1, 50);
-            return await _examineService.GetPaginatedResult(new GetExamineInput
-            {
-                ScreeningConditions = "All",
-                Sorts = [new(sortField, sortDirection)],
-                CurrentPage = Math.Clamp(currentPage, 1, int.MaxValue / pageSize),
-                MaxResultCount = pageSize,
-                UserId = user.Id,
-                FilterText = searchText?.Trim()
-            }, userId: user.Id);
-        }
-
-        [HttpGet]
         public async Task<ActionResult<List<Message>>> GetUserMessagesAsync()
         {
             //获取当前用户ID

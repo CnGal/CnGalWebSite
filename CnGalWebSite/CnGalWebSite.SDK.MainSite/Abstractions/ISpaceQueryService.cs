@@ -42,9 +42,6 @@ public interface ISpaceQueryService
     Task<SdkResult<UserEditRecordsViewModel>> GetUserEditRecordsAsync(string userId, int currentPage, int maxResultCount,
         ExamineSortField sortField, bool sortDescending, ExaminedNormalListPassType status, CancellationToken cancellationToken = default);
 
-    Task<SdkResult<UserEditRecordsViewModel>> GetMyEditRecordsAsync(int currentPage, int maxResultCount,
-        ExamineSortField sortField, bool sortDescending, string? searchText, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// 获取用户热力图数据。
     /// </summary>
