@@ -288,7 +288,10 @@
             }
 
             if (_disposed) return false;
-            _uploadError = null;
+            if (!Multiple)
+            {
+                _uploadError = null;
+            }
             await ChangeImageUrlAsync(result.Data.Url);
             return true;
         }
