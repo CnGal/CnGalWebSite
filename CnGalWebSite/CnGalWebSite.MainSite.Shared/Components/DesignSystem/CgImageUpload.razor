@@ -80,6 +80,10 @@
         </div>
     }
 
+    @if (!_cropDialogOpen && _uploadError is not null)
+    {
+        <p role="alert">@_uploadError</p>
+    }
 </div>
 
 <CgModal IsOpen="@_cropDialogOpen" Title="裁剪图片" OnClose="CloseCropDialogAsync">
@@ -105,6 +109,10 @@
             </cg-owned>
         }
         <p class="cg-image-upload__hint">直接上传可以更加快捷地裁剪图片</p>
+        @if (_uploadError is not null)
+        {
+            <p role="alert">@_uploadError</p>
+        }
         <div class="cg-image-upload__crop-actions">
             <CgButton Variant="secondary" Async Disabled="@_isUploading" OnClick="OnDirectUploadFromDialogAsync">直接上传</CgButton>
             <CgButton Async Disabled="@_isUploading" OnClick="OnCropUploadAsync">裁剪并上传</CgButton>
@@ -118,6 +126,7 @@
     private const long MaxUploadBytes = 10 * 1024 * 1024;
     private readonly string _inputId = $"cg-image-upload-{Guid.NewGuid():N}";
     private bool _isUploading;
+    private string? _uploadError;
     private string? _localImagePath;
     private bool _cropDialogOpen;
     private IBrowserFile? _pendingFile;
@@ -207,6 +216,7 @@
             return;
         }
 
+        _uploadError = null;
         if (Multiple)
         {
             foreach (var file in args.GetMultipleFiles())
@@ -272,11 +282,16 @@
 
             if (!result.Success || result.Data is null)
             {
-                ShowErrorToast("图片上传失败", result.Error?.Message ?? "上传失败，请稍后重试");
+                _uploadError = result.Error?.Message ?? "上传失败，请稍后重试";
+                ShowErrorToast("图片上传失败", _uploadError);
                 return false;
             }
 
             if (_disposed) return false;
+            if (!Multiple)
+            {
+                _uploadError = null;
+            }
             await ChangeImageUrlAsync(result.Data.Url);
             return true;
         }

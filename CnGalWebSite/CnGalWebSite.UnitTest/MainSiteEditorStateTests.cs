@@ -11,11 +11,13 @@ using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Models;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using NUnit.Framework;
 using System.Reflection;
 
@@ -26,6 +28,52 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteEditorStateTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ImageUploadKeepsFailureUntilNextSuccessfulSelection(bool multiple)
+    {
+        const string mismatch = "图片内容与扩展名不匹配";
+        var command = DispatchProxy.Create<IFileCommandService, ServiceProxy>();
+        ((ServiceProxy)(object)command).Handler = (_, args) =>
+            Task.FromResult(args![1] is "wrong.jpg"
+                ? SdkResult<string>.Fail("FILE_UPLOAD_FAILED", mismatch)
+                : SdkResult<string>.Ok("/images/" + args[1]));
+        var js = DispatchProxy.Create<IJSRuntime, ServiceProxy>();
+        ((ServiceProxy)(object)js).Handler = (_, _) => default(ValueTask<Microsoft.JSInterop.Infrastructure.IJSVoidResult>);
+        using var services = new ServiceCollection().AddLogging().AddSingleton(command).AddSingleton(js)
+            .AddSingleton<ICgToastService, CgToastService>().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var uploaded = new List<string>();
+        var (_, root) = await renderer.MountAsync<CgImageUpload>(new()
+        {
+            [nameof(CgImageUpload.Multiple)] = multiple,
+            [nameof(CgImageUpload.OnImageUploaded)] = EventCallback.Factory.Create<string>(this, uploaded.Add)
+        });
+        var change = (EventCallback<InputFileChangeEventArgs>)renderer.Attribute(root, nameof(InputFile.OnChange))!;
+        Task Select(params string[] names) => renderer.Dispatcher.InvokeAsync(() =>
+            change.InvokeAsync(new InputFileChangeEventArgs(names.Select(name => new TestImageFile(name)).ToArray())));
+
+        if (multiple) await Select("wrong.jpg", "good.png");
+        else await Select("wrong.jpg");
+        Assert.That(uploaded, Is.EqualTo(multiple ? new[] { "/images/good.png" } : Array.Empty<string>()));
+        Assert.That(renderer.Text(root), Does.Contain(mismatch));
+
+        uploaded.Clear();
+        if (multiple) await Select("second.png", "third.png");
+        else await Select("corrected.png");
+        Assert.That(uploaded, Is.EqualTo(multiple ? new[] { "/images/second.png", "/images/third.png" } : new[] { "/images/corrected.png" }));
+        Assert.That(renderer.Text(root), Does.Not.Contain(mismatch));
+    }
+
+    private sealed class TestImageFile(string name) : IBrowserFile
+    {
+        public string Name => name;
+        public long Size => 1;
+        public DateTimeOffset LastModified => DateTimeOffset.UnixEpoch;
+        public string ContentType => "image/png";
+        public Stream OpenReadStream(long maxAllowedSize, CancellationToken cancellationToken) => new MemoryStream([0]);
+    }
+
     [TestCase(null, null, null, null, null)]
     [TestCase("bad", "bad", " ", "bad", "bad")]
     [TestCase("-2", "1000", "", "Comments", "bad")]
