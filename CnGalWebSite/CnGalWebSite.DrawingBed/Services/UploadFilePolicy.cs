@@ -8,9 +8,6 @@ using SixLabors.ImageSharp.Processing;
 
 namespace CnGalWebSite.DrawingBed.Services;
 
-internal sealed class ImageExtensionMismatchException(string format, string extension)
-    : Exception($"图片内容与扩展名不匹配。实际格式为 {format}，请使用 {extension} 扩展名，或将图片转换为目标格式后重试。");
-
 public static class UploadFilePolicy
 {
     public const string ImageObjectPrefix = "images/upload/validated/";
@@ -66,7 +63,7 @@ public static class UploadFilePolicy
             _ => throw new InvalidDataException("不支持的图片内容格式")
         };
         if (expectedExtension != null && GetImageContentType(expectedExtension) != GetImageContentType(extension))
-            throw new ImageExtensionMismatchException(format.Name, extension);
+            throw new InvalidDataException("图片内容与扩展名不匹配");
 
         // PNG 文本和颜色配置块会在 Identify 返回前解压，需单独限制元数据大小
         var isAnimated = extension == ".png" && await ValidatePngMetadataAsync(source, cancellationToken);
