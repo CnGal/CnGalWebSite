@@ -154,10 +154,6 @@ namespace CnGalWebSite.DrawingBed.Services
 
                 return model;
             }
-            catch (ImageExtensionMismatchException ex)
-            {
-                return new UploadResult { Uploaded = false, FileName = file.FileName, Error = ex.Message };
-            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "上传文件失败：{file}", file.Name);
