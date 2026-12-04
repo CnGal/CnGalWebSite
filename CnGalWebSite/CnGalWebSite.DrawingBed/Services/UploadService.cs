@@ -164,8 +164,9 @@ namespace CnGalWebSite.DrawingBed.Services
                 {
 
                     var url = $"{_tucangOptions.PublicBaseAddress}{result["data"]["url"].ToObject<string>().Split('/').LastOrDefault()}";
-                    await _httpClient.GetAsync(url);
-                    _logger.LogInformation("成功上传图片到TucangCC：{url}", url);
+                    using var checkRequest = new HttpRequestMessage(HttpMethod.Head, url);
+                    using var checkResponse = await _httpClient.SendAsync(checkRequest, HttpCompletionOption.ResponseHeadersRead);
+                    _logger.LogInformation("成功上传图片到TucangCC：{url}，公开链接 HEAD 状态码：{statusCode}", url, (int)checkResponse.StatusCode);
                     return url;
                 }
                 else
