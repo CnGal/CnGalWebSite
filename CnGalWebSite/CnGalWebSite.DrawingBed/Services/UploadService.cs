@@ -15,11 +15,14 @@ namespace CnGalWebSite.DrawingBed.Services
 {
     public class UploadService : IUploadService
     {
+        private const string TucangDefaultImageUrl = "https://res.cngal.org/_content/CnGalWebSite.Shared/images/default/app.png";
+
         private readonly ILogger<UploadService> _logger;
         private readonly AliyunOssOptions _aliyunOptions;
         private readonly TencentCosOptions _tencentOptions;
         private readonly TucangCcOptions _tucangOptions;
         private readonly HttpClient _httpClient;
+        private readonly IHttpClientFactory _httpClientFactory;
 
         private string _aliyunBucketName;
 
@@ -27,13 +30,15 @@ namespace CnGalWebSite.DrawingBed.Services
         private OssClient _aliyunOssClient;
 
         public UploadService(ILogger<UploadService> logger, IOptions<AliyunOssOptions> aliyunOptions,
-            IOptions<TencentCosOptions> tencentOptions, IOptions<TucangCcOptions> tucangOptions, HttpClient httpClient)
+            IOptions<TencentCosOptions> tencentOptions, IOptions<TucangCcOptions> tucangOptions,
+            HttpClient httpClient, IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
             _aliyunOptions = aliyunOptions.Value;
             _tencentOptions = tencentOptions.Value;
             _tucangOptions = tucangOptions.Value;
             _httpClient = httpClient;
+            _httpClientFactory = httpClientFactory;
 
             InitTencentOSS();
             InitAliyunOSS();
@@ -164,8 +169,19 @@ namespace CnGalWebSite.DrawingBed.Services
                 {
 
                     var url = $"{_tucangOptions.PublicBaseAddress}{result["data"]["url"].ToObject<string>().Split('/').LastOrDefault()}";
+                    using var checkClient = _httpClientFactory.CreateClient("safeOutbound");
                     using var checkRequest = new HttpRequestMessage(HttpMethod.Head, url);
-                    using var checkResponse = await _httpClient.SendAsync(checkRequest, HttpCompletionOption.ResponseHeadersRead);
+                    using var checkResponse = await checkClient.SendAsync(checkRequest, HttpCompletionOption.ResponseHeadersRead);
+                    var location = checkResponse.Headers.Location;
+                    if (checkResponse.StatusCode != System.Net.HttpStatusCode.Found
+                        || location is null
+                        || !Uri.TryCreate(checkRequest.RequestUri, location, out var redirectUri)
+                        || redirectUri.AbsoluteUri == TucangDefaultImageUrl)
+                    {
+                        throw new HttpRequestException(
+                            $"TucangCC 公开图片链接检查失败，HTTP {(int)checkResponse.StatusCode}，Location：{location}，图片：{url}");
+                    }
+
                     _logger.LogInformation("成功上传图片到TucangCC：{url}，公开链接 HEAD 状态码：{statusCode}", url, (int)checkResponse.StatusCode);
                     return url;
                 }
