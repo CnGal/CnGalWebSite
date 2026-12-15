@@ -624,7 +624,7 @@ namespace CnGalWebSite.APIServer.Application.Articles
             return model;
         }
 
-        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Article currentArticle, Article newArticle)
+        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Article currentArticle, Article newArticle, bool isCreating = false)
         {
             var examines = new List<KeyValuePair<object, Operation>>();
             //第一部分 主要信息
@@ -633,7 +633,7 @@ namespace CnGalWebSite.APIServer.Application.Articles
             //新建审核数据对象
             var examineMain = new ExamineMain
             {
-                Items = ToolHelper.GetEditingRecordFromContrastData(currentArticle, newArticle)
+                Items = ToolHelper.GetEditingRecordFromContrastData(currentArticle, newArticle, includeDefaultEnums: isCreating)
 
             };
             if (examineMain.Items.Count > 0)

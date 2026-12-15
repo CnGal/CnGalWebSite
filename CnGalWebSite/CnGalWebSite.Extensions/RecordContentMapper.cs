@@ -12,9 +12,9 @@ namespace CnGalWebSite.Extensions;
 /// <summary>Explicit projections keep historical content separate from live counters and permissions.</summary>
 public static class RecordContentMapper
 {
-    public static ExaminePreDataModel Map(EntryIndexViewModel value)
+    public static ExaminePreDataModel Map(EntryIndexViewModel value, bool isEmptyBaseline = false)
     {
-        var result = Create(value.MainPage,
+        var result = Create(value.MainPage, isEmptyBaseline,
             ("名称", value.Name), ("唯一名称", value.UniqueName), ("别称", value.AnotherName), ("简介", value.BriefIntroduction),
             ("类型", value.Type), ("样式模板", value.Template), ("配音", value.IsDubbing));
         Images(result, ("主图", value.MainPicture), ("缩略图", value.Thumbnail),
@@ -76,9 +76,9 @@ public static class RecordContentMapper
         return result;
     }
 
-    public static ExaminePreDataModel Map(ArticleViewModel value)
+    public static ExaminePreDataModel Map(ArticleViewModel value, bool isEmptyBaseline = false)
     {
-        var result = Create(value.MainPage, ("名称", value.Name), ("显示名称", value.DisplayName),
+        var result = Create(value.MainPage, isEmptyBaseline, ("名称", value.Name), ("显示名称", value.DisplayName),
             ("简介", value.BriefIntroduction), ("类型", value.Type), ("原作者", value.OriginalAuthor), ("发布时间", value.PubishTime),
             ("真实动态时间", value.RealNewsTime), ("动态类型", value.NewsType), ("用户创作", value.IsCreatedByCurrentUser));
         Images(result, ("主图", value.MainPicture), ("背景图", value.BackgroundPicture), ("小背景图", value.SmallBackgroundPicture));
@@ -90,9 +90,9 @@ public static class RecordContentMapper
         return result;
     }
 
-    public static ExaminePreDataModel Map(VideoViewModel value)
+    public static ExaminePreDataModel Map(VideoViewModel value, bool isEmptyBaseline = false)
     {
-        var result = Create(value.MainPage, ("名称", value.Name), ("显示名称", value.DisplayName),
+        var result = Create(value.MainPage, isEmptyBaseline, ("名称", value.Name), ("显示名称", value.DisplayName),
             ("简介", value.BriefIntroduction), ("类型", value.Type), ("版权", value.Copyright),
             ("时长", value.Duration), ("互动视频", value.IsInteractive), ("本人创作", value.IsCreatedByCurrentUser),
             ("原作者", value.OriginalAuthor), ("发布时间", value.PubishTime));
@@ -105,9 +105,9 @@ public static class RecordContentMapper
         return result;
     }
 
-    public static ExaminePreDataModel Map(TagIndexViewModel value)
+    public static ExaminePreDataModel Map(TagIndexViewModel value, bool isEmptyBaseline = false)
     {
-        var result = Create(null, ("名称", value.Name), ("简介", value.BriefIntroduction));
+        var result = Create(null, isEmptyBaseline, ("名称", value.Name), ("简介", value.BriefIntroduction));
         Images(result, ("主图", value.MainPicture), ("缩略图", value.Thumbnail),
             ("背景图", value.BackgroundPicture), ("小背景图", value.SmallBackgroundPicture));
         if (value.ParentTag is { Id: > 0 } parent) result.Relevances.Add(new() { tag = parent });
@@ -116,9 +116,9 @@ public static class RecordContentMapper
         return result;
     }
 
-    public static ExaminePreDataModel Map(PeripheryViewModel value)
+    public static ExaminePreDataModel Map(PeripheryViewModel value, bool isEmptyBaseline = false)
     {
-        var result = Create(null, ("名称", value.Name), ("显示名称", value.DisplayName), ("简介", value.BriefIntroduction),
+        var result = Create(null, isEmptyBaseline, ("名称", value.Name), ("显示名称", value.DisplayName), ("简介", value.BriefIntroduction),
             ("类型", value.Type), ("尺寸", value.Size), ("类别", value.Category), ("品牌", value.Brand),
             ("作者", value.Author), ("材质", value.Material), ("部件数量", value.IndividualParts),
             ("价格", value.Price), ("再版", value.IsReprint), ("装饰品", value.IsAvailableItem),
@@ -132,16 +132,20 @@ public static class RecordContentMapper
         return result;
     }
 
-    private static ExaminePreDataModel Create(string? mainPage, params (string Name, object? Value)[] fields)
+    private static ExaminePreDataModel Create(string? mainPage, bool isEmptyBaseline, params (string Name, object? Value)[] fields)
     {
         var result = new ExaminePreDataModel { MainPage = mainPage! };
-        Group(result, "主要信息", fields);
+        Group(result, "主要信息", fields, isEmptyBaseline);
         return result;
     }
 
-    private static void Group(ExaminePreDataModel result, string name, IEnumerable<(string Name, object? Value)> fields)
+    private static void Group(ExaminePreDataModel result, string name, IEnumerable<(string Name, object? Value)> fields, bool isEmptyBaseline = false)
     {
-        var values = fields.Where(f => f.Value is not null && (f.Value is not string text || !string.IsNullOrWhiteSpace(text)))
+        var values = fields.Where(f => f.Value is not null
+                && (!isEmptyBaseline || f.Value is not Enum)
+                && f.Value is not DateTime { Ticks: 0 }
+                && f.Value is not TimeSpan { Ticks: 0 }
+                && (f.Value is not string text || !string.IsNullOrWhiteSpace(text)))
             .Select(f => new KeyValueModel { DisplayName = f.Name, DisplayValue = f.Value switch
             {
                 bool b => b ? "是" : "否", Enum e => e.GetDisplayName(),

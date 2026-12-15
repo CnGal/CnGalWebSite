@@ -175,6 +175,45 @@ public class ExamineComparisonSdkTests
             }));
             Assert.That(result.Data?.ContrastId, Is.Zero);
             Assert.That(result.Data?.After.Items.Any(item => item.DisplayValue == "First version"), Is.True);
+
+            var diff = RecordDiffBuilder.Build(result.Data!.Before, result.Data.After);
+            Assert.That(diff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(diff.Items.Single(i => i.Item.Label == "类型").After?.DisplayValue, Is.EqualTo("游戏"));
+            Assert.That(diff.Items.Single(i => i.Item.Label == "样式模板").Change, Is.EqualTo(RecordChangeKind.Added));
+        });
+    }
+
+    [TestCase(ExaminedNormalListModelType.Entry, "entries", "类型", "游戏")]
+    [TestCase(ExaminedNormalListModelType.Article, "articles", "类型", "感想")]
+    [TestCase(ExaminedNormalListModelType.Video, "videos", "版权", "原创")]
+    [TestCase(ExaminedNormalListModelType.Periphery, "peripheries", "类型", "其他周边类型")]
+    public async Task FirstApprovedVersionShowsDefaultEnumAsAddedWhileLaterComparisonHidesUnchangedEnum(
+        ExaminedNormalListModelType type, string path, string enumLabel, string enumValue)
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var userCache = new ExamineUserCache(NullLogger<ExamineUserCache>.Instance);
+        using var http = Client((request, _) =>
+        {
+            var isFirst = request.RequestUri!.AbsolutePath.EndsWith($"/api/{path}/GetContrastEditRecordViews/0/20", StringComparison.Ordinal);
+            var payload = isFirst
+                ? """{"contrastId":0,"currentId":20,"contrastModel":{},"currentModel":{"name":"新对象"}}"""
+                : """{"contrastId":10,"currentId":20,"contrastModel":{"name":"旧对象"},"currentModel":{"name":"新对象"}}""";
+            return Task.FromResult(Json(HttpStatusCode.OK, payload));
+        });
+
+        var first = await Query(http, storage, userCache).GetEditRecordComparisonAsync(type, 0, 20);
+        var later = await Query(http, storage, userCache).GetEditRecordComparisonAsync(type, 10, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Success, Is.True, first.Error?.Message);
+            var firstEnum = RecordDiffBuilder.Build(first.Data!.Before, first.Data.After).Items.Single(i => i.Item.Label == enumLabel);
+            Assert.That(firstEnum.Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(firstEnum.After?.DisplayValue, Is.EqualTo(enumValue));
+
+            Assert.That(later.Success, Is.True, later.Error?.Message);
+            var laterEnum = RecordDiffBuilder.Build(later.Data!.Before, later.Data.After).Items.Single(i => i.Item.Label == enumLabel);
+            Assert.That(laterEnum.Change, Is.EqualTo(RecordChangeKind.Unchanged));
         });
     }
 

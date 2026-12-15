@@ -216,6 +216,123 @@ public class RecordReviewRegressionTests
         });
     }
 
+    [TestCase(Operation.EstablishMain, null, "类型", "游戏")]
+    [TestCase(Operation.EstablishMain, false, "类型", "游戏")]
+    [TestCase(Operation.EstablishMain, true, "类型", "游戏")]
+    [TestCase(Operation.EditArticleMain, null, "类型", "感想")]
+    [TestCase(Operation.EditArticleMain, false, "类型", "感想")]
+    [TestCase(Operation.EditArticleMain, true, "类型", "感想")]
+    [TestCase(Operation.EditVideoMain, null, "版权", "原创")]
+    [TestCase(Operation.EditVideoMain, false, "版权", "原创")]
+    [TestCase(Operation.EditVideoMain, true, "版权", "原创")]
+    [TestCase(Operation.EditPeripheryMain, null, "类型", "其他周边类型")]
+    [TestCase(Operation.EditPeripheryMain, false, "类型", "其他周边类型")]
+    [TestCase(Operation.EditPeripheryMain, true, "类型", "其他周边类型")]
+    public async Task CreationExamineShowsDefaultEnumAsAddedAcrossPendingRejectedAndApprovedStates(
+        Operation operation, bool? passed, string enumLabel, string enumValue)
+    {
+        await using var db = Context();
+        // 即使 Context 中未包含默认枚举（兼容既有历史记录），创建差异也必须展示该枚举。
+        var payload = JsonConvert.SerializeObject(new ExamineMain
+        {
+            Items = [new() { Key = "Name", Value = "测试创建" }, new() { Key = "DisplayName", Value = "测试创建" }]
+        });
+        var now = new DateTime(2026, 12, 15, 10, 0, 0);
+        Examine record;
+        switch (operation)
+        {
+            case Operation.EstablishMain:
+            {
+                var entity = passed == true ? new Entry { Name = "测试创建", DisplayName = "测试创建" } : new Entry();
+                db.Entries.Add(entity);
+                await db.SaveChangesAsync();
+                record = new Examine { EntryId = entity.Id, ApplicationUserId = AuthorId, Operation = operation, Context = payload, IsPassed = passed, ApplyTime = now, PassedTime = passed == true ? now : null };
+                break;
+            }
+            case Operation.EditArticleMain:
+            {
+                var entity = passed == true ? new Article { Name = "测试创建", DisplayName = "测试创建" } : new Article();
+                db.Articles.Add(entity);
+                await db.SaveChangesAsync();
+                record = new Examine { ArticleId = entity.Id, ApplicationUserId = AuthorId, Operation = operation, Context = payload, IsPassed = passed, ApplyTime = now, PassedTime = passed == true ? now : null };
+                break;
+            }
+            case Operation.EditVideoMain:
+            {
+                var entity = passed == true ? new Video { Name = "测试创建", DisplayName = "测试创建" } : new Video();
+                db.Videos.Add(entity);
+                await db.SaveChangesAsync();
+                record = new Examine { VideoId = entity.Id, ApplicationUserId = AuthorId, Operation = operation, Context = payload, IsPassed = passed, ApplyTime = now, PassedTime = passed == true ? now : null };
+                break;
+            }
+            default:
+            {
+                var entity = passed == true ? new Periphery { Name = "测试创建", DisplayName = "测试创建" } : new Periphery();
+                db.Peripheries.Add(entity);
+                await db.SaveChangesAsync();
+                record = new Examine { PeripheryId = entity.Id, ApplicationUserId = AuthorId, Operation = operation, Context = payload, IsPassed = passed, ApplyTime = now, PassedTime = passed == true ? now : null };
+                break;
+            }
+        }
+
+        db.Examines.Add(record);
+        await db.SaveChangesAsync();
+
+        var model = new ExamineViewModel();
+        var services = new RealRecordServices(db);
+        Assert.That(await services.Get<ExamineService>().GetExamineView(model, record), Is.True);
+
+        var diff = RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(model.BeforeModel),
+            ExaminePreviewMapper.FromPreData(model.AfterModel));
+
+        Assert.Multiple(() =>
+        {
+            var enumItem = diff.Items.Single(i => i.Item.Label == enumLabel);
+            Assert.That(enumItem.Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(enumItem.After?.DisplayValue, Is.EqualTo(enumValue));
+            Assert.That(db.ChangeTracker.HasChanges(), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task SubsequentEditDoesNotShowUnchangedDefaultEnumInPendingOrApprovedDiff()
+    {
+        await using var db = Context();
+        var entry = new Entry { Name = "已创建词条", DisplayName = "已创建词条", BriefIntroduction = "旧简介", Type = EntryType.Game };
+        db.Entries.Add(entry);
+        await db.SaveChangesAsync();
+
+        var first = Record(entry, Operation.EstablishMain, new ExamineMain
+        {
+            Items = [new() { Key = "Name", Value = "已创建词条" }, new() { Key = "DisplayName", Value = "已创建词条" }, new() { Key = "BriefIntroduction", Value = "旧简介" }]
+        }, 0);
+        var pendingEdit = new Examine
+        {
+            EntryId = entry.Id,
+            ApplicationUserId = AuthorId,
+            Operation = Operation.EstablishMain,
+            Context = JsonConvert.SerializeObject(new ExamineMain { Items = [new() { Key = "BriefIntroduction", Value = "新简介" }] }),
+            IsPassed = null,
+            ApplyTime = new DateTime(2020, 1, 1).AddMinutes(1)
+        };
+        db.Examines.AddRange(first, pendingEdit);
+        await db.SaveChangesAsync();
+
+        var services = new RealRecordServices(db);
+        var pendingModel = new ExamineViewModel();
+        Assert.That(await services.Get<ExamineService>().GetExamineView(pendingModel, pendingEdit), Is.True);
+        var pendingDiff = RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(pendingModel.BeforeModel),
+            ExaminePreviewMapper.FromPreData(pendingModel.AfterModel));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pendingDiff.Items.Where(i => i.Changed).Select(i => i.Item.Label), Is.EqualTo(new[] { "简介" }));
+            Assert.That(pendingDiff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Unchanged));
+        });
+    }
+
     private static Examine Record(Entry entry, Operation operation, object data, int offset) => new()
     {
         EntryId = entry.Id, ApplicationUserId = AuthorId, Operation = operation,

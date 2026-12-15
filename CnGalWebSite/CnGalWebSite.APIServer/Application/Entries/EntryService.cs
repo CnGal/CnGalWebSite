@@ -1702,7 +1702,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
         /// <param name="currentEntry"></param>
         /// <param name="newEntry"></param>
         /// <returns></returns>
-        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Entry currentEntry, Entry newEntry)
+        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Entry currentEntry, Entry newEntry, bool isCreating = false)
         {
             var examines = new List<KeyValuePair<object, Operation>>();
             //第一部分 主要信息
@@ -1711,7 +1711,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             //新建审核数据对象
             var examineMain = new ExamineMain
             {
-                Items = ToolHelper.GetEditingRecordFromContrastData(currentEntry, newEntry)
+                Items = ToolHelper.GetEditingRecordFromContrastData(currentEntry, newEntry, includeDefaultEnums: isCreating)
             };
             examineMain.Items.RemoveAll(s => s.Key == "PubulishTime");
             if (examineMain.Items.Count > 0)

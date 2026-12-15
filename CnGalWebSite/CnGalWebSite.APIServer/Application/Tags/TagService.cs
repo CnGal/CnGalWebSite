@@ -480,14 +480,14 @@ namespace CnGalWebSite.APIServer.Application.Tags
 
         }
 
-        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Tag currentTag, Tag newTag)
+        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Tag currentTag, Tag newTag, bool isCreating = false)
         {
             var examines = new List<KeyValuePair<object, Operation>>();
             //第一部分 主要信息
 
             var examineMain = new ExamineMain
             {
-                Items = ToolHelper.GetEditingRecordFromContrastData(currentTag, newTag)
+                Items = ToolHelper.GetEditingRecordFromContrastData(currentTag, newTag, includeDefaultEnums: isCreating)
             };
             if (currentTag.ParentCodeNavigation?.Id != newTag.ParentCodeNavigation?.Id)
             {

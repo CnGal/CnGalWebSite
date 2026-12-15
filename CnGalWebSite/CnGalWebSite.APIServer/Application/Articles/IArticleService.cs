@@ -38,7 +38,7 @@ namespace CnGalWebSite.APIServer.Application.Articles
 
         Task<ArticleInforTipViewModel> GetPublicSummaryAsync(long id, System.Threading.CancellationToken cancellationToken = default);
 
-        List<KeyValuePair<object, Operation>> ExaminesCompletion(Article currentArticle, Article newArticle);
+        List<KeyValuePair<object, Operation>> ExaminesCompletion(Article currentArticle, Article newArticle, bool isCreating = false);
 
         List<ArticleViewModel> ConcompareAndGenerateModel(Article currentArticle, Article newArticle);
 

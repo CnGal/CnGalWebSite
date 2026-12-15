@@ -32,7 +32,7 @@ namespace CnGalWebSite.APIServer.Application.Peripheries
 
        PeripheryViewModel GetPeripheryViewModel(Periphery periphery);
 
-        List<KeyValuePair<object, Operation>> ExaminesCompletion(Periphery currentPeriphery, Periphery newPeriphery);
+        List<KeyValuePair<object, Operation>> ExaminesCompletion(Periphery currentPeriphery, Periphery newPeriphery, bool isCreating = false);
 
        List<PeripheryViewModel> ConcompareAndGenerateModel(Periphery currentPeriphery, Periphery newPeriphery);
 
