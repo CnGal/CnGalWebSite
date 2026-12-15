@@ -114,6 +114,7 @@
 
 .cg-select__option {
     width: 100%;
+    flex: none;
     border: 0;
     background: transparent;
     color: var(--cg-color-text);

@@ -82,9 +82,13 @@
 
 ## Architecture
 
+The main site uses .NET 10, Blazor with static SSR and InteractiveServer components, an ASP.NET Core API, and EF Core with MySQL 8.
+
 <span id="nav-7"></span>
 
 ## Getting Started
+
+See the [local development guide (Chinese)](Docs/development/HowToRun.md) for setup and tests.
 
 
 

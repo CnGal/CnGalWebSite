@@ -1271,7 +1271,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             //添加制作组发行商QQ群
             if (entry.Type == EntryType.Game)
             {
-                var qqIcon = informationTypes.FirstOrDefault(s => s.Name == "QQ群").Icon;
+                var qqIcon = informationTypes.FirstOrDefault(s => s.Name == "QQ群")?.Icon ?? "mdi-vector-point";
                 var publisherIds = entry.EntryStaffFromEntryNavigation.Where(s => s.PositionGeneral == PositionGeneralType.Publisher || s.PositionGeneral == PositionGeneralType.ProductionGroup).Select(s => s.ToEntry);
                 foreach (var item in relstionsAndStaffs.Where(s => publisherIds.Contains(s.Id) && s.Information.Any(s => s.DisplayName == "QQ群" && string.IsNullOrWhiteSpace(s.DisplayValue) == false)))
                 {
@@ -2992,11 +2992,12 @@ namespace CnGalWebSite.APIServer.Application.Entries
         {
             if (string.IsNullOrWhiteSpace(text) == false)
             {
-                var publishers = text.Replace("，", ",").Replace("、", ",").Split(',').ToList();
-                publishers.RemoveAll(s => string.IsNullOrWhiteSpace(s));
-
-                var publisherEntries = await _entryRepository.GetAll().Where(s => publishers.Contains(s.Name)).ToListAsync();
-                foreach (var publisher in publishers)
+                var publishers = text.Split([',', '，', '、']).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+                var entries = _entryRepository.GetAll();
+                var resolved = await EntryEditNames.FindPaddedNamesAsync(publishers, entries.Select(e => e.Name));
+                var names = publishers.Select(raw => resolved.GetValueOrDefault(raw, raw)).Distinct().ToArray();
+                var publisherEntries = await entries.Where(s => names.Contains(s.Name)).ToListAsync();
+                foreach (var publisher in names)
                 {
                     var publisherEntry = publisherEntries.FirstOrDefault(s => s.Name == publisher);
 

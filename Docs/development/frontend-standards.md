@@ -1,8 +1,8 @@
-# CnGal 主站前端重构编码规范（Blazor + SDK）
+# 主站前端编码规范（Blazor + SDK）
 
-## 1. 文档定位
+## 1. 适用范围
 
-本规范用于指导以下项目的重构与后续增量开发：
+本规范适用于以下主站项目：
 
 - `CnGalWebSite.MainSite`（Host 启动层）
 - `CnGalWebSite.MainSite.Shared`（页面/组件层）
