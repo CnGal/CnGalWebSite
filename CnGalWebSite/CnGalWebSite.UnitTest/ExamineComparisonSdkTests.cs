@@ -175,6 +175,45 @@ public class ExamineComparisonSdkTests
             }));
             Assert.That(result.Data?.ContrastId, Is.Zero);
             Assert.That(result.Data?.After.Items.Any(item => item.DisplayValue == "First version"), Is.True);
+
+            var diff = RecordDiffBuilder.Build(result.Data!.Before, result.Data.After);
+            Assert.That(diff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(diff.Items.Single(i => i.Item.Label == "类型").After?.DisplayValue, Is.EqualTo("游戏"));
+            Assert.That(diff.Items.Single(i => i.Item.Label == "样式模板").Change, Is.EqualTo(RecordChangeKind.Added));
+        });
+    }
+
+    [TestCase(ExaminedNormalListModelType.Entry, "entries", "类型", "游戏")]
+    [TestCase(ExaminedNormalListModelType.Article, "articles", "类型", "感想")]
+    [TestCase(ExaminedNormalListModelType.Video, "videos", "版权", "原创")]
+    [TestCase(ExaminedNormalListModelType.Periphery, "peripheries", "类型", "其他周边类型")]
+    public async Task FirstApprovedVersionShowsDefaultEnumAsAddedWhileLaterComparisonHidesUnchangedEnum(
+        ExaminedNormalListModelType type, string path, string enumLabel, string enumValue)
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var userCache = new ExamineUserCache(NullLogger<ExamineUserCache>.Instance);
+        using var http = Client((request, _) =>
+        {
+            var isFirst = request.RequestUri!.AbsolutePath.EndsWith($"/api/{path}/GetContrastEditRecordViews/0/20", StringComparison.Ordinal);
+            var payload = isFirst
+                ? """{"contrastId":0,"currentId":20,"contrastModel":{},"currentModel":{"name":"新对象"}}"""
+                : """{"contrastId":10,"currentId":20,"contrastModel":{"name":"旧对象"},"currentModel":{"name":"新对象"}}""";
+            return Task.FromResult(Json(HttpStatusCode.OK, payload));
+        });
+
+        var first = await Query(http, storage, userCache).GetEditRecordComparisonAsync(type, 0, 20);
+        var later = await Query(http, storage, userCache).GetEditRecordComparisonAsync(type, 10, 20);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Success, Is.True, first.Error?.Message);
+            var firstEnum = RecordDiffBuilder.Build(first.Data!.Before, first.Data.After).Items.Single(i => i.Item.Label == enumLabel);
+            Assert.That(firstEnum.Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(firstEnum.After?.DisplayValue, Is.EqualTo(enumValue));
+
+            Assert.That(later.Success, Is.True, later.Error?.Message);
+            var laterEnum = RecordDiffBuilder.Build(later.Data!.Before, later.Data.After).Items.Single(i => i.Item.Label == enumLabel);
+            Assert.That(laterEnum.Change, Is.EqualTo(RecordChangeKind.Unchanged));
         });
     }
 
@@ -357,6 +396,50 @@ public class ExamineComparisonSdkTests
             Assert.That(diff.Items.Where(i => !i.Changed).Select(i => i.Item.Key), Does.Contain("text/1").And.Contain("text/2"));
         });
     }
+    [Test]
+    public void MediaMatchesUseUniqueUrlsBeforeNamesAndIgnoreDefaultPriorities()
+    {
+        static RecordPreviewItem Media(string key, string label, string url, RecordPreviewKind kind = RecordPreviewKind.Image) =>
+            new() { Key = key, Group = "媒体", Kind = kind, Label = label, Value = url, Url = url,
+                Properties = [new() { Key = "Priority", Value = "0" }] };
+        var before = new RecordPreviewModel { Items = [
+            Media("a", "封面", "1"), Media("b", "宣传", "2"), Media("c", "旧", "3"),
+            Media("old/0", "原名", "4", RecordPreviewKind.Audio), Media("old/1", "不变", "5", RecordPreviewKind.Audio)
+        ] };
+        var after = new RecordPreviewModel { Items = [
+            Media("d", "封面", "2"), Media("e", "宣传", "1"), Media("f", "新", "6"),
+            Media("new/0", "不变", "5", RecordPreviewKind.Audio), Media("new/1", "改名", "4", RecordPreviewKind.Audio)
+        ] };
+        var rows = RecordDiffBuilder.Build(before, after).Items;
+        Assert.That(rows.Where(r => r.Change == RecordChangeKind.Modified).Select(r => r.After!.Url), Is.EqualTo(new[] { "1", "2", "4" }));
+        Assert.That(rows.Single(r => r.Change == RecordChangeKind.Added).Item.Url, Is.EqualTo("6"));
+        Assert.That(rows.Single(r => r.Change == RecordChangeKind.Removed).Item.Url, Is.EqualTo("3"));
+        Assert.That(rows.Single(r => !r.Changed).Item.Url, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public void PicturePathsMatchAcrossProxiesAndSizesBeforeSwappedLabels()
+    {
+        const string original = "https://image.cngal.org/images/upload/20231108/b10db068dafcc6df54bb6a665a7070d7c7331196.png";
+        const string proxy = "https://tucang.cngal.top/api/image/show/47560a67088d68778f872c64ba8ad338?";
+        static RecordPreviewItem Picture(string label, string url) =>
+            new() { Key = url, Kind = RecordPreviewKind.Image, Group = "图片", Label = label, Value = url, Url = url };
+        var before = new RecordPreviewModel { Items = [
+            Picture("封面", original), Picture("立绘", "http://pic.cngal.top/images/role.md.png?size=1"),
+            Picture("", "https://example.org/common/hero-001.jpg")
+        ] };
+        var after = new RecordPreviewModel { Items = [
+            Picture("封面", "https://image.cngal.org/images/role.png?size=2"),
+            Picture("立绘", proxy + Uri.EscapeDataString(original)),
+            Picture("", "https://example.org/common/hero-002.jpg")
+        ] };
+        var rows = RecordDiffBuilder.Build(before, after).Items;
+        Assert.That(rows.Where(r => r.Change == RecordChangeKind.Modified).Select(r => r.After!.Label),
+            Is.EqualTo(new[] { "立绘", "封面" }));
+        Assert.That(rows.Count(r => r.Change == RecordChangeKind.Added), Is.EqualTo(1));
+        Assert.That(rows.Count(r => r.Change == RecordChangeKind.Removed), Is.EqualTo(1));
+    }
+
     private static ExamineQueryService Query(HttpClient http, MemoryCache storage, ExamineUserCache users)
         => new(http, new PublicDataCache(storage, new User()), NullLogger<ExamineQueryService>.Instance, users, new User());
     private static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send)

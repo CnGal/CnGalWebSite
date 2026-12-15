@@ -26,8 +26,55 @@ public static class RecordTextDiff
         if (string.Equals(before, after, StringComparison.Ordinal))
             return Coalesce([new(before, RecordTextChangeKind.Unchanged)]);
 
-        var beforeTokens = Tokenize(before);
-        var afterTokens = Tokenize(after);
+        if ((long)before.Length * after.Length > MaxLcsCells && (before.Contains('\n') || after.Contains('\n')))
+            return DiffLines(before, after);
+        return DiffTokens(Tokenize(before), Tokenize(after));
+    }
+
+    // Use complete lines as anchors before applying the bounded token diff to each changed region.
+    private static IReadOnlyList<RecordTextSegment> DiffLines(string before, string after)
+    {
+        var lines = DiffTokens(Lines(before), Lines(after));
+        var result = new List<RecordTextSegment>();
+        var removed = new StringBuilder();
+        var added = new StringBuilder();
+        foreach (var line in lines)
+        {
+            if (line.Change == RecordTextChangeKind.Removed) removed.Append(line.Text);
+            else if (line.Change == RecordTextChangeKind.Added) added.Append(line.Text);
+            else
+            {
+                Flush();
+                result.Add(line);
+            }
+        }
+        Flush();
+        return Coalesce(result);
+
+        void Flush()
+        {
+            if (removed.Length == 0 && added.Length == 0) return;
+            result.AddRange(DiffTokens(Tokenize(removed.ToString()), Tokenize(added.ToString())));
+            removed.Clear();
+            added.Clear();
+        }
+
+        static List<string> Lines(string text)
+        {
+            var result = new List<string>();
+            for (var start = 0; start < text.Length;)
+            {
+                var end = text.IndexOf('\n', start);
+                if (end < 0) end = text.Length - 1;
+                result.Add(text[start..(end + 1)]);
+                start = end + 1;
+            }
+            return result;
+        }
+    }
+
+    private static IReadOnlyList<RecordTextSegment> DiffTokens(List<string> beforeTokens, List<string> afterTokens)
+    {
         var all = new List<RecordTextSegment>();
 
         var prefix = 0;
@@ -81,7 +128,7 @@ public static class RecordTextDiff
 
     private static void AppendLcsDiff(List<RecordTextSegment> result, List<string> before, List<string> after)
     {
-        if ((long)before.Count * after.Count > MaxLcsCells)
+        if (before.Count == 0 || after.Count == 0 || (long)before.Count * after.Count > MaxLcsCells)
         {
             foreach (var token in before) Append(result, token, RecordTextChangeKind.Removed);
             foreach (var token in after) Append(result, token, RecordTextChangeKind.Added);

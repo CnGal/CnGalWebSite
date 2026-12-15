@@ -1,4 +1,4 @@
-﻿"""Local-only fixture API for ExamineBrowserTests. No production data or credentials.
+"""Local-only fixture API for ExamineBrowserTests. No production data or credentials.
 Run: python CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/examine_api.py
 """
 import json
@@ -141,6 +141,31 @@ def record(record_id):
                 "audio": [],
             },
         )
+    if record_id == 112:
+        before, after = result["beforeModel"], result["afterModel"]
+        before["texts"][0]["informations"].append({"displayName": "旧别名", "displayValue": "Summer"})
+        after["texts"][0]["informations"].append({"displayName": "发行日期", "displayValue": "2026 年 12 月 15 日"})
+        after["pictures"][0].update(note="夏日主视觉", priority=3)
+        after["audio"][0].update(name="片尾曲试听", briefIntroduction="更新后的试听片段")
+        after["outlinks"][0].update(displayValue="官方网站", link="https://example.com/new")
+        after["relevances"].append({"tag": {"id": 123, "name": "校园"}})
+        before["mainPage"] += '<p><a href="/old">详情</a></p>'
+        after["mainPage"] += '<p><a href="/new">详情</a></p>'
+        result["rawContent"] = "新标题\r\n原文 &amp; <strong>示例</strong>\n新结尾"
+        result["rawBeforeContent"] = result["rawContent"].replace("新", "旧")
+    if record_id == 113:
+        result.update(isPassed=True)
+    if record_id in (114, 115):
+        result["beforeModel"] = empty_model()
+        fields = [("唯一名称", "111111"), ("显示名称", "星海"), ("简介", "第一行\n第二行")]
+        result["afterModel"] = empty_model()
+        result["afterModel"]["texts"] = [{"modifier": "主要信息", "informations": [
+            {"displayName": key, "displayValue": value} for key, value in fields]}]
+        result["rawContent"] = json.dumps({"Items": [
+            {"Key": key, "Value": value} for key, (_, value) in zip(
+                ("Name", "DisplayName", "BriefIntroduction"), fields)
+        ]}, ensure_ascii=False, separators=(",", ":"))
+        result["rawBeforeContent"] = None if record_id == 114 else result["rawContent"].replace("星海", "星空")
     if record_id == 111:
         result.update(beforeModel=empty_model(), afterModel=empty_model(), editOverview="", note="", comments="")
     if record_id in STATE:
@@ -149,7 +174,7 @@ def record(record_id):
 
 
 def overview(record_id):
-    ids = [] if record_id == 900 else [record_id] if record_id == 901 else list(range(10, 31)) + ([102] if record_id == 102 else [])
+    ids = [] if record_id == 900 else [record_id] if record_id == 901 else list(range(10, 31)) + ([record_id] if record_id in (102, 113) else [])
     return {
         "objectId": 42,
         "objectName": "夏日回响 · 特别篇",
@@ -265,6 +290,11 @@ class Handler(BaseHTTPRequestHandler):
                 "id": 42, "name": "图片注释测试", "type": 1,
                 "mainPicture": MEDIA, "mainPage": caption_body(),
             })
+        if path == "/api/entries/getentryeditrecordpreview/42":
+            return self.send({"totalCount": 1, "items": [{
+                "id": 20, "operation": 2, "applyTime": "2026-11-12T09:30:00",
+                "authorName": "星海编辑", "authorPhoto": MEDIA, "authorRanks": [],
+            }]})
         if path == "/api/entries/getentryeditinforbindmodel/42":
             return self.send({"examines": [{
                 "id": 20, "type": 0, "operation": 2, "isPassed": True,
@@ -287,6 +317,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(record(record_id))
         if "getcontrasteditrecordviews/" in path:
             before, after = map(int, path.split("/")[-2:])
+            if after == 113 and "retry" not in COUNTS:
+                COUNTS["retry"] = 1
+                time.sleep(.6)
+                return self.send({}, 400)
             return self.send({
                 "contrastId": before,
                 "currentId": after,

@@ -15,6 +15,8 @@ public sealed class RecordPreviewItem
     public string Key { get; set; } = string.Empty;
     public string Group { get; set; } = string.Empty;
     public RecordPreviewKind Kind { get; set; }
+    // Repeated text fields keep distinct keys, but equal values should match before pairing by order.
+    internal string? RepeatedFieldKey { get; init; }
     public string Label { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
     public string DisplayValue { get; set; } = string.Empty;

@@ -63,26 +63,127 @@ public class RecordTextDiffTests
     [Test]
     public void HtmlDiffMarksInsertedAndDeletedContent()
     {
-        var diff = RecordHtmlDiff.Build("<p>旧内容</p>", "<p>新内容</p>");
-        Assert.That(diff, Does.Contain("<del").And.Contain("<ins"));
-        Assert.That(RecordHtmlDiff.Build(string.Empty, "<p>新内容</p>"), Does.StartWith("<ins").And.EndWith("</ins>"));
-        Assert.That(RecordHtmlDiff.Build("<p>旧内容</p>", string.Empty), Does.StartWith("<del").And.EndWith("</del>"));
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p>旧内容</p>", "<p>新内容</p>", ref count);
+        Assert.That(diff.Before, Does.Contain("<del").And.Not.Contain("<ins"));
+        Assert.That(diff.After, Does.Contain("<ins").And.Not.Contain("<del"));
+        Assert.That(count, Is.EqualTo(1));
     }
 
     [Test]
     public void SourceInsAndDelElementsAreNotConfusedWithGeneratedChanges()
     {
-        var inserted = RecordHtmlDiff.Build(string.Empty, "<p><del>retained text</del></p>");
-        var removed = RecordHtmlDiff.Build("<p><ins>retained text</ins></p>", string.Empty);
+        const string source = "<p><del>retained</del><ins>text</ins>";
+        var count = 0;
+        var diff = RecordHtmlDiff.Build(source + "旧</p>", source + "新</p>", ref count);
+        Assert.That(diff.Before, Does.StartWith(source).And.Contain("record-diff-deleted"));
+        Assert.That(diff.After, Does.StartWith(source).And.Contain("record-diff-inserted"));
+    }
+
+    [Test]
+    public void AttributeChangesRetainBothTargetsAndDoNotInterpretEntities()
+    {
+        const string source = "<p><a href=\"/old\">&lt;script&gt;</a><img src=\"/a.png\"></p>";
+        var count = 0;
+        var diff = RecordHtmlDiff.Build(source, source.Replace("/old", "/new").Replace("/a.png", "/b.png"), ref count);
+        Assert.That(diff.Before, Is.EqualTo(source));
+        Assert.That(diff.After, Does.Contain("/new").And.Contain("/b.png").And.Not.Contain("<script>"));
+        Assert.That(diff.BeforeMarkup, Does.Contain("/old").And.Contain("/a.png"));
+        Assert.That(diff.AfterMarkup, Does.Contain("/new").And.Contain("/b.png"));
+    }
+
+    [Test]
+    public void MovedFormattingBoundaryWithTextEditProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p><b>甲</b>乙</p>", "<p><b>甲乙</b>丙</p>", ref count);
 
         Assert.Multiple(() =>
         {
-            Assert.That(inserted, Does.Contain("record-diff-inserted"));
-            Assert.That(inserted, Does.Contain("<del>retained text</del>"));
-            Assert.That(inserted, Does.Not.Contain("record-diff-deleted"));
-            Assert.That(removed, Does.Contain("record-diff-deleted"));
-            Assert.That(removed, Does.Contain("<ins>retained text</ins>"));
-            Assert.That(removed, Does.Not.Contain("record-diff-inserted"));
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.Not.Null.And.Contain("</b>"));
+            Assert.That(diff.AfterMarkup, Is.Not.Null.And.Contain("</b>"));
+            Assert.That(diff.BeforeMarkup, Is.Not.EqualTo(diff.AfterMarkup));
+            Assert.That(diff.After, Does.Contain("<ins class=\"record-diff-inserted\" data-diff-pos=\"2\">丙</ins>"));
+            Assert.That(count, Is.EqualTo(2));
         });
+    }
+
+    [Test]
+    public void MergedParagraphBoundaryWithTextEditProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p>甲</p><p>乙</p>", "<p>甲乙</p><p>丙</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.Not.Null.And.Contain("</p>"));
+            Assert.That(diff.AfterMarkup, Is.Not.Null.And.Contain("</p>"));
+            Assert.That(diff.BeforeMarkup, Is.Not.EqualTo(diff.AfterMarkup));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void MovedFormattingBoundaryInsideChangedAsciiWordProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p><b>ab</b>c</p>", "<p><b>abc</b>d</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.EqualTo("ab</b>c"));
+            Assert.That(diff.AfterMarkup, Is.EqualTo("abc</b>d"));
+            // Word-level text highlights are preserved.
+            Assert.That(diff.Before, Does.Contain("<del class=\"record-diff-deleted\" data-diff-pos=\"2\">ab</del></b><del class=\"record-diff-deleted\" data-diff-pos=\"2\">c</del>"));
+            Assert.That(diff.After, Does.Contain("<ins class=\"record-diff-inserted\" data-diff-pos=\"2\">abc</ins></b><ins class=\"record-diff-inserted\" data-diff-pos=\"2\">d</ins>"));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void MovedFormattingBoundaryInsideDoubleEditedAsciiWordProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p><b>ab</b>c</p>", "<p>x<b>abc</b>y</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.EqualTo("ab</b>c"));
+            Assert.That(diff.AfterMarkup, Is.EqualTo("xabc</b>y"));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
+    [TestCase("<p>旧内容</p>", "<p>新内容</p>")]
+    [TestCase("<p><b>甲</b>乙</p>", "<p><b>甲</b>乙丙</p>")]
+    [TestCase("<p><b>旧</b>保留</p>", "<p><b>新</b>保留</p>")]
+    [TestCase("<p>甲</p><p>旧</p>", "<p>甲</p><p>新</p>")]
+    [TestCase("<p><b>ab</b>c</p>", "<p><b>ab</b>cd</p>")]
+    [TestCase("<p><b>foo</b>bar</p>", "<p><b>foo</b>baz</p>")]
+    [TestCase("<p><b>hi</b></p><p>there</p>", "<p><b>bye</b></p><p>world</p>")]
+    public void OrdinaryTextEditsDoNotProduceMarkupMarkers(string before, string after)
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build(before, after, ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.Null);
+            Assert.That(diff.BeforeMarkup, Is.Null);
+            Assert.That(diff.AfterMarkup, Is.Null);
+            Assert.That(count, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void LongTextKeepsStableParagraphBetweenTwoChanges()
+    {
+        var stable = new string('中', 9000);
+        var result = RecordTextDiff.Build("旧\n" + stable + "\n旧", "新\n" + stable + "\n新");
+        Assert.That(result.Any(s => s.Change == RecordTextChangeKind.Unchanged && s.Text.Contains(stable)), Is.True);
     }
 }

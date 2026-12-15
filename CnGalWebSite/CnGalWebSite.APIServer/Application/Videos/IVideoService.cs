@@ -23,7 +23,7 @@ namespace CnGalWebSite.APIServer.Application.Videos
 
         VideoViewModel GetViewModel(Video video);
 
-        List<KeyValuePair<object, Operation>> ExaminesCompletion(Video currentVideo, Video newVideo);
+        List<KeyValuePair<object, Operation>> ExaminesCompletion(Video currentVideo, Video newVideo, bool isCreating = false);
 
         List<VideoViewModel> ConcompareAndGenerateModel(Video currentVideo, Video newVideo);
 

@@ -574,6 +574,13 @@ namespace CnGalWebSite.DataModel.Helper
             return temp1 == temp2;
         }
 
+        private static bool IsExamineEnum(Type type) =>
+            type == typeof(EntryType)
+            || type == typeof(EntryStyleTemplate)
+            || type == typeof(ArticleType)
+            || type == typeof(PeripheryType)
+            || type == typeof(CopyrightType);
+
         public static void ModifyDataAccordingToEditingRecord<TResult>(TResult data, List<ExamineMainAlone> examines) where TResult : class
         {
             var t = data.GetType();
@@ -582,21 +589,9 @@ namespace CnGalWebSite.DataModel.Helper
                 var pt = t.GetProperty(item.Key);
                 if (pt != null)
                 {
-                    if (pt.PropertyType == typeof(EntryType))
+                    if (IsExamineEnum(pt.PropertyType))
                     {
-                        pt.SetValue(data, (EntryType)int.Parse(item.Value), null);
-                    }
-                    else if (pt.PropertyType == typeof(ArticleType))
-                    {
-                        pt.SetValue(data, (ArticleType)int.Parse(item.Value), null);
-                    }
-                    else if (pt.PropertyType == typeof(PeripheryType))
-                    {
-                        pt.SetValue(data, (PeripheryType)int.Parse(item.Value), null);
-                    }
-                    else if (pt.PropertyType == typeof(CopyrightType))
-                    {
-                        pt.SetValue(data, (CopyrightType)int.Parse(item.Value), null);
+                        pt.SetValue(data, Enum.ToObject(pt.PropertyType, int.Parse(item.Value)), null);
                     }
                     else if (pt.PropertyType == typeof(DateTime))
                     {
@@ -642,14 +637,14 @@ namespace CnGalWebSite.DataModel.Helper
             }
         }
 
-        public static List<ExamineMainAlone> GetEditingRecordFromContrastData<TResult>(TResult currentItem, TResult newItem) where TResult : class
+        public static List<ExamineMainAlone> GetEditingRecordFromContrastData<TResult>(TResult currentItem, TResult newItem, bool includeDefaultEnums = false) where TResult : class
         {
             var model = new List<ExamineMainAlone>();
 
             var t = currentItem.GetType();
             var pts = t.GetProperties();
             foreach (var item in pts.Where(s => s.PropertyType == typeof(string) || s.PropertyType == typeof(DateTime) || s.PropertyType == typeof(DateTime?) || s.PropertyType == typeof(TimeSpan)
-            || s.PropertyType == typeof(EntryType) || s.PropertyType == typeof(ArticleType) || s.PropertyType == typeof(PeripheryType) || s.PropertyType == typeof(CopyrightType) || s.PropertyType == typeof(bool) || s.PropertyType == typeof(int)))
+            || IsExamineEnum(s.PropertyType) || s.PropertyType == typeof(bool) || s.PropertyType == typeof(int)))
             {
                 //特殊字段跳过
                 if (item.Name == "MainPage" || item.Name == "CreateTime" || item.Name == "LastEditTime" || item.Name == "CreateUserId")
@@ -673,7 +668,8 @@ namespace CnGalWebSite.DataModel.Helper
                     continue;
                 }
 
-                if (currentValue == null || newValue == null || currentValue.ToString() != newValue.ToString())
+                var isEnum = IsExamineEnum(item.PropertyType);
+                if ((includeDefaultEnums && isEnum) || currentValue == null || newValue == null || currentValue.ToString() != newValue.ToString())
                 {
                     if (item.PropertyType == typeof(DateTime))
                     {
@@ -683,7 +679,7 @@ namespace CnGalWebSite.DataModel.Helper
                             Value = ((DateTime)newValue).ToString("O")
                         });
                     }
-                    if (item.PropertyType == typeof(DateTime?))
+                    else if (item.PropertyType == typeof(DateTime?))
                     {
                         model.Add(new ExamineMainAlone
                         {
@@ -691,36 +687,12 @@ namespace CnGalWebSite.DataModel.Helper
                             Value = ((DateTime?)newValue)?.ToString("O")
                         });
                     }
-                    else if (item.PropertyType == typeof(ArticleType))
+                    else if (isEnum)
                     {
                         model.Add(new ExamineMainAlone
                         {
                             Key = item.Name,
-                            Value = ((int)(ArticleType)newValue).ToString()
-                        });
-                    }
-                    else if (item.PropertyType == typeof(EntryType))
-                    {
-                        model.Add(new ExamineMainAlone
-                        {
-                            Key = item.Name,
-                            Value = ((int)(EntryType)newValue).ToString()
-                        });
-                    }
-                    else if (item.PropertyType == typeof(PeripheryType))
-                    {
-                        model.Add(new ExamineMainAlone
-                        {
-                            Key = item.Name,
-                            Value = ((int)(PeripheryType)newValue).ToString()
-                        });
-                    }
-                    else if (item.PropertyType == typeof(CopyrightType))
-                    {
-                        model.Add(new ExamineMainAlone
-                        {
-                            Key = item.Name,
-                            Value = ((int)(CopyrightType)newValue).ToString()
+                            Value = Convert.ToInt32(newValue).ToString()
                         });
                     }
                     else if (item.PropertyType == typeof(string))

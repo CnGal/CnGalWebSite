@@ -519,7 +519,7 @@ namespace CnGalWebSite.APIServer.Application.Videos
         /// <param name="currentVideo"></param>
         /// <param name="newVideo"></param>
         /// <returns></returns>
-        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Video currentVideo, Video newVideo)
+        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Video currentVideo, Video newVideo, bool isCreating = false)
         {
             var examines = new List<KeyValuePair<object, Operation>>();
             //第一部分 主要信息
@@ -528,7 +528,7 @@ namespace CnGalWebSite.APIServer.Application.Videos
             //新建审核数据对象
             var examineMain = new ExamineMain
             {
-                Items = ToolHelper.GetEditingRecordFromContrastData(currentVideo, newVideo)
+                Items = ToolHelper.GetEditingRecordFromContrastData(currentVideo, newVideo, includeDefaultEnums: isCreating)
 
             };
             if (examineMain.Items.Count > 0)
@@ -1237,11 +1237,14 @@ namespace CnGalWebSite.APIServer.Application.Videos
                     DisplayValue = item.BriefIntroduction,
                 });
             }
-            texts.Add(new KeyValueModel
+            if (string.IsNullOrWhiteSpace(item.Type) == false)
             {
-                DisplayName = "类型",
-                DisplayValue = item.Type,
-            });
+                texts.Add(new KeyValueModel
+                {
+                    DisplayName = "类型",
+                    DisplayValue = item.Type,
+                });
+            }
             texts.Add(new KeyValueModel
             {
                 DisplayName = "版权",
@@ -1250,18 +1253,21 @@ namespace CnGalWebSite.APIServer.Application.Videos
             texts.Add(new KeyValueModel
             {
                 DisplayName = "互动视频",
-                DisplayValue = item.IsInteractive?"是":"否",
+                DisplayValue = item.IsInteractive ? "是" : "否",
             });
             texts.Add(new KeyValueModel
             {
                 DisplayName = "本人创作",
                 DisplayValue = item.IsCreatedByCurrentUser ? "是" : "否",
             });
-            texts.Add(new KeyValueModel
+            if (item.Duration != TimeSpan.Zero)
             {
-                DisplayName = "时长",
-                DisplayValue = item.Duration.ToString()
-            });
+                texts.Add(new KeyValueModel
+                {
+                    DisplayName = "时长",
+                    DisplayValue = item.Duration.ToString()
+                });
+            }
 
 
             if (string.IsNullOrWhiteSpace(item.OriginalAuthor) == false)
@@ -1273,11 +1279,14 @@ namespace CnGalWebSite.APIServer.Application.Videos
                 });
             }
 
-            texts.Add(new KeyValueModel
+            if (item.PubishTime != default)
             {
-                DisplayName = "发布时间",
-                DisplayValue = item.PubishTime.ToString("G"),
-            });
+                texts.Add(new KeyValueModel
+                {
+                    DisplayName = "发布时间",
+                    DisplayValue = item.PubishTime.ToString("G"),
+                });
+            }
 
             model.Texts.Add(new InformationsModel
             {

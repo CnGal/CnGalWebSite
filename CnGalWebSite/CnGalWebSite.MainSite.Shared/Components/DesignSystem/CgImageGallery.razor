@@ -25,11 +25,18 @@
                 var activeClass = i == 0 ? " cg-image-gallery__preview-slide--active" : "";
 
                 <a class="cg-image-gallery__preview-slide@(activeClass)" data-index="@i" href="@item.Url">
-                    <img src="@item.Url"
-                         alt="@(item.Alt ?? $"图片 {i + 1}")"
-                         loading="@(i == 0 ? "eager" : "lazy")"
-                         fetchpriority="@(i == 0 ? "high" : "low")"
-                         decoding="async" />
+                    @if (PreviewTemplate is not null)
+                    {
+                        @PreviewTemplate(item)
+                    }
+                    else
+                    {
+                        <img src="@item.Url"
+                             alt="@(item.Alt ?? $"图片 {i + 1}")"
+                             loading="@(i == 0 ? "eager" : "lazy")"
+                             fetchpriority="@(i == 0 ? "high" : "low")"
+                             decoding="async" />
+                    }
                 </a>
             }
 
@@ -42,44 +49,47 @@
         </div>
 
         @* ── 胶片缩略图区 ── *@
-        <div class="cg-image-gallery__filmstrip">
-            @if (total > 1)
-            {
-                <button type="button"
-                        class="cg-image-gallery__filmstrip-btn cg-image-gallery__filmstrip-btn--prev"
-                        aria-label="向左滚动">
-                    <CgMdiIcon Name="mdiChevronLeft" aria-hidden="true" />
-                </button>
-            }
-
-            <div class="cg-image-gallery__filmstrip-track">
-                @for (var i = 0; i < total; i++)
+        @if (ShowFilmstrip)
+        {
+            <div class="cg-image-gallery__filmstrip">
+                @if (total > 1)
                 {
-                    var item = items[i];
-                    var activeClass = i == 0 ? " cg-image-gallery__thumbnail--active" : "";
+                    <button type="button"
+                            class="cg-image-gallery__filmstrip-btn cg-image-gallery__filmstrip-btn--prev"
+                            aria-label="向左滚动">
+                        <CgMdiIcon Name="mdiChevronLeft" aria-hidden="true" />
+                    </button>
+                }
 
-                    <a class="cg-image-gallery__thumbnail@(activeClass)" href="@item.Url"
-                         data-index="@i"
+                <div class="cg-image-gallery__filmstrip-track">
+                    @for (var i = 0; i < total; i++)
+                    {
+                        var item = items[i];
+                        var activeClass = i == 0 ? " cg-image-gallery__thumbnail--active" : "";
+
+                        <a class="cg-image-gallery__thumbnail@(activeClass)" href="@item.Url"
+                             data-index="@i"
 
 
-                         aria-label="@(item.Alt ?? $"查看第 {i + 1} 张图片")">
-                        <img src="@item.Url"
-                             alt="@(item.Alt ?? $"缩略图 {i + 1}")"
-                             loading="lazy"
-                             decoding="async" />
-                    </a>
+                             aria-label="@(item.Alt ?? $"查看第 {i + 1} 张图片")">
+                            <img src="@item.Url"
+                                 alt="@(item.Alt ?? $"缩略图 {i + 1}")"
+                                 loading="lazy"
+                                 decoding="async" />
+                        </a>
+                    }
+                </div>
+
+                @if (total > 1)
+                {
+                    <button type="button"
+                            class="cg-image-gallery__filmstrip-btn cg-image-gallery__filmstrip-btn--next"
+                            aria-label="向右滚动">
+                        <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
+                    </button>
                 }
             </div>
-
-            @if (total > 1)
-            {
-                <button type="button"
-                        class="cg-image-gallery__filmstrip-btn cg-image-gallery__filmstrip-btn--next"
-                        aria-label="向右滚动">
-                    <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
-                </button>
-            }
-        </div>
+        }
 
         @* ── 全屏模态层（默认隐藏，JS 控制显示） ── *@
         <dialog class="cg-image-gallery__fullscreen"
@@ -187,23 +197,25 @@
     [Parameter]
     public string? GalleryAspectRatio { get; set; }
 
+    [Parameter] public bool ShowFilmstrip { get; set; } = true;
+    [Parameter] public RenderFragment<CgImageGalleryItem>? PreviewTemplate { get; set; }
+
     /// <summary>图片画廊数据项</summary>
     public record CgImageGalleryItem(string Url, string? Alt);
 
-    private static IReadOnlyList<SafeGalleryItem> GetSafeItems(IReadOnlyList<CgImageGalleryItem> source)
+    private static IReadOnlyList<CgImageGalleryItem> GetSafeItems(IReadOnlyList<CgImageGalleryItem> source)
     {
-        var items = new List<SafeGalleryItem>(source.Count);
+        var items = new List<CgImageGalleryItem>(source.Count);
         foreach (var item in source)
         {
             var url = UrlSafety.GetSafeHref(item.Url);
             if (url is not null)
             {
-                items.Add(new SafeGalleryItem(url, item.Alt));
+                items.Add(new CgImageGalleryItem(url, item.Alt));
             }
         }
 
         return items;
     }
 
-    private sealed record SafeGalleryItem(string Url, string? Alt);
 }

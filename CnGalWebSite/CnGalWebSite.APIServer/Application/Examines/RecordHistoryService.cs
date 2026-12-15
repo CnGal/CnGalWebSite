@@ -97,7 +97,7 @@ public sealed class RecordHistoryService(AppDbContext db, IEntryService entries,
         {
             return null;
         }
-        return new RecordFrame(Map(before), Map(after),
+        return new RecordFrame(Map(before, isEmptyBaseline: beforeId == 0), Map(after),
             timeline.MainPages.GetValueOrDefault(beforeId), timeline.MainPages.GetValueOrDefault(record.Id));
     }
 
@@ -125,7 +125,7 @@ public sealed class RecordHistoryService(AppDbContext db, IEntryService entries,
                 var id = records[i].Id;
                 if (!wanted.Contains(id)) continue;
                 var beforeId = i == 0 ? 0 : records[i - 1].Id;
-                frames[id] = new RecordFrame(Map(timeline.Views[beforeId]), Map(timeline.Views[id]),
+                frames[id] = new RecordFrame(Map(timeline.Views[beforeId], isEmptyBaseline: beforeId == 0), Map(timeline.Views[id]),
                     timeline.MainPages.GetValueOrDefault(beforeId), timeline.MainPages.GetValueOrDefault(id));
             }
         }
@@ -266,13 +266,13 @@ public sealed class RecordHistoryService(AppDbContext db, IEntryService entries,
 
     private static T Clone<T>(T value) => JsonConvert.DeserializeObject<T>(JsonConvert.SerializeObject(value))!;
 
-    private static ExaminePreDataModel Map(object view) => view switch
+    private static ExaminePreDataModel Map(object view, bool isEmptyBaseline = false) => view switch
     {
-        EntryIndexViewModel value => RecordContentMapper.Map(value),
-        ArticleViewModel value => RecordContentMapper.Map(value),
-        TagIndexViewModel value => RecordContentMapper.Map(value),
-        PeripheryViewModel value => RecordContentMapper.Map(value),
-        VideoViewModel value => RecordContentMapper.Map(value),
+        EntryIndexViewModel value => RecordContentMapper.Map(value, isEmptyBaseline),
+        ArticleViewModel value => RecordContentMapper.Map(value, isEmptyBaseline),
+        TagIndexViewModel value => RecordContentMapper.Map(value, isEmptyBaseline),
+        PeripheryViewModel value => RecordContentMapper.Map(value, isEmptyBaseline),
+        VideoViewModel value => RecordContentMapper.Map(value, isEmptyBaseline),
         _ => throw new InvalidOperationException("未知的历史快照类型。")
     };
 }

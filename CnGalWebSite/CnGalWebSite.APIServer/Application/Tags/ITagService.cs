@@ -27,7 +27,7 @@ namespace CnGalWebSite.APIServer.Application.Tags
 
         Task<TagIndexViewModel> GetTagViewModel(Tag tag);
 
-        List<KeyValuePair<object, Operation>> ExaminesCompletion(Tag currentTag, Tag newTag);
+        List<KeyValuePair<object, Operation>> ExaminesCompletion(Tag currentTag, Tag newTag, bool isCreating = false);
 
         Task<List<int>> GetTagIdsFromNames(List<string> names);
 

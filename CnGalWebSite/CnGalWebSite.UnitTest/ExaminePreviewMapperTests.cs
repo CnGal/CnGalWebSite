@@ -4,6 +4,7 @@ using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Articles;
 using CnGalWebSite.DataModel.ViewModel.Entries;
+using CnGalWebSite.DataModel.ViewModel.Peripheries;
 using CnGalWebSite.DataModel.ViewModel.Search;
 using CnGalWebSite.DataModel.ViewModel.Videos;
 using CnGalWebSite.SDK.MainSite.Models;
@@ -255,8 +256,99 @@ public class ExaminePreviewMapperTests
     }
 
     [Test]
+    public void InsertingARepeatedFieldDoesNotChangeEveryFollowingOccurrence()
+    {
+        static RecordPreviewModel Map(params string[] values)
+        {
+            var legacy = new ExaminePreDataModel { Texts = [new() { Modifier = "发行信息", Informations = [] }] };
+            foreach (var value in values)
+                legacy.Texts[0].Informations.Add(new() { DisplayName = "平台", DisplayValue = value });
+            return ExaminePreviewMapper.FromPreData(legacy);
+        }
+
+        var diff = RecordDiffBuilder.Build(Map("甲", "乙"), Map("丙", "甲", "乙"));
+        Assert.That(diff.Items.Single(i => i.Changed).After?.Value, Is.EqualTo("丙"));
+        Assert.That(diff.Items.Single(i => i.Changed).Change, Is.EqualTo(RecordChangeKind.Added));
+        var cleared = RecordDiffBuilder.Build(Map("甲", "乙"), Map("甲", ""));
+        Assert.That(cleared.Items.Single(i => i.Changed).Change, Is.EqualTo(RecordChangeKind.Modified));
+        Assert.That(cleared.Items.Single(i => i.Changed).After?.Value, Is.Empty);
+    }
+
+    [Test]
     public void NullLegacySnapshotIsMarkedIncomplete()
     {
         Assert.That(ExaminePreviewMapper.FromPreData(null).IsComplete, Is.False);
+    }
+
+    [Test]
+    public void EmptyBaselineReportsDefaultAndNonDefaultEnumsAsAddedWithoutDefaultNoise()
+    {
+        var entryBefore = ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(
+            new EntryIndexViewModel { IsDubbing = true }, isEmptyBaseline: true));
+        var gameAfter = ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(
+            new EntryIndexViewModel { Name = "测试游戏", Type = EntryType.Game, Template = EntryStyleTemplate.None, IsDubbing = true }));
+        var roleAfter = ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(
+            new EntryIndexViewModel { Name = "测试角色", Type = EntryType.Role, Template = EntryStyleTemplate.None, IsDubbing = true }));
+
+        var gameDiff = RecordDiffBuilder.Build(entryBefore, gameAfter);
+        var roleDiff = RecordDiffBuilder.Build(entryBefore, roleAfter);
+
+        var articleDiff = RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new ArticleViewModel(), isEmptyBaseline: true)),
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new ArticleViewModel
+            {
+                Name = "新感想", Type = ArticleType.Tought, PubishTime = new DateTime(2026, 12, 15, 10, 0, 0)
+            })));
+
+        var videoDiff = RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new VideoViewModel(), isEmptyBaseline: true)),
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new VideoViewModel
+            {
+                Name = "新视频", Copyright = CopyrightType.Original, Duration = TimeSpan.FromMinutes(3),
+                PubishTime = new DateTime(2026, 12, 15, 10, 0, 0)
+            })));
+
+        var peripheryDiff = RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new PeripheryViewModel(), isEmptyBaseline: true)),
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new PeripheryViewModel
+            {
+                Name = "新周边", Type = PeripheryType.None
+            })));
+
+        var editDiff = RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new EntryIndexViewModel
+            {
+                Name = "测试游戏", BriefIntroduction = "旧简介", Type = EntryType.Game, Template = EntryStyleTemplate.None
+            })),
+            ExaminePreviewMapper.FromPreData(RecordContentMapper.Map(new EntryIndexViewModel
+            {
+                Name = "测试游戏", BriefIntroduction = "新简介", Type = EntryType.Game, Template = EntryStyleTemplate.None
+            })));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gameDiff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(gameDiff.Items.Single(i => i.Item.Label == "类型").After?.DisplayValue, Is.EqualTo("游戏"));
+            Assert.That(gameDiff.Items.Single(i => i.Item.Label == "样式模板").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(gameDiff.Items.Single(i => i.Item.Label == "样式模板").After?.DisplayValue, Is.EqualTo("缺省"));
+            Assert.That(gameDiff.Items.Single(i => i.Item.Label == "配音").Changed, Is.False);
+
+            Assert.That(roleDiff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(roleDiff.Items.Single(i => i.Item.Label == "类型").After?.DisplayValue, Is.EqualTo("角色"));
+
+            Assert.That(articleDiff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(articleDiff.Items.Single(i => i.Item.Label == "类型").After?.DisplayValue, Is.EqualTo("感想"));
+            Assert.That(articleDiff.Items.Single(i => i.Item.Label == "发布时间").Change, Is.EqualTo(RecordChangeKind.Added));
+
+            Assert.That(videoDiff.Items.Single(i => i.Item.Label == "版权").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(videoDiff.Items.Single(i => i.Item.Label == "版权").After?.DisplayValue, Is.EqualTo("原创"));
+            Assert.That(videoDiff.Items.Single(i => i.Item.Label == "时长").Change, Is.EqualTo(RecordChangeKind.Added));
+
+            Assert.That(peripheryDiff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(peripheryDiff.Items.Single(i => i.Item.Label == "类型").After?.DisplayValue, Is.EqualTo("其他周边类型"));
+            Assert.That(peripheryDiff.Items.Where(i => i.Changed).Select(i => i.Item.Label), Is.EquivalentTo(new[] { "名称", "类型" }));
+
+            Assert.That(editDiff.Items.Where(i => i.Changed).Select(i => i.Item.Label), Is.EqualTo(new[] { "简介" }));
+        });
     }
 }

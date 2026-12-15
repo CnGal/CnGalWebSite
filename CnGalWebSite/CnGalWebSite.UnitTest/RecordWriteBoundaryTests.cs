@@ -490,9 +490,46 @@ public class RecordWriteBoundaryTests
             $"{operation} 的写入边界缺少 key：{string.Join("、", missing)}（契约漂移会导致审批失败）");
     }
 
+    [Test]
+    public void CreationContrastRecordsDefaultEnumsWhileEditOmitsUnchangedEnums()
+    {
+        var entryCreate = ToolHelper.GetEditingRecordFromContrastData(
+            new Entry(),
+            new Entry { Name = "新游戏", Type = EntryType.Game, Template = EntryStyleTemplate.None },
+            includeDefaultEnums: true);
+        var entryEdit = ToolHelper.GetEditingRecordFromContrastData(
+            new Entry { Name = "旧游戏", Type = EntryType.Game, Template = EntryStyleTemplate.None },
+            new Entry { Name = "新游戏", Type = EntryType.Game, Template = EntryStyleTemplate.None });
+        var articleCreate = ToolHelper.GetEditingRecordFromContrastData(
+            new Article(), new Article { Name = "新感想", Type = ArticleType.Tought }, includeDefaultEnums: true);
+        var videoCreate = ToolHelper.GetEditingRecordFromContrastData(
+            new Video(), new Video { Name = "新视频", Copyright = CopyrightType.Original }, includeDefaultEnums: true);
+        var peripheryCreate = ToolHelper.GetEditingRecordFromContrastData(
+            new Periphery(), new Periphery { Name = "新周边", Type = PeripheryType.None }, includeDefaultEnums: true);
+
+        var applied = new Entry();
+        ToolHelper.ModifyDataAccordingToEditingRecord(applied, [
+            new() { Key = nameof(Entry.Type), Value = ((int)EntryType.Role).ToString() },
+            new() { Key = nameof(Entry.Template), Value = ((int)EntryStyleTemplate.OfficialWebsite).ToString() }
+        ]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(entryCreate.Single(i => i.Key == nameof(Entry.Type)).Value, Is.EqualTo("0"));
+            Assert.That(entryCreate.Single(i => i.Key == nameof(Entry.Template)).Value, Is.EqualTo("0"));
+            Assert.That(entryEdit.Select(i => i.Key), Does.Not.Contain(nameof(Entry.Type)).And.Not.Contain(nameof(Entry.Template)));
+            Assert.That(articleCreate.Single(i => i.Key == nameof(Article.Type)).Value, Is.EqualTo("0"));
+            Assert.That(videoCreate.Single(i => i.Key == nameof(Video.Copyright)).Value, Is.EqualTo("0"));
+            Assert.That(peripheryCreate.Single(i => i.Key == nameof(Periphery.Type)).Value, Is.EqualTo("0"));
+            Assert.That(applied.Type, Is.EqualTo(EntryType.Role));
+            Assert.That(applied.Template, Is.EqualTo(EntryStyleTemplate.OfficialWebsite));
+        });
+    }
+
     private static bool IsComparable(Type type) => type == typeof(string) || type == typeof(DateTime)
         || type == typeof(DateTime?) || type == typeof(TimeSpan) || type == typeof(EntryType)
-        || type == typeof(ArticleType) || type == typeof(PeripheryType) || type == typeof(CopyrightType)
+        || type == typeof(EntryStyleTemplate) || type == typeof(ArticleType)
+        || type == typeof(PeripheryType) || type == typeof(CopyrightType)
         || type == typeof(bool) || type == typeof(int);
 
     private static object? ChangedValue(Type type)

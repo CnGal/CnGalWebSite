@@ -678,6 +678,9 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         #region 词条
 
+        private static bool IsCreatingTarget(Examine examine, string name) =>
+            examine.IsPassed != true && string.IsNullOrWhiteSpace(name);
+
         private ExaminePreDataModel InitExamineViewEntryMain(Entry entry)
         {
             var model = new ExaminePreDataModel();
@@ -790,7 +793,9 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 model.IsThumbnail = true;
             }
 
-            var entryMainBefore = InitExamineViewEntryMain(entry);
+            var entryMainBefore = IsCreatingTarget(examine, entry.Name)
+                ? new ExaminePreDataModel()
+                : InitExamineViewEntryMain(entry);
 
             //添加修改记录 
             await _entryService.UpdateEntryDataAsync(entry, examine);
@@ -1603,14 +1608,6 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     DisplayValue = article.OriginalLink,
                 });
             }
-            if (string.IsNullOrWhiteSpace(article.OriginalLink) == false)
-            {
-                texts.Add(new KeyValueModel
-                {
-                    DisplayName = "原文链接",
-                    DisplayValue = article.OriginalLink,
-                });
-            }
             if (string.IsNullOrWhiteSpace(article.OriginalAuthor) == false)
             {
                 texts.Add(new KeyValueModel
@@ -1620,16 +1617,22 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 });
             }
 
-            texts.Add(new KeyValueModel
+            if (article.PubishTime != default)
             {
-                DisplayName = "发布时间",
-                DisplayValue = article.PubishTime.ToString("G"),
-            });
-            texts.Add(new KeyValueModel
+                texts.Add(new KeyValueModel
+                {
+                    DisplayName = "发布时间",
+                    DisplayValue = article.PubishTime.ToString("G"),
+                });
+            }
+            if (article.RealNewsTime != null)
             {
-                DisplayName = "真实发生时间",
-                DisplayValue = article.RealNewsTime?.ToString("G") ?? "Null",
-            });
+                texts.Add(new KeyValueModel
+                {
+                    DisplayName = "真实发生时间",
+                    DisplayValue = article.RealNewsTime.Value.ToString("G"),
+                });
+            }
             if (string.IsNullOrWhiteSpace(article.NewsType) == false)
             {
                 texts.Add(new KeyValueModel
@@ -1660,7 +1663,9 @@ namespace CnGalWebSite.APIServer.Application.Examines
             model.ObjectBriefIntroduction = article.BriefIntroduction;
             model.Image = _appHelper.GetImagePath(article.MainPicture, "app.png");
 
-            var articleMainBefore = InitExamineViewArticleMain(article);
+            var articleMainBefore = IsCreatingTarget(examine, article.Name)
+                ? new ExaminePreDataModel()
+                : InitExamineViewArticleMain(article);
 
             //添加修改记录 
             await _articleService.UpdateArticleData(article, examine);
@@ -1933,7 +1938,9 @@ namespace CnGalWebSite.APIServer.Application.Examines
             model.ObjectBriefIntroduction = tag.BriefIntroduction;
             model.Image = _appHelper.GetImagePath(tag.MainPicture, "app.png");
 
-            var entryMainBefore = InitExamineViewTagMain(tag);
+            var entryMainBefore = IsCreatingTarget(examine, tag.Name)
+                ? new ExaminePreDataModel()
+                : InitExamineViewTagMain(tag);
 
             //添加修改记录 
             await _tagService.UpdateTagDataAsync(tag, examine);
@@ -2702,7 +2709,9 @@ namespace CnGalWebSite.APIServer.Application.Examines
             model.Image = _appHelper.GetImagePath(periphery.MainPicture, "app.png");
 
 
-            var entryMainBefore = InitExamineViewPeripheryMain(periphery);
+            var entryMainBefore = IsCreatingTarget(examine, periphery.Name)
+                ? new ExaminePreDataModel()
+                : InitExamineViewPeripheryMain(periphery);
 
             //添加修改记录 
             await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
@@ -3061,7 +3070,9 @@ namespace CnGalWebSite.APIServer.Application.Examines
             model.ObjectBriefIntroduction = item.BriefIntroduction;
             model.Image = _appHelper.GetImagePath(item.MainPicture, "app.png");
 
-            var viewBefore = _videoService.GetExamineViewMain(item);
+            var viewBefore = IsCreatingTarget(examine, item.Name)
+                ? new ExaminePreDataModel()
+                : _videoService.GetExamineViewMain(item);
 
             //添加修改记录 
             await _videoService.UpdateData(item, examine);
@@ -5175,7 +5186,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         public async Task<Entry> AddNewEntryExaminesAsync(Entry model, ApplicationUser user, string note)
         {
-            var examines = _entryService.ExaminesCompletion(new Entry(), model);
+            var examines = _entryService.ExaminesCompletion(new Entry(), model, isCreating: true);
 
             if (examines.Any(s => s.Value == Operation.EstablishMain) == false)
             {
@@ -5250,7 +5261,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         public async Task<Article> AddNewArticleExaminesAsync(Article model, ApplicationUser user, string note)
         {
-            var examines = _articleService.ExaminesCompletion(new Article(), model);
+            var examines = _articleService.ExaminesCompletion(new Article(), model, isCreating: true);
 
             if (examines.Any(s => s.Value == Operation.EditArticleMain) == false)
             {
@@ -5312,7 +5323,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         public async Task<Periphery> AddNewPeripheryExaminesAsync(Periphery model, ApplicationUser user, string note)
         {
-            var examines = _peripheryService.ExaminesCompletion(new Periphery(), model);
+            var examines = _peripheryService.ExaminesCompletion(new Periphery(), model, isCreating: true);
 
             if (examines.Any(s => s.Value == Operation.EditPeripheryMain) == false)
             {
@@ -5371,7 +5382,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         public async Task<Tag> AddNewTagExaminesAsync(Tag model, ApplicationUser user, string note)
         {
-            var examines = _tagService.ExaminesCompletion(new Tag(), model);
+            var examines = _tagService.ExaminesCompletion(new Tag(), model, isCreating: true);
 
             if (examines.Any(s => s.Value == Operation.EditTagMain) == false)
             {
@@ -5427,7 +5438,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         public async Task<Video> AddNewVideoExaminesAsync(Video model, ApplicationUser user, string note)
         {
-            var examines = _videoService.ExaminesCompletion(new Video(), model);
+            var examines = _videoService.ExaminesCompletion(new Video(), model, isCreating: true);
 
             if (examines.Any(s => s.Value == Operation.EditVideoMain) == false)
             {

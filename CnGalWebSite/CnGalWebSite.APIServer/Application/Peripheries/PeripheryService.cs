@@ -606,7 +606,7 @@ namespace CnGalWebSite.APIServer.Application.Peripheries
 
         }
 
-        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Periphery currentPeriphery, Periphery newPeriphery)
+        public List<KeyValuePair<object, Operation>> ExaminesCompletion(Periphery currentPeriphery, Periphery newPeriphery, bool isCreating = false)
         {
             var examines = new List<KeyValuePair<object, Operation>>();
             //第一部分 主要信息
@@ -615,7 +615,7 @@ namespace CnGalWebSite.APIServer.Application.Peripheries
             //新建审核数据对象
             var examineMain = new ExamineMain
             {
-                Items = ToolHelper.GetEditingRecordFromContrastData(currentPeriphery, newPeriphery)
+                Items = ToolHelper.GetEditingRecordFromContrastData(currentPeriphery, newPeriphery, includeDefaultEnums: isCreating)
 
             };
             if (examineMain.Items.Count > 0)

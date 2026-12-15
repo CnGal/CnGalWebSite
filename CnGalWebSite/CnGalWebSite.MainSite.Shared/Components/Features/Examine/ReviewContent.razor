@@ -1,66 +1,118 @@
-﻿@using CnGalWebSite.DataModel.Model
-@using CnGalWebSite.DataModel.ViewModel.Admin
-@using CnGalWebSite.SDK.MainSite.Models
-<div class="review-content">
-    <div class="review-content__tabs" role="tablist" aria-label="审核内容">
-        <button type="button" role="tab" id="review-tab-summary" aria-controls="review-panel-summary"
-            aria-selected="@(_activeTab == ReviewTab.Summary ? "true" : "false")"
-            class="@(_activeTab == ReviewTab.Summary ? "is-active" : "")"
-            @onclick="() => _activeTab = ReviewTab.Summary">变更摘要</button>
-        <button type="button" role="tab" id="review-tab-description" aria-controls="review-panel-description"
-            aria-selected="@(_activeTab == ReviewTab.Description ? "true" : "false")"
-            class="@(_activeTab == ReviewTab.Description ? "is-active" : "")"
-            @onclick="() => _activeTab = ReviewTab.Description">原始数据</button>
-    </div>
+﻿@using CnGalWebSite.DataModel.ViewModel.Admin
+@inject IExamineQueryService Query
+@implements IDisposable
 
-    @if (_activeTab == ReviewTab.Summary)
-    {
-        <div id="review-panel-summary" role="tabpanel" aria-labelledby="review-tab-summary">
-            @if (Model.IsPassed == true && Comparison is null && !IsSubmissionOnly)
+<div class="review-content">
+    <CgTabs @key="Model.Id" Id="review" Items="Tabs" Variant="underline" AriaLabel="审核内容"
+            ActiveKeyChanged="key => _rawOpened |= key == RawKey">
+        <PanelTemplate Context="tab">
+            @if (tab == RawKey)
             {
-                <p class="review-content__notice" role="status">未能加载历史对比，变更摘要可能不完整，请查看原始数据。</p>
+                @if (_rawOpened)
+                {
+                    <div class="review-content__description">
+                        <RecordRawData Content="@Model.EditOverview" RawContent="@Model.RawContent" RawBeforeContent="@Model.RawBeforeContent" />
+                    </div>
+                }
             }
-            <RecordContentComparison Before="_before" After="_after"
-                BeforeTitle="@(Model.IsPassed is null ? "当前内容" : "修改前")"
-                AfterTitle="@(Model.IsPassed == false ? "拟提交内容" : Model.IsPassed is null ? "提交内容" : "修改后")"
-                SubmissionOnly="IsSubmissionOnly" />
-        </div>
-    }
-    else
-    {
-        <section id="review-panel-description" class="review-content__description" role="tabpanel" aria-labelledby="review-tab-description">
-            <RecordRawData Content="@Model.EditOverview" RawContent="@Model.RawContent" RawBeforeContent="@Model.RawBeforeContent" />
-        </section>
-    }
+            else if (_loading)
+            {
+                <div class="review-content__notice review-content__notice--loading" role="status">
+                    <CgProgressRing Color="var(--cg-color-primary)" />
+                    <span>正在重建历史版本…</span>
+                </div>
+            }
+            else
+            {
+                @if (_failed)
+                {
+                    <CgAlert Variant="warning">
+                        <div class="review-content__notice">
+                            <div><strong>历史对比加载失败</strong>以下仅为记录预览，可能不完整，请核对原始数据。</div>
+                            <CgButton Variant="secondary" OnClick="LoadHistoryAsync">重试历史对比</CgButton>
+                        </div>
+                    </CgAlert>
+                }
+                <RecordContentComparison Before="_before" After="_after" SubmissionOnly="IsSubmissionOnly"
+                    BeforeTitle="@(Model.IsPassed is null ? "当前内容" : "修改前")"
+                    AfterTitle="@(Model.IsPassed == false ? "拟提交内容" : Model.IsPassed is null || IsSubmissionOnly ? "提交内容" : "修改后")" />
+            }
+        </PanelTemplate>
+    </CgTabs>
 </div>
 
 @code {
+    private const string RawKey = "raw";
+    private static readonly CgTabItem[] Tabs = [new("summary", "变更摘要"), new(RawKey, "原始数据")];
     [Parameter, EditorRequired] public ExamineViewModel Model { get; set; } = default!;
-
-    /// <summary>已通过记录由历史重建接口提供准确的修改前/后快照。</summary>
     [Parameter] public EditRecordComparison? Comparison { get; set; }
 
     private ExamineViewModel? _source;
     private EditRecordComparison? _sourceComparison;
     private RecordPreviewModel? _before;
     private RecordPreviewModel? _after;
-    private ReviewTab _activeTab = ReviewTab.Summary;
+    private bool _rawOpened, _loading, _failed;
+    private CancellationTokenSource? _cts;
     private bool IsSubmissionOnly => Model.Operation is Operation.PubulishComment or Operation.RequestUserCertification;
 
-    protected override void OnParametersSet()
+    protected override Task OnParametersSetAsync()
     {
-        if (ReferenceEquals(_source, Model) && ReferenceEquals(_sourceComparison, Comparison)) return;
+        if (ReferenceEquals(_source, Model) && ReferenceEquals(_sourceComparison, Comparison)) return Task.CompletedTask;
+        CancelHistory();
+        if (_source?.Id != Model.Id) _rawOpened = false;
         _source = Model;
         _sourceComparison = Comparison;
-        var useComparison = Comparison is not null && Comparison.CurrentId == Model.Id;
-        _before = useComparison
-            ? Comparison!.Before
-            : ExaminePreviewMapper.FromPreData(Model.BeforeModel);
-        _after = useComparison
-            ? Comparison!.After
-            : ExaminePreviewMapper.FromPreData(Model.AfterModel);
-        _activeTab = ReviewTab.Summary;
+        _loading = _failed = false;
+        if (Model.IsPassed == true && !IsSubmissionOnly && RecordPresentation.SupportsHistory(Model.Type))
+        {
+            if (Comparison?.CurrentId != Model.Id) return LoadHistoryAsync();
+            (_before, _after) = (Comparison.Before, Comparison.After);
+        }
+        else UsePreview();
+        return Task.CompletedTask;
     }
 
-    private enum ReviewTab { Summary, Description }
+    private void UsePreview()
+    {
+        _before = IsSubmissionOnly ? null : ExaminePreviewMapper.FromPreData(Model.BeforeModel);
+        _after = ExaminePreviewMapper.FromPreData(Model.AfterModel);
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        if (_loading) return;
+        _loading = true;
+        _failed = false;
+        _cts?.Dispose();
+        _cts = new();
+        var token = _cts.Token;
+        try
+        {
+            var result = await Query.GetApprovedExamineComparisonAsync(Model.Id, token);
+            if (token.IsCancellationRequested) return;
+            if (result.Success && result.Data is { } history && history.CurrentId == Model.Id)
+            {
+                (_before, _after) = (history.Before, history.After);
+                return;
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception) { /* A failed history read must leave the original submission accessible. */ }
+        finally
+        {
+            if (!token.IsCancellationRequested) _loading = false;
+        }
+        if (token.IsCancellationRequested) return;
+        _failed = true;
+        UsePreview();
+    }
+
+    public void Dispose() => CancelHistory();
+
+    private void CancelHistory()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = null;
+    }
 }
