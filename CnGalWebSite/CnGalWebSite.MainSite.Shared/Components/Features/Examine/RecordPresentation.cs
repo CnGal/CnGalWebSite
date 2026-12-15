@@ -1,6 +1,7 @@
 ﻿using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.SDK.MainSite.Models;
+using CnGalWebSite.Extensions;
 
 namespace CnGalWebSite.MainSite.Shared.Components.Features.Examine;
 
@@ -42,6 +43,5 @@ public static class RecordPresentation
     public static string? ContentUrl(string? url) => HttpUrl(url)
         ?? (url?.StartsWith("/", StringComparison.Ordinal) == true ? url : null);
 
-    public static string? HttpUrl(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var parsed)
-        && (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps) ? url : null;
+    public static string? HttpUrl(string? url) => UrlSafety.IsExternalHttpUrl(url) ? UrlSafety.GetSafeHref(url) : null;
 }

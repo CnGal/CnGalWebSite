@@ -317,7 +317,7 @@ public class ExaminePresentationTests
     }
 
     [Test]
-    public void AmbiguousImageReplacementsArePairedByOrder()
+    public void AmbiguousImageReplacementsRemainSeparate()
     {
         var before = new RecordPreviewModel
         {
@@ -340,8 +340,10 @@ public class ExaminePresentationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(changes, Has.Count.EqualTo(2));
-            Assert.That(changes.All(item => item.Change == RecordChangeKind.Modified), Is.True);
+            Assert.That(changes.Select(item => item.Change), Is.EqualTo(new[]
+            {
+                RecordChangeKind.Removed, RecordChangeKind.Removed, RecordChangeKind.Added, RecordChangeKind.Added
+            }));
         });
     }
 
@@ -481,8 +483,9 @@ public class ExaminePresentationTests
         var html = await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync<ReviewContent>(ParameterView.FromDictionary(new Dictionary<string, object?> { ["Model"] = model }))).ToHtmlString());
 
-        Assert.That(html, Does.Contain("变更摘要").And.Contain("原始数据"));
-        Assert.That(html, Does.Contain("id=\"review-panel-summary\"").And.Not.Contain("id=\"review-panel-description\""));
+        Assert.That(WebUtility.HtmlDecode(html), Does.Contain("变更摘要").And.Contain("原始数据"));
+        Assert.That(html, Does.Contain("id=\"review-panel-summary\"").And.Contain("id=\"review-panel-raw\""));
+        Assert.That(html, Does.Contain("hidden=\"until-found\"").And.Not.Contain("record-raw-data"));
         Assert.That(WebUtility.HtmlDecode(html), Does.Not.Contain("description-only"));
     }
 

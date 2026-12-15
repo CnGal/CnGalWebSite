@@ -47,16 +47,17 @@ public static class ExaminePreviewMapper
             var nameCounts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var information in group.Informations)
             {
-                if (string.IsNullOrWhiteSpace(information.DisplayValue)) continue;
+                if (string.IsNullOrWhiteSpace(information.DisplayName) && string.IsNullOrWhiteSpace(information.DisplayValue)) continue;
                 var label = information.DisplayName ?? string.Empty;
                 nameCounts.TryGetValue(label, out var occurrence);
                 nameCounts[label] = occurrence + 1;
                 result.Items.Add(new RecordPreviewItem
                 {
                     Key = $"text/{groupName}/{groupOccurrence}/{label}/{occurrence}",
+                    RepeatedFieldKey = $"text/{groupName}/{groupOccurrence}/{label}",
                     Group = groupName,
                     Kind = RecordPreviewKind.Text, Label = label,
-                    Value = information.DisplayValue, DisplayValue = information.DisplayValue
+                    Value = information.DisplayValue ?? "", DisplayValue = information.DisplayValue ?? ""
                 });
             }
         }

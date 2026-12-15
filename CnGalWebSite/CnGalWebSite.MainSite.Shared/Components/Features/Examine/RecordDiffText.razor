@@ -1,9 +1,21 @@
-﻿<span class="record-diff-text">@foreach (var segment in Segments) { if (segment.Change == RecordTextChangeKind.Unchanged) { @segment.Text } else { <span class="record-diff-text__change record-diff-text__change--@(segment.Change == RecordTextChangeKind.Removed ? "removed" : "added")">@segment.Text</span> } }</span>
+<span class="record-diff-text">@if (Highlights is not null)
+{
+    for (var i = 0; i < Highlights.Segments.Count; i++)
+    {
+        var segment = Highlights.Segments[i];
+        if (segment.Change == RecordTextChangeKind.Unchanged) { @segment.Text }
+        else if (segment.Change == RecordTextChangeKind.Removed && IsBefore != false)
+        { <del class="record-diff-text__change--removed" data-diff-pos="@Highlights.Positions[i]">@segment.Text</del> }
+        else if (segment.Change == RecordTextChangeKind.Added && IsBefore != true)
+        {
+            @if (IsBefore is null && i > 0 && Highlights.Segments[i - 1].Change == RecordTextChangeKind.Removed)
+            { <span class="record-diff-text__arrow" aria-hidden="true">→</span> }
+            <ins class="record-diff-text__change--added" data-diff-pos="@Highlights.Positions[i]">@segment.Text</ins>
+        }
+    }
+}</span>
 
 @code {
-    [Parameter] public string? Before { get; set; }
-    [Parameter] public string? After { get; set; }
-    [Parameter] public bool IsBefore { get; set; }
-
-    private IReadOnlyList<RecordTextSegment> Segments => RecordTextDiff.BuildSide(Before, After, IsBefore);
+    [Parameter] public RecordHighlights? Highlights { get; set; }
+    [Parameter] public bool? IsBefore { get; set; }
 }

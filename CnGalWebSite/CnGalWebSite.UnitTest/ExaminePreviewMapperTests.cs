@@ -255,6 +255,25 @@ public class ExaminePreviewMapperTests
     }
 
     [Test]
+    public void InsertingARepeatedFieldDoesNotChangeEveryFollowingOccurrence()
+    {
+        static RecordPreviewModel Map(params string[] values)
+        {
+            var legacy = new ExaminePreDataModel { Texts = [new() { Modifier = "发行信息", Informations = [] }] };
+            foreach (var value in values)
+                legacy.Texts[0].Informations.Add(new() { DisplayName = "平台", DisplayValue = value });
+            return ExaminePreviewMapper.FromPreData(legacy);
+        }
+
+        var diff = RecordDiffBuilder.Build(Map("甲", "乙"), Map("丙", "甲", "乙"));
+        Assert.That(diff.Items.Single(i => i.Changed).After?.Value, Is.EqualTo("丙"));
+        Assert.That(diff.Items.Single(i => i.Changed).Change, Is.EqualTo(RecordChangeKind.Added));
+        var cleared = RecordDiffBuilder.Build(Map("甲", "乙"), Map("甲", ""));
+        Assert.That(cleared.Items.Single(i => i.Changed).Change, Is.EqualTo(RecordChangeKind.Modified));
+        Assert.That(cleared.Items.Single(i => i.Changed).After?.Value, Is.Empty);
+    }
+
+    [Test]
     public void NullLegacySnapshotIsMarkedIncomplete()
     {
         Assert.That(ExaminePreviewMapper.FromPreData(null).IsComplete, Is.False);

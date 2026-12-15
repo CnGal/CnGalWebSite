@@ -1,21 +1,20 @@
-﻿.record-diff-text {
-    white-space: pre-wrap;
+.record-diff-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+del, ins {
+    border-radius: .15em;
+    box-decoration-break: clone;
+    color: var(--cg-color-text);
 }
-
-.record-diff-text__change {
-    border-radius: 0.15em;
-    padding: 0 0.08em;
+del {
+    background: color-mix(in srgb, var(--cg-color-error) 15%, transparent);
+    text-decoration-color: var(--cg-color-error);
 }
-
-.record-diff-text__change--removed {
-    color: var(--cg-color-error, #c23845);
-    background: color-mix(in srgb, var(--cg-color-error, #c23845) 16%, transparent);
-    text-decoration: line-through;
-    text-decoration-thickness: 1px;
-}
-
-.record-diff-text__change--added {
-    color: var(--cg-color-success, #16834a);
-    background: color-mix(in srgb, var(--cg-color-success, #16834a) 16%, transparent);
+ins {
+    background: color-mix(in srgb, var(--cg-color-success) 20%, transparent);
     text-decoration: none;
+}
+
+.record-diff-text__arrow {
+    margin-inline: .25em;
+    color: var(--cg-color-text-muted);
+    user-select: none;
 }

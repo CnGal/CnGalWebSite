@@ -18,93 +18,140 @@ public static class RecordDiffBuilder
 {
     public static RecordDiff Build(RecordPreviewModel? before, RecordPreviewModel? after, bool submissionOnly = false)
     {
-        var left = (before?.Items ?? []).ToList();
-        var right = (after?.Items ?? []).ToList();
-        if (submissionOnly) return new(right.Where(Meaningful).Select(i => new RecordDiffItem(null, i, RecordChangeKind.Submission, false)).ToList());
+        var left = before?.Items ?? [];
+        var right = after?.Items ?? [];
+        if (submissionOnly)
+            return new(right.Where(Meaningful).Select(i => new RecordDiffItem(null, i, RecordChangeKind.Submission, false)).ToList());
 
-        var result = new List<RecordDiffItem>();
-        foreach (var key in left.Select(i => i.Key).Concat(right.Select(i => i.Key)).Distinct(StringComparer.Ordinal))
+        // Match by occurrence, not object reference. Keep the original order even for repeated keys.
+        var pairs = new int?[left.Count];
+        var taken = new bool[right.Count];
+        var oldIndex = Index(left);
+        var newIndex = Index(right);
+        foreach (var bucket in oldIndex)
         {
-            var oldItems = left.Where(i => i.Key == key).ToList();
-            var newItems = right.Where(i => i.Key == key).ToList();
-            foreach (var old in oldItems.ToArray())
+            if (!newIndex.TryGetValue(bucket.Key, out var candidates)) continue;
+            foreach (var i in bucket.Value)
             {
-                var exact = newItems.FindIndex(i => Equal(old, i));
-                if (exact < 0) continue;
-                result.Add(new(old, newItems[exact], RecordChangeKind.Unchanged, old.IsKnown));
-                oldItems.Remove(old);
-                newItems.RemoveAt(exact);
+                var match = candidates.FindIndex(j => Equal(left[i], right[j]));
+                if (match < 0) continue;
+                Pair(i, candidates[match]);
+                candidates.RemoveAt(match);
             }
-            if (oldItems.Count == 1 && newItems.Count == 1)
+        }
+
+        // A media URL may survive a rename or a reorder (audio keys contain the list index).
+        MatchUnique(RecordPreviewKind.Audio, item => item.Url ?? item.Value);
+        if (before?.IsComplete == true && after?.IsComplete == true)
+        {
+            MatchUnique(RecordPreviewKind.Image, item => item.Url ?? item.Value);
+            // Compare the actual file before trusting captions or sort positions, which can move.
+            MatchUnique(RecordPreviewKind.Image, item => ImageAddress(item, original: false));
+            MatchUnique(RecordPreviewKind.Image, item => ImageAddress(item, original: true));
+            MatchUnique(RecordPreviewKind.Image, item => Normalize(item.Label).Trim());
+            MatchUnique(RecordPreviewKind.Image, item =>
+                int.TryParse(item.Properties.FirstOrDefault(p => p.Key == "Priority")?.Value, out var priority)
+                    && priority != 0 ? priority.ToString() : null);
+        }
+
+        foreach (var bucket in oldIndex)
+        {
+            if (bucket.Key.Kind == RecordPreviewKind.Image || !newIndex.TryGetValue(bucket.Key, out var candidates)) continue;
+            if (bucket.Key.Kind == RecordPreviewKind.Text)
             {
-                result.Add(new(oldItems[0], newItems[0], RecordChangeKind.Modified, oldItems[0].IsKnown));
+                foreach (var (old, updated) in bucket.Value.Where(i => pairs[i] is null).Zip(candidates))
+                    Pair(old, updated);
                 continue;
             }
-            result.AddRange(oldItems.Where(Meaningful).Select(i => new RecordDiffItem(i, null,
-                after?.IsComplete == true ? RecordChangeKind.Removed : RecordChangeKind.Unknown, i.IsKnown)));
-            result.AddRange(newItems.Where(Meaningful).Select(i => new RecordDiffItem(null, i,
-                before?.IsComplete == true ? RecordChangeKind.Added : RecordChangeKind.Unknown, before?.IsComplete == true)));
+            if (bucket.Value.Where(i => pairs[i] is null).Take(2).ToArray() is [var i]
+                && candidates.Where(j => !taken[j]).Take(2).ToArray() is [var j])
+                Pair(i, j);
         }
-        return new(PairImageReplacements(result));
+
+        var result = new List<RecordDiffItem>(left.Count + right.Count);
+        for (var i = 0; i < left.Count; i++)
+        {
+            var old = left[i];
+            if (pairs[i] is int j)
+            {
+                var change = !old.IsKnown || !right[j].IsKnown ? RecordChangeKind.Unknown
+                    : Equal(old, right[j]) ? RecordChangeKind.Unchanged : RecordChangeKind.Modified;
+                result.Add(new(old, right[j], change, old.IsKnown));
+            }
+            else if (Meaningful(old))
+                result.Add(new(old, null, after?.IsComplete == true && old.IsKnown
+                    ? RecordChangeKind.Removed : RecordChangeKind.Unknown, old.IsKnown));
+        }
+        for (var j = 0; j < right.Count; j++)
+            if (!taken[j] && Meaningful(right[j]))
+                result.Add(new(null, right[j], before?.IsComplete == true && right[j].IsKnown
+                    ? RecordChangeKind.Added : RecordChangeKind.Unknown, before?.IsComplete == true));
+        return new(result);
+
+        void Pair(int i, int j)
+        {
+            pairs[i] = j;
+            taken[j] = true;
+        }
+
+        void MatchUnique(RecordPreviewKind kind, Func<RecordPreviewItem, string?> identity)
+        {
+            var old = Unique(left, i => pairs[i] is null);
+            var updated = Unique(right, j => !taken[j]);
+            foreach (var (key, i) in old)
+                if (i >= 0 && updated.TryGetValue(key, out var j) && j >= 0)
+                    Pair(i, j);
+
+            Dictionary<(string, string), int> Unique(List<RecordPreviewItem> items, Func<int, bool> available)
+            {
+                var index = new Dictionary<(string, string), int>();
+                for (var i = 0; i < items.Count; i++)
+                {
+                    var item = items[i];
+                    if (item.Kind != kind || !available(i) || !item.IsKnown) continue;
+                    var value = identity(item);
+                    if (string.IsNullOrWhiteSpace(value)) continue;
+                    var key = (item.Group, value);
+                    if (!index.TryAdd(key, i)) index[key] = -1;
+                }
+                return index;
+            }
+        }
     }
 
-    private static List<RecordDiffItem> PairImageReplacements(List<RecordDiffItem> items)
+    private static Dictionary<(RecordPreviewKind Kind, string Group, string Key), List<int>> Index(List<RecordPreviewItem> items)
+        => Enumerable.Range(0, items.Count)
+            .GroupBy(i => (items[i].Kind, items[i].Group, items[i].RepeatedFieldKey ?? items[i].Key))
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+    // Matching keys only. Never replace the displayed URL or discard a change to its query.
+    private static string? ImageAddress(RecordPreviewItem item, bool original)
     {
-        var consumedAdded = new HashSet<int>();
-        var result = new List<RecordDiffItem>(items.Count);
-        for (var index = 0; index < items.Count; index++)
+        if (!Uri.TryCreate(item.Url ?? item.Value, UriKind.Absolute, out var url)
+            || url.Scheme is not ("http" or "https")) return null;
+
+        // The drawing bed stores the COS fallback URL after the first '?' of a gallery URL.
+        if (url.Host == "tucang.cngal.top" && url.AbsolutePath.StartsWith("/api/image/show/", StringComparison.Ordinal))
         {
-            if (consumedAdded.Contains(index)) continue;
-            var removed = items[index];
-            if (removed.Change != RecordChangeKind.Removed || removed.Before?.Kind != RecordPreviewKind.Image)
-            {
-                result.Add(removed);
-                continue;
-            }
-
-            var replacementIndex = FindImageReplacement(items, index, consumedAdded);
-            if (replacementIndex < 0)
-            {
-                result.Add(removed);
-                continue;
-            }
-
-            consumedAdded.Add(replacementIndex);
-            var added = items[replacementIndex];
-            result.Add(new RecordDiffItem(removed.Before, added.After, RecordChangeKind.Modified,
-                removed.BeforeKnown && added.BeforeKnown));
-        }
-        return result;
-    }
-
-    private static int FindImageReplacement(List<RecordDiffItem> items, int removedIndex, HashSet<int> consumed)
-    {
-        var removed = items[removedIndex].Before!;
-        var candidates = Enumerable.Range(0, items.Count)
-            .Where(index => !consumed.Contains(index))
-            .Where(index => items[index].Change == RecordChangeKind.Added
-                && items[index].After?.Kind == RecordPreviewKind.Image
-                && string.Equals(items[index].After!.Group, removed.Group, StringComparison.Ordinal))
-            .ToList();
-        if (candidates.Count == 0) return -1;
-        var sameLabel = candidates.Cast<int?>().FirstOrDefault(index =>
-            string.Equals(Normalize(items[index!.Value].After!.Label), Normalize(removed.Label), StringComparison.Ordinal));
-        if (sameLabel is int labelIndex) return labelIndex;
-
-        var removedPriority = PropertyValue(removed, "Priority");
-        if (!string.IsNullOrEmpty(removedPriority))
-        {
-            var samePriority = candidates.Cast<int?>().FirstOrDefault(index =>
-                string.Equals(PropertyValue(items[index!.Value].After!, "Priority"), removedPriority, StringComparison.Ordinal));
-            if (samePriority is int priorityIndex) return priorityIndex;
+            if (!original) return url.Authority + url.AbsolutePath;
+            if (url.Query.Length <= 1 || !Uri.TryCreate(Uri.UnescapeDataString(url.Query[1..]), UriKind.Absolute, out var fallback)
+                || fallback.Scheme is not ("http" or "https")) return null;
+            url = fallback;
         }
 
-        // 图片顺序或说明文字发生变化时，同组剩余图片按顺序视为替换，避免整组显示为删除再新增。
-        return candidates.Count > 0 ? candidates[0] : -1;
-    }
+        var path = url.AbsolutePath;
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is not (".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".avif" or ".svg")) return null;
+        var stem = path[..^extension.Length];
+        if (stem.EndsWith(".md", StringComparison.Ordinal) || stem.EndsWith(".th", StringComparison.Ordinal))
+            stem = stem[..^3];
 
-    private static string? PropertyValue(RecordPreviewItem item, string key) =>
-        item.Properties.FirstOrDefault(property => string.Equals(property.Key, key, StringComparison.Ordinal))?.Value;
+        var file = Path.GetFileName(stem);
+        if (original && file.Length is 32 or 40 or 64 && file.All(char.IsAsciiHexDigit))
+            return "hash/" + file.ToLowerInvariant();
+        var host = url.Host == "pic.cngal.top" ? "image.cngal.org" : url.Authority;
+        return host + stem + extension;
+    }
 
     private static bool Equal(RecordPreviewItem left, RecordPreviewItem right) => left.Kind == right.Kind
         && Normalize(left.Group) == Normalize(right.Group)

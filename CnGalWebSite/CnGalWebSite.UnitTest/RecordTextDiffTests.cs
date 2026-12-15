@@ -63,26 +63,40 @@ public class RecordTextDiffTests
     [Test]
     public void HtmlDiffMarksInsertedAndDeletedContent()
     {
-        var diff = RecordHtmlDiff.Build("<p>旧内容</p>", "<p>新内容</p>");
-        Assert.That(diff, Does.Contain("<del").And.Contain("<ins"));
-        Assert.That(RecordHtmlDiff.Build(string.Empty, "<p>新内容</p>"), Does.StartWith("<ins").And.EndWith("</ins>"));
-        Assert.That(RecordHtmlDiff.Build("<p>旧内容</p>", string.Empty), Does.StartWith("<del").And.EndWith("</del>"));
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p>旧内容</p>", "<p>新内容</p>", ref count);
+        Assert.That(diff.Before, Does.Contain("<del").And.Not.Contain("<ins"));
+        Assert.That(diff.After, Does.Contain("<ins").And.Not.Contain("<del"));
+        Assert.That(count, Is.EqualTo(1));
     }
 
     [Test]
     public void SourceInsAndDelElementsAreNotConfusedWithGeneratedChanges()
     {
-        var inserted = RecordHtmlDiff.Build(string.Empty, "<p><del>retained text</del></p>");
-        var removed = RecordHtmlDiff.Build("<p><ins>retained text</ins></p>", string.Empty);
+        const string source = "<p><del>retained</del><ins>text</ins>";
+        var count = 0;
+        var diff = RecordHtmlDiff.Build(source + "旧</p>", source + "新</p>", ref count);
+        Assert.That(diff.Before, Does.StartWith(source).And.Contain("record-diff-deleted"));
+        Assert.That(diff.After, Does.StartWith(source).And.Contain("record-diff-inserted"));
+    }
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(inserted, Does.Contain("record-diff-inserted"));
-            Assert.That(inserted, Does.Contain("<del>retained text</del>"));
-            Assert.That(inserted, Does.Not.Contain("record-diff-deleted"));
-            Assert.That(removed, Does.Contain("record-diff-deleted"));
-            Assert.That(removed, Does.Contain("<ins>retained text</ins>"));
-            Assert.That(removed, Does.Not.Contain("record-diff-inserted"));
-        });
+    [Test]
+    public void AttributeChangesRetainBothTargetsAndDoNotInterpretEntities()
+    {
+        const string source = "<p><a href=\"/old\">&lt;script&gt;</a><img src=\"/a.png\"></p>";
+        var count = 0;
+        var diff = RecordHtmlDiff.Build(source, source.Replace("/old", "/new").Replace("/a.png", "/b.png"), ref count);
+        Assert.That(diff.Before, Is.EqualTo(source));
+        Assert.That(diff.After, Does.Contain("/new").And.Contain("/b.png").And.Not.Contain("<script>"));
+        Assert.That(diff.BeforeMarkup, Does.Contain("/old").And.Contain("/a.png"));
+        Assert.That(diff.AfterMarkup, Does.Contain("/new").And.Contain("/b.png"));
+    }
+
+    [Test]
+    public void LongTextKeepsStableParagraphBetweenTwoChanges()
+    {
+        var stable = new string('中', 9000);
+        var result = RecordTextDiff.Build("旧\n" + stable + "\n旧", "新\n" + stable + "\n新");
+        Assert.That(result.Any(s => s.Change == RecordTextChangeKind.Unchanged && s.Text.Contains(stable)), Is.True);
     }
 }

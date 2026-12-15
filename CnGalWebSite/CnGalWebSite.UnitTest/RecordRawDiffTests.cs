@@ -71,6 +71,7 @@ public class RecordRawDiffTests
     }
 
     [TestCase("")]
+    [TestCase("{not valid JSON")]
     [TestCase("{\"Html\":\"<br><del>源码</del>&amp;\"}")]
     public async Task ExplicitSubmissionDoesNotFallBackToLegacyHtml(string source)
     {
@@ -79,7 +80,10 @@ public class RecordRawDiffTests
         var html = await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync<RecordRawData>(ParameterView.FromDictionary(
                 new Dictionary<string, object?> { ["Content"] = "旧接口内容", ["RawContent"] = source }))).ToHtmlString());
-        Assert.That(new HtmlParser().ParseDocument(html).QuerySelector("pre")!.TextContent, Is.EqualTo(source));
+        var doc = new HtmlParser().ParseDocument(html);
+        Assert.That(doc.QuerySelector("pre[data-original]")!.TextContent, Is.EqualTo(source));
+        Assert.That(doc.QuerySelectorAll("br, del, script, img, iframe"), Is.Empty);
+        Assert.That(doc.QuerySelector("pre[data-pretty]") is not null, Is.EqualTo(source.StartsWith("{\"Html")));
     }
 
     [Test]

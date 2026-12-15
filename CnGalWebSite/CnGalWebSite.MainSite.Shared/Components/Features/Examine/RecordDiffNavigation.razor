@@ -1,0 +1,16 @@
+@if (Count > 0)
+{
+    <div class="diff-nav" data-diff-nav role="group" aria-label="跳转到变更位置">
+        <CgButton Variant="outline" data-step="-1" aria-label="上一处" title="上一处">
+            <CgMdiIcon Name="mdiArrowUp" aria-hidden="true" /><span>上一处</span>
+        </CgButton>
+        <output aria-label="当前位置">@(Count) 处</output>
+        <CgButton Variant="outline" data-step="1" aria-label="下一处" title="下一处">
+            <span>下一处</span><CgMdiIcon Name="mdiArrowDown" aria-hidden="true" />
+        </CgButton>
+    </div>
+}
+
+@code {
+    [Parameter] public int Count { get; set; }
+}

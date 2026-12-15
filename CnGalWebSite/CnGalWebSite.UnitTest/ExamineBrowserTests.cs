@@ -27,6 +27,7 @@ public class ExamineBrowserTests
         _browser = await _playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
         _context = await _browser.NewContextAsync(new() { ViewportSize = new() { Width = 1440, Height = 1000 }, Locale = "zh-CN" });
         await _context.RouteAsync("**/*", route => new Uri(route.Request.Url).Host is "127.0.0.1" or "localhost" ? route.ContinueAsync() : route.AbortAsync());
+        await _context.AddCookiesAsync([new() { Name = "cg-ai-guide", Value = "dismissed", Url = Site }]);
         _page = await _context.NewPageAsync();
         _errors.Clear();
         _page.PageError += (_, error) => _errors.Add(error);
@@ -102,7 +103,7 @@ public class ExamineBrowserTests
         foreach (var theme in new[] { "light", "dark" })
         {
             await _context.AddCookiesAsync([new() { Name = "cg-theme", Value = theme, Url = Site }]);
-            foreach (var width in new[] { 375, 768, 1024, 1440 })
+            foreach (var width in new[] { 360, 375, 768, 1024, 1440 })
             {
                 await _page.SetViewportSizeAsync(width, 1000);
                 await _page.GotoAsync(Site + "/home/editrecord?ContrastId=20");
@@ -117,6 +118,7 @@ public class ExamineBrowserTests
                     await Expect(timeline).ToBeVisibleAsync();
                     await _page.Locator(".edit-record-page__records-toggle").ClickAsync();
                 }
+                await Expect(_page.Locator(".record-comparison__row").First).ToBeVisibleAsync();
                 await NoOverflow();
                 await _page.ScreenshotAsync(new() { Path = Path.Combine(output, $"record-{theme}-{width}.png"), FullPage = true });
                 await _page.GetByRole(AriaRole.Link, new() { Name = "历史版本对比", Exact = true }).ClickAsync();
@@ -132,6 +134,7 @@ public class ExamineBrowserTests
                 var history = _page.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录", Exact = true });
                 await Expect(_page.Locator(".record-object").GetByRole(AriaRole.Link, new() { Name = "查看编辑记录", Exact = true })).ToBeVisibleAsync();
                 await Expect(history).ToHaveCountAsync(1);
+                await Expect(_page.Locator(".record-comparison__row").First).ToBeVisibleAsync();
                 await Expect(history).ToHaveAttributeAsync("href", "/home/editrecord?ContrastId=102&Mode=record");
                 await NoOverflow();
                 await _page.ScreenshotAsync(new() { Path = Path.Combine(output, $"review-approved-{theme}-{width}.png"), FullPage = true });
@@ -142,8 +145,11 @@ public class ExamineBrowserTests
         }
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=20");
         await Expect(_page.Locator(".edit-record-detail")).ToBeVisibleAsync();
+        await _page.Locator("[data-toggle-all]").ClickAsync();
+        await Expect(_page.Locator("[data-diff-group][open]")).ToHaveCountAsync(0);
         await _page.Locator(".edit-record-timeline__item").First.ClickAsync();
         await Expect(_page.Locator(".record-meta__id")).ToHaveTextAsync("记录 #30");
+        await Expect(_page.Locator("[data-diff-group][open]").First).ToBeVisibleAsync();
         await _page.GoBackAsync();
         await Expect(_page.Locator(".record-meta__id")).ToHaveTextAsync("记录 #20");
         await _page.GoForwardAsync();
@@ -157,7 +163,7 @@ public class ExamineBrowserTests
     {
         await _page.GotoAsync(Site + "/home/editrecord?ContrastId=20&CurrentId=0");
         await Expect(_page.Locator(".edit-record-page__comparison-heading h2")).ToHaveTextAsync("版本 #20 → #30");
-        var baseline = _page.GetByRole(AriaRole.Button, new() { Name = "基准版本", Exact = true });
+        var baseline = _page.GetByRole(AriaRole.Combobox, new() { Name = "基准版本", Exact = true });
         await baseline.FocusAsync();
         await baseline.PressAsync("Enter");
         await Expect(baseline).ToHaveAttributeAsync("aria-expanded", "true");
@@ -236,6 +242,12 @@ public class ExamineBrowserTests
     [TestCase("dark", 375)]
     [TestCase("light", 1440)]
     [TestCase("dark", 1440)]
+    [TestCase("light", 360)]
+    [TestCase("dark", 360)]
+    [TestCase("light", 768)]
+    [TestCase("dark", 768)]
+    [TestCase("light", 1024)]
+    [TestCase("dark", 1024)]
     public async Task RawDataKeepsDiffStyles(string theme, int width)
     {
         await _context.AddCookiesAsync([new() { Name = "cg-theme", Value = theme, Url = Site }]);
@@ -434,6 +446,124 @@ public class ExamineBrowserTests
             await Expect(_page.Locator(".cg-rules-dialog")).ToHaveCountAsync(0);
             Assert.That(await element.EvaluateAsync<bool>("element => element.exitFrames"), Is.True, closeMethod);
         }
+    }
+
+    [TestCase(360)]
+    [TestCase(1440)]
+    public async Task ComparisonToolsPreserveContext(int width)
+    {
+        await _page.SetViewportSizeAsync(width, 950);
+        await _page.AddInitScriptAsync("""
+            Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => window.copied = text } });
+            """);
+        await _page.GotoAsync(Site + "/examine?Id=112");
+        var root = _page.Locator(".record-comparison");
+        await Expect(root.Locator("[data-filter=added]")).ToContainTextAsync("2");
+        await Expect(root.Locator("[data-filter=removed]")).ToContainTextAsync("1");
+        await Expect(root.Locator(".row-inline")).ToHaveCountAsync(1);
+        Assert.That(await root.Locator(".row-inline").IsVisibleAsync(), Is.EqualTo(width < 640));
+        await NoOverflow();
+        await _page.ScreenshotAsync(new() { Path = Path.Combine(OutputDirectory(), $"mixed-{width}.png"), FullPage = true });
+        await root.Locator("[data-filter=removed]").ClickAsync();
+        await Expect(root.Locator("[data-diff-row]:visible")).ToHaveCountAsync(1);
+        await root.Locator("[data-filter='']").ClickAsync();
+        await root.Locator("[data-toggle-all]").ClickAsync();
+        await Expect(root.Locator("[data-diff-group][open]")).ToHaveCountAsync(0);
+        await root.Locator("[data-step='1']").ClickAsync();
+        await Expect(root.Locator("[data-diff-group][open]")).ToHaveCountAsync(1);
+        await Expect(root.Locator("[data-diff-current]").First).ToBeInViewportAsync();
+        await _page.WaitForFunctionAsync("""
+            () => {
+                const bar = document.querySelector('.diff-bar').getBoundingClientRect();
+                const mark = document.querySelector('[data-diff-current]').getBoundingClientRect();
+                return bar.top > 60 && bar.top < 80 && mark.top >= bar.bottom && mark.top < bar.bottom + 25;
+            }
+            """, null, new() { Timeout = 3000 });
+        await root.Locator("[data-step='1']").ClickAsync();
+        await Expect(root.Locator("output")).ToContainTextAsync("2 /");
+        await root.Locator("[data-step='-1']").ClickAsync();
+        await Expect(root.Locator("output")).ToContainTextAsync("1 /");
+        await root.Locator("[data-diff-groups]").SelectOptionAsync(new SelectOptionValue { Label = "图片" });
+        var gallery = root.Locator("cg-image-gallery").First;
+        await Expect(root.GetByText("打开原图", new() { Exact = false })).ToHaveCountAsync(0);
+        await gallery.Locator(".cg-image-gallery__preview-slide").ClickAsync();
+        await Expect(gallery.Locator("[data-cg-image-gallery-fullscreen]")).ToBeVisibleAsync();
+        await _page.Keyboard.PressAsync("Escape");
+        await Expect(gallery.Locator("dialog")).ToBeHiddenAsync();
+        var destination = root.Locator("dd a[href='https://example.com/new']");
+        await Expect(destination).ToHaveAttributeAsync("target", "_blank");
+        await Expect(destination).ToHaveAttributeAsync("rel", "noopener noreferrer");
+        await root.Locator("[data-filter=modified]").ClickAsync();
+        var tabs = _page.GetByRole(AriaRole.Tab);
+        await tabs.First.PressAsync("ArrowRight");
+        var raw = _page.Locator(".raw-view");
+        await raw.Locator("[data-wrap]").ClickAsync();
+        await Expect(raw.Locator("pre")).ToHaveCSSAsync("white-space", "pre");
+        await raw.Locator("[data-copy]").ClickAsync();
+        Assert.That(await _page.EvaluateAsync<string>("window.copied"), Is.EqualTo("新标题\r\n原文 &amp; <strong>示例</strong>\n新结尾"));
+        await raw.Locator("[data-step='1']").ClickAsync();
+        await Expect(raw.Locator("output")).ToHaveTextAsync("1 / 2");
+        await tabs.First.ClickAsync();
+        await Expect(root.Locator("[data-filter=modified]")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(root.Locator("[data-diff-group][open]")).ToHaveCountAsync(2);
+        await NoOverflow();
+    }
+
+    [Test]
+    public async Task HistoryLoadingAndRetryAreDistinct()
+    {
+        await _page.GotoAsync(Site + "/examine?Id=113");
+        await Expect(_page.GetByText("正在重建历史版本…")).ToBeVisibleAsync();
+        await Expect(_page.GetByText("历史对比加载失败", new() { Exact = false })).ToBeVisibleAsync();
+        await _page.GetByRole(AriaRole.Button, new() { Name = "重试历史对比" }).ClickAsync();
+        await Expect(_page.Locator(".record-comparison")).ToContainTextAsync("历史还原内容");
+        await Expect(_page.Locator(".review-content__notice")).ToHaveCountAsync(0);
+    }
+
+    [TestCase(1440, "light")]
+    [TestCase(360, "dark")]
+    public async Task FormattedSourceRetainsOriginalAndLastRowHighlight(int width, string theme)
+    {
+        await _context.AddCookiesAsync([new() { Name = "cg-theme", Value = theme, Url = Site }]);
+        await _page.SetViewportSizeAsync(width, 950);
+        await _page.AddInitScriptAsync("""
+            Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => window.copied = text } });
+            """);
+        await _page.GotoAsync(Site + "/examine?Id=114");
+        var root = _page.Locator(".record-comparison");
+        var next = root.Locator("[data-step='1']");
+        for (var i = 0; i < 3; i++) await next.ClickAsync();
+        await Expect(next).ToBeDisabledAsync();
+        var last = root.Locator("[data-diff-row]").Last;
+        await Expect(last).ToHaveAttributeAsync("data-diff-current", "");
+        Assert.That(await last.EvaluateAsync<bool>("""
+            el => {
+                const frame = getComputedStyle(el, '::after');
+                return parseFloat(frame.left) > 0 && parseFloat(frame.right) > 0 &&
+                    parseFloat(frame.borderBottomLeftRadius) > 0 && parseFloat(frame.borderWidth) > 0;
+            }
+            """), Is.True);
+        await root.EvaluateAsync("el => window.scrollBy({ top: el.getBoundingClientRect().top - 86, behavior: 'instant' })");
+        await root.ScreenshotAsync(new() { Path = Path.Combine(OutputDirectory(), $"highlight-{width}.png") });
+        await _page.GetByRole(AriaRole.Tab, new() { Name = "原始数据" }).ClickAsync();
+        var raw = _page.Locator(".raw-view");
+        await Expect(raw.Locator("[data-pretty] .raw-token--key").First).ToHaveTextAsync("\"Items\"");
+        await Expect(raw.Locator("[data-original]")).ToBeHiddenAsync();
+        await NoOverflow();
+        await raw.EvaluateAsync("el => window.scrollBy({ top: el.getBoundingClientRect().top - 86, behavior: 'instant' })");
+        await raw.ScreenshotAsync(new() { Path = Path.Combine(OutputDirectory(), $"json-{width}.png") });
+        await raw.Locator("[data-copy]").ClickAsync();
+        var source = await _page.EvaluateAsync<string>("window.copied");
+        Assert.That(source, Does.StartWith("{\"Items\":[{").And.Contain("第一行\\n第二行").And.Not.Contain("\n"));
+        await raw.Locator("[data-format]").ClickAsync();
+        await Expect(raw.Locator("[data-original]")).ToBeVisibleAsync();
+        Assert.That(await raw.Locator("[data-original]").TextContentAsync(), Is.EqualTo(source));
+        await _page.GotoAsync(Site + "/examine?Id=115");
+        await _page.GetByRole(AriaRole.Tab, new() { Name = "原始数据" }).ClickAsync();
+        await Expect(raw.Locator("[data-pretty] ins")).ToHaveTextAsync("海");
+        await raw.Locator("[data-step='1']").ClickAsync();
+        await Expect(raw.Locator("[data-pretty] del[data-diff-current]")).ToHaveTextAsync("空");
+        await NoOverflow();
     }
 
     private async Task NoOverflow()

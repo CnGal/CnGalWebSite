@@ -1,0 +1,28 @@
+<details open class="record-comparison__section" data-diff-group>
+    <summary>
+        <CgMdiIcon Name="mdiChevronDown" aria-hidden="true" />
+        <strong>@Group.Title</strong>
+        <span data-group-count>@Group.Rows.Count 项</span>
+        @if (BadgeInSummary)
+        {
+            <span class="group-change">修改</span>
+        }
+    </summary>
+    @if (Group.Rows.Any(row => row.Diff.Before is not null && row.Diff.After is not null))
+    {
+        <div class="record-comparison__headings" data-headings>
+            <span>@BeforeTitle</span><span>@AfterTitle</span>
+        </div>
+    }
+    @foreach (var row in Group.Rows)
+    {
+        <RecordDiffRow Row="row" BadgeInSummary="BadgeInSummary" BeforeTitle="@BeforeTitle" AfterTitle="@AfterTitle" />
+    }
+</details>
+
+@code {
+    private bool BadgeInSummary => Group.Rows is [{ Diff.Change: RecordChangeKind.Modified } row] && string.IsNullOrWhiteSpace(row.Title);
+    [Parameter, EditorRequired] public RecordChangeGroup Group { get; set; } = default!;
+    [Parameter] public string BeforeTitle { get; set; } = "";
+    [Parameter] public string AfterTitle { get; set; } = "";
+}

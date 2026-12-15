@@ -357,6 +357,50 @@ public class ExamineComparisonSdkTests
             Assert.That(diff.Items.Where(i => !i.Changed).Select(i => i.Item.Key), Does.Contain("text/1").And.Contain("text/2"));
         });
     }
+    [Test]
+    public void MediaMatchesUseUniqueUrlsBeforeNamesAndIgnoreDefaultPriorities()
+    {
+        static RecordPreviewItem Media(string key, string label, string url, RecordPreviewKind kind = RecordPreviewKind.Image) =>
+            new() { Key = key, Group = "媒体", Kind = kind, Label = label, Value = url, Url = url,
+                Properties = [new() { Key = "Priority", Value = "0" }] };
+        var before = new RecordPreviewModel { Items = [
+            Media("a", "封面", "1"), Media("b", "宣传", "2"), Media("c", "旧", "3"),
+            Media("old/0", "原名", "4", RecordPreviewKind.Audio), Media("old/1", "不变", "5", RecordPreviewKind.Audio)
+        ] };
+        var after = new RecordPreviewModel { Items = [
+            Media("d", "封面", "2"), Media("e", "宣传", "1"), Media("f", "新", "6"),
+            Media("new/0", "不变", "5", RecordPreviewKind.Audio), Media("new/1", "改名", "4", RecordPreviewKind.Audio)
+        ] };
+        var rows = RecordDiffBuilder.Build(before, after).Items;
+        Assert.That(rows.Where(r => r.Change == RecordChangeKind.Modified).Select(r => r.After!.Url), Is.EqualTo(new[] { "1", "2", "4" }));
+        Assert.That(rows.Single(r => r.Change == RecordChangeKind.Added).Item.Url, Is.EqualTo("6"));
+        Assert.That(rows.Single(r => r.Change == RecordChangeKind.Removed).Item.Url, Is.EqualTo("3"));
+        Assert.That(rows.Single(r => !r.Changed).Item.Url, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public void PicturePathsMatchAcrossProxiesAndSizesBeforeSwappedLabels()
+    {
+        const string original = "https://image.cngal.org/images/upload/20231108/b10db068dafcc6df54bb6a665a7070d7c7331196.png";
+        const string proxy = "https://tucang.cngal.top/api/image/show/47560a67088d68778f872c64ba8ad338?";
+        static RecordPreviewItem Picture(string label, string url) =>
+            new() { Key = url, Kind = RecordPreviewKind.Image, Group = "图片", Label = label, Value = url, Url = url };
+        var before = new RecordPreviewModel { Items = [
+            Picture("封面", original), Picture("立绘", "http://pic.cngal.top/images/role.md.png?size=1"),
+            Picture("", "https://example.org/common/hero-001.jpg")
+        ] };
+        var after = new RecordPreviewModel { Items = [
+            Picture("封面", "https://image.cngal.org/images/role.png?size=2"),
+            Picture("立绘", proxy + Uri.EscapeDataString(original)),
+            Picture("", "https://example.org/common/hero-002.jpg")
+        ] };
+        var rows = RecordDiffBuilder.Build(before, after).Items;
+        Assert.That(rows.Where(r => r.Change == RecordChangeKind.Modified).Select(r => r.After!.Label),
+            Is.EqualTo(new[] { "立绘", "封面" }));
+        Assert.That(rows.Count(r => r.Change == RecordChangeKind.Added), Is.EqualTo(1));
+        Assert.That(rows.Count(r => r.Change == RecordChangeKind.Removed), Is.EqualTo(1));
+    }
+
     private static ExamineQueryService Query(HttpClient http, MemoryCache storage, ExamineUserCache users)
         => new(http, new PublicDataCache(storage, new User()), NullLogger<ExamineQueryService>.Instance, users, new User());
     private static HttpClient Client(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send)

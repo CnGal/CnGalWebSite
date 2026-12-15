@@ -1,0 +1,46 @@
+@{
+    var diff = Row.Diff;
+    var both = diff.Before is not null && diff.After is not null;
+    var single = diff.Change == RecordChangeKind.Submission;
+}
+<article class="record-comparison__row record-comparison__row--@Row.Kind" data-kind="@Row.Kind"
+         data-diff-row="@Row.Count" tabindex="-1">
+    @if (!BadgeInSummary)
+    {
+        <header>
+            @if (!string.IsNullOrWhiteSpace(Row.Title)) { <strong>@Row.Title</strong> }
+            @if (!both) { <span class="row-source">@(diff.Before is null ? AfterTitle : BeforeTitle)</span> }
+            @if (!single)
+            {
+                <span class="row-badge">@RecordChangeRow.Caption(diff.Change)</span>
+            }
+        </header>
+    }
+    <div class="row-values @(both ? "row-pair" : "") @(Row.Compact ? "row-short" : "")">
+        @if (diff.Before is not null)
+        {
+            <div class="row-side">
+                @if (both) { <span class="row-side__title">@BeforeTitle</span> }
+                <RecordItemValue Row="Row" IsBefore="true" />
+            </div>
+        }
+        @if (diff.After is not null)
+        {
+            <div class="row-side">
+                @if (both) { <span class="row-side__title">@AfterTitle</span> }
+                <RecordItemValue Row="Row" />
+            </div>
+        }
+    </div>
+    @if (Row.Compact)
+    {
+        <div class="row-inline"><RecordDiffText Highlights="Row.Text" /></div>
+    }
+</article>
+
+@code {
+    [Parameter] public bool BadgeInSummary { get; set; }
+    [Parameter, EditorRequired] public RecordChangeRow Row { get; set; } = default!;
+    [Parameter] public string BeforeTitle { get; set; } = "";
+    [Parameter] public string AfterTitle { get; set; } = "";
+}
