@@ -473,6 +473,41 @@ public class ExaminePresentationTests
 
         Assert.That(text, Does.Contain("old.example").And.Contain("new.example").And.Contain("旧名称").And.Contain("新名称"));
     }
+
+    [Test]
+    public async Task DiffToolbarUsesCgSelectAndFiltersGroupOptions()
+    {
+        var before = new RecordPreviewModel
+        {
+            Items =
+            [
+                new() { Key = "text/1", Group = "基本信息", Kind = RecordPreviewKind.Text, Label = "简介", Value = "旧简介", DisplayValue = "旧简介" },
+                new() { Key = "link/1", Group = "外链", Kind = RecordPreviewKind.Link, Label = "旧官网", Value = "https://old.example", DisplayValue = "旧官网", Url = "https://old.example" }
+            ]
+        };
+        var after = new RecordPreviewModel
+        {
+            Items =
+            [
+                new() { Key = "text/1", Group = "基本信息", Kind = RecordPreviewKind.Text, Label = "简介", Value = "新简介", DisplayValue = "新简介" },
+                new() { Key = "text/2", Group = "相关网站", Kind = RecordPreviewKind.Text, Label = "站点", Value = "新增站点", DisplayValue = "新增站点" },
+                new() { Key = "link/2", Group = "外链", Kind = RecordPreviewKind.Link, Label = "新官网", Value = "https://new.example", DisplayValue = "新官网", Url = "https://new.example" }
+            ]
+        };
+
+        using var services = Services();
+        await using var renderer = new TestRenderer(services);
+        var root = await renderer.Mount<RecordContentComparison>(new() { ["Before"] = before, ["After"] = after });
+        var select = renderer.AllChildren<CgSelect>(root).Single();
+
+        Assert.That(renderer.AllText(select), Does.Contain("全部分组"));
+        await renderer.DispatchByClass(select, "cg-select__trigger", "onclick", new MouseEventArgs());
+        Assert.That(renderer.AllText(select), Does.Contain("基本信息").And.Contain("相关网站").And.Contain("外链"));
+
+        var addedFilter = renderer.AllChildren<CgButton>(root).Single(b => renderer.AllText(b).Contains("新增"));
+        await renderer.Click(addedFilter);
+        Assert.That(renderer.AllText(select), Does.Contain("相关网站").And.Contain("外链").And.Not.Contain("基本信息"));
+    }
     [Test]
     public async Task ReviewContentDefaultsToChangeSummaryTab()
     {

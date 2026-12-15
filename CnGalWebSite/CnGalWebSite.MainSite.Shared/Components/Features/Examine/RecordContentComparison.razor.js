@@ -3,7 +3,6 @@ export function mount(root, { signal }) {
     const bar = root.querySelector('[data-diff-bar]');
     const nav = bar?.querySelector('[data-diff-nav]');
     const groups = [...root.querySelectorAll('[data-diff-group]')];
-    const select = bar?.querySelector('[data-diff-groups]');
     const toggle = bar?.querySelector('[data-toggle-all]');
     let places = [], current = -1, copyTimer;
 
@@ -44,7 +43,7 @@ export function mount(root, { signal }) {
     function filter(button) {
         const kind = button.dataset.filter;
         for (const chip of bar.querySelectorAll('[data-filter]')) chip.setAttribute('aria-pressed', String(chip === button));
-        groups.forEach((group, index) => {
+        groups.forEach(group => {
             const rows = [...group.querySelectorAll('[data-diff-row]')];
             for (const row of rows) row.hidden = !!kind && row.dataset.kind !== kind;
             const visible = rows.filter(row => !row.hidden);
@@ -52,11 +51,10 @@ export function mount(root, { signal }) {
             group.querySelector('[data-group-count]').textContent = visible.length + ' 项';
             const headings = group.querySelector('[data-headings]');
             if (headings) headings.hidden = !visible.some(row => row.querySelector('.row-pair'));
-            if (select) select.options[index + 1].hidden = group.hidden;
         });
-        if (select) {
-            select.value = '';
-            bar.querySelector('[data-groups]').hidden = groups.filter(group => !group.hidden).length < 2;
+        const groupControls = bar.querySelector('[data-groups]');
+        if (groupControls) {
+            groupControls.hidden = groups.filter(group => !group.hidden).length < 2;
         }
         indexPlaces();
         root.querySelector('[data-diff-empty]').hidden = !!places.length;
@@ -97,15 +95,21 @@ export function mount(root, { signal }) {
         reveal(target, false);
     }
 
-    select?.addEventListener('change', () => {
-        if (!select.value) return;
-        const group = groups[Number(select.value)];
+    function jumpToGroup(index) {
+        const group = groups[index];
+        if (!group || group.hidden) return;
         group.open = true;
         current = places.findIndex(place => group.contains(place.row)) - 1;
         clearMark();
         updateNav();
+        updateToggle();
         reveal(group.querySelector('summary'), true);
-        select.value = '';
+    }
+
+    // Container containment confines position:fixed backdrops to root, so dismiss the select on outside clicks too.
+    document.addEventListener('click', event => {
+        if (root.contains(event.target)) return;
+        bar?.querySelector('.cg-select__backdrop')?.click();
     }, { signal });
     for (const group of groups) group.addEventListener('toggle', updateToggle, { signal });
     root.addEventListener('click', async event => {
@@ -147,5 +151,14 @@ export function mount(root, { signal }) {
     }, { signal });
 
     indexPlaces();
-    return { update() {}, dispose() { dock.disconnect(); clearTimeout(copyTimer); } };
+    return { update() {}, jumpToGroup, dispose() { dock.disconnect(); clearTimeout(copyTimer); } };
+}
+
+export async function jumpToGroup(element, index) {
+    const host = element?.closest('cg-record-diff');
+    if (!host) return;
+    if (!host.controller && typeof host.ensureMounted === 'function') {
+        await host.ensureMounted();
+    }
+    host.controller?.jumpToGroup?.(index);
 }

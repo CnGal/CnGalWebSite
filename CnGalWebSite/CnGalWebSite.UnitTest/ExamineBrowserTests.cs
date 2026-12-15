@@ -462,6 +462,21 @@ public class ExamineBrowserTests
         await Expect(root.Locator("[data-filter=removed]")).ToContainTextAsync("1");
         await Expect(root.Locator(".row-inline")).ToHaveCountAsync(1);
         Assert.That(await root.Locator(".row-inline").IsVisibleAsync(), Is.EqualTo(width < 640));
+        if (width < 640)
+        {
+            Assert.That(await root.Locator(".diff-bar").EvaluateAsync<bool>("""
+                bar => {
+                    const counts = bar.querySelector('.diff-bar__counts');
+                    const chip = counts?.querySelector('button');
+                    const groups = bar.querySelector('.diff-bar__groups');
+                    if (!counts || !chip || !groups) return false;
+                    const countsRect = counts.getBoundingClientRect();
+                    const chipRect = chip.getBoundingClientRect();
+                    const groupsRect = groups.getBoundingClientRect();
+                    return countsRect.bottom - chipRect.bottom >= 6 && groupsRect.top - countsRect.bottom >= 6;
+                }
+                """), Is.True, "Mobile diff toolbar divider should have vertical spacing above and below");
+        }
         await NoOverflow();
         await _page.ScreenshotAsync(new() { Path = Path.Combine(OutputDirectory(), $"mixed-{width}.png"), FullPage = true });
         await root.Locator("[data-filter=removed]").ClickAsync();
@@ -483,7 +498,11 @@ public class ExamineBrowserTests
         await Expect(root.Locator("output")).ToContainTextAsync("2 /");
         await root.Locator("[data-step='-1']").ClickAsync();
         await Expect(root.Locator("output")).ToContainTextAsync("1 /");
-        await root.Locator("[data-diff-groups]").SelectOptionAsync(new SelectOptionValue { Label = "图片" });
+        var groupSelect = root.GetByRole(AriaRole.Combobox, new() { Name = "跳转到分组", Exact = true });
+        await Expect(groupSelect).ToHaveTextAsync("全部分组");
+        await groupSelect.ClickAsync();
+        await root.GetByRole(AriaRole.Option, new() { Name = "图片", Exact = true }).ClickAsync();
+        await Expect(groupSelect).ToHaveTextAsync("全部分组");
         var gallery = root.Locator("cg-image-gallery").First;
         await Expect(root.GetByText("打开原图", new() { Exact = false })).ToHaveCountAsync(0);
         await gallery.Locator(".cg-image-gallery__preview-slide").ClickAsync();

@@ -24,7 +24,7 @@
 .diff-bar__counts { overflow-x: auto; margin-right: auto; scrollbar-width: thin; }
 .diff-bar__counts strong { white-space: nowrap; padding: var(--cg-spacing-2); }
 .diff-bar__groups { max-width: 45%; }
-.diff-bar ::deep .cg-btn:not([data-step]), select {
+.diff-bar ::deep .cg-btn:not([data-step]) {
     font: inherit;
     cursor: pointer;
     background: transparent;
@@ -35,18 +35,25 @@
     border-radius: var(--cg-radius-md);
     padding-inline: var(--cg-spacing-3);
 }
-select {
-    min-width: 0;
-    max-width: 9rem;
-    border-color: var(--cg-color-border);
-    text-overflow: ellipsis;
-    background: var(--cg-color-surface);
-    color: var(--cg-color-text);
+.diff-bar__groups ::deep .diff-bar__select {
+    width: auto;
+    min-width: 7.5rem;
+    max-width: 10rem;
+}
+.diff-bar__groups ::deep .diff-bar__select .cg-select__trigger {
+    min-height: 44px;
+    font-size: inherit;
+    padding-inline: var(--cg-spacing-3);
+}
+.diff-bar__groups ::deep .diff-bar__select .cg-select__menu {
+    right: auto;
+    min-width: max(100%, 10rem);
+    max-width: min(18rem, calc(100vw - 3rem));
 }
 .diff-bar ::deep .cg-btn[data-toggle-all] { border-color: var(--cg-color-border); }
 .diff-bar ::deep .cg-btn { flex: none; }
-.diff-bar ::deep .cg-btn:not([data-step]):hover, select:hover { background: var(--cg-color-hover-overlay); }
-.diff-bar ::deep .cg-btn:focus-visible, select:focus-visible { outline: 2px solid var(--cg-color-primary); outline-offset: -2px; }
+.diff-bar ::deep .cg-btn:not([data-step]):hover { background: var(--cg-color-hover-overlay); }
+.diff-bar ::deep .cg-btn:focus-visible { outline: 2px solid var(--cg-color-primary); outline-offset: -2px; }
 .diff-bar__counts ::deep [data-filter] { --ink: var(--diff-edit); color: var(--ink); font-weight: var(--cg-font-weight-medium); }
 .diff-bar__counts ::deep [data-filter="added"] { --ink: var(--diff-add); }
 .diff-bar__counts ::deep [data-filter="removed"] { --ink: var(--diff-remove); }
@@ -61,27 +68,37 @@ select {
     .diff-bar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0;
-        padding-inline: var(--cg-spacing-2);
+        gap: var(--cg-spacing-2) 0;
+        padding: var(--cg-spacing-2);
     }
     .diff-bar__counts { margin: 0; }
     .diff-bar__counts:has(button) {
         grid-column: 1 / -1;
+        padding-bottom: var(--cg-spacing-2);
         border-bottom: 1px solid var(--cg-color-border);
     }
     .diff-bar__groups { max-width: 100%; }
-    .diff-bar:has(strong):has([data-groups]) { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .diff-bar:has(strong):has([data-groups]:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
 @container comparison (width < 640px) {
     .diff-bar { font-size: var(--cg-font-size-xs); }
-    .diff-bar:has(strong):has([data-groups]) { grid-template-columns: minmax(0, 1fr) auto; }
-    .diff-bar:has([data-groups]) .diff-bar__counts {
+    .diff-bar:has(strong):has([data-groups]:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; }
+    .diff-bar:has([data-groups]:not([hidden])) .diff-bar__counts {
         grid-column: 1 / -1;
+        padding-bottom: var(--cg-spacing-2);
         border-bottom: 1px solid var(--cg-color-border);
     }
-    .diff-bar ::deep .cg-btn:not([data-step]), select { padding-inline: var(--cg-spacing-1); }
+    .diff-bar ::deep .cg-btn:not([data-step]) { padding-inline: var(--cg-spacing-1); }
     .diff-bar__counts { justify-content: space-between; }
-    .diff-bar__groups select { flex: 1; }
+    .diff-bar__groups ::deep .diff-bar__select {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: none;
+    }
+    .diff-bar__groups ::deep .diff-bar__select .cg-select__trigger {
+        padding-inline: var(--cg-spacing-2);
+        gap: var(--cg-spacing-1);
+    }
     .diff-bar__groups { margin-right: var(--cg-spacing-1); }
 }
 
