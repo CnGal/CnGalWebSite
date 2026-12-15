@@ -125,10 +125,46 @@ public class RecordTextDiffTests
         });
     }
 
+    [Test]
+    public void MovedFormattingBoundaryInsideChangedAsciiWordProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p><b>ab</b>c</p>", "<p><b>abc</b>d</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.EqualTo("ab</b>c"));
+            Assert.That(diff.AfterMarkup, Is.EqualTo("abc</b>d"));
+            // Word-level text highlights are preserved.
+            Assert.That(diff.Before, Does.Contain("<del class=\"record-diff-deleted\" data-diff-pos=\"2\">ab</del></b><del class=\"record-diff-deleted\" data-diff-pos=\"2\">c</del>"));
+            Assert.That(diff.After, Does.Contain("<ins class=\"record-diff-inserted\" data-diff-pos=\"2\">abc</ins></b><ins class=\"record-diff-inserted\" data-diff-pos=\"2\">d</ins>"));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void MovedFormattingBoundaryInsideDoubleEditedAsciiWordProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p><b>ab</b>c</p>", "<p>x<b>abc</b>y</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.EqualTo("ab</b>c"));
+            Assert.That(diff.AfterMarkup, Is.EqualTo("xabc</b>y"));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
     [TestCase("<p>旧内容</p>", "<p>新内容</p>")]
     [TestCase("<p><b>甲</b>乙</p>", "<p><b>甲</b>乙丙</p>")]
     [TestCase("<p><b>旧</b>保留</p>", "<p><b>新</b>保留</p>")]
     [TestCase("<p>甲</p><p>旧</p>", "<p>甲</p><p>新</p>")]
+    [TestCase("<p><b>ab</b>c</p>", "<p><b>ab</b>cd</p>")]
+    [TestCase("<p><b>foo</b>bar</p>", "<p><b>foo</b>baz</p>")]
+    [TestCase("<p><b>hi</b></p><p>there</p>", "<p><b>bye</b></p><p>world</p>")]
     public void OrdinaryTextEditsDoNotProduceMarkupMarkers(string before, string after)
     {
         var count = 0;

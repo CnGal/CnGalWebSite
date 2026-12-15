@@ -29,8 +29,9 @@ public static class RecordHtmlDiff
     private static (string? Before, string? After) CompareMarkup(
         Body left, Body right, IReadOnlyList<RecordTextSegment> segments, string beforeHtml, string afterHtml)
     {
-        var leftAnchors = BuildAnchors(left.Text.Length, segments, before: true);
-        var rightAnchors = BuildAnchors(right.Text.Length, segments, before: false);
+        var anchorSegments = RefineForAnchors(segments);
+        var leftAnchors = BuildAnchors(left.Text.Length, anchorSegments, before: true);
+        var rightAnchors = BuildAnchors(right.Text.Length, anchorSegments, before: false);
         var a = left.Markers.Select(m => new AnchoredMarker(leftAnchors[m.TextOffset], m.TextOffset, m.Tag)).ToList();
         var b = right.Markers.Select(m => new AnchoredMarker(rightAnchors[m.TextOffset], m.TextOffset, m.Tag)).ToList();
 
@@ -56,6 +57,130 @@ public static class RecordHtmlDiff
         }
 
         return (FormatWithContext(left.Text, leftSlice), FormatWithContext(right.Text, rightSlice));
+    }
+
+    private static IReadOnlyList<RecordTextSegment> RefineForAnchors(IReadOnlyList<RecordTextSegment> segments)
+    {
+        var refined = new List<RecordTextSegment>(segments.Count);
+        var removed = new StringBuilder();
+        var added = new StringBuilder();
+
+        foreach (var segment in segments)
+        {
+            if (segment.Change == RecordTextChangeKind.Removed)
+            {
+                removed.Append(segment.Text);
+            }
+            else if (segment.Change == RecordTextChangeKind.Added)
+            {
+                added.Append(segment.Text);
+            }
+            else
+            {
+                Flush();
+                refined.Add(segment);
+            }
+        }
+        Flush();
+        return refined;
+
+        void Flush()
+        {
+            if (removed.Length == 0 && added.Length == 0) return;
+            if (removed.Length > 0 && added.Length > 0)
+            {
+                RefineReplacement(refined, removed.ToString().AsSpan(), added.ToString().AsSpan());
+            }
+            else if (removed.Length > 0)
+            {
+                refined.Add(new(removed.ToString(), RecordTextChangeKind.Removed));
+            }
+            else
+            {
+                refined.Add(new(added.ToString(), RecordTextChangeKind.Added));
+            }
+            removed.Clear();
+            added.Clear();
+        }
+    }
+
+    private static void RefineReplacement(List<RecordTextSegment> output, ReadOnlySpan<char> left, ReadOnlySpan<char> right)
+    {
+        var prefix = 0;
+        var limit = Math.Min(left.Length, right.Length);
+        while (prefix < limit && left[prefix] == right[prefix]) prefix++;
+        if (prefix > 0 && char.IsHighSurrogate(left[prefix - 1])) prefix--;
+        if (prefix > 0) output.Add(new(left[..prefix].ToString(), RecordTextChangeKind.Unchanged));
+
+        var leftRem = left[prefix..];
+        var rightRem = right[prefix..];
+
+        var suffix = 0;
+        var suffixLimit = Math.Min(leftRem.Length, rightRem.Length);
+        while (suffix < suffixLimit && leftRem[^(suffix + 1)] == rightRem[^(suffix + 1)]) suffix++;
+        if (suffix > 0 && char.IsLowSurrogate(leftRem[^suffix])) suffix--;
+
+        var midLeft = leftRem[..^suffix];
+        var midRight = rightRem[..^suffix];
+
+        if (midLeft.Length >= 2 && midRight.Length >= 2 && (long)midLeft.Length * midRight.Length <= 65_536)
+        {
+            var (bestLeft, bestRight, bestLen) = FindLongestCommonSubstring(midLeft, midRight);
+            if (bestLen >= 2)
+            {
+                RefineReplacement(output, midLeft[..bestLeft], midRight[..bestRight]);
+                output.Add(new(midLeft.Slice(bestLeft, bestLen).ToString(), RecordTextChangeKind.Unchanged));
+                RefineReplacement(output, midLeft[(bestLeft + bestLen)..], midRight[(bestRight + bestLen)..]);
+                if (suffix > 0) output.Add(new(leftRem[^suffix..].ToString(), RecordTextChangeKind.Unchanged));
+                return;
+            }
+        }
+
+        if (midLeft.Length > 0) output.Add(new(midLeft.ToString(), RecordTextChangeKind.Removed));
+        if (midRight.Length > 0) output.Add(new(midRight.ToString(), RecordTextChangeKind.Added));
+        if (suffix > 0) output.Add(new(leftRem[^suffix..].ToString(), RecordTextChangeKind.Unchanged));
+    }
+
+    private static (int LeftStart, int RightStart, int Length) FindLongestCommonSubstring(ReadOnlySpan<char> left, ReadOnlySpan<char> right)
+    {
+        var prev = new int[right.Length + 1];
+        var curr = new int[right.Length + 1];
+        var bestLen = 0;
+        var bestLeftEnd = 0;
+        var bestRightEnd = 0;
+
+        for (var i = 1; i <= left.Length; i++)
+        {
+            Array.Clear(curr);
+            for (var j = 1; j <= right.Length; j++)
+            {
+                if (left[i - 1] != right[j - 1]) continue;
+                var len = prev[j - 1] + 1;
+                curr[j] = len;
+                if (len > bestLen)
+                {
+                    bestLen = len;
+                    bestLeftEnd = i;
+                    bestRightEnd = j;
+                }
+            }
+            (prev, curr) = (curr, prev);
+        }
+
+        var leftStart = bestLeftEnd - bestLen;
+        var rightStart = bestRightEnd - bestLen;
+        if (bestLen > 0 && char.IsLowSurrogate(left[leftStart]))
+        {
+            leftStart++;
+            rightStart++;
+            bestLen--;
+        }
+        if (bestLen > 0 && char.IsHighSurrogate(left[leftStart + bestLen - 1]))
+        {
+            bestLen--;
+        }
+
+        return (leftStart, rightStart, bestLen);
     }
 
     private static int[] BuildAnchors(int textLength, IReadOnlyList<RecordTextSegment> segments, bool before)
