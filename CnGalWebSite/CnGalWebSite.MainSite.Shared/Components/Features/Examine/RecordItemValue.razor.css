@@ -1,4 +1,4 @@
-.record-value {
+﻿.record-value {
     min-width: 0;
     display: grid;
     grid-template-columns: minmax(0,1fr);

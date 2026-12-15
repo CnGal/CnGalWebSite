@@ -1158,6 +1158,16 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
                 }
+                //校验主要信息必填字段
+                if (model?.Main == null)
+                {
+                    return new Result { Successful = false, Error = "必须填写词条名称" };
+                }
+                var mainResult = model.Main.Validate();
+                if (!mainResult.Successful)
+                {
+                    return mainResult;
+                }
                 //判断名称是否重复
                 if (await _entryRepository.FirstOrDefaultAsync(s => s.Name == model.Main.Name) != null)
                 {

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Ranks;
@@ -330,6 +330,39 @@ public class RecordReviewRegressionTests
         {
             Assert.That(pendingDiff.Items.Where(i => i.Changed).Select(i => i.Item.Label), Is.EqualTo(new[] { "简介" }));
             Assert.That(pendingDiff.Items.Single(i => i.Item.Label == "类型").Change, Is.EqualTo(RecordChangeKind.Unchanged));
+        });
+    }
+
+    [TestCase(null, "显示名称")]
+    [TestCase("   ", "显示名称")]
+    [TestCase("唯一名称", null)]
+    [TestCase("唯一名称", "   ")]
+    public async Task EstablishEntryRejectsMissingRequiredMainFieldsWithoutPersistingRecords(string? name, string? displayName)
+    {
+        await using var db = Context();
+        var actor = await db.Users.SingleAsync(u => u.Id == AuthorId);
+        var controller = ApprovalServices(db, actor).Get<EntriesAPIController>();
+        var model = new EstablishEntryViewModel
+        {
+            Main = new EditMainViewModel
+            {
+                Name = name,
+                DisplayName = displayName,
+                Type = EntryType.Game,
+                Template = EntryStyleTemplate.None
+            }
+        };
+
+        var response = await controller.EstablishEntryAsync(model);
+        var entryCount = await db.Entries.CountAsync();
+        var examineCount = await db.Examines.CountAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.Value, Is.Not.Null);
+            Assert.That(response.Value!.Successful, Is.False);
+            Assert.That(entryCount, Is.Zero);
+            Assert.That(examineCount, Is.Zero);
         });
     }
 

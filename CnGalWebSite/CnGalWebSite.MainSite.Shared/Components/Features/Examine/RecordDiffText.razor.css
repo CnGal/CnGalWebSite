@@ -1,4 +1,4 @@
-.record-diff-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+﻿.record-diff-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 del, ins {
     border-radius: .15em;
     box-decoration-break: clone;

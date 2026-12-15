@@ -1,4 +1,4 @@
-.record-comparison__row {
+﻿.record-comparison__row {
     --accent: var(--diff-edit);
     border-top: 1px solid var(--cg-color-border);
     font-size: var(--cg-font-size-sm);

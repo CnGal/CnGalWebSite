@@ -1,4 +1,4 @@
-using CnGalWebSite.SDK.MainSite.Models;
+﻿using CnGalWebSite.SDK.MainSite.Models;
 
 namespace CnGalWebSite.MainSite.Shared.Components.Features.Examine;
 

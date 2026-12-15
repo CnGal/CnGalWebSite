@@ -1,4 +1,4 @@
-// Each keyed instance owns exactly one immutable comparison (or raw source).
+﻿// Each keyed instance owns exactly one immutable comparison (or raw source).
 export function mount(root, { signal }) {
     const bar = root.querySelector('[data-diff-bar]');
     const nav = bar?.querySelector('[data-diff-nav]');

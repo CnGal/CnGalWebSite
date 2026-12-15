@@ -1,4 +1,4 @@
-.record-comparison {
+﻿.record-comparison {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--cg-spacing-4);

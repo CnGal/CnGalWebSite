@@ -1,4 +1,4 @@
-.review-content, .review-content__description { min-width: 0; }
+﻿.review-content, .review-content__description { min-width: 0; }
 .review-content__notice {
     display: flex;
     align-items: center;

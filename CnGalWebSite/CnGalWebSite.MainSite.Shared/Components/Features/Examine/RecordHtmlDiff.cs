@@ -8,25 +8,135 @@ public sealed record RecordBodyPreview(string Before, string After, string? Befo
 
 public static class RecordHtmlDiff
 {
+    private static readonly HashSet<string> VoidTags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"
+    };
+
     // Project a single text diff onto two sanitized documents. Each side keeps its own
     // links, images and structure. Never splice tags from one document into the other.
     public static RecordBodyPreview Build(string before, string after, ref int count)
     {
         var left = new Body(before);
         var right = new Body(after);
-        var a = left.Tags;
-        var b = right.Tags;
-        var start = 0;
-        while (start < a.Count && start < b.Count && a[start] == b[start]) start++;
-        var end = 0;
-        while (end < a.Count - start && end < b.Count - start && a[^(end + 1)] == b[^(end + 1)]) end++;
-        string? Markup(List<string> tags) => start + end != a.Count || start + end != b.Count
-            ? string.Join(" ", tags.GetRange(start, tags.Count - start - end))
-            : left.Text == right.Text && before != after ? "排版或源码发生变化" : null;
-        var oldMarkup = Markup(a);
+        var segments = RecordTextDiff.Build(left.Text, right.Text, normalizeLineEndings: false);
+        var (oldMarkup, newMarkup) = CompareMarkup(left, right, segments, before, after);
         int? markupPosition = oldMarkup is not null ? ++count : null;
-        var diff = RecordHighlights.Index(RecordTextDiff.Build(left.Text, right.Text, normalizeLineEndings: false), ref count);
-        return new(left.Render(diff, true), right.Render(diff, false), oldMarkup, Markup(b), markupPosition);
+        var diff = RecordHighlights.Index(segments, ref count);
+        return new(left.Render(diff, true), right.Render(diff, false), oldMarkup, newMarkup, markupPosition);
+    }
+
+    private static (string? Before, string? After) CompareMarkup(
+        Body left, Body right, IReadOnlyList<RecordTextSegment> segments, string beforeHtml, string afterHtml)
+    {
+        var leftAnchors = BuildAnchors(left.Text.Length, segments, before: true);
+        var rightAnchors = BuildAnchors(right.Text.Length, segments, before: false);
+        var a = left.Markers.Select(m => new AnchoredMarker(leftAnchors[m.TextOffset], m.TextOffset, m.Tag)).ToList();
+        var b = right.Markers.Select(m => new AnchoredMarker(rightAnchors[m.TextOffset], m.TextOffset, m.Tag)).ToList();
+
+        var start = 0;
+        while (start < a.Count && start < b.Count && a[start].SameAs(b[start])) start++;
+        var end = 0;
+        while (end < a.Count - start && end < b.Count - start && a[^(end + 1)].SameAs(b[^(end + 1)])) end++;
+
+        if (start + end == a.Count && start + end == b.Count)
+        {
+            return left.Text == right.Text && beforeHtml != afterHtml
+                ? ("排版或源码发生变化", "排版或源码发生变化")
+                : (null, null);
+        }
+
+        var leftSlice = a.GetRange(start, a.Count - start - end);
+        var rightSlice = b.GetRange(start, b.Count - start - end);
+        var leftTags = string.Join(" ", leftSlice.Select(m => m.Tag));
+        var rightTags = string.Join(" ", rightSlice.Select(m => m.Tag));
+        if (leftTags != rightTags)
+        {
+            return (leftTags, rightTags);
+        }
+
+        return (FormatWithContext(left.Text, leftSlice), FormatWithContext(right.Text, rightSlice));
+    }
+
+    private static int[] BuildAnchors(int textLength, IReadOnlyList<RecordTextSegment> segments, bool before)
+    {
+        var anchors = new int[textLength + 1];
+        var pos = 0;
+        var unchanged = 0;
+        var omit = before ? RecordTextChangeKind.Added : RecordTextChangeKind.Removed;
+        foreach (var segment in segments)
+        {
+            if (segment.Change == omit) continue;
+            if (segment.Change == RecordTextChangeKind.Unchanged)
+            {
+                for (var i = 0; i < segment.Text.Length; i++)
+                {
+                    anchors[pos++] = unchanged++;
+                }
+            }
+            else
+            {
+                for (var i = 0; i < segment.Text.Length; i++)
+                {
+                    anchors[pos++] = unchanged;
+                }
+            }
+        }
+        anchors[pos] = unchanged;
+        return anchors;
+    }
+
+    private static string FormatWithContext(string text, IReadOnlyList<AnchoredMarker> slice)
+    {
+        if (slice.Count == 0) return string.Empty;
+        const int edgeContext = 8;
+        const int middleContext = 16;
+        var buffer = new StringBuilder();
+        var first = slice[0].TextOffset;
+        if (first > 0)
+        {
+            var leadStart = Math.Max(0, first - edgeContext);
+            if (leadStart > 0) buffer.Append('…');
+            buffer.Append(text, leadStart, first - leadStart);
+        }
+
+        for (var i = 0; i < slice.Count; i++)
+        {
+            if (i > 0)
+            {
+                var prev = slice[i - 1].TextOffset;
+                var curr = slice[i].TextOffset;
+                var gap = curr - prev;
+                if (gap <= middleContext)
+                {
+                    buffer.Append(text, prev, gap);
+                }
+                else
+                {
+                    buffer.Append(text, prev, edgeContext);
+                    buffer.Append('…');
+                    buffer.Append(text, curr - edgeContext, edgeContext);
+                }
+            }
+            buffer.Append(slice[i].Tag);
+        }
+
+        var last = slice[^1].TextOffset;
+        if (last < text.Length)
+        {
+            var trailLength = Math.Min(edgeContext, text.Length - last);
+            buffer.Append(text, last, trailLength);
+            if (last + trailLength < text.Length) buffer.Append('…');
+        }
+
+        return buffer.ToString();
+    }
+
+    private readonly record struct TagMarker(int TextOffset, string Tag);
+
+    private readonly record struct AnchoredMarker(int Anchor, int TextOffset, string Tag)
+    {
+        public bool SameAs(AnchoredMarker other) => Anchor == other.Anchor && Tag == other.Tag;
     }
 
     private sealed class Body
@@ -34,7 +144,7 @@ public static class RecordHtmlDiff
         private readonly string _html;
         private readonly List<(int Start, int Length, string Text)> _nodes = [];
         public string Text { get; }
-        public List<string> Tags { get; } = [];
+        public List<TagMarker> Markers { get; } = [];
 
         public Body(string html)
         {
@@ -42,21 +152,33 @@ public static class RecordHtmlDiff
             var document = new HtmlDocument();
             document.LoadHtml(html);
             var text = new StringBuilder();
-            foreach (var node in document.DocumentNode.Descendants())
-            {
-                if (node is HtmlTextNode value && value.OuterLength > 0)
-                {
-                    var decoded = WebUtility.HtmlDecode(value.Text);
-                    _nodes.Add((value.OuterStartIndex, value.OuterLength, decoded));
-                    text.Append(decoded);
-                }
-                else if (node.NodeType == HtmlNodeType.Element)
-                {
-                    var attributes = string.Concat(node.Attributes.Select(a => $" {a.Name}=\"{HtmlEntity.DeEntitize(a.Value)}\""));
-                    Tags.Add($"<{node.Name}{attributes}>");
-                }
-            }
+            Walk(document.DocumentNode, text);
             Text = text.ToString();
+        }
+
+        private void Walk(HtmlNode node, StringBuilder text)
+        {
+            if (node is HtmlTextNode value && value.OuterLength > 0)
+            {
+                var decoded = WebUtility.HtmlDecode(value.Text);
+                _nodes.Add((value.OuterStartIndex, value.OuterLength, decoded));
+                text.Append(decoded);
+                return;
+            }
+
+            if (node.NodeType == HtmlNodeType.Element)
+            {
+                var attributes = string.Concat(node.Attributes.Select(a => $" {a.Name}=\"{HtmlEntity.DeEntitize(a.Value)}\""));
+                Markers.Add(new(text.Length, $"<{node.Name}{attributes}>"));
+                foreach (var child in node.ChildNodes) Walk(child, text);
+                if (!VoidTags.Contains(node.Name))
+                {
+                    Markers.Add(new(text.Length, $"</{node.Name}>"));
+                }
+                return;
+            }
+
+            foreach (var child in node.ChildNodes) Walk(child, text);
         }
 
         public string Render(RecordHighlights diff, bool before)

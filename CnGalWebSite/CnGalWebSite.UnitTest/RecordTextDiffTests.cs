@@ -93,6 +93,57 @@ public class RecordTextDiffTests
     }
 
     [Test]
+    public void MovedFormattingBoundaryWithTextEditProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p><b>甲</b>乙</p>", "<p><b>甲乙</b>丙</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.Not.Null.And.Contain("</b>"));
+            Assert.That(diff.AfterMarkup, Is.Not.Null.And.Contain("</b>"));
+            Assert.That(diff.BeforeMarkup, Is.Not.EqualTo(diff.AfterMarkup));
+            Assert.That(diff.After, Does.Contain("<ins class=\"record-diff-inserted\" data-diff-pos=\"2\">丙</ins>"));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void MergedParagraphBoundaryWithTextEditProducesMarkupMarker()
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build("<p>甲</p><p>乙</p>", "<p>甲乙</p><p>丙</p>", ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.EqualTo(1));
+            Assert.That(diff.BeforeMarkup, Is.Not.Null.And.Contain("</p>"));
+            Assert.That(diff.AfterMarkup, Is.Not.Null.And.Contain("</p>"));
+            Assert.That(diff.BeforeMarkup, Is.Not.EqualTo(diff.AfterMarkup));
+            Assert.That(count, Is.EqualTo(2));
+        });
+    }
+
+    [TestCase("<p>旧内容</p>", "<p>新内容</p>")]
+    [TestCase("<p><b>甲</b>乙</p>", "<p><b>甲</b>乙丙</p>")]
+    [TestCase("<p><b>旧</b>保留</p>", "<p><b>新</b>保留</p>")]
+    [TestCase("<p>甲</p><p>旧</p>", "<p>甲</p><p>新</p>")]
+    public void OrdinaryTextEditsDoNotProduceMarkupMarkers(string before, string after)
+    {
+        var count = 0;
+        var diff = RecordHtmlDiff.Build(before, after, ref count);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(diff.MarkupPosition, Is.Null);
+            Assert.That(diff.BeforeMarkup, Is.Null);
+            Assert.That(diff.AfterMarkup, Is.Null);
+            Assert.That(count, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public void LongTextKeepsStableParagraphBetweenTwoChanges()
     {
         var stable = new string('中', 9000);
