@@ -54,6 +54,8 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 | **Kanban / RobotClient** (看板娘) | QQ chatbot with ChatGPT integration |
 | **Maui** | Mobile app (MAUI) |
 
+**Unmaintained** (regardless of recent commits; leave alone unless asked): `Server`, `BlazorWeb`, `BlazorWebAuto*`, `ProjectSite.*`, `GameSite.*`, `RobotClient*`, `Maui`, `IdentityServer.Admin.WASM`, `HistoryData`, `PostTools`. The legacy `WebAssembly` host is still maintained.
+
 ### Main Site Architecture (two generations coexist)
 
 **Legacy generation** (still used in production):
