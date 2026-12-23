@@ -33,8 +33,6 @@ internal static class AvifImageConverter
             size = BinaryPrimitives.ReadUInt64BigEndian(buffer.AsSpan(headerSize));
             headerSize = 16;
         }
-        if (size > MaxFileTypeBoxBytes) // 未读取的部分可能包含动图标记
-            throw new InvalidDataException("图片文件头超出限制");
         var end = (int)Math.Min(size, (ulong)read);
         var brands = new List<string>();
         for (var offset = headerSize; offset + 4 <= end; offset += 4)
@@ -44,7 +42,11 @@ internal static class AvifImageConverter
         }
         if (brands.Contains("avis"))
             throw new InvalidDataException("暂不支持 AVIF 动图，请转换为 GIF 或 WebP");
-        return brands.Contains("avif");
+        if (!brands.Contains("avif"))
+            return false;
+        if (size > MaxFileTypeBoxBytes) // 未读取的部分可能包含动图标记
+            throw new InvalidDataException("图片文件头超出限制");
+        return true;
     }
 
     /// <summary>

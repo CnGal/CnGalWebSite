@@ -141,10 +141,13 @@ public class DrawingBedImageUploadTests
         await conversionLock.WaitAsync();
         try
         {
-            var conversion = UploadFilePolicy.NormalizeImageAsync(source, cancellation.Token);
+            // 直接调用转换步骤，确保取消发生在排队阶段而不是读取文件头时
+            var convert = ConverterType.GetMethod("ConvertToWebpAsync")!.CreateDelegate<Func<string, CancellationToken, Task<string>>>();
+            var conversion = convert(source, cancellation.Token);
+            Assert.That(conversion.IsCompleted, Is.False);
             await cancellation.CancelAsync();
 
-            Assert.That(async () => await conversion, Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(async () => await conversion.WaitAsync(TimeSpan.FromSeconds(5)), Throws.InstanceOf<OperationCanceledException>());
         }
         finally
         {
@@ -180,6 +183,20 @@ public class DrawingBedImageUploadTests
 
         await File.WriteAllBytesAsync(source, Avif(VipsImage.Black(8, 8)));
         Assert.That(async () => await normalize(source, default), Throws.Exception, "NetVips 应已被禁用");
+    }
+
+    [Test]
+    public async Task JpegCommentResemblingFileTypeBoxIsAccepted()
+    {
+        // 注释段长度 0x6674 与内容开头 "yp" 恰好组成 "ftyp"
+        var comment = new byte[2 + 0x6674];
+        new byte[] { 0xFF, 0xFE }.CopyTo(comment, 0);
+        "ftyp"u8.CopyTo(comment.AsSpan(2));
+        var jpeg = Encode("JPEG");
+
+        var (_, uploadedPath) = await UploadAsync("cover.jpg", [.. jpeg[..2], .. comment, .. jpeg[2..]]);
+
+        Assert.That(Path.GetExtension(uploadedPath), Is.EqualTo(".jpg"));
     }
 
     [Test]
