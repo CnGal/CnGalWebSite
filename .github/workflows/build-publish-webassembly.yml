@@ -14,10 +14,10 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -31,11 +31,18 @@ jobs:
       run: dotnet publish ${{ env.PROJECT_PATH }} -o ${{ env.PUBLISH_PATH }} -c Release --no-build
 
     - name: Setup OSS Upload Tool
-      uses: manyuanrong/setup-ossutil@v2.0
-      with:
-        endpoint: ${{ secrets.ALIYUN_OSS_ENDPOINT }}
-        access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
-        access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      env:
+        OSSUTIL_SHA256: d9dee56ac7a75a773df575ac6e86187710e2d0211ea2ac366664c36afda8f12f
+        OSS_ENDPOINT: ${{ secrets.ALIYUN_OSS_ENDPOINT }}
+        OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+        OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/bin"
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/ossutil" https://gosspublic.alicdn.com/ossutil/1.6.7/ossutil64
+        echo "$OSSUTIL_SHA256  $RUNNER_TEMP/bin/ossutil" | sha256sum -c -
+        chmod +x "$RUNNER_TEMP/bin/ossutil"
+        "$RUNNER_TEMP/bin/ossutil" config -e "$OSS_ENDPOINT" -i "$OSS_ACCESS_KEY_ID" -k "$OSS_ACCESS_KEY_SECRET" -L CH
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
     - name: Upload to OSS
       run: |
