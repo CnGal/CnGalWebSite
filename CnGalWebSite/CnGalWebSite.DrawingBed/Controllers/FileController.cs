@@ -85,6 +85,15 @@ namespace CnGalWebSite.DrawingBed.Controllers
                         Error = ex.Message
                     });
                 }
+                catch (UnknownImageFormatException)
+                {
+                    model.Add(new UploadResult
+                    {
+                        Uploaded = false,
+                        FileName = item.Name,
+                        Error = "图片实际格式不受支持，请转换为 PNG、JPEG 或 WebP"
+                    });
+                }
                 catch (Exception)
                 {
                     // 其他异常可能泄露服务器路径（如 ffmpeg 输出），只记日志不回显。

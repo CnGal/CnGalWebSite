@@ -194,7 +194,9 @@ namespace CnGalWebSite.DrawingBed.Services
         #region 处理文件
         private async Task<string> SaveFormFile(IFormFile file, UploadFileType type)
         {
-            var extension = UploadFilePolicy.GetUploadExtension(file.FileName, type);
+            UploadFilePolicy.ValidateType(type);
+            // 图片格式以内容为准，原扩展名可能与实际格式不一致
+            var extension = type == UploadFileType.Image ? ".upload" : UploadFilePolicy.GetAudioExtension(file.FileName);
             var newPath = Path.Combine(type == UploadFileType.Image ? _imageTempPath : _audioTempPath,
                 Guid.NewGuid().ToString("N") + extension);
             try
@@ -202,7 +204,7 @@ namespace CnGalWebSite.DrawingBed.Services
                 using (var stream = file.OpenReadStream())
                     await SaveFile(stream, newPath);
                 if (type == UploadFileType.Image)
-                    return await UploadFilePolicy.NormalizeImageAsync(newPath, extension);
+                    return await UploadFilePolicy.NormalizeImageAsync(newPath);
                 return newPath;
             }
             catch
@@ -255,7 +257,7 @@ namespace CnGalWebSite.DrawingBed.Services
             {
                 await SaveFileWithLimit(stream, newPath, maxDownloadBytes, timeout.Token);
                 if (type == UploadFileType.Image)
-                    return await UploadFilePolicy.NormalizeImageAsync(newPath, cancellationToken: timeout.Token);
+                    return await UploadFilePolicy.NormalizeImageAsync(newPath, timeout.Token);
                 return newPath;
             }
             catch
