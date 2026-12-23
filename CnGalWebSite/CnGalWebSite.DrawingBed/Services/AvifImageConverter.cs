@@ -15,16 +15,6 @@ internal static class AvifImageConverter
     // 接近像素上限的图片解码需约 800 MB 内存，逐张处理以避免并发时超出容器限制
     private static readonly SemaphoreSlim ConversionLock = new(1, 1);
 
-    static AvifImageConverter()
-    {
-        // 上传内容不可信，只开放 HEIF 容器加载器
-        Operation.Block("VipsForeignLoad", true);
-        Operation.Block("VipsForeignLoadHeif", false);
-        // 图片不会重复处理，关闭缓存并限制线程数以控制内存占用
-        Cache.Max = 0;
-        NetVips.NetVips.Concurrency = 1;
-    }
-
     /// <summary>
     /// 根据 ISO BMFF 的 ftyp 数据块判断是否为 AVIF，动图会被拒绝
     /// </summary>
@@ -43,6 +33,8 @@ internal static class AvifImageConverter
             size = BinaryPrimitives.ReadUInt64BigEndian(buffer.AsSpan(headerSize));
             headerSize = 16;
         }
+        if (size > MaxFileTypeBoxBytes) // 未读取的部分可能包含动图标记
+            throw new InvalidDataException("图片文件头超出限制");
         var end = (int)Math.Min(size, (ulong)read);
         var brands = new List<string>();
         for (var offset = headerSize; offset + 4 <= end; offset += 4)
@@ -73,6 +65,7 @@ internal static class AvifImageConverter
 
     private static string ConvertToWebp(string source, CancellationToken cancellationToken)
     {
+        NativeLibrary.EnsureInitialized();
         var destination = Path.Combine(Path.GetDirectoryName(source), Guid.NewGuid().ToString("N") + ".webp");
         try
         {
@@ -96,6 +89,26 @@ internal static class AvifImageConverter
             if (ex is VipsException)
                 throw new InvalidDataException("AVIF 图片无法解码，文件可能已损坏", ex);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// 仅在转换 AVIF 时初始化 libvips，原生库不可用时不影响其他格式上传
+    /// </summary>
+    private static class NativeLibrary
+    {
+        static NativeLibrary()
+        {
+            // 上传内容不可信，只开放 HEIF 容器加载器
+            Operation.Block("VipsForeignLoad", true);
+            Operation.Block("VipsForeignLoadHeif", false);
+            // 图片不会重复处理，关闭缓存并限制线程数以控制内存占用
+            Cache.Max = 0;
+            NetVips.NetVips.Concurrency = 1;
+        }
+
+        public static void EnsureInitialized()
+        {
         }
     }
 }

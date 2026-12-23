@@ -1,5 +1,6 @@
 ﻿using System.Buffers.Binary;
 using System.Reflection;
+using System.Runtime.Loader;
 using CnGalWebSite.DrawingBed.Configuration;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.ViewModels;
@@ -132,24 +133,65 @@ public class DrawingBedImageUploadTests
     }
 
     [Test]
+    public async Task CancellationWhileWaitingForAvifConversionLeavesNoOutput()
+    {
+        var source = await SaveAvifAsync();
+        using var cancellation = new CancellationTokenSource();
+        var conversionLock = (SemaphoreSlim)ConverterType.GetField("ConversionLock", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        await conversionLock.WaitAsync();
+        try
+        {
+            var conversion = UploadFilePolicy.NormalizeImageAsync(source, cancellation.Token);
+            await cancellation.CancelAsync();
+
+            Assert.That(async () => await conversion, Throws.InstanceOf<OperationCanceledException>());
+        }
+        finally
+        {
+            conversionLock.Release();
+        }
+        Assert.That(Directory.EnumerateFiles(_root), Is.EqualTo(new[] { source }));
+    }
+
+    [Test]
     public async Task CancellationDuringAvifConversionLeavesNoOutput()
     {
-        using var image = VipsImage.Black(3000, 2000, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb);
-        var source = Path.Combine(_root, "source.upload");
-        await File.WriteAllBytesAsync(source, Avif(image));
-        using var cancellation = new CancellationTokenSource();
-        var conversionLock = (SemaphoreSlim)typeof(UploadFilePolicy).Assembly
-            .GetType("CnGalWebSite.DrawingBed.Services.AvifImageConverter")!
-            .GetField("ConversionLock", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        var source = await SaveAvifAsync();
+        // 直接调用转换步骤：它只在编码完成后检查取消，传入已取消的令牌即可稳定覆盖该检查
+        var convert = ConverterType.GetMethod("ConvertToWebp", BindingFlags.NonPublic | BindingFlags.Static)!
+            .CreateDelegate<Func<string, CancellationToken, string>>();
 
-        var conversion = Task.Run(() => UploadFilePolicy.NormalizeImageAsync(source, cancellation.Token));
-        // 转换锁被占用说明已开始转换，此时取消不会在排队阶段被提前处理
-        while (!conversion.IsCompleted && conversionLock.CurrentCount > 0)
-            await Task.Delay(1);
-        await cancellation.CancelAsync();
-
-        Assert.That(async () => await conversion, Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(() => convert(source, new CancellationToken(true)), Throws.InstanceOf<OperationCanceledException>());
         Assert.That(Directory.EnumerateFiles(_root), Is.EqualTo(new[] { source }));
+    }
+
+    [Test]
+    public async Task OtherFormatsDoNotDependOnLibvips()
+    {
+        var source = Path.Combine(_root, "source.upload");
+        await File.WriteAllBytesAsync(source, Encode("JPEG"));
+        // 在独立上下文中加载图床程序集并禁用 NetVips，模拟原生库不可用
+        var context = new WithoutNetVipsContext();
+        var policy = context.LoadFromAssemblyPath(typeof(UploadFilePolicy).Assembly.Location).GetType(typeof(UploadFilePolicy).FullName!)!;
+        var normalize = policy.GetMethod(nameof(UploadFilePolicy.NormalizeImageAsync))!
+            .CreateDelegate<Func<string, CancellationToken, Task<string>>>();
+
+        Assert.That(Path.GetExtension(await normalize(source, default)), Is.EqualTo(".jpg"));
+
+        await File.WriteAllBytesAsync(source, Avif(VipsImage.Black(8, 8)));
+        Assert.That(async () => await normalize(source, default), Throws.Exception, "NetVips 应已被禁用");
+    }
+
+    [Test]
+    public void OversizedFileTypeBoxIsRejected()
+    {
+        // 动图标记位于读取范围之外
+        var content = new byte[8192];
+        BinaryPrimitives.WriteUInt32BigEndian(content, 8192);
+        "ftypavif"u8.CopyTo(content.AsSpan(4));
+        "avis"u8.CopyTo(content.AsSpan(8188));
+
+        AssertRejected(content, "图片文件头超出限制");
     }
 
     [Test]
@@ -181,6 +223,23 @@ public class DrawingBedImageUploadTests
     public void HeicIsNotTreatedAsAvif() =>
         Assert.ThrowsAsync<UnknownImageFormatException>(() =>
             UploadAsync("cover.png", [0, 0, 0, 24, .. "ftypheic"u8, 0, 0, 0, 0, .. "mif1heic"u8]));
+
+    private static Type ConverterType =>
+        typeof(UploadFilePolicy).Assembly.GetType("CnGalWebSite.DrawingBed.Services.AvifImageConverter")!;
+
+    private async Task<string> SaveAvifAsync()
+    {
+        using var image = VipsImage.Black(64, 32, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb);
+        var path = Path.Combine(_root, "source.upload");
+        await File.WriteAllBytesAsync(path, Avif(image));
+        return path;
+    }
+
+    private sealed class WithoutNetVipsContext() : AssemblyLoadContext(nameof(WithoutNetVipsContext))
+    {
+        protected override Assembly? Load(AssemblyName assemblyName) =>
+            assemblyName.Name == "NetVips" ? throw new FileNotFoundException("NetVips 已禁用") : null;
+    }
 
     private void AssertRejected(byte[] content, string message)
     {
