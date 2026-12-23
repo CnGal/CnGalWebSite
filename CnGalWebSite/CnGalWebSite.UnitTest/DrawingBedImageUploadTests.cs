@@ -114,6 +114,45 @@ public class DrawingBedImageUploadTests
     }
 
     [Test]
+    public async Task AvifWithExtendedSizeHeaderIsConverted()
+    {
+        using var source = VipsImage.Black(64, 32, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb);
+        var content = Avif(source);
+        // 改用 64 位长度字段，并去掉末尾两个兼容标记以保持总长度，避免影响后续数据的偏移
+        var size = BinaryPrimitives.ReadInt32BigEndian(content);
+        var brands = content[8..(size - 8)];
+        Assert.That(brands, Has.Length.GreaterThanOrEqualTo(8));
+        BinaryPrimitives.WriteUInt32BigEndian(content, 1);
+        BinaryPrimitives.WriteUInt64BigEndian(content.AsSpan(8), (ulong)size);
+        brands.CopyTo(content, 16);
+
+        var (_, uploadedPath, _) = await UploadWithContentAsync("cover.avif", content);
+
+        Assert.That(Path.GetExtension(uploadedPath), Is.EqualTo(".webp"));
+    }
+
+    [Test]
+    public async Task CancellationDuringAvifConversionLeavesNoOutput()
+    {
+        using var image = VipsImage.Black(3000, 2000, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb);
+        var source = Path.Combine(_root, "source.upload");
+        await File.WriteAllBytesAsync(source, Avif(image));
+        using var cancellation = new CancellationTokenSource();
+        var conversionLock = (SemaphoreSlim)typeof(UploadFilePolicy).Assembly
+            .GetType("CnGalWebSite.DrawingBed.Services.AvifImageConverter")!
+            .GetField("ConversionLock", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+
+        var conversion = Task.Run(() => UploadFilePolicy.NormalizeImageAsync(source, cancellation.Token));
+        // 转换锁被占用说明已开始转换，此时取消不会在排队阶段被提前处理
+        while (!conversion.IsCompleted && conversionLock.CurrentCount > 0)
+            await Task.Delay(1);
+        await cancellation.CancelAsync();
+
+        Assert.That(async () => await conversion, Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(Directory.EnumerateFiles(_root), Is.EqualTo(new[] { source }));
+    }
+
+    [Test]
     public void OversizedAvifIsRejectedBeforeDecoding()
     {
         using var source = VipsImage.Black(64, 32, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb);

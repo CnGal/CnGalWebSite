@@ -36,11 +36,18 @@ internal static class AvifImageConverter
         if (read < 16 || Encoding.ASCII.GetString(buffer, 4, 4) != "ftyp")
             return false;
 
-        var end = (int)Math.Min(BinaryPrimitives.ReadUInt32BigEndian(buffer), (uint)read);
-        var brands = new List<string>();
-        for (var offset = 8; offset + 4 <= end; offset += 4)
+        ulong size = BinaryPrimitives.ReadUInt32BigEndian(buffer);
+        var headerSize = 8;
+        if (size == 1) // 实际长度存放在随后的 64 位字段中
         {
-            if (offset != 12) // 跳过次版本号
+            size = BinaryPrimitives.ReadUInt64BigEndian(buffer.AsSpan(headerSize));
+            headerSize = 16;
+        }
+        var end = (int)Math.Min(size, (ulong)read);
+        var brands = new List<string>();
+        for (var offset = headerSize; offset + 4 <= end; offset += 4)
+        {
+            if (offset != headerSize + 4) // 跳过次版本号
                 brands.Add(Encoding.ASCII.GetString(buffer, offset, 4));
         }
         if (brands.Contains("avis"))
@@ -56,7 +63,7 @@ internal static class AvifImageConverter
         await ConversionLock.WaitAsync(cancellationToken);
         try
         {
-            return ConvertToWebp(source);
+            return ConvertToWebp(source, cancellationToken);
         }
         finally
         {
@@ -64,7 +71,7 @@ internal static class AvifImageConverter
         }
     }
 
-    private static string ConvertToWebp(string source)
+    private static string ConvertToWebp(string source, CancellationToken cancellationToken)
     {
         var destination = Path.Combine(Path.GetDirectoryName(source), Guid.NewGuid().ToString("N") + ".webp");
         try
@@ -79,12 +86,16 @@ internal static class AvifImageConverter
                 : image.Colourspace(Enums.Interpretation.Srgb);
             // 直接编码解码后的像素，不会带入原始文件中附加的内容
             converted.Webpsave(destination, q: WebpQuality, keep: Enums.ForeignKeep.None);
+            // libvips 转换过程不响应取消，完成后再检查，避免继续上传
+            cancellationToken.ThrowIfCancellationRequested();
             return destination;
         }
-        catch (VipsException ex)
+        catch (Exception ex)
         {
             File.Delete(destination);
-            throw new InvalidDataException("AVIF 图片无法解码，文件可能已损坏", ex);
+            if (ex is VipsException)
+                throw new InvalidDataException("AVIF 图片无法解码，文件可能已损坏", ex);
+            throw;
         }
     }
 }
