@@ -85,6 +85,15 @@ namespace CnGalWebSite.DrawingBed.Controllers
                         Error = ex.Message
                     });
                 }
+                catch (UnknownImageFormatException)
+                {
+                    model.Add(new UploadResult
+                    {
+                        Uploaded = false,
+                        FileName = item.Name,
+                        Error = "图片实际格式不受支持，请转换为 PNG、JPEG 或 WebP"
+                    });
+                }
                 catch (Exception)
                 {
                     // 其他异常可能泄露服务器路径（如 ffmpeg 输出），只记日志不回显。
@@ -136,6 +145,11 @@ namespace CnGalWebSite.DrawingBed.Controllers
                 var result = await _fileService.TransferDepositFile(url, gallery, x, y, type, cropX, cropY, cropW, cropH, HttpContext.RequestAborted);
 
                 return result;
+            }
+            catch (InvalidDataException ex)
+            {
+                // 文件校验异常的消息不包含服务器路径或网络探测信息，可安全返回给用户
+                return new UploadResult { Uploaded = false, OriginalUrl = url, Error = ex.Message };
             }
             catch (Exception ex)
             {

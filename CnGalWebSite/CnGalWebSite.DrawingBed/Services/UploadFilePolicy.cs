@@ -23,15 +23,10 @@ public static class UploadFilePolicy
             throw new InvalidDataException("不支持的文件类型");
     }
 
-    public static string GetUploadExtension(string fileName, UploadFileType type)
+    public static string GetAudioExtension(string fileName)
     {
-        ValidateType(type);
         var extension = Path.GetExtension(fileName)?.ToLowerInvariant();
-        if (type == UploadFileType.Image)
-        {
-            GetImageContentType(extension);
-        }
-        else if (extension is not (".mp3" or ".wav" or ".flac" or ".ogg" or ".opus" or
+        if (extension is not (".mp3" or ".wav" or ".flac" or ".ogg" or ".opus" or
             ".m4a" or ".aac" or ".wma" or ".aif" or ".aiff"))
         {
             throw new InvalidDataException("不支持的音频格式");
@@ -49,9 +44,14 @@ public static class UploadFilePolicy
         _ => throw new InvalidDataException("仅支持 PNG、JPEG、GIF、WebP 和 BMP 图片")
     };
 
-    public static async Task<string> NormalizeImageAsync(string source, string expectedExtension = null,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// 按文件内容识别格式并重新编码，返回以实际格式为扩展名的新文件，不依赖原文件名；AVIF 会转换为 WebP
+    /// </summary>
+    public static async Task<string> NormalizeImageAsync(string source, CancellationToken cancellationToken = default)
     {
+        if (await AvifImageConverter.IsAvifAsync(source, cancellationToken))
+            return await AvifImageConverter.ConvertToWebpAsync(source, cancellationToken);
+
         var format = await Image.DetectFormatAsync(source, cancellationToken);
         var extension = format.Name.ToUpperInvariant() switch
         {
@@ -62,8 +62,6 @@ public static class UploadFilePolicy
             "BMP" => ".bmp",
             _ => throw new InvalidDataException("不支持的图片内容格式")
         };
-        if (expectedExtension != null && GetImageContentType(expectedExtension) != GetImageContentType(extension))
-            throw new InvalidDataException("图片内容与扩展名不匹配");
 
         // PNG 文本和颜色配置块会在 Identify 返回前解压，需单独限制元数据大小
         var isAnimated = extension == ".png" && await ValidatePngMetadataAsync(source, cancellationToken);
@@ -187,7 +185,7 @@ public static class UploadFilePolicy
         throw new InvalidDataException("PNG 缺少结束数据块");
     }
 
-    private static void ValidateDimensions(int width, int height, int frames)
+    internal static void ValidateDimensions(int width, int height, int frames)
     {
         if (width <= 0 || height <= 0 || frames > MaxImageFrames ||
             (long)width * height > MaxImagePixels / Math.Max(frames, 1))
