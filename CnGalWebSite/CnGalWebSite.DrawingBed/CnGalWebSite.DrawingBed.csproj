@@ -35,12 +35,13 @@
     <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.0" />
     <PackageReference Include="Tencent.QCloud.Cos.Sdk" Version="5.4.49" />
     <PackageReference Include="TweetinviAPI" Version="5.0.4" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.1">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.0-preview.3" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
     <PackageReference Include="Microsoft.Security.AntiSSRF" Version="1.0.0" />
     <PackageReference Include="xFFmpeg.NET" Version="7.2.0" />
 
