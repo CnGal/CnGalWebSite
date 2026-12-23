@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Buffers.Binary;
+using System.Reflection;
 using CnGalWebSite.DrawingBed.Configuration;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.ViewModels;
@@ -16,6 +17,7 @@ using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.PixelFormats;
+using VipsImage = NetVips.Image;
 
 namespace CnGalWebSite.UnitTest;
 
@@ -61,6 +63,96 @@ public class DrawingBedImageUploadTests
     public void AudioStillRequiresAllowedExtension() =>
         Assert.ThrowsAsync<InvalidDataException>(() => UploadAsync("audio.exe", [0], UploadFileType.Audio));
 
+    [TestCase("cover.png")]
+    [TestCase("cover.avif")]
+    public async Task AvifBecomesWebpAndKeepsTransparency(string fileName)
+    {
+        using var opaque = (VipsImage.Black(64, 32, bands: 3) + new double[] { 200, 30, 60 }).Cast(NetVips.Enums.BandFormat.Uchar);
+        using var alpha = (VipsImage.Black(32, 32) + 255).Cast(NetVips.Enums.BandFormat.Uchar).Join(VipsImage.Black(32, 32), NetVips.Enums.Direction.Horizontal);
+        using var source = opaque.Copy(interpretation: NetVips.Enums.Interpretation.Srgb).Bandjoin(alpha);
+
+        var (result, uploadedPath, uploaded) = await UploadWithContentAsync(fileName, Avif(source));
+
+        using var image = Image.Load<Rgba32>(uploaded);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Uploaded, Is.True);
+            Assert.That(Path.GetExtension(uploadedPath), Is.EqualTo(".webp"));
+            Assert.That(image.Metadata.DecodedImageFormat!.Name, Is.EqualTo("Webp").IgnoreCase);
+            Assert.That(image.Metadata.GetWebpMetadata().FileFormat, Is.EqualTo(WebpFileFormatType.Lossy));
+            Assert.That((image.Width, image.Height), Is.EqualTo((64, 32)));
+            Assert.That(image[8, 16].A, Is.EqualTo(255));
+            Assert.That((int)image[8, 16].R, Is.EqualTo(200).Within(8));
+            Assert.That(image[56, 16].A, Is.Zero);
+            Assert.That(Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task HighBitDepthAvifIsConvertedToEightBit()
+    {
+        using var source = (VipsImage.Black(32, 32, bands: 3) + new double[] { 200, 30, 60 }).Cast(NetVips.Enums.BandFormat.Uchar)
+            .Copy(interpretation: NetVips.Enums.Interpretation.Srgb);
+
+        var (_, _, uploaded) = await UploadWithContentAsync("cover.avif", Avif(source, 10));
+
+        using var image = Image.Load<Rgba32>(uploaded);
+        Assert.That((int)image[16, 16].R, Is.EqualTo(200).Within(8));
+        Assert.That((int)image[16, 16].G, Is.EqualTo(30).Within(8));
+    }
+
+    [Test]
+    public async Task AvifRotationIsApplied()
+    {
+        using var source = VipsImage.Black(64, 32, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb)
+            .Mutate(image => image.Set(NetVips.GValue.GIntType, "orientation", 6));
+
+        var (_, _, uploaded) = await UploadWithContentAsync("cover.avif", Avif(source));
+
+        var info = Image.Identify(uploaded);
+        Assert.That((info.Width, info.Height), Is.EqualTo((32, 64)));
+    }
+
+    [Test]
+    public void OversizedAvifIsRejectedBeforeDecoding()
+    {
+        using var source = VipsImage.Black(64, 32, bands: 3).Copy(interpretation: NetVips.Enums.Interpretation.Srgb);
+        var content = Avif(source);
+        // 直接放大 ispe 声明的宽高，像素数据仍为 64×32
+        var offset = content.AsSpan().IndexOf("ispe"u8) + 8;
+        BinaryPrimitives.WriteUInt32BigEndian(content.AsSpan(offset), 8000);
+        BinaryPrimitives.WriteUInt32BigEndian(content.AsSpan(offset + 4), 8000);
+
+        AssertRejected(content, "图片尺寸或动画帧数超出限制");
+    }
+
+    [Test]
+    public void CorruptedAvifIsRejected()
+    {
+        using var source = VipsImage.Gaussnoise(64, 64).Cast(NetVips.Enums.BandFormat.Uchar);
+        var content = Avif(source);
+        AssertRejected(content[..(content.Length / 2)], "AVIF 图片无法解码，文件可能已损坏");
+    }
+
+    [Test]
+    public void AnimatedAvifIsRejected() =>
+        AssertRejected([0, 0, 0, 24, .. "ftypavis"u8, 0, 0, 0, 0, .. "avifmif1"u8], "暂不支持 AVIF 动图，请转换为 GIF 或 WebP");
+
+    [Test]
+    public void HeicIsNotTreatedAsAvif() =>
+        Assert.ThrowsAsync<UnknownImageFormatException>(() =>
+            UploadAsync("cover.png", [0, 0, 0, 24, .. "ftypheic"u8, 0, 0, 0, 0, .. "mif1heic"u8]));
+
+    private void AssertRejected(byte[] content, string message)
+    {
+        var exception = Assert.ThrowsAsync<InvalidDataException>(() => UploadAsync("cover.png", content));
+        Assert.That(exception!.Message, Is.EqualTo(message));
+        Assert.That(Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
+    }
+
+    private static byte[] Avif(VipsImage image, int bitdepth = 8) =>
+        image.HeifsaveBuffer(q: 90, bitdepth: bitdepth, compression: NetVips.Enums.ForeignHeifCompression.Av1);
+
     private static byte[] Encode(string format)
     {
         using var image = new Image<Rgba32>(8, 6, new Rgba32(200, 30, 60));
@@ -80,11 +172,20 @@ public class DrawingBedImageUploadTests
     private async Task<(UploadResult Result, string UploadedPath)> UploadAsync(string fileName, byte[] content,
         UploadFileType type = UploadFileType.Image)
     {
+        var (result, uploadedPath, _) = await UploadWithContentAsync(fileName, content, type);
+        return (result, uploadedPath);
+    }
+
+    private async Task<(UploadResult Result, string UploadedPath, byte[] Uploaded)> UploadWithContentAsync(string fileName,
+        byte[] content, UploadFileType type = UploadFileType.Image)
+    {
         var uploadedPath = "";
+        byte[] uploaded = [];
         var environment = Stub<IWebHostEnvironment>((method, _) => method == "get_ContentRootPath" ? _root : null);
         var upload = Stub<IUploadService>((_, args) =>
         {
             uploadedPath = (string)args![0]!;
+            uploaded = File.ReadAllBytes(uploadedPath);
             return Task.FromResult("https://image.example/" + Path.GetFileName(uploadedPath));
         });
         var record = Stub<IRecordService>((method, _) => method == "Get" ? Task.FromResult<string>(null!) : Task.CompletedTask);
@@ -92,7 +193,7 @@ public class DrawingBedImageUploadTests
             Options.Create(new FFmpegOptions()), NullLogger<FileService>.Instance, upload, record);
         using var stream = new MemoryStream(content);
         var file = new FormFile(stream, 0, content.Length, "files", fileName);
-        return (await service.UploadFormFile(file, false, type: type), uploadedPath);
+        return (await service.UploadFormFile(file, false, type: type), uploadedPath, uploaded);
     }
 
     private static T Stub<T>(Func<string, object?[]?, object?> handler) where T : class

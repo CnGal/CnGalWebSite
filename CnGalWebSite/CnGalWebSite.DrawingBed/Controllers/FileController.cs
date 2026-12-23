@@ -146,6 +146,11 @@ namespace CnGalWebSite.DrawingBed.Controllers
 
                 return result;
             }
+            catch (InvalidDataException ex)
+            {
+                // 文件校验异常的消息不包含服务器路径或网络探测信息，可安全返回给用户
+                return new UploadResult { Uploaded = false, OriginalUrl = url, Error = ex.Message };
+            }
             catch (Exception ex)
             {
                 //错误细节可能泄露内网探测信息（连接错误/目标地址），只记日志不回显

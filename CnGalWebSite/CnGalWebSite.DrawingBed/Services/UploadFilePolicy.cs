@@ -45,10 +45,13 @@ public static class UploadFilePolicy
     };
 
     /// <summary>
-    /// 按文件内容识别格式并重新编码，返回以实际格式为扩展名的新文件，不依赖原文件名
+    /// 按文件内容识别格式并重新编码，返回以实际格式为扩展名的新文件，不依赖原文件名；AVIF 会转换为 WebP
     /// </summary>
     public static async Task<string> NormalizeImageAsync(string source, CancellationToken cancellationToken = default)
     {
+        if (await AvifImageConverter.IsAvifAsync(source, cancellationToken))
+            return await AvifImageConverter.ConvertToWebpAsync(source, cancellationToken);
+
         var format = await Image.DetectFormatAsync(source, cancellationToken);
         var extension = format.Name.ToUpperInvariant() switch
         {
@@ -182,7 +185,7 @@ public static class UploadFilePolicy
         throw new InvalidDataException("PNG 缺少结束数据块");
     }
 
-    private static void ValidateDimensions(int width, int height, int frames)
+    internal static void ValidateDimensions(int width, int height, int frames)
     {
         if (width <= 0 || height <= 0 || frames > MaxImageFrames ||
             (long)width * height > MaxImagePixels / Math.Max(frames, 1))
