@@ -1,9 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.PublicToolbox.Helpers
@@ -48,29 +44,33 @@ namespace CnGalWebSite.PublicToolbox.Helpers
          };
 
 
-        private static readonly HttpClient SharedHttpClient = new()
+        private static readonly HttpClient SharedHttpClient = new(new SocketsHttpHandler
+        {
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        })
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
 
-        public static string GetHtml(string url)
+        public static string GetHtml(string url) => GetHtmlAsync(url).GetAwaiter().GetResult();
+
+        public static async Task<string> GetHtmlAsync(string url, CancellationToken cancellationToken = default)
         {
             //请求地址
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             //随机使用一个useragents
             request.Headers.TryAddWithoutValidation("User-Agent", usersagents[Random.Shared.Next(usersagents.Length)]);
             request.Headers.ExpectContinue = false;
-            request.Headers.ConnectionClose = true;
-
-            using var response = SharedHttpClient.Send(request);
-            if (response.StatusCode != HttpStatusCode.OK)
+            using var response = await SharedHttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            var html = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(html))
             {
-                return string.Empty;
+                throw new InvalidDataException("文章页面内容为空");
             }
 
-            using var stream = response.Content.ReadAsStream();
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
+            return html;
         }
     }
 }

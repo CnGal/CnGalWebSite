@@ -413,36 +413,45 @@
 
     private async Task ImportCodesAsync()
     {
-        if (string.IsNullOrWhiteSpace(_importCodes)) return;
+        if (_cts.IsCancellationRequested || _importProgress is not null || string.IsNullOrWhiteSpace(_importCodes)) return;
 
-        var codes = _importCodes.Replace(" ", "").Replace('\r', '\n').Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        var successCount = 0;
-        var failCount = 0;
+        // 每条兑换码独立提交。离开页面只停止界面更新，不能中断已确认的批次。
+        var pageLifetime = _cts.Token;
+        var input = _importCodes;
+        var codes = input.Replace(" ", "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var (type, count, canRedeem, hide) = (_importType, _importCount, _importCanRedeemed, _importHide);
+        var failed = new List<string>();
 
         for (var i = 0; i < codes.Length; i++)
         {
-            _importProgress = $"正在导入 {i + 1}/{codes.Length}...";
-            StateHasChanged();
+            if (!pageLifetime.IsCancellationRequested)
+            {
+                _importProgress = $"正在导入 {i + 1}/{codes.Length}...";
+                StateHasChanged();
+            }
 
             var model = new CommodityCodeEditModel
             {
                 Code = codes[i],
-                Type = _importType,
-                Count = _importCount,
-                CanRedeemed = _importCanRedeemed,
-                Hide = _importHide
+                Type = type,
+                Count = count,
+                CanRedeemed = canRedeem,
+                Hide = hide
             };
 
-            var result = await AdminCommandService.EditCommodityCodeAsync(model, _cts.Token);
-            if (result.Success) successCount++;
-            else failCount++;
+            var result = await AdminCommandService.EditCommodityCodeAsync(model, CancellationToken.None);
+            if (!result.Success) failed.Add(model.Code);
         }
 
-        _importProgress = null;
-        _showImportModal = false;
-        _importCodes = string.Empty;
+        ToastService.Show($"批量导入完成：成功 {codes.Length - failed.Count} 条，失败 {failed.Count} 条", variant: failed.Count > 0 ? "warning" : "success");
+        if (pageLifetime.IsCancellationRequested) return;
 
-        ToastService.Show($"批量导入完成：成功 {successCount} 条，失败 {failCount} 条", variant: failCount > 0 ? "warning" : "success");
+        _importProgress = null;
+        if (_importCodes == input)
+        {
+            _showImportModal = false;
+            _importCodes = string.Join(Environment.NewLine, failed);
+        }
         if (_codeTable != null) await _codeTable.RefreshAsync();
     }
 

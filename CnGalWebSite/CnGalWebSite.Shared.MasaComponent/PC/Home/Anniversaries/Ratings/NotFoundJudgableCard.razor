@@ -4,7 +4,7 @@
         <img src="https://tucang.cngal.top/api/image/show/47560a67088d68778f872c64ba8ad338?https://image.cngal.org/images/upload/20231108/b10db068dafcc6df54bb6a665a7070d7c7331196.png" style="width: 70%;margin-left: 15%;margin-right: 15%;">
         <h4 class="text-center mt-4" style=" font-weight: 600;">
             这个游戏还没有被收录哦......<br />
-            不过你可以在这里<a href="@(string.IsNullOrWhiteSpace(GameName) ? "/entries/establishentry" : "/entries/establishentry?Name=" + GameName)" class="alert-link">创建</a><br />
+            不过你可以在这里<a href="@(string.IsNullOrWhiteSpace(GameName) ? "/entries/establishentry" : "/entries/establishentry?Name=" + Uri.EscapeDataString(GameName))" class="alert-link">创建</a><br />
             或者，你也可以<a class="alert-link">请求收录</a>
         </h4>
     </div>

@@ -30,7 +30,11 @@ namespace Gt3_server_csharp_aspnetcoremvc_bypass.Controllers.Sdk
         // 调试开关，是否输出调试日志
         private static readonly bool IS_DEBUG = false;
 
-        private static readonly HttpClient SharedHttpClient = new()
+        private static readonly HttpClient SharedHttpClient = new(new SocketsHttpHandler
+        {
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        })
         {
             Timeout = TimeSpan.FromMilliseconds(HTTP_TIMEOUT_DEFAULT)
         };

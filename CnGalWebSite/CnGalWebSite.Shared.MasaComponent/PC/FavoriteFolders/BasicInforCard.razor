@@ -1,6 +1,6 @@
 ﻿@if (Model.MainState == EditState.Preview)
 {
-    <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.RevokeButton Url="@("/space/EditMain/EditSpaceFavoriteObjects?FolderId=" + Model.Id)" ExamineType="Operation.EditVideoMain" OnClickRevoke="OnRevoke" />
+    <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.RevokeButton Url="@("/space/EditSpaceFavoriteObjects?FolderId=" + Model.Id)" ExamineType="Operation.EditFavoriteFolderMain" OnClickRevoke="OnRevoke" />
 }
 
 <CnGalWebSite.Components.Containers.MasaTitleContainer Title="基础信息" Icon="@IconType.Infor.ToIconString()">

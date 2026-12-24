@@ -1,20 +1,50 @@
 ﻿@page "/space/editspacecomments/{Id}"
 @attribute [Authorize]
-
-
-@inject IHttpService _httpService
-
-
+@inject IHttpService HttpService
+@inject ILogger<EditSpaceComments> Logger
 
 <CnGalWebSite.Shared.MasaComponent.Shared.Cards.TitleTip/>
 
 <div class="">
-    <CnGalWebSite.Shared.MasaComponent.PC.Comments.CommentTip ObjectId="@Id" Type="CommentType.CommentUser" CanComment="true" CanDeleted="true" />
+    @if (_space is not null)
+    {
+        <CnGalWebSite.Shared.MasaComponent.PC.Comments.CommentTip @key="_space.Id" ObjectId="@_space.Id" Type="CommentType.CommentUser" CanComment="_space.CanComment" CanDeleted="_canDelete" />
+    }
 </div>
-
 
 @code {
     [Parameter]
     public string Id { get; set; }
-    public EditMainPageViewModel Model { get; set; } = new EditMainPageViewModel();
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; }
+
+    private PersonalSpaceViewModel _space;
+    private bool _canDelete;
+    private int _loadVersion;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var version = ++_loadVersion;
+        var id = Id;
+        _space = null;
+        _canDelete = false;
+
+        try
+        {
+            var user = (await AuthenticationStateTask).User;
+            if (version != _loadVersion || user.Identity?.IsAuthenticated != true || string.IsNullOrWhiteSpace(id)) return;
+
+            // 重新确认当前账号的管理权限和留言开关，避免沿用上次访问空间时的缓存。
+            var space = await HttpService.GetAsync<PersonalSpaceViewModel>($"api/space/getuserview/{Uri.EscapeDataString(id)}");
+            if (version != _loadVersion || space?.Id != id) return;
+
+            _space = space;
+            _canDelete = space.IsCurrentUser || user.IsInRole("Admin");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "获取用户空间 {SpaceId} 失败", id);
+        }
+    }
 }

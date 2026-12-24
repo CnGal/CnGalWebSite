@@ -178,15 +178,17 @@ else
 
     private async Task OnRevoke(Operation operation)
     {
+        var articleId = Model.Id;
+        var cacheKey = Id;
         var ret = await PopupService.ConfirmAsync("确认撤销编辑", "撤销编辑后会删除数据，无法恢复，请谨慎操作");
-        if (ret == false)
+        if (ret == false || articleId != Model.Id || cacheKey != Id)
         {
             return;
         }
         //上传
         try
         {
-            var obj = await _httpService.PostAsync<RevokeExamineModel, Result>("api/articles/RevokeExamine", new RevokeExamineModel { Id = Model.Id });
+            var obj = await _httpService.PostAsync<RevokeExamineModel, Result>("api/articles/RevokeExamine", new RevokeExamineModel { Id = articleId, ExamineType = operation });
             //判断结果
             if (obj.Successful == false)
             {
@@ -194,22 +196,13 @@ else
             }
             else
             {
-                await PopupService.ToastSuccessAsync("撤销审核请求成功", "撤销审核请求成功");
-                //修改各部分编辑状态
-                switch (operation)
+                // 文章接口会一并撤销当前用户的所有待审分区，重新读取完整状态和正文。
+                _dataCatcheService.ArticleIndexPageCatche.Clean(cacheKey);
+                if (articleId == Model.Id && cacheKey == Id)
                 {
-                    case Operation.EditArticleMain:
-                        Model.MainState = EditState.Normal;
-                        break;
-                    case Operation.EditArticleMainPage:
-                        Model.MainPageState = EditState.Normal;
-                        break;
-                    case Operation.EditArticleRelevanes:
-                        Model.RelevancesState = EditState.Normal;
-                        break;
+                    await Refresh();
                 }
-
-                await Refresh();
+                await PopupService.ToastSuccessAsync("撤销审核请求成功", "撤销审核请求成功");
             }
         }
         catch (Exception ex)
