@@ -1414,11 +1414,6 @@ html {
     flex-direction: column;
     justify-content: center;
 }
-/*图片裁剪*/
-.image-cropper-card img {
-    transition: none !important;
-    height: 100% !important;
-}
 /*滚动卡片组*/
 .slide-group {
     display: flex;

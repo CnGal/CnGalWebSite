@@ -3,7 +3,6 @@
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Shared.Extentions;
 using Microsoft.AspNetCore.Components;
-using SixLabors.ImageSharp;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

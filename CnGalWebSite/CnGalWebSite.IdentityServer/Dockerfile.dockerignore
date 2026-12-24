@@ -11,6 +11,8 @@ CnGalWebSite/*
 !CnGalWebSite/CnGalWebSite.DataModel/**
 !CnGalWebSite/CnGalWebSite.Extensions/
 !CnGalWebSite/CnGalWebSite.Extensions/**
+!CnGalWebSite/CnGalWebSite.IdentityServer.EntityFramework/
+!CnGalWebSite/CnGalWebSite.IdentityServer.EntityFramework/**
 !CnGalWebSite/CnGalWebSite.IdentityServer.Models/
 !CnGalWebSite/CnGalWebSite.IdentityServer.Models/**
 

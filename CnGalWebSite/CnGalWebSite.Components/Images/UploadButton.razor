@@ -94,7 +94,7 @@
     [Parameter]
     public bool Rounded { get; set; } = true;
 
-    private readonly string Id = "input" + new Random().Next();
+    private readonly string Id = $"input-{Guid.NewGuid():N}";
     bool isUploading;
 
     ImageCropperDialog imageCropperViewTip;
@@ -120,7 +120,7 @@
         {
             if (imageCropperViewTip != null && ShowCropper)
             {
-                imageCropperViewTip.OnInputFileChange(args.File, Type);
+                imageCropperViewTip.OnInputFileChange(args.File, Type, Id);
             }
             else
             {

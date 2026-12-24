@@ -429,10 +429,10 @@ namespace CnGalWebSite.DrawingBed.Services
 
             var newPath = Path.Combine(_imageTempPath, Guid.NewGuid() + Path.GetExtension(path));
             using var image = Image.Load(path);
-            var sx = Math.Max(0, (int)(cropX * image.Width));
-            var sy = Math.Max(0, (int)(cropY * image.Height));
-            var sw = Math.Max(1, Math.Min((int)(cropW * image.Width), image.Width - sx));
-            var sh = Math.Max(1, Math.Min((int)(cropH * image.Height), image.Height - sy));
+            var sx = Math.Clamp((int)Math.Round(cropX * image.Width), 0, image.Width - 1);
+            var sy = Math.Clamp((int)Math.Round(cropY * image.Height), 0, image.Height - 1);
+            var sw = Math.Clamp((int)Math.Round(cropW * image.Width), 1, image.Width - sx);
+            var sh = Math.Clamp((int)Math.Round(cropH * image.Height), 1, image.Height - sy);
 
             image.Mutate(ctx => ctx.Crop(new Rectangle(sx, sy, sw, sh)));
             image.Save(newPath);

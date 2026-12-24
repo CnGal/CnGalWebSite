@@ -18,6 +18,7 @@ COPY ["CnGalWebSite/CnGalWebSite.IdentityServer/CnGalWebSite.IdentityServer.cspr
 COPY ["CnGalWebSite/CnGalWebSite.Core/CnGalWebSite.Core.csproj", "CnGalWebSite/CnGalWebSite.Core/"]
 COPY ["CnGalWebSite/CnGalWebSite.DataModel/CnGalWebSite.DataModel.csproj", "CnGalWebSite/CnGalWebSite.DataModel/"]
 COPY ["CnGalWebSite/CnGalWebSite.Extensions/CnGalWebSite.Extensions.csproj", "CnGalWebSite/CnGalWebSite.Extensions/"]
+COPY ["CnGalWebSite/CnGalWebSite.IdentityServer.EntityFramework/CnGalWebSite.IdentityServer.EntityFramework.csproj", "CnGalWebSite/CnGalWebSite.IdentityServer.EntityFramework/"]
 COPY ["CnGalWebSite/CnGalWebSite.IdentityServer.Models/CnGalWebSite.IdentityServer.Models.csproj", "CnGalWebSite/CnGalWebSite.IdentityServer.Models/"]
 RUN dotnet restore "CnGalWebSite/CnGalWebSite.IdentityServer/CnGalWebSite.IdentityServer.csproj"
 COPY . .
