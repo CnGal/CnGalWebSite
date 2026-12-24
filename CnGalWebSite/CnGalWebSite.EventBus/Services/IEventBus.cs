@@ -1,16 +1,18 @@
-﻿using RabbitMQ.Client.Events;
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.EventBus.Services
 {
-    public interface IEventBus
+    public interface IEventBus : IAsyncDisposable
     {
-        void SendMessage<T>(string queue, T message);
+        Task SendMessageAsync<T>(string queue, T message, CancellationToken cancellationToken = default);
 
-        void SubscribeMessages<T>(string queue, Action<T> action);
+        Task SubscribeMessagesAsync<T>(string queue, Func<T, Task> handler, CancellationToken cancellationToken = default);
 
-        void CreateRpcServer<TInput, TOutput>(string queue, Func<TInput, Task<TOutput>> func);
+        Task CreateRpcServerAsync<TInput, TOutput>(string queue, Func<TInput, Task<TOutput>> handler, CancellationToken cancellationToken = default);
 
-        void CreateRpcClient();
+        Task InitRpcClientAsync(CancellationToken cancellationToken = default);
 
         Task<TOutput> CallRpcAsync<TInput, TOutput>(string queue, TInput input, CancellationToken cancellationToken = default);
     }

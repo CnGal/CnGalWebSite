@@ -1,16 +1,12 @@
-﻿using CnGalWebSite.Core.Services;
-using CnGalWebSite.Kanban.ChatGPT.Configuration;
-using CnGalWebSite.Kanban.ChatGPT.Models.GPT;
-using CnGalWebSite.Kanban.ChatGPT.Models.SelfAnalysis;
+﻿using CnGalWebSite.Kanban.ChatGPT.Configuration;
 using CnGalWebSite.Kanban.ChatGPT.Models.UserProfile;
+using CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService;
 using CnGalWebSite.Kanban.ChatGPT.Services.UserProfileService;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -23,7 +19,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SelfAnalysisService
     {
         private readonly ILogger<SelfAnalysisService> _logger;
         private readonly ChatGptOptions _chatGptOptions;
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IKanbanChatClientFactory _chatClientFactory;
         private readonly ISelfMemoryService _selfMemoryService;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
@@ -32,12 +28,12 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SelfAnalysisService
         };
 
         public SelfAnalysisService(ILogger<SelfAnalysisService> logger, IOptions<ChatGptOptions> chatGptOptions,
-            IHttpClientFactory httpClientFactory, ISelfMemoryService selfMemoryService)
+            IKanbanChatClientFactory chatClientFactory, ISelfMemoryService selfMemoryService)
         {
             _logger = logger;
             _chatGptOptions = chatGptOptions.Value;
             _selfMemoryService = selfMemoryService;
-            _httpClientFactory = httpClientFactory;
+            _chatClientFactory = chatClientFactory;
         }
 
         /// <summary>
@@ -151,52 +147,38 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SelfAnalysisService
 
 **重要**：只返回JSON，不要其他解释文字。确保记忆质量高且无冗余。";
 
-                var fusionMessages = new List<ChatCompletionMessage>
+                var fusionMessages = new List<ChatMessage>
                 {
-                    new() { Role = "system", Content = "你是一个专业的记忆融合分析师，专注于输出高质量、无冗余的看板娘记忆。" },
-                    new() { Role = "user", Content = fusePrompt }
+                    new(ChatRole.System, "你是一个专业的记忆融合分析师，专注于输出高质量、无冗余的看板娘记忆。"),
+                    new(ChatRole.User, fusePrompt)
                 };
 
-                var fusionRequest = new ChatCompletionModel
-                {
-                    Model = _chatGptOptions.Model,
-                    Messages = fusionMessages,
-                    temperature = 0.1
-                };
+                using var chatClient = _chatClientFactory.CreateChatClient();
+                var chatOptions = DeepSeekCompatibilityPolicy.CreateChatOptions(_chatGptOptions.Model, 0.1f);
+                var fusionResponse = await chatClient.GetResponseAsync(fusionMessages, chatOptions);
 
-                using var client = _httpClientFactory.CreateClient(ChatGptOptions.SectionName);
-                using var fusionResponse = await client.PostAsJsonAsync(ChatCompletionModel.Endpoint, fusionRequest);
-
-                if (!fusionResponse.IsSuccessStatusCode)
-                {
-                    _logger.LogWarning("AI记忆融合请求失败：{status}", fusionResponse.StatusCode);
-                    return null;
-                }
-
-                var fusionContent = await fusionResponse.Content.ReadAsStringAsync();
-                var fusionResult = JsonSerializer.Deserialize<ChatResult>(fusionContent, _jsonOptions);
-
-                var content = fusionResult?.Choices?.FirstOrDefault()?.Message?.Content;
-
-                if (content == null)
+                var content = fusionResponse.Text;
+                if (string.IsNullOrWhiteSpace(content))
                 {
                     _logger.LogWarning("AI记忆融合响应为空");
                     return null;
                 }
 
                 var jsonContent = content.Trim();
-
-                // 移除可能的markdown代码块标记
-                if (jsonContent.StartsWith("```json"))
+                if (jsonContent.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
                 {
-                    jsonContent = jsonContent.Substring(7);
+                    jsonContent = jsonContent[7..];
                 }
-                if (jsonContent.EndsWith("```"))
+                else if (jsonContent.StartsWith("```", StringComparison.Ordinal))
                 {
-                    jsonContent = jsonContent.Substring(0, jsonContent.Length - 3);
+                    jsonContent = jsonContent[3..];
+                }
+                if (jsonContent.EndsWith("```", StringComparison.Ordinal))
+                {
+                    jsonContent = jsonContent[..^3];
                 }
 
-                var fusedMemory = JsonSerializer.Deserialize<KanbanSelfMemoryModel>(jsonContent, _jsonOptions);
+                var fusedMemory = JsonSerializer.Deserialize<KanbanSelfMemoryModel>(jsonContent.Trim(), _jsonOptions);
                 return fusedMemory;
             }
             catch (Exception ex)

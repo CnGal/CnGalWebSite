@@ -42,8 +42,8 @@ namespace CnGalWebSite.APIServer.Application.Helper
 
         public async Task<TValue> PostAsync<TModel,TValue>(string url, TModel model)
         {
-            var client =await GetClientAsync();
-            var result = await client.PostAsJsonAsync(url, model);
+            var client = await GetClientAsync();
+            using var result = await client.PostAsJsonAsync(url, model);
             string jsonContent = await result.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
         }

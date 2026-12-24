@@ -25,18 +25,20 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SensitiveWords
 
         public async Task<List<string>> Check(List<string> texts)
         {
-            return (await _eventBusService.CallSensitiveWordsCheck(new EventBus.Models.SensitiveWordsCheckModel
+            var result = await _eventBusService.CallSensitiveWordsCheck(new EventBus.Models.SensitiveWordsCheckModel
             {
                 Texts = texts
-            })).Words;
+            });
+            return result?.Words ?? new List<string>();
         }
 
         public async Task<List<string>> Check(string text)
         {
-            return (await _eventBusService.CallSensitiveWordsCheck(new EventBus.Models.SensitiveWordsCheckModel
+            var result = await _eventBusService.CallSensitiveWordsCheck(new EventBus.Models.SensitiveWordsCheckModel
             {
                 Texts = [text]
-            })).Words;
+            });
+            return result?.Words ?? new List<string>();
         }
     }
 }

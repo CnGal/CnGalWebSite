@@ -1,39 +1,36 @@
 ﻿using CnGalWebSite.EventBus.Models;
-using RabbitMQ.Client.Events;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.EventBus.Services
 {
     public interface IEventBusService
     {
-        void SendQQMessage(QQMessageModel model);
+        Task SendQQMessageAsync(QQMessageModel model, CancellationToken cancellationToken = default);
 
-        void RecieveQQMessage(Action<QQMessageModel> action);
+        Task RecieveQQMessageAsync(Func<QQMessageModel, Task> handler, CancellationToken cancellationToken = default);
 
-        void SendQQGroupMessage(QQGroupMessageModel model);
+        Task SendQQGroupMessageAsync(QQGroupMessageModel model, CancellationToken cancellationToken = default);
 
-        void RecieveQQGroupMessage(Action<QQGroupMessageModel> action);
+        Task RecieveQQGroupMessageAsync(Func<QQGroupMessageModel, Task> handler, CancellationToken cancellationToken = default);
 
-        void SendRunTimedTask(RunTimedTaskModel model);
+        Task SendRunTimedTaskAsync(RunTimedTaskModel model, CancellationToken cancellationToken = default);
 
-        void RecieveRunTimedTask(Action<RunTimedTaskModel> action);
+        Task RecieveRunTimedTaskAsync(Func<RunTimedTaskModel, Task> handler, CancellationToken cancellationToken = default);
 
-        void CreateKanbanServer(Func<KanbanChatGPTSendModel, Task<KanbanChatGPTReceiveModel>> func);
+        Task CreateKanbanServerAsync(Func<KanbanChatGPTSendModel, Task<KanbanChatGPTReceiveModel>> handler, CancellationToken cancellationToken = default);
 
-        void InitRpcClient();
+        Task CreateKanbanGroupServerAsync(Func<KanbanGroupGptModel, Task<KanbanChatGPTReceiveModel>> handler, CancellationToken cancellationToken = default);
+
+        Task CreateSensitiveWordsCheckServerAsync(Func<SensitiveWordsCheckModel, Task<SensitiveWordsResultModel>> handler, CancellationToken cancellationToken = default);
+
+        Task InitRpcClientAsync(CancellationToken cancellationToken = default);
 
         Task<KanbanChatGPTReceiveModel> CallKanbanChatGPT(KanbanChatGPTSendModel model, CancellationToken cancellationToken = default);
 
-        Task<SensitiveWordsResultModel> CallSensitiveWordsCheck(SensitiveWordsCheckModel model, CancellationToken cancellationToken = default);
-
-        void CreateSensitiveWordsCheckServer(Func<SensitiveWordsCheckModel, Task<SensitiveWordsResultModel>> func);
-
-        void CreateKanbanGroupServer(Func<KanbanGroupGptModel, Task<KanbanChatGPTReceiveModel>> func);
-
         Task<KanbanChatGPTReceiveModel> CallKanbanGroupChatGPT(KanbanGroupGptModel model, CancellationToken cancellationToken = default);
+
+        Task<SensitiveWordsResultModel> CallSensitiveWordsCheck(SensitiveWordsCheckModel model, CancellationToken cancellationToken = default);
     }
 }

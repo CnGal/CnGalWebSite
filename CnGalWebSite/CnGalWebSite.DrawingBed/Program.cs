@@ -58,6 +58,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddCnGalSwagger("CnGal资料站 - 图床 API", Assembly.GetExecutingAssembly());
 builder.Services.AddDrawingBedHttpClients();
 //添加自定义服务
+builder.Services.AddSingleton<IAudioTranscoder, FfmpegAudioTranscoder>();
 builder.Services.AddScoped<IQueryService, QueryService>();
 builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<IRecordService, RecordService>();

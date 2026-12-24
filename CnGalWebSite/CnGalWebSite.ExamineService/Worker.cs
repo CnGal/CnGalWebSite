@@ -27,17 +27,14 @@ namespace CnGalWebSite.EamineService
             var _sensitiveWordService = provider.GetRequiredService<ISensitiveWordService>();
 
 
-            var server = new Random().Next(0, 2);
-
-
             _logger.LogInformation("服务端上线");
-            _eventBusService.CreateSensitiveWordsCheckServer((input) =>
+            await _eventBusService.CreateSensitiveWordsCheckServerAsync((input) =>
             {
                 return Task.FromResult(new SensitiveWordsResultModel
                 {
                     Words = _sensitiveWordService.Check(input.Texts)
                 });
-            });
+            }, stoppingToken);
 
             //_logger.LogInformation("客户端上线");
             //_eventBusService.InitRpcClient();

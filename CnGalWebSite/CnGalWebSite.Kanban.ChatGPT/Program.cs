@@ -28,6 +28,9 @@ builder.Configuration.AddUserSecrets(Assembly.GetExecutingAssembly(), true);
 // 添加强类型配置
 builder.Services.AddKanbanChatGptConfiguration();
 
+// 添加分层命名 HTTP 客户端
+builder.Services.AddKanbanHttpClients();
+
 // 添加内存缓存
 builder.Services.AddMemoryCache();
 

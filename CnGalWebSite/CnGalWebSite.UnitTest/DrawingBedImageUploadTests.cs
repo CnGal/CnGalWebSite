@@ -453,8 +453,9 @@ public class DrawingBedImageUploadTests
             return Task.FromResult("https://image.example/" + Path.GetFileName(uploadedPath));
         });
         var record = Stub<IRecordService>((method, _) => method == "Get" ? Task.FromResult<string>(null!) : Task.CompletedTask);
+        var transcoder = new FfmpegAudioTranscoder(Options.Create(new FFmpegOptions()), NullLogger<FfmpegAudioTranscoder>.Instance);
         var service = new FileService(Stub<IHttpClientFactory>((_, _) => null), environment,
-            Options.Create(new FFmpegOptions()), NullLogger<FileService>.Instance, upload, record);
+            transcoder, NullLogger<FileService>.Instance, upload, record);
         using var stream = new MemoryStream(content);
         var file = new FormFile(stream, 0, content.Length, "files", fileName);
         return (await service.UploadFormFile(file, false, x: x, y: y, type: type, cropX: cropX, cropY: cropY, cropW: cropW, cropH: cropH), uploadedPath, uploaded);

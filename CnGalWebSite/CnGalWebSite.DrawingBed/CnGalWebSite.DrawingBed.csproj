@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CnGalWebSite.UnitTest" />
     <PackageReference Include="Aliyun.OSS.SDK.NetCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
@@ -24,7 +25,6 @@
     <PackageReference Include="NetVips.Native.win-x64" />
     <PackageReference Include="SixLabors.ImageSharp" />
     <PackageReference Include="Tencent.QCloud.Cos.Sdk" />
-    <PackageReference Include="xFFmpeg.NET" />
   </ItemGroup>
 
   <ItemGroup>

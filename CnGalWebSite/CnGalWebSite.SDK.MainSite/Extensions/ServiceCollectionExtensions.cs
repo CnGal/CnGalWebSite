@@ -1,4 +1,4 @@
-using CnGalWebSite.SDK.MainSite.Abstractions;
+﻿using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Commands;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
 using CnGalWebSite.SDK.MainSite.Queries;
@@ -46,7 +46,7 @@ public static class ServiceCollectionExtensions
         RegisterSdkHttpClient<ITableQueryService, TableQueryService>(services, apiBase, createClient);
         RegisterSdkHttpClient<IVoteQueryService, VoteQueryService>(services, apiBase, createClient);
         RegisterSdkHttpClient<IFavoriteFolderQueryService, FavoriteFolderQueryService>(services, apiBase, createClient);
-        RegisterSdkHttpClient<IKanbanQueryService, KanbanQueryService>(services, apiBase, createClient);
+        RegisterSdkHttpClient<IKanbanQueryService, KanbanQueryService>(services, apiBase, createClient, TimeSpan.FromSeconds(70));
         RegisterSdkHttpClient<ICommodityQueryService, CommodityQueryService>(services, apiBase, createClient);
 
         RegisterSdkHttpClient<IEntryCommandService, EntryCommandService>(services, apiBase, createClient);
@@ -60,12 +60,28 @@ public static class ServiceCollectionExtensions
         RegisterSdkHttpClient<ICommentCommandService, CommentCommandService>(services, apiBase, createClient);
         RegisterSdkHttpClient<IFavoriteFolderCommandService, FavoriteFolderCommandService>(services, apiBase, createClient);
         RegisterSdkHttpClient<IToolboxCommandService, ToolboxCommandService>(services, apiBase, createClient);
-        RegisterSdkHttpClient<IFileCommandService, FileCommandService>(services, imageApiBase, createClient);
+        RegisterSdkHttpClient<IFileCommandService, FileCommandService>(services, imageApiBase, createClient, TimeSpan.FromSeconds(120));
 
         services.AddScoped<ToolboxImageService>();
         services.AddScoped<IToolboxVideoRepostService, ToolboxVideoRepostService>();
         services.AddScoped<IToolboxEntryMergeService, ToolboxEntryMergeService>();
-        services.AddHttpClient<IToolboxArticleRepostService, ToolboxArticleRepostService>();
+        services.AddHttpClient<IToolboxArticleRepostService, ToolboxArticleRepostService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        })
+        .AddStandardResilienceHandler(options =>
+        {
+            options.Retry.MaxRetryAttempts = 1;
+            options.Retry.UseJitter = true;
+            var shouldRetry = options.Retry.ShouldHandle;
+            options.Retry.ShouldHandle = args => args.Context.GetRequestMessage()?.Method == HttpMethod.Get
+                ? shouldRetry(args)
+                : ValueTask.FromResult(false);
+            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+            options.CircuitBreaker.MinimumThroughput = 4;
+        });
 
         RegisterSdkHttpClient<IAdminQueryService, AdminQueryService>(services, apiBase, createClient);
         RegisterSdkHttpClient<IAdminCommandService, AdminCommandService>(services, apiBase, createClient);
@@ -87,7 +103,8 @@ public static class ServiceCollectionExtensions
     private static void RegisterSdkHttpClient<TInterface, TImpl>(
         IServiceCollection services,
         Uri baseAddress,
-        Func<IServiceProvider, string, HttpClient>? createClient)
+        Func<IServiceProvider, string, HttpClient>? createClient,
+        TimeSpan? longRunningNoRetryTimeout = null)
         where TInterface : class
         where TImpl : class, TInterface
     {
@@ -95,7 +112,7 @@ public static class ServiceCollectionExtensions
         var builder = services.AddHttpClient(clientName, client =>
         {
             client.BaseAddress = baseAddress;
-            client.Timeout = TimeSpan.FromSeconds(30);
+            client.Timeout = longRunningNoRetryTimeout ?? TimeSpan.FromSeconds(30);
         })
         .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
         {
@@ -105,16 +122,22 @@ public static class ServiceCollectionExtensions
             EnableMultipleHttp2Connections = true,
         });
 
-        builder.AddStandardResilienceHandler(options =>
+        if (longRunningNoRetryTimeout is null)
         {
-            options.Retry.MaxRetryAttempts = 1;
-            options.Retry.UseJitter = true;
-            var shouldRetry = options.Retry.ShouldHandle;
-            options.Retry.ShouldHandle = args => SdkRequestPolicy.CanReplay(args.Context.GetRequestMessage())
-                ? shouldRetry(args) : ValueTask.FromResult(false);
-            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
-            options.CircuitBreaker.MinimumThroughput = 4;
-        });
+            builder.AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 1;
+                options.Retry.UseJitter = true;
+                var shouldRetry = options.Retry.ShouldHandle;
+                options.Retry.ShouldHandle = args => SdkRequestPolicy.CanReplay(args.Context.GetRequestMessage())
+                    ? shouldRetry(args) : ValueTask.FromResult(false);
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+                options.CircuitBreaker.MinimumThroughput = 4;
+            });
+        }
+
         services.AddScoped<TInterface>(provider => ActivatorUtilities.CreateInstance<TImpl>(provider,
             createClient?.Invoke(provider, clientName)
                 ?? provider.GetRequiredService<SdkHttpClientScope>().Create(clientName)));

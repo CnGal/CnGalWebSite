@@ -55,7 +55,7 @@ namespace CnGalWebSite.IdentityServer.Services.Geetest
                     { "sign_token", signToken }
                 };
 
-                var client = _httpClientFactory.CreateClient();
+                var client = _httpClientFactory.CreateClient("geetest");
                 using var content = new FormUrlEncodedContent(values);
                 var url = $"https://gcaptcha4.geetest.com/validate?captcha_id={Uri.EscapeDataString(credential.Id)}";
                 using var response = client.PostAsync(url, content).GetAwaiter().GetResult();

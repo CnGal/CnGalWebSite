@@ -1,4 +1,4 @@
-using CnGalWebSite.ProjectSite.Models.Sorting;
+﻿using CnGalWebSite.ProjectSite.Models.Sorting;
 using CnGalWebSite.ProjectSite.API.DataReositories;
 using CnGalWebSite.ProjectSite.API.Services.Users;
 using CnGalWebSite.ProjectSite.Models.DataModels;
@@ -432,7 +432,7 @@ namespace CnGalWebSite.ProjectSite.API.Controllers
             if (stall.Priority <= 0 && model.PlusPriority > 0 && stall.Hide == false)
             {
                 //通知
-                _noticeService.PutNotice($"【橱窗上新】\n“{stall.CreateUser.GetName()}”发布了“{stall.Name}”橱窗\nhttps://www.cngal.org.cn/stall/{model.Id}");
+                await _noticeService.PutNoticeAsync($"【橱窗上新】\n“{stall.CreateUser.GetName()}”发布了“{stall.Name}”橱窗\nhttps://www.cngal.org.cn/stall/{model.Id}");
             }
 
             await _stallRepository.GetAll().Where(s => model.Id == s.Id).ExecuteUpdateAsync(s => s.SetProperty(s => s.Priority, b => b.Priority + model.PlusPriority));

@@ -58,9 +58,9 @@ namespace CnGalWebSite.ProjectSite.API.Services.Messages
                         _ => "https://www.cngal.org.cn"
                     };
                     //向用户推送消息
-                    _eventBusService.SendQQMessage(new EventBus.Models.QQMessageModel
+                    await _eventBusService.SendQQMessageAsync(new EventBus.Models.QQMessageModel
                     {
-                        Message =$"【CnGal企划站】\n{model.Text}\n{link}",
+                        Message = $"【CnGal企划站】\n{model.Text}\n{link}",
                         QQ = result.QQ
                     });
                 }

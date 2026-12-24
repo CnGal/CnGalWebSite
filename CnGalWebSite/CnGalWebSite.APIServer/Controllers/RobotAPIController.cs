@@ -1,4 +1,4 @@
-using CnGalWebSite.APIServer.Application.Articles;
+﻿using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.Comments;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Favorites;
@@ -246,7 +246,7 @@ namespace CnGalWebSite.APIServer.Controllers
                     Message = model.Message,
                     UserId = user.Id,
                     MessageMax = limits.MaxMessagesPerConversation
-                });
+                }, HttpContext.RequestAborted);
 
                 if (result == null)
                 {

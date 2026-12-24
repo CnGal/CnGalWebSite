@@ -1,4 +1,4 @@
-using CnGalWebSite.ProjectSite.Models.Sorting;
+﻿using CnGalWebSite.ProjectSite.Models.Sorting;
 using CnGalWebSite.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -358,7 +358,7 @@ namespace CnGalWebSite.ProjectSite.API.Controllers
             if (project.Priority <= 0 && model.PlusPriority > 0 && project.Hide == false)
             {
                 //通知
-                _noticeService.PutNotice($"【新企划】\n“{project.CreateUser.GetName()}”发布了“{project.Name}”企划\nhttps://www.cngal.org.cn/project/{model.Id}");
+                await _noticeService.PutNoticeAsync($"【新企划】\n“{project.CreateUser.GetName()}”发布了“{project.Name}”企划\nhttps://www.cngal.org.cn/project/{model.Id}");
             }
             await _projectRepository.GetAll().Where(s => model.Id == s.Id).ExecuteUpdateAsync(s => s.SetProperty(s => s.Priority, b => b.Priority + model.PlusPriority));
 

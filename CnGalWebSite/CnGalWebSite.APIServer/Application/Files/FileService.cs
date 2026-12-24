@@ -1,5 +1,7 @@
-
+﻿
+using CnGalWebSite.APIServer.Configuration;
 using CnGalWebSite.APIServer.Application.Helper;
+using System.Net.Http.Json;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.DataModel.Helper;
@@ -22,13 +24,13 @@ namespace CnGalWebSite.APIServer.Application.Files
         private readonly IRepository<Entry, int> _entryRepository;
         private readonly IRepository<Video, long> _videoRepository;
         private readonly IAppHelper _appHelper;
-        private readonly IHttpService _httpService;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly IFileUploadService _fileUploadService;
         private readonly IOptions<ImageApiOptions> _imageApiOptions;
         private readonly ILogger<FileService> _logger;
         private readonly IRepository<ApplicationUser, string> _userRepository;
 
-        public FileService(IAppHelper appHelper, IOptions<ImageApiOptions> imageApiOptions, IHttpService httpService, IRepository<ApplicationUser, string> userRepository,
+        public FileService(IAppHelper appHelper, IOptions<ImageApiOptions> imageApiOptions, IHttpClientFactory httpClientFactory, IRepository<ApplicationUser, string> userRepository,
         IRepository<Article, long> articleRepository, IRepository<Entry, int> entryRepository, ILogger<FileService> logger, IRepository<Video, long> videoRepository, IFileUploadService fileUploadService)
         {
             _appHelper = appHelper;
@@ -38,7 +40,7 @@ namespace CnGalWebSite.APIServer.Application.Files
             _logger = logger;
             _videoRepository = videoRepository;
             _fileUploadService = fileUploadService;
-            _httpService = httpService;
+            _httpClientFactory = httpClientFactory;
             _userRepository = userRepository;
         }
 
@@ -55,7 +57,9 @@ namespace CnGalWebSite.APIServer.Application.Files
 
             try
             {
-                var result = await _httpService.GetAsync<UploadResult>(_imageApiOptions.GetOptional(ImageApiOptions.SectionName).BaseAddress + "api/files/TransferDepositToTucangCC?url=" + url);
+                // 带外部上传副作用的 GET，必须走无重试长超时客户端
+                var client = _httpClientFactory.CreateClient(ApiHttpClients.DrawingBedUpload);
+                var result = await client.GetFromJsonAsync<UploadResult>(_imageApiOptions.GetOptional(ImageApiOptions.SectionName).BaseAddress + "api/files/TransferDepositToTucangCC?url=" + url);
 
                 if (result.Uploaded)
                 {

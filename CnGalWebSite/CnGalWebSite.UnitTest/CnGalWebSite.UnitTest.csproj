@@ -27,6 +27,7 @@
     <ProjectReference Include="..\CnGalWebSite.DrawingBed\CnGalWebSite.DrawingBed.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed.Helper\CnGalWebSite.DrawingBed.Helper.csproj" />
     <ProjectReference Include="..\CnGalWebSite.IdentityServer\CnGalWebSite.IdentityServer.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.IdentityServer.Admin.SSR\CnGalWebSite.IdentityServer.Admin.SSR.csproj" />
     <ProjectReference Include="..\CnGalWebSite.IdentityServer.EntityFramework\CnGalWebSite.IdentityServer.EntityFramework.csproj" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="Markdig" />

@@ -21,7 +21,6 @@ namespace CnGalWebSite.DrawingBed.Services
         private readonly AliyunOssOptions _aliyunOptions;
         private readonly TencentCosOptions _tencentOptions;
         private readonly TucangCcOptions _tucangOptions;
-        private readonly HttpClient _httpClient;
         private readonly IHttpClientFactory _httpClientFactory;
 
         private string _aliyunBucketName;
@@ -31,13 +30,12 @@ namespace CnGalWebSite.DrawingBed.Services
 
         public UploadService(ILogger<UploadService> logger, IOptions<AliyunOssOptions> aliyunOptions,
             IOptions<TencentCosOptions> tencentOptions, IOptions<TucangCcOptions> tucangOptions,
-            HttpClient httpClient, IHttpClientFactory httpClientFactory)
+            IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
             _aliyunOptions = aliyunOptions.Value;
             _tencentOptions = tencentOptions.Value;
             _tucangOptions = tucangOptions.Value;
-            _httpClient = httpClient;
             _httpClientFactory = httpClientFactory;
 
             InitTencentOSS();
@@ -148,7 +146,8 @@ namespace CnGalWebSite.DrawingBed.Services
             try
             {
                 using var content = new MultipartFormDataContent();
-                using var fileContent = new StreamContent(File.OpenRead(filePath));
+                await using var fileStream = File.OpenRead(filePath);
+                using var fileContent = new StreamContent(fileStream);
 
                 var extension = Path.GetExtension(filePath).ToLowerInvariant();
                 var mimeType = UploadFilePolicy.GetImageContentType(extension);
@@ -160,7 +159,8 @@ namespace CnGalWebSite.DrawingBed.Services
                     fileName: Path.GetFileNameWithoutExtension(uploadName) + extension);
                 content.Add(new StringContent(_tucangOptions.ApiToken), "token");
 
-                var response = await _httpClient.PostAsync(_tucangOptions.UploadUrl, content);
+                var uploadClient = _httpClientFactory.CreateClient(DrawingBedHttpClients.TucangUpload);
+                using var response = await uploadClient.PostAsync(_tucangOptions.UploadUrl, content);
 
                 var newUploadResults = await response.Content.ReadAsStringAsync();
                 var result = JsonNode.Parse(newUploadResults);

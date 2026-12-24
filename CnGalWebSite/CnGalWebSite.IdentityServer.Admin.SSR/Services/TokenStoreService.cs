@@ -7,12 +7,15 @@ using System;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
 {
     public class TokenStoreService : ITokenStoreService
     {
+        public const string HttpClientName = "tokenStore";
+
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
         private readonly ILogger<TokenStoreService> _logger;
@@ -31,19 +34,26 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
             _configuration = configuration;
         }
 
-        public async Task<AppUserAccessToken> GetAsync(string id)
+        public async Task<AppUserAccessToken> GetAsync(string id, CancellationToken cancellationToken = default)
         {
             try
             {
-                var client = _httpClientFactory.CreateClient();
+                var client = _httpClientFactory.CreateClient(HttpClientName);
                 using var result = await client.PostAsJsonAsync($"{_configuration["TokenAPI"]}get", new GetTokenModel
                 {
                     Secret = _configuration["TokenAPISecret"],
                     UserId = id,
                     Type = _type
-                });
-                var jsonContent = await result.Content.ReadAsStringAsync();
-                return JsonSerializer.Deserialize<AppUserAccessToken>(jsonContent, _jsonOptions);
+                }, cancellationToken);
+
+                if (!result.IsSuccessStatusCode)
+                {
+                    return null;
+                }
+
+                var jsonContent = await result.Content.ReadAsStringAsync(cancellationToken);
+                var token = JsonSerializer.Deserialize<AppUserAccessToken>(jsonContent, _jsonOptions);
+                return string.IsNullOrWhiteSpace(token?.AccessToken) ? null : token;
             }
             catch (Exception ex)
             {
@@ -52,11 +62,11 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
             }
         }
 
-        public async Task SetAsync(AppUserAccessToken model)
+        public async Task SetAsync(AppUserAccessToken model, CancellationToken cancellationToken = default)
         {
             try
             {
-                var client = _httpClientFactory.CreateClient();
+                var client = _httpClientFactory.CreateClient(HttpClientName);
                 using var result = await client.PostAsJsonAsync($"{_configuration["TokenAPI"]}set", new SetTokenModel
                 {
                     Secret = _configuration["TokenAPISecret"],
@@ -65,12 +75,19 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
                     RefreshToken = model.RefreshToken,
                     Type = _type,
                     UserId = model.UserId
-                });
-                var jsonContent = await result.Content.ReadAsStringAsync();
-                var re = JsonSerializer.Deserialize<Result>(jsonContent, _jsonOptions);
-                if (!re.Success)
+                }, cancellationToken);
+
+                if (!result.IsSuccessStatusCode)
                 {
-                    _logger.LogError("保存用户令牌失败，错误信息：{message}", re.Message);
+                    _logger.LogError("保存用户令牌失败，状态码：{StatusCode}", (int)result.StatusCode);
+                    return;
+                }
+
+                var jsonContent = await result.Content.ReadAsStringAsync(cancellationToken);
+                var re = JsonSerializer.Deserialize<Result>(jsonContent, _jsonOptions);
+                if (re == null || !re.Success)
+                {
+                    _logger.LogError("保存用户令牌失败，错误信息：{Message}", re?.Message);
                 }
             }
             catch (Exception ex)
@@ -79,22 +96,29 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
             }
         }
 
-        public async Task DeleteAsync(string id)
+        public async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
         {
             try
             {
-                var client = _httpClientFactory.CreateClient();
+                var client = _httpClientFactory.CreateClient(HttpClientName);
                 using var result = await client.PostAsJsonAsync($"{_configuration["TokenAPI"]}delete", new DeleteTokenModel
                 {
                     UserId = id,
                     Type = _type,
                     Secret = _configuration["TokenAPISecret"],
-                });
-                var jsonContent = await result.Content.ReadAsStringAsync();
-                var re = JsonSerializer.Deserialize<Result>(jsonContent, _jsonOptions);
-                if (!re.Success)
+                }, cancellationToken);
+
+                if (!result.IsSuccessStatusCode)
                 {
-                    _logger.LogError("删除用户令牌失败，错误信息：{message}", re.Message);
+                    _logger.LogError("删除用户令牌失败，状态码：{StatusCode}", (int)result.StatusCode);
+                    return;
+                }
+
+                var jsonContent = await result.Content.ReadAsStringAsync(cancellationToken);
+                var re = JsonSerializer.Deserialize<Result>(jsonContent, _jsonOptions);
+                if (re == null || !re.Success)
+                {
+                    _logger.LogError("删除用户令牌失败，错误信息：{Message}", re?.Message);
                 }
             }
             catch (Exception ex)

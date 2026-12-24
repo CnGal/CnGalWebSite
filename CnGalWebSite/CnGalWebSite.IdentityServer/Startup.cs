@@ -97,8 +97,12 @@ namespace CnGalWebSite.IdentityServer
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             });
 
-            //添加HTTP客户端
+            //添加HTTP客户端（极验验证短超时且禁止重试）
             services.AddHttpClient();
+            services.AddHttpClient("geetest", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(10);
+            });
 
             //为本地 API 启用令牌验证
             services.AddLocalApiAuthentication();

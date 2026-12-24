@@ -27,7 +27,6 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 
 //注册Swagger生成器，定义一个或多个Swagger文件
 builder.Services.AddCnGalSwagger("CnGal资料站 - 定时任务 API", Assembly.GetExecutingAssembly());
-builder.Services.AddHttpClient();
 //添加自定义服务
 builder.Services.AddScoped<IQueryService, QueryService>();
 builder.Services.AddScoped<ITimedTaskService, TimedTaskService>();

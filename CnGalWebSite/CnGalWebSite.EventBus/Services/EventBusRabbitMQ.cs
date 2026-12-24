@@ -1,32 +1,76 @@
-using Microsoft.Extensions.Configuration;
+﻿using CnGalWebSite.Core.Configuration;
+using CnGalWebSite.EventBus.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using System;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Channels;
-using CnGalWebSite.Core.Configuration;
-using CnGalWebSite.EventBus.Configuration;
-using Microsoft.Extensions.Options;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.EventBus.Services
 {
-    public class EventBusRabbitMQ(IOptions<RabbitMqOptions> options, ILogger<EventBusRabbitMQ> logger) : IEventBus, IDisposable
+    public sealed class EventBusRabbitMQ : IEventBus, IAsyncDisposable, IDisposable
     {
-        private readonly IOptions<RabbitMqOptions> _options = options;
-        private readonly ILogger<EventBusRabbitMQ> _logger = logger;
-        private readonly ConcurrentDictionary<string, TaskCompletionSource<byte[]>> callbackMapper = new();
+        private static readonly TimeSpan RpcTimeout = TimeSpan.FromSeconds(60);
+
+        private readonly IOptions<RabbitMqOptions> _options;
+        private readonly ILogger<EventBusRabbitMQ> _logger;
+        private readonly SemaphoreSlim _connectionLock = new(1, 1);
+        private readonly SemaphoreSlim _rpcClientLock = new(1, 1);
+        private readonly ConcurrentDictionary<string, TaskCompletionSource<byte[]>> _callbackMapper = new();
+        private readonly ConcurrentBag<IChannel> _consumerChannels = new();
+        private readonly RabbitMqChannelPool _publishChannelPool;
 
         private IConnection _connection;
-        private IModel _channel;
-        private string replyQueueName;
-        private string _clientId;
+        private IChannel _rpcReplyChannel;
+        private string _replyQueueName;
+        private int _disposed;
 
-        public void Init()
+        public EventBusRabbitMQ(IOptions<RabbitMqOptions> options, ILogger<EventBusRabbitMQ> logger)
         {
-            if (_channel == null && _connection == null)
+            _options = options;
+            _logger = logger;
+            _publishChannelPool = new RabbitMqChannelPool(CreateChannelInternalAsync);
+        }
+
+        private async Task<IConnection> GetConnectionAsync(CancellationToken cancellationToken)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+            var existing = _connection;
+            if (existing is { IsOpen: true })
             {
+                return existing;
+            }
+
+            await _connectionLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+                if (_connection is { IsOpen: true })
+                {
+                    return _connection;
+                }
+
+                if (_connection != null)
+                {
+                    try
+                    {
+                        await _connection.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // 忽略旧断连连接释放异常
+                    }
+
+                    _connection = null;
+                }
+
                 var settings = _options.GetOptional(RabbitMqOptions.SectionName);
                 var factory = new ConnectionFactory
                 {
@@ -34,225 +78,415 @@ namespace CnGalWebSite.EventBus.Services
                     Port = settings.Port,
                     UserName = settings.UserName,
                     Password = settings.Password,
+                    AutomaticRecoveryEnabled = true,
+                    TopologyRecoveryEnabled = true,
                 };
-                _connection = factory.CreateConnection();
-                _channel = _connection.CreateModel();
+
+                _connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
+                return _connection;
+            }
+            finally
+            {
+                _connectionLock.Release();
             }
         }
 
-        public void SendMessage<T>(string queue, T message)
+        private async Task<IChannel> CreateChannelInternalAsync(CancellationToken cancellationToken)
         {
-            Init();
-            _channel.QueueDeclare(
-                queue: queue,   // 队列名称
-                durable: true,     // 是否持久化，true持久化，队列会保存磁盘，服务器重启时可以保证不丢失相关信息
-                exclusive: false,   // 是否排他，如果一个队列声明为排他队列，该队列仅对时候次声明它的连接可见，并在连接断开时自动删除
-                autoDelete: false,  // 是否自动删除，自动删除的前提是：至少有一个消费者连接到这个队列，之后所有与这个队列连接的消费者都断开时，才会自动删除
-                arguments: null     // 设置队列的其他参数
-            );
-
-            var json = JsonSerializer.Serialize(message);
-            var body = Encoding.UTF8.GetBytes(json);
-            _channel.BasicPublish(exchange: "", routingKey: queue, body: body);
+            var connection = await GetConnectionAsync(cancellationToken).ConfigureAwait(false);
+            return await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        public void SubscribeMessages<T>(string queue, Action<T> action)
+        public async Task SendMessageAsync<T>(string queue, T message, CancellationToken cancellationToken = default)
         {
-            Init();
-            _channel.QueueDeclare(
-                queue: queue,   // 队列名称
-                durable: true,     // 是否持久化，true持久化，队列会保存磁盘，服务器重启时可以保证不丢失相关信息
-                exclusive: false,   // 是否排他，如果一个队列声明为排他队列，该队列仅对时候次声明它的连接可见，并在连接断开时自动删除
-                autoDelete: false,  // 是否自动删除，自动删除的前提是：至少有一个消费者连接到这个队列，之后所有与这个队列连接的消费者都断开时，才会自动删除
-                arguments: null     // 设置队列的其他参数
-            );
-
-            var consumer = new EventingBasicConsumer(_channel);
-            consumer.Received += (model, eventArgs) =>
+            var channel = await _publishChannelPool.RentAsync(cancellationToken).ConfigureAwait(false);
+            try
             {
-                var body = eventArgs.Body.ToArray();
-                var message = Encoding.UTF8.GetString(body);
+                await channel.QueueDeclareAsync(
+                    queue: queue,
+                    durable: true,
+                    exclusive: false,
+                    autoDelete: false,
+                    arguments: null,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
 
-                var obj = JsonSerializer.Deserialize<T>(message);
-                action(obj);
+                var body = SerializePayload(message);
+                var props = new BasicProperties
+                {
+                    Persistent = true,
+                    ContentType = "application/json",
+                };
+
+                await channel.BasicPublishAsync(
+                    exchange: string.Empty,
+                    routingKey: queue,
+                    mandatory: false,
+                    basicProperties: props,
+                    body: body,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await _publishChannelPool.ReturnAsync(channel).ConfigureAwait(false);
+            }
+        }
+
+        public async Task SubscribeMessagesAsync<T>(string queue, Func<T, Task> handler, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(handler);
+
+            var channel = await CreateChannelInternalAsync(cancellationToken).ConfigureAwait(false);
+            _consumerChannels.Add(channel);
+
+            await channel.QueueDeclareAsync(
+                queue: queue,
+                durable: true,
+                exclusive: false,
+                autoDelete: false,
+                arguments: null,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            var consumer = new AsyncEventingBasicConsumer(channel);
+            consumer.ReceivedAsync += async (_, ea) =>
+            {
+                try
+                {
+                    var obj = DeserializePayload<T>(ea.Body.Span);
+                    await handler(obj).ConfigureAwait(false);
+                    await SafeBasicAckAsync(channel, ea.DeliveryTag).ConfigureAwait(false);
+                }
+                catch (JsonException ex)
+                {
+                    _logger.LogError(ex, "反序列化队列 {Queue} 消息失败，已丢弃毒丸消息", queue);
+                    await SafeBasicNackAsync(channel, ea.DeliveryTag, requeue: false).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "处理队列 {Queue} 消息失败", queue);
+                    await SafeBasicNackAsync(channel, ea.DeliveryTag, requeue: false).ConfigureAwait(false);
+                }
             };
-            _channel.BasicConsume(queue: queue, autoAck: true, consumer: consumer);
+
+            await channel.BasicConsumeAsync(
+                queue: queue,
+                autoAck: false,
+                consumer: consumer,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
-        /// 创建RPC调用服务端
+        /// 创建 RPC 服务端（每个队列独占独立 IChannel，彻底隔离并发与嵌套 RPC 调用）
         /// </summary>
-        /// <typeparam name="TInput"></typeparam>
-        /// <typeparam name="TOutput"></typeparam>
-        /// <param name="queue"></param>
-        /// <param name="func"></param>
-        public void CreateRpcServer<TInput, TOutput>(string queue, Func<TInput, Task<TOutput>> func)
+        public async Task CreateRpcServerAsync<TInput, TOutput>(string queue, Func<TInput, Task<TOutput>> handler, CancellationToken cancellationToken = default)
         {
-            Init();
-            _channel.QueueDeclare(
+            ArgumentNullException.ThrowIfNull(handler);
+
+            var channel = await CreateChannelInternalAsync(cancellationToken).ConfigureAwait(false);
+            _consumerChannels.Add(channel);
+
+            // 保持与现网 RPC 队列属性完全一致（durable: false），防止滚动升级触发 406 PRECONDITION_FAILED
+            await channel.QueueDeclareAsync(
                 queue: queue,
                 durable: false,
                 exclusive: false,
                 autoDelete: false,
-                arguments: null
-            );
+                arguments: null,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
 
-            // 限制每次只传递一个事件
-            _channel.BasicQos(0, 1, false);
+            await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-            var consumer = new EventingBasicConsumer(_channel);
-            consumer.Received += async (model, ea) =>
+            var consumer = new AsyncEventingBasicConsumer(channel);
+            consumer.ReceivedAsync += async (_, ea) =>
             {
                 TOutput response = default;
-
-                var body = ea.Body.ToArray();
                 var props = ea.BasicProperties;
-                var replyProps = _channel.CreateBasicProperties();
-                replyProps.CorrelationId = props.CorrelationId;
 
                 try
                 {
-                    // 解析输入并调用处理方法
-                    var input = JsonSerializer.Deserialize<TInput>(body);
-                    response = await func(input);
-
+                    var input = DeserializePayload<TInput>(ea.Body.Span);
+                    response = await handler(input).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "调用RPC处理方法失败");
+                    _logger.LogError(ex, "调用 RPC 队列 {Queue} 处理方法失败", queue);
                 }
                 finally
                 {
                     try
                     {
-                        // 解析输出
-                        var json = JsonSerializer.Serialize(response);
-                        var responseBytes = Encoding.UTF8.GetBytes(json);
-                        // 发布
-                        _channel.BasicPublish(exchange: "", routingKey: props.ReplyTo, basicProperties: replyProps, body: responseBytes);
+                        if (!string.IsNullOrWhiteSpace(props?.ReplyTo) && channel.IsOpen)
+                        {
+                            var replyProps = new BasicProperties
+                            {
+                                CorrelationId = props.CorrelationId,
+                                ContentType = "application/json",
+                            };
+                            var responseBytes = SerializePayload(response);
+                            await channel.BasicPublishAsync(
+                                exchange: string.Empty,
+                                routingKey: props.ReplyTo,
+                                mandatory: false,
+                                basicProperties: replyProps,
+                                body: responseBytes).ConfigureAwait(false);
+                        }
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "回传RPC结果失败");
+                        _logger.LogError(ex, "回传 RPC 队列 {Queue} 结果失败", queue);
                     }
                     finally
                     {
-                        _channel.BasicAck(deliveryTag: ea.DeliveryTag, multiple: false);
+                        await SafeBasicAckAsync(channel, ea.DeliveryTag).ConfigureAwait(false);
                     }
-
                 }
             };
-            _channel.BasicConsume(queue: queue, autoAck: false, consumer: consumer);
-        }
 
-        /// <summary>
-        /// 创建RPC客户端 只调用一次
-        /// </summary>
-        public void CreateRpcClient()
-        {
-            Init();
-
-            // 生成唯一的客户端ID
-            _clientId = $"rpc.client-{Guid.NewGuid()}";
-
-            // 使用持久化的回调队列
-            replyQueueName = $"reply-queue-{_clientId}";
-            _channel.QueueDeclare(
-                queue: replyQueueName,
-                durable: true,
-                exclusive: false,
-                autoDelete: true,  // 当最后一个消费者断开时自动删除
-                arguments: null);
-
-            var consumer = new EventingBasicConsumer(_channel);
-            consumer.Received += (model, ea) =>
-            {
-                if (!callbackMapper.TryRemove(ea.BasicProperties.CorrelationId, out var tcs))
-                    return;
-                var body = ea.Body.ToArray();
-                tcs.TrySetResult(body);
-            };
-
-            _channel.BasicConsume(
+            await channel.BasicConsumeAsync(
+                queue: queue,
+                autoAck: false,
                 consumer: consumer,
-                queue: replyQueueName,
-                autoAck: true);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
-        /// 尝试调用RPC方法
+        /// 幂等、线程安全地初始化 RPC 客户端专用回复队列（临时独占自动删除，避免宕机遗留孤儿持久化队列）。
         /// </summary>
-        /// <typeparam name="TInput"></typeparam>
-        /// <typeparam name="TOutput"></typeparam>
-        /// <param name="queue"></param>
-        /// <param name="input"></param>
-        /// <param name="cancellationToken"></param>
-        /// <returns></returns>
+        public async Task InitRpcClientAsync(CancellationToken cancellationToken = default)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+            if (_rpcReplyChannel is { IsOpen: true } && !string.IsNullOrWhiteSpace(_replyQueueName))
+            {
+                return;
+            }
+
+            await _rpcClientLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+
+                if (_rpcReplyChannel is { IsOpen: true } && !string.IsNullOrWhiteSpace(_replyQueueName))
+                {
+                    return;
+                }
+
+                if (_rpcReplyChannel != null)
+                {
+                    try
+                    {
+                        await _rpcReplyChannel.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // 忽略旧断连通道释放异常
+                    }
+
+                    _rpcReplyChannel = null;
+                    _replyQueueName = null;
+                }
+
+                var replyChannel = await CreateChannelInternalAsync(cancellationToken).ConfigureAwait(false);
+                var declareResult = await replyChannel.QueueDeclareAsync(
+                    queue: $"reply-queue-rpc.client-{Guid.NewGuid():N}",
+                    durable: false,
+                    exclusive: true,
+                    autoDelete: true,
+                    arguments: null,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                var consumer = new AsyncEventingBasicConsumer(replyChannel);
+                consumer.ReceivedAsync += (_, ea) =>
+                {
+                    var correlationId = ea.BasicProperties?.CorrelationId;
+                    if (!string.IsNullOrEmpty(correlationId) && _callbackMapper.TryRemove(correlationId, out var tcs))
+                    {
+                        tcs.TrySetResult(ea.Body.ToArray());
+                    }
+
+                    return Task.CompletedTask;
+                };
+
+                await replyChannel.BasicConsumeAsync(
+                    queue: declareResult.QueueName,
+                    autoAck: true,
+                    consumer: consumer,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                _rpcReplyChannel = replyChannel;
+                _replyQueueName = declareResult.QueueName;
+            }
+            finally
+            {
+                _rpcClientLock.Release();
+            }
+        }
+
         public async Task<TOutput> CallRpcAsync<TInput, TOutput>(string queue, TInput input, CancellationToken cancellationToken = default)
         {
-            Init();
+            await InitRpcClientAsync(cancellationToken).ConfigureAwait(false);
 
-            // 创建唯一标识
-            IBasicProperties props = _channel.CreateBasicProperties();
-            var correlationId = Guid.NewGuid().ToString();
-            props.CorrelationId = correlationId;
-            props.ReplyTo = replyQueueName;
+            var replyQueue = _replyQueueName;
+            var correlationId = Guid.NewGuid().ToString("N");
+            var tcs = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            // 序列化输入
-            var json = JsonSerializer.Serialize(input);
-            var messageBytes = Encoding.UTF8.GetBytes(json);
+            _callbackMapper[correlationId] = tcs;
 
-            // 添加任务
-            var tcs = new TaskCompletionSource<byte[]>();
-            callbackMapper.TryAdd(correlationId, tcs);
+            using var cancellationRegistration = cancellationToken.Register(static state =>
+            {
+                var (mapper, id, source) = ((ConcurrentDictionary<string, TaskCompletionSource<byte[]>>, string, TaskCompletionSource<byte[]>))state;
+                mapper.TryRemove(id, out _);
+                source.TrySetCanceled();
+            }, (_callbackMapper, correlationId, tcs));
 
             try
             {
-                // 发布
-                _channel.BasicPublish(exchange: string.Empty,
-                                     routingKey: queue,
-                                     basicProperties: props,
-                                     body: messageBytes);
+                var props = new BasicProperties
+                {
+                    CorrelationId = correlationId,
+                    ReplyTo = replyQueue,
+                    Expiration = ((int)RpcTimeout.TotalMilliseconds).ToString(),
+                    ContentType = "application/json",
+                };
+                var messageBytes = SerializePayload(input);
 
-                cancellationToken.Register(() => callbackMapper.TryRemove(correlationId, out _));
+                var channel = await _publishChannelPool.RentAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await channel.BasicPublishAsync(
+                        exchange: string.Empty,
+                        routingKey: queue,
+                        mandatory: false,
+                        basicProperties: props,
+                        body: messageBytes,
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await _publishChannelPool.ReturnAsync(channel).ConfigureAwait(false);
+                }
 
-                // 等待响应完成，添加60秒超时
-                var response = await tcs.Task.WaitAsync(TimeSpan.FromSeconds(60), cancellationToken);
-
-                // 输出响应结果
-                var output = JsonSerializer.Deserialize<TOutput>(response);
-                return output;
+                var responseBytes = await tcs.Task.WaitAsync(RpcTimeout, cancellationToken).ConfigureAwait(false);
+                return DeserializePayload<TOutput>(responseBytes);
             }
             catch (TimeoutException)
             {
-                callbackMapper.TryRemove(correlationId, out _);
                 throw new TimeoutException("RPC调用超时（60秒）");
             }
             finally
             {
-                callbackMapper.TryRemove(correlationId, out _);
+                _callbackMapper.TryRemove(correlationId, out _);
             }
         }
 
-        public void Dispose()
+        internal static byte[] SerializePayload<T>(T payload)
+        {
+            var json = JsonSerializer.Serialize(payload);
+            return Encoding.UTF8.GetBytes(json);
+        }
+
+        internal static T DeserializePayload<T>(ReadOnlySpan<byte> payload)
+        {
+            return JsonSerializer.Deserialize<T>(payload);
+        }
+
+        private async Task SafeBasicAckAsync(IChannel channel, ulong deliveryTag)
         {
             try
             {
-                if (_channel?.IsOpen == true && !string.IsNullOrEmpty(replyQueueName))
+                if (channel.IsOpen)
                 {
-                    // 删除回调队列
-                    _channel.QueueDelete(replyQueueName);
+                    await channel.BasicAckAsync(deliveryTag: deliveryTag, multiple: false).ConfigureAwait(false);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "删除回调队列失败");
+                _logger.LogWarning(ex, "确认 RabbitMQ 消息失败 (deliveryTag={DeliveryTag})", deliveryTag);
+            }
+        }
+
+        private async Task SafeBasicNackAsync(IChannel channel, ulong deliveryTag, bool requeue)
+        {
+            try
+            {
+                if (channel.IsOpen)
+                {
+                    await channel.BasicNackAsync(deliveryTag: deliveryTag, multiple: false, requeue: requeue).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "拒绝 RabbitMQ 消息失败 (deliveryTag={DeliveryTag})", deliveryTag);
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
             }
 
-            _connection?.Dispose();
-            _connection = null;
-            _channel?.Dispose();
-            _channel = null;
+            foreach (var pair in _callbackMapper)
+            {
+                if (_callbackMapper.TryRemove(pair.Key, out var tcs))
+                {
+                    tcs.TrySetCanceled();
+                }
+            }
+
+            // 严格先释放所有 Channel，最后释放 Connection
+            if (_rpcReplyChannel != null)
+            {
+                try
+                {
+                    await _rpcReplyChannel.DisposeAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "关闭 RPC 回复通道时发生异常");
+                }
+
+                _rpcReplyChannel = null;
+                _replyQueueName = null;
+            }
+
+            while (_consumerChannels.TryTake(out var consumerChannel))
+            {
+                try
+                {
+                    await consumerChannel.DisposeAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "关闭消费者通道时发生异常");
+                }
+            }
+
+            await _publishChannelPool.DisposeAsync().ConfigureAwait(false);
+
+            if (_connection != null)
+            {
+                try
+                {
+                    await _connection.DisposeAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "关闭 RabbitMQ 连接时发生异常");
+                }
+
+                _connection = null;
+            }
+
+            _connectionLock.Dispose();
+            _rpcClientLock.Dispose();
+        }
+
+        public void Dispose()
+        {
+            DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 }

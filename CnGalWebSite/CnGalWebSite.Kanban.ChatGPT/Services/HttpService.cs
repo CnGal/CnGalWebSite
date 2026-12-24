@@ -1,4 +1,5 @@
 ﻿using CnGalWebSite.Core.Services;
+using CnGalWebSite.Kanban.ChatGPT.Configuration;
 using CnGalWebSite.Kanban.ChatGPT.Extensions;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -52,7 +53,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services
 
         public HttpClient GetClient()
         {
-            return _httpClientFactory.CreateClient();
+            return _httpClientFactory.CreateClient(KanbanHttpClients.CnGalApi);
         }
     }
 }

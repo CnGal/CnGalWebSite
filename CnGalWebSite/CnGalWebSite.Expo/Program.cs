@@ -1,166 +1,71 @@
-﻿using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using CnGalWebSite.Expo.Extensions;
-using CnGalWebSite.Expo.Helpers;
-using CnGalWebSite.Expo.Components;
-using Masa.Blazor.Presets;
-using Masa.Blazor;
-using CnGalWebSite.HealthCheck.Extensions;
+﻿using Blazored.LocalStorage;
 using CnGalWebSite.Core.Services;
-using CnGalWebSite.Expo.Services;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.DrawingBed.Helper.Services;
-using Microsoft.AspNetCore.HttpOverrides;
-using Blazored.LocalStorage;
+using CnGalWebSite.Expo.Components;
+using CnGalWebSite.Expo.Extensions;
+using CnGalWebSite.Expo.Oidc;
+using CnGalWebSite.Expo.Services;
+using CnGalWebSite.HealthCheck.Extensions;
+using Duende.AccessTokenManagement;
+using Duende.AccessTokenManagement.OpenIdConnect;
+using Masa.Blazor;
+using Masa.Blazor.Presets;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 const string CNGAL_OIDC_SCHEME = "cngal";
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddAuthentication(CNGAL_OIDC_SCHEME)
+// 服务端有界令牌缓存与 OIDC/Cookie 事件
+builder.Services.AddSingleton<ExpoTokenCache>();
+builder.Services.AddTransient<ExpoOidcEvents>();
+builder.Services.AddTransient<ExpoCookieEvents>();
+
+// 默认采用 Cookie 认证，挑战与登出使用 OIDC
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = CNGAL_OIDC_SCHEME;
+    options.DefaultSignOutScheme = CNGAL_OIDC_SCHEME;
+})
+    .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+    {
+        options.EventsType = typeof(ExpoCookieEvents);
+    })
     .AddOpenIdConnect(CNGAL_OIDC_SCHEME, oidcOptions =>
     {
-        // For the following OIDC settings, any line that's commented out
-        // represents a DEFAULT setting. If you adopt the default, you can
-        // remove the line if you wish.
-
-        // ........................................................................
-        // Pushed Authorization Requests (PAR) support. By default, the setting is
-        // to use PAR if the identity provider's discovery document (usually found 
-        // at '.well-known/openid-configuration') advertises support for PAR. If 
-        // you wish to require PAR support for the app, you can assign 
-        // 'PushedAuthorizationBehavior.Require' to 'PushedAuthorizationBehavior'.
-        //
-        // Note that PAR isn't supported by Microsoft Entra, and there are no plans
-        // for Entra to ever support it in the future.
-
-        //oidcOptions.PushedAuthorizationBehavior = PushedAuthorizationBehavior.UseIfAvailable;
-        // ........................................................................
-
-        // ........................................................................
-        // The OIDC handler must use a sign-in scheme capable of persisting 
-        // user credentials across requests.
-
         oidcOptions.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-        // ........................................................................
+        oidcOptions.Authority = builder.Configuration["Authority"];
+        oidcOptions.ClientId = builder.Configuration["ClientId"];
+        oidcOptions.ClientSecret = builder.Configuration["ClientSecret"];
+        oidcOptions.ResponseType = OpenIdConnectResponseType.Code;
 
-        // ........................................................................
-        // The "openid" and "profile" scopes are required for the OIDC handler 
-        // and included by default. You should enable these scopes here if scopes 
-        // are provided by "Authentication:Schemes:MicrosoftOidc:Scope" 
-        // configuration because configuration may overwrite the scopes collection.
-
-        //oidcOptions.Scope.Add(OpenIdConnectScope.OpenIdProfile);
-        // ........................................................................
-
-        // ........................................................................
-        // The "Weather.Get" scope for accessing the external web API for weather
-        // data. The following example is based on using Microsoft Entra ID in 
-        // an ME-ID tenant domain (the {APP ID URI} placeholder is found in
-        // the Entra or Azure portal where the web API is exposed). For any other
-        // identity provider, use the appropriate scope.
-
+        oidcOptions.Scope.Add("openid");
         oidcOptions.Scope.Add("role");
         oidcOptions.Scope.Add("offline_access");
         oidcOptions.Scope.Add("TaskAPI");
         oidcOptions.Scope.Add("FileAPI");
         oidcOptions.Scope.Add("CnGalAPI");
-        oidcOptions.Scope.Add("openid");
-        // ........................................................................
-
-        // ........................................................................
-        // The following paths must match the redirect and post logout redirect 
-        // paths configured when registering the application with the OIDC provider. 
-        // The default values are "/signin-oidc" and "/signout-callback-oidc".
-
-        //oidcOptions.CallbackPath = new PathString("/signin-oidc");
-        //oidcOptions.SignedOutCallbackPath = new PathString("/signout-callback-oidc");
-        // ........................................................................
-
-        // ........................................................................
-        // The RemoteSignOutPath is the "Front-channel logout URL" for remote single 
-        // sign-out. The default value is "/signout-oidc".
-
-        //oidcOptions.RemoteSignOutPath = new PathString("/signout-oidc");
-        // ........................................................................
-
-        // ........................................................................
-        // The following example Authority is configured for Microsoft Entra ID
-        // and a single-tenant application registration. Set the {TENANT ID} 
-        // placeholder to the Tenant ID. The "common" Authority 
-        // https://login.microsoftonline.com/common/v2.0/ should be used 
-        // for multi-tenant apps. You can also use the "common" Authority for 
-        // single-tenant apps, but it requires a custom IssuerValidator as shown 
-        // in the comments below. 
-
-        oidcOptions.Authority = builder.Configuration["Authority"];
-        // ........................................................................
-
-        // ........................................................................
-        // Set the Client ID for the app. Set the {CLIENT ID} placeholder to
-        // the Client ID.
-
-        oidcOptions.ClientId = builder.Configuration["ClientId"];
-        oidcOptions.ClientSecret = builder.Configuration["ClientSecret"];
-        // ........................................................................
-
-        // ........................................................................
-        // Setting ResponseType to "code" configures the OIDC handler to use 
-        // authorization code flow. Implicit grants and hybrid flows are unnecessary
-        // in this mode. In a Microsoft Entra ID app registration, you don't need to 
-        // select either box for the authorization endpoint to return access tokens 
-        // or ID tokens. The OIDC handler automatically requests the appropriate 
-        // tokens using the code returned from the authorization endpoint.
-
-        oidcOptions.ResponseType = OpenIdConnectResponseType.Code;
-        // ........................................................................
-
-        // ........................................................................
-        // Set MapInboundClaims to "false" to obtain the original claim types from 
-        // the token. Many OIDC servers use "name" and "role"/"roles" rather than 
-        // the SOAP/WS-Fed defaults in ClaimTypes. Adjust these values if your 
-        // identity provider uses different claim types.
 
         oidcOptions.MapInboundClaims = false;
+        // access/refresh token 存入有界服务端缓存，仅由 ExpoOidcEvents 在 Cookie 中保存 id_token
+        oidcOptions.SaveTokens = false;
         oidcOptions.TokenValidationParameters.NameClaimType = JwtRegisteredClaimNames.Name;
         oidcOptions.TokenValidationParameters.RoleClaimType = "role";
-        // ........................................................................
+        oidcOptions.EventsType = typeof(ExpoOidcEvents);
+    });
 
-        // ........................................................................
-        // Many OIDC providers work with the default issuer validator, but the
-        // configuration must account for the issuer parameterized with "{TENANT ID}" 
-        // returned by the "common" endpoint's /.well-known/openid-configuration
-        // For more information, see
-        // https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/issues/1731
-
-        //var microsoftIssuerValidator = AadIssuerValidator.GetAadIssuerValidator(oidcOptions.Authority);
-        //oidcOptions.TokenValidationParameters.IssuerValidator = microsoftIssuerValidator.Validate;
-        // ........................................................................
-
-        // ........................................................................
-        // OIDC connect options set later via ConfigureCookieOidcRefresh
-        //
-        // (1) The "offline_access" scope is required for the refresh token.
-        //
-        // (2) SaveTokens is set to true, which saves the access and refresh tokens
-        // in the cookie, so the app can authenticate requests for weather data and
-        // use the refresh token to obtain a new access token on access token
-        // expiration.
-        // ........................................................................
-    })
-    .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme);
-
-// ConfigureCookieOidcRefresh attaches a cookie OnValidatePrincipal callback to get
-// a new access token when the current one expires, and reissue a cookie with the
-// new access token saved inside. If the refresh fails, the user will be signed
-// out. OIDC connect options are set for saving tokens and the offline access
-// scope.
-builder.Services.ConfigureCookieOidcRefresh(CookieAuthenticationDefaults.AuthenticationScheme, CNGAL_OIDC_SCHEME);
+// 使用 Duende.AccessTokenManagement v4 管理 Blazor Server 令牌与自动续期
+builder.Services.AddOpenIdConnectAccessTokenManagement(options =>
+{
+    options.ChallengeScheme = Scheme.Parse(CNGAL_OIDC_SCHEME);
+});
+builder.Services.AddBlazorServerAccessTokenManagement<BoundedMemoryUserTokenStore>();
 
 builder.Services.AddAuthorization();
-
 builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddRazorComponents()
@@ -170,52 +75,47 @@ builder.Services.AddRazorComponents()
         options.EnableDetailedErrors = true;
     });
 
-builder.Services.AddHttpContextAccessor();
+// 命名 API 传输客户端（兼顾 FileUploadService 长耗时上传，非幂等写与上传绝不盲目重试）
+builder.Services.AddHttpClient(HttpService.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(120);
+});
 
-builder.Services.AddScoped<TokenHandler>();
-
-builder.Services.AddHttpClient("AuthAPI")
-      .AddHttpMessageHandler<TokenHandler>();
-
-//Masa Blazor 组件库
+// Masa Blazor 组件库
 builder.Services.AddMasaBlazor(options =>
 {
-    //主题
     options.ConfigureTheme(s =>
     {
         s.Themes.Light.Primary = "#e135b9";
         s.Themes.Light.Secondary = "#75565b";
         s.Themes.Light.Error = "#ba1a1a";
     });
-    // 本地化
     options.Locale = new Locale("zh-CN", "en-US");
-    // 配置SSR
     options.ConfigureSsr(options =>
     {
         options.Bar = 64;
         options.Footer = 36;
     });
-    // 提示框
     options.Defaults = new Dictionary<string, IDictionary<string, object>>()
-                {
-                    {
-                        PopupComponents.SNACKBAR, new Dictionary<string, object>()
-                        {
-                            { nameof(PEnqueuedSnackbars.Closeable), true },
-                            { nameof(PEnqueuedSnackbars.Position), SnackPosition.BottomRight },
-                            { nameof(PEnqueuedSnackbars.Text), true },
-                            { nameof(PEnqueuedSnackbars.Elevation), new StringNumber(2) },
-                            { nameof(PEnqueuedSnackbars.MaxCount), 5 },
-                            { nameof(PEnqueuedSnackbars.Timeout), 5000 },
-                        }
-                    }
-                };
+    {
+        {
+            PopupComponents.SNACKBAR, new Dictionary<string, object>()
+            {
+                { nameof(PEnqueuedSnackbars.Closeable), true },
+                { nameof(PEnqueuedSnackbars.Position), SnackPosition.BottomRight },
+                { nameof(PEnqueuedSnackbars.Text), true },
+                { nameof(PEnqueuedSnackbars.Elevation), new StringNumber(2) },
+                { nameof(PEnqueuedSnackbars.MaxCount), 5 },
+                { nameof(PEnqueuedSnackbars.Timeout), 5000 },
+            }
+        }
+    };
 });
 
-//添加状态检查
+// 添加状态检查
 builder.Services.AddHealthChecks();
 
-// http服务
+// http 服务
 builder.Services.AddScoped<IHttpService, HttpService>();
 
 // 查询服务
@@ -225,34 +125,35 @@ builder.Services.AddScoped<IQueryService, QueryService>();
 CnGalWebSite.DrawingBed.Helper.Configuration.ImageApiOptionsExtensions.AddImageApiOptions(builder.Services);
 builder.Services.AddScoped<IFileUploadService, FileUploadService>();
 
-//本地化
+// 本地化
 builder.Services.AddLocalization();
 
-//添加真实IP
+// 添加真实 IP
 builder.Services.AddCnGalProxyHeaders();
 
-//本地储存
+// 本地储存
 builder.Services.AddBlazoredLocalStorage();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 // HSTS 需要先获取反向代理转发的请求协议。
 app.UseCnGalProxyHeaders(forceHttps: !app.Environment.IsDevelopment());
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
+
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
-//添加状态检查终结点
+// 添加状态检查终结点
 app.UseCnGalHealthChecks();
 
 app.MapRazorComponents<App>()
