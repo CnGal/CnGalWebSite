@@ -55,7 +55,7 @@ public class SectionEditBrowserTests
         }
         Assert.That(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), Is.True);
         await Expect(sidebar).ToContainTextAsync("驳回记录 #1003");
-        await Expect(page.GetByLabel("主要信息 · 驳回，对照当前版本")).ToBeVisibleAsync();
+        await Expect(page.Locator(".cg-edit-section__badge--recovered").First).ToContainTextAsync("重编");
         var images = page.Locator("#section-main .cg-image-upload");
         await Expect(images).ToHaveCountAsync(4);
         await sidebar.GetByRole(AriaRole.Button, new() { Name = "导入信息" }).ClickAsync();
@@ -69,11 +69,9 @@ public class SectionEditBrowserTests
         await Expect(sidebar).ToContainTextAsync("部分分区只读");
         await album.ClickAsync();
         await Expect(album).ToHaveAttributeAsync("aria-current", "location");
-        var badge = page.GetByLabel("相册 · 只读，查看并复制正式内容");
+        var badge = page.Locator(".cg-edit-section:has(#section-images) .cg-edit-section__badge--lock");
         await Expect(badge).ToBeInViewportAsync(new() { Ratio = 1 });
         Assert.That((await badge.BoundingBoxAsync())!.Y, Is.GreaterThanOrEqualTo((await page.Locator(".fixture-header").BoundingBoxAsync())!.Height));
-        await badge.ClickAsync();
-        await Expect(page.Locator("details[open] pre")).ToContainTextAsync("正式相册");
     }
 
     [TestCase(375)]

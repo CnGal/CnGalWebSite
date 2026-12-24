@@ -1,6 +1,4 @@
 using System.Text.Json;
-using System.Reflection;
-using System.ComponentModel.DataAnnotations;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Base;
@@ -20,16 +18,11 @@ public interface IEditSections
     bool Conflict(Operation op);
     string? Note { get; set; }
     Operation? InvalidPart { get; }
-    string InputComparison(Operation op);
     Task KeepInputAsync(Operation op);
     bool CanSubmit { get; }
     bool Busy { get; }
     bool HasLocal { get; }
-    bool HasLegacy { get; }
-    Task ReadLegacyAsync();
     string? Feedback { get; }
-    string? LocalComparison(Operation op);
-    string CurrentComparison(Operation op);
     Task RefreshAsync();
     Task ContinueAsync();
     Task UseCurrentAsync(Operation op);
@@ -58,10 +51,6 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
     private readonly HashSet<Operation> _recheck = [];
     private readonly Dictionary<Operation, EditSectionState> _conflicts = [];
     private SectionDraft _local = new() { Owner = owner, Mode = form.Mode, GroupRevision = form.GroupRevision };
-    private string? _legacyKey;
-    private EditDraftStore? _legacyStore;
-    private T? _legacy;
-    public bool HasLegacy => _legacyKey != null;
     private T _initial = default!;
     private T _working = default!;
     private bool _pendingReview;
@@ -89,45 +78,6 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
     private static BaseEditModel Copy(BaseEditModel value) =>
         (BaseEditModel)JsonSerializer.Deserialize(JsonSerializer.Serialize(value, value.GetType()), value.GetType())!;
     private static string Text(BaseEditModel value) => JsonSerializer.Serialize(value, value.GetType(), Readable);
-    private string Describe(Operation op, BaseEditModel data)
-    {
-        var lines = new List<string>();
-        foreach (var field in data.GetType().GetProperties())
-        {
-            if (!field.CanRead || field.Name is "Note" or "Id" ||
-                op != layout.Main && field.Name is "Name" or "Type") continue;
-            var label = field.GetCustomAttribute<DisplayAttribute>()?.Name ?? field.Name;
-            var value = field.GetValue(data);
-            if (field.Name == "Context") return value?.ToString() ?? "（空）";
-            var content = value switch
-            {
-                null or "" => "（空）",
-                string text => text,
-                ValueType scalar => scalar.ToString(),
-                _ => JsonSerializer.Serialize(value, Readable)
-            };
-            lines.Add($"{label}　{content}");
-        }
-        return string.Join("\n", lines);
-    }
-    public string CurrentComparison(Operation op) => Describe(op, layout[op].Get(form.Data));
-    public string InputComparison(Operation op) => Describe(op, layout[op].Get(_working));
-    public string? LocalComparison(Operation op)
-    {
-        var value = layout[op].Read(_local.Parts) ?? (_legacy == null ? null : layout[op].Get(_legacy));
-        return value != null && value.Id == form.Data.Id ? Describe(op, value) : null;
-    }
-
-    public Task ReadLegacyAsync() => draft.ExclusiveAsync(async () =>
-    {
-        if (_legacyStore == null || _legacyKey == null || form.Recovery != null) return;
-        var old = await _legacyStore.ReadAsync<T>(_legacyKey, draft.Token);
-        draft.Token.ThrowIfCancellationRequested();
-        if (old?.Id != form.Data.Id) throw new InvalidDataException("旧草稿与当前对象不符。");
-        _legacy = old;
-        _legacyKey = null;
-        Feedback = "旧草稿没有账号和版本信息，仅供展开对照。需要的内容可手动复制到可编辑分区。";
-    });
 
     private void SyncEntryType()
     {
@@ -163,7 +113,6 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
     {
         _local = new() { Owner = owner, Mode = form.Mode, GroupRevision = form.GroupRevision };
         _changed.Clear();
-        _legacy = null;
         foreach (var state in _conflicts.Values) _states[state.Operation] = state;
         _conflicts.Clear();
         _working = Clone(_initial);
@@ -179,23 +128,13 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
     {
         var saved = await store.ReadAsync<SectionDraft>(key, token);
         token.ThrowIfCancellationRequested();
-        if (saved == null)
-        {
-            var suffix = "_" + owner;
-            if (form.Recovery == null && form.Mode == EditMode.Existing && owner.Length > 0 &&
-                key.EndsWith(suffix, StringComparison.Ordinal) && await store.ExistsAsync(key[..^suffix.Length], token))
-            {
-                _legacyKey = key[..^suffix.Length];
-                _legacyStore = store;
-            }
-            return false;
-        }
+        if (saved == null) return false;
         if (saved.Owner != owner || saved.Parts == null || saved.Revisions == null) throw new InvalidDataException("草稿身份或格式不匹配");
         if (saved.Revisions.Keys.Any(op => !_states.ContainsKey(op) || layout[op].Read(saved.Parts)?.Id != form.Data.Id))
             throw new InvalidDataException("草稿分区与当前对象不匹配");
         _local = saved;
         if (saved.Mode != null && (saved.Mode != form.Mode || saved.GroupRevision != form.GroupRevision))
-            Feedback = "草稿对应的创建组已变化，旧内容仅供对照。";
+            toast.Show("草稿未自动恢复", "草稿对应的创建组已变化。", "warning");
         return form.Recovery == null && MergeDraft();
     }
 
@@ -221,8 +160,12 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
 
     public Task ContinueAsync() => draft.ExclusiveAsync(() =>
     {
-        Feedback = !MergeDraft() ? "草稿版本已变化或分区仍只读，请展开本地内容对照。"
-            : _local.Revisions.Count == 0 ? "已恢复本次提交说明。" : "已恢复版本匹配的可编辑分区。";
+        var merged = MergeDraft();
+        Feedback = null;
+        if (!merged)
+            toast.Show("未恢复草稿", "草稿版本已变化或分区仍只读。", "warning");
+        else
+            toast.Show("草稿已恢复", _local.Revisions.Count == 0 ? "已恢复本次提交说明。" : "已恢复版本匹配的可编辑分区。", "info");
         return Task.CompletedTask;
     });
 
@@ -232,7 +175,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         _states[op] = state;
         _changed.Add(op);
         await draft.SaveSectionsNowAsync();
-        Feedback = $"已保留{layout[op].Label}中的输入，提交时会对照最新版本。";
+        toast.Show("已保留输入", $"已保留{layout[op].Label}中的输入，提交时会对照最新版本。", "info");
     });
 
     public Task UseCurrentAsync(Operation op) => draft.ExclusiveAsync(async () =>
@@ -245,6 +188,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         _recovered.Remove(op);
         _changed.Add(op);
         await draft.SaveSectionsNowAsync();
+        toast.Show("已使用当前版本", $"{part.Label}已切换为当前版本。", "info");
     });
 
     private async Task SaveAsync(EditDraftStore store, string key, CancellationToken token)

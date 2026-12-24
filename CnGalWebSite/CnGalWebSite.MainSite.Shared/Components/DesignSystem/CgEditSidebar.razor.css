@@ -112,7 +112,7 @@
 }
 
 .cg-edit-sidebar__card--warning h3 {
-    color: var(--cg-color-editor-warning-text);
+    color: var(--cg-color-warning);
 }
 
 .cg-edit-sidebar__card--warning p {
@@ -153,7 +153,7 @@
 }
 
 .cg-edit-sidebar__card--error h3 {
-    color: var(--cg-color-editor-error-text);
+    color: var(--cg-color-error);
 }
 
 .cg-edit-sidebar__card--error p {
@@ -184,6 +184,21 @@
     background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
 }
 
+.cg-edit-sidebar__icon-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.cg-edit-sidebar__icon-btn--warning {
+    color: var(--cg-color-warning);
+}
+
+.cg-edit-sidebar__icon-btn--warning:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+}
+
 .cg-edit-sidebar__icon-btn--error {
     color: var(--cg-color-error);
 }
@@ -198,44 +213,6 @@
 }
 
 .cg-edit-sidebar__icon-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
-}
-
-/* ── 卡片内操作按钮（草稿卡） ── */
-.cg-edit-sidebar__card-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--cg-spacing-1);
-    margin-inline-start: auto;
-}
-
-.cg-edit-sidebar__card-action {
-    background: none;
-    border: 1px solid color-mix(in oklab, var(--cg-color-warning) 30%, transparent);
-    border-radius: var(--cg-radius-sm);
-    padding: var(--cg-spacing-1) var(--cg-spacing-2);
-    font-size: var(--cg-font-size-xs);
-    font-family: inherit;
-    color: var(--cg-color-warning);
-    cursor: pointer;
-    font-weight: var(--cg-font-weight-semibold);
-    transition: all var(--cg-transition-fast);
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.cg-edit-sidebar__card-action:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-}
-
-.cg-edit-sidebar__card-action:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.cg-edit-sidebar__card-action:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
 }
@@ -317,7 +294,7 @@
 
 .cg-edit-nav-item__badge--recovered {
     background: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
-    color: var(--cg-color-editor-error-text);
+    color: var(--cg-color-error);
 }
 
 .cg-edit-nav-item .cg-edit-nav-item__badge ::deep .cg-mdi-icon {

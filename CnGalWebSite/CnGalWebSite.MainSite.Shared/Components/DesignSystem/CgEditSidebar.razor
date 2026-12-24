@@ -4,7 +4,10 @@
 
 @{
     var hasLockedSections = Sections != null && Sections.Layout.Sections.Any(s => Sections.Locked(s.Operation));
-    var allLocked = ReadOnly || (Sections is { CanSubmit: false } && !Sections.Layout.Sections.Any(s => Sections.Conflict(s.Operation)));
+    var conflictSections = Sections == null
+        ? []
+        : Sections.Layout.Sections.Where(s => Sections.Conflict(s.Operation)).ToArray();
+    var allLocked = ReadOnly || (Sections is { CanSubmit: false } && conflictSections.Length == 0);
     var activeRecovery = Recovery ?? Sections?.Recovery;
     var recoveredLabels = Sections == null
         ? []
@@ -73,6 +76,35 @@
         </div>
     }
 
+    @if (conflictSections.Length > 0)
+    {
+        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--warning" role="note">
+            <CgMdiIcon Name="mdiAlertOutline" aria-hidden="true" />
+            <div class="cg-edit-sidebar__card-body">
+                <h3>版本冲突</h3>
+                <p>@(string.Join("、", conflictSections.Select(s => s.Label)))已更新</p>
+            </div>
+            <div class="cg-edit-sidebar__icon-actions">
+                <button type="button"
+                        class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--warning"
+                        disabled="@(Sections!.Busy)"
+                        title="保留我的输入"
+                        aria-label="保留我的输入"
+                        @onclick="() => KeepConflictsAsync(conflictSections)">
+                    <CgMdiIcon Name="mdiContentSaveCheckOutline" aria-hidden="true" />
+                </button>
+                <button type="button"
+                        class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--warning"
+                        disabled="@(Sections!.Busy)"
+                        title="使用服务器当前版本"
+                        aria-label="使用当前版本"
+                        @onclick="() => UseCurrentConflictsAsync(conflictSections)">
+                    <CgMdiIcon Name="mdiCloudDownloadOutline" aria-hidden="true" />
+                </button>
+            </div>
+        </div>
+    }
+
     @if (allLocked || hasLockedSections)
     {
         <div class="cg-edit-sidebar__card cg-edit-sidebar__card--warning" role="note">
@@ -84,23 +116,39 @@
         </div>
     }
 
-    @if (HasDraftRecovered || Sections is { HasLocal: true } or { HasLegacy: true } || OnContinueDraft.HasDelegate)
+    @{
+        var showContinueDraft = (Sections?.HasLocal == true && Sections.Recovery != null) || OnContinueDraft.HasDelegate;
+    }
+    @if (HasDraftRecovered || showContinueDraft)
     {
         <div class="cg-edit-sidebar__card cg-edit-sidebar__card--warning">
             <CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />
-            <span>@(HasDraftRecovered ? "有未提交的本地草稿" : "检测到本地草稿")</span>
-            <div class="cg-edit-sidebar__card-actions">
-                @if (Sections?.HasLocal == true || OnContinueDraft.HasDelegate)
+            <div class="cg-edit-sidebar__card-body">
+                <h3>本地草稿</h3>
+                <p>有未提交的本地草稿</p>
+            </div>
+            <div class="cg-edit-sidebar__icon-actions">
+                @if (showContinueDraft)
                 {
-                    <button type="button" class="cg-edit-sidebar__card-action" disabled="@IsSubmitting" @onclick="ContinueAsync">继续上次草稿</button>
-                }
-                @if (Sections?.HasLegacy == true)
-                {
-                    <button type="button" class="cg-edit-sidebar__card-action" disabled="@IsSubmitting" @onclick="ShowLegacyAsync">查看旧版草稿</button>
+                    <button type="button"
+                            class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--warning"
+                            disabled="@IsSubmitting"
+                            title="继续上次草稿"
+                            aria-label="继续上次草稿"
+                            @onclick="ContinueAsync">
+                        <CgMdiIcon Name="mdiHistory" aria-hidden="true" />
+                    </button>
                 }
                 @if (HasDraftRecovered)
                 {
-                    <button type="button" class="cg-edit-sidebar__card-action" disabled="@IsSubmitting" @onclick="OnDiscardDraft">丢弃</button>
+                    <button type="button"
+                            class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--warning"
+                            disabled="@IsSubmitting"
+                            title="丢弃草稿"
+                            aria-label="丢弃"
+                            @onclick="OnDiscardDraft">
+                        <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
+                    </button>
                 }
             </div>
         </div>
@@ -127,11 +175,18 @@
                         <span>@lockLabel</span>
                     </small>
                 }
+                else if (IsConflict(item))
+                {
+                    <small class="cg-edit-nav-item__badge cg-edit-nav-item__badge--lock">
+                        <CgMdiIcon Name="mdiAlertOutline" aria-hidden="true" />
+                        <span>冲突</span>
+                    </small>
+                }
                 else if (IsRecovered(item))
                 {
                     <small class="cg-edit-nav-item__badge cg-edit-nav-item__badge--recovered">
                         <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                        <span>驳回</span>
+                        <span>重编</span>
                     </small>
                 }
             </a>
@@ -194,6 +249,12 @@
         return primary ? "只读" : null;
     }
 
+    private bool IsConflict(CgEditNavItem item)
+    {
+        if (Sections == null || item.Part is not { } part) return false;
+        return Sections.Conflict(part) || (item.Secondary is { } other && Sections.Conflict(other));
+    }
+
     private bool IsRecovered(CgEditNavItem item)
     {
         if (Sections == null || item.Part is not { } part) return false;
@@ -207,17 +268,25 @@
         finally { _submitting = false; }
     }
 
-    private async Task ShowLegacyAsync()
-    {
-        if (Sections != null && await JS.InvokeAsync<bool>("confirm", "这个浏览器中有未标记账号的旧版草稿。确认是自己的草稿后，可展开查看。"))
-            await Sections.ReadLegacyAsync();
-    }
-
     private async Task ContinueAsync()
     {
         if (OnContinueDraft.HasDelegate)
             await OnContinueDraft.InvokeAsync();
         else if (Sections != null && await JS.InvokeAsync<bool>("confirm", "将用版本匹配的草稿替换对应分区的输入。继续吗？"))
             await Sections.ContinueAsync();
+    }
+
+    private async Task KeepConflictsAsync(EditSection[] conflicts)
+    {
+        if (Sections == null || !await JS.InvokeAsync<bool>("confirm", "已核对最新版本？下次提交将以你的输入为准。")) return;
+        foreach (var section in conflicts)
+            await Sections.KeepInputAsync(section.Operation);
+    }
+
+    private async Task UseCurrentConflictsAsync(EditSection[] conflicts)
+    {
+        if (Sections == null || !await JS.InvokeAsync<bool>("confirm", "将用服务器当前版本替换冲突分区的输入。继续吗？")) return;
+        foreach (var section in conflicts)
+            await Sections.UseCurrentAsync(section.Operation);
     }
 }

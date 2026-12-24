@@ -1,25 +1,13 @@
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 
-@if (Sections is { } state)
+@if (Sections is { Warnings.Count: > 0 } state)
 {
-    var conflicts = state.Layout.Sections.Where(s => state.Conflict(s.Operation)).Select(s => s.Label).ToArray();
-    @if (state.Warnings.Count > 0 || conflicts.Length > 0 || !string.IsNullOrWhiteSpace(state.Feedback))
-    {
-        <div class="cg-edit-status">
-            @foreach (var warning in state.Warnings)
-            {
-                <CgAlert Variant="warning">@warning</CgAlert>
-            }
-            @if (conflicts.Length > 0)
-            {
-                <CgAlert Variant="warning">请核对以下分区的最新版本：@string.Join("、", conflicts)</CgAlert>
-            }
-            @if (!string.IsNullOrWhiteSpace(state.Feedback))
-            {
-                <CgAlert Variant="@(state.InvalidPart.HasValue ? "error" : "info")" Role="status">@state.Feedback</CgAlert>
-            }
-        </div>
-    }
+    <div class="cg-edit-status">
+        @foreach (var warning in state.Warnings)
+        {
+            <CgAlert Variant="warning">@warning</CgAlert>
+        }
+    </div>
 }
 
 @code {

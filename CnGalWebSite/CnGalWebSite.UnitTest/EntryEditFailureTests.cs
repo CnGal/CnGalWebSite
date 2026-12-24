@@ -200,16 +200,12 @@ public class EntryEditFailureTests
     private sealed class BrowserStorage
     {
         public SectionDraft? Saved;
-        public EstablishEntryViewModel? Legacy;
         public bool Fail;
         public ILocalStorageService Create()
         {
             var service = DispatchProxy.Create<ILocalStorageService, MainSiteEditorStateTests.ServiceProxy>();
             ((MainSiteEditorStateTests.ServiceProxy)service).Handler = (method, args) =>
             {
-                if (method.Name == "ContainKeyAsync") return ValueTask.FromResult(Legacy != null);
-                if (method.Name == "GetItemAsync" && method.GetGenericArguments()[0] == typeof(EstablishEntryViewModel))
-                    return ValueTask.FromResult(Legacy);
                 if (method.Name == "GetItemAsync") return ValueTask.FromResult(Saved);
                 if (Fail) throw new InvalidOperationException("Storage quota");
                 Saved = method.Name switch
@@ -222,30 +218,6 @@ public class EntryEditFailureTests
             };
             return service;
         }
-    }
-
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task UnownedLegacyDraftIsOnlyAvailableForManualComparisonDuringOrdinaryEditing(bool reEdit)
-    {
-        var storage = new BrowserStorage { Legacy = Form().Data };
-        storage.Legacy.Main.Name = "old anonymous input";
-        var server = RejectedForm();
-        if (!reEdit) server.Recovery = null!;
-        var toast = new CgToastService();
-        EstablishEntryViewModel? working = null;
-        await using var draft = new EditDraftController<EstablishEntryViewModel>("EntryDraft_Edit_7536_author",
-            storage.Create(), toast, () => working, data => working = data);
-        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, server, "author", draft, toast,
-            _ => throw new AssertionException("Unexpected read"), (_, _) => throw new AssertionException("Unexpected post"));
-        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
-        Assert.That(editor.HasLegacy, Is.EqualTo(!reEdit));
-        Assert.That(editor.LocalComparison(Operation.EstablishMain), Is.Null);
-        await editor.ReadLegacyAsync();
-        if (reEdit) Assert.That(editor.LocalComparison(Operation.EstablishMain), Is.Null);
-        else Assert.That(editor.LocalComparison(Operation.EstablishMain), Does.Contain("old anonymous input"));
-        Assert.That(working!.Main.Name, Is.EqualTo(reEdit ? "A" : "B"));
-        Assert.That(storage.Saved, Is.Null);
     }
 
     [Test]

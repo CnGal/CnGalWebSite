@@ -1,96 +1,35 @@
 @using CnGalWebSite.MainSite.Shared.Services.Editing
-@inject IJSRuntime JS
 
 @{
     var conflict = Sections?.Conflict(Part) == true;
     var recovered = !Locked && !conflict && Sections?.Recovered(Part) == true;
-    var hasTitleBadge = Locked || recovered;
+    var hasBadge = Locked || conflict || recovered;
 }
 
-<div class="cg-edit-section @(hasTitleBadge ? "cg-edit-section--badged" : "")">
-    @if (Sections is { } state)
+<div class="cg-edit-section @(hasBadge ? "cg-edit-section--badged" : "")">
+    @if (Locked)
     {
-        @if (Locked)
-        {
-            <details class="cg-edit-section__badge-menu">
-                <summary class="cg-edit-section__badge cg-edit-section__badge--lock"
-                         title="@($"{Label} · 只读：其他用户的修改正在审核，本次不会提交此分区；点击查看并复制正式内容")"
-                         aria-label="@($"{Label} · 只读，查看并复制正式内容")">
-                    <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
-                    <span>只读</span>
-                </summary>
-                <div class="cg-edit-section__badge-panel">
-                    <div class="cg-edit-section__badge-header">
-                        <div class="cg-edit-section__badge-title">
-                            <strong>@Label · 只读</strong>
-                            <span>其他用户的修改正在审核，本次不会提交此分区。</span>
-                        </div>
-                    </div>
-                    <pre>@state.CurrentComparison(Part)</pre>
-                </div>
-            </details>
-        }
-        else if (recovered)
-        {
-            <details class="cg-edit-section__badge-menu">
-                <summary class="cg-edit-section__badge cg-edit-section__badge--recovered"
-                         title="@($"已载入驳回稿 · {Label}；点击对照当前版本或切换为当前版本")"
-                         aria-label="@($"{Label} · 驳回，对照当前版本")">
-                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                    <span>驳回</span>
-                </summary>
-                <div class="cg-edit-section__badge-panel cg-edit-section__badge-panel--wide">
-                    <div class="cg-edit-section__badge-header">
-                        <div class="cg-edit-section__badge-title">
-                            <strong>已载入驳回稿 · @Label</strong>
-                            @if (state.Preview(Part))
-                            {
-                                <span>此分区如有修改，提交后会更新现有待审稿。</span>
-                            }
-                        </div>
-                        <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="UseCurrentAsync">使用当前版本</CgButton>
-                    </div>
-                    <div class="cg-edit-section__comparison">
-                        <div><strong>当前@(state.Preview(Part) ? "待审稿" : "正式版本")</strong><pre>@state.CurrentComparison(Part)</pre></div>
-                        <div><strong>本次输入</strong><pre>@state.InputComparison(Part)</pre></div>
-                    </div>
-                </div>
-            </details>
-        }
-        else if (conflict)
-        {
-            <div class="cg-edit-section__notice">
-                <CgAlert Variant="warning" Role="note" Icon="mdiAlertOutline">
-                    <div class="cg-edit-section__header">
-                        <div class="cg-edit-section__message">
-                            <strong>服务器上的@Label 已更新，核对前暂停提交此分区。</strong>
-                            @if (state.Preview(Part))
-                            {
-                                <span>此分区如有修改，提交后会更新现有待审稿。</span>
-                            }
-                        </div>
-                        <div class="cg-edit-section__actions">
-                            <CgButton Size="sm" Disabled="state.Busy" OnClick="KeepInputAsync">已核对，保留我的输入</CgButton>
-                            <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="UseCurrentAsync">使用当前版本</CgButton>
-                        </div>
-                    </div>
-                    <details class="cg-edit-section__details">
-                        <summary>对照当前@(state.Preview(Part) ? "待审稿" : "正式版本")</summary>
-                        <div class="cg-edit-section__comparison">
-                            <div><strong>当前版本</strong><pre>@state.CurrentComparison(Part)</pre></div>
-                            <div><strong>本次输入</strong><pre>@state.InputComparison(Part)</pre></div>
-                        </div>
-                    </details>
-                </CgAlert>
-            </div>
-        }
-        @if (state.LocalComparison(Part) is { } saved)
-        {
-            <details class="cg-edit-section__details cg-edit-section__local">
-                <summary>查看本地保留的@Label</summary>
-                <pre>@saved</pre>
-            </details>
-        }
+        <span class="cg-edit-section__badge cg-edit-section__badge--lock"
+              title="@($"{Label} · 只读：其他用户的修改正在审核，本次不会提交此分区")">
+            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+            <span>只读</span>
+        </span>
+    }
+    else if (conflict)
+    {
+        <span class="cg-edit-section__badge cg-edit-section__badge--lock"
+              title="@($"{Label} · 服务器内容已更新，请在左侧边栏选择保留输入或使用当前版本")">
+            <CgMdiIcon Name="mdiAlertOutline" aria-hidden="true" />
+            <span>冲突</span>
+        </span>
+    }
+    else if (recovered)
+    {
+        <span class="cg-edit-section__badge cg-edit-section__badge--recovered"
+              title="@($"已载入驳回稿 · {Label}")">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <span>重编</span>
+        </span>
     }
     <fieldset class="cg-edit-section__fields" disabled="@(Locked || Sections?.Busy == true)" data-section="@Part"
               aria-label="@(Sections == null ? null : Label)"
@@ -106,16 +45,4 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     private bool Locked => Sections?.Locked(Part) == true;
     private string Label => Sections!.Layout[Part].Label;
-
-    private async Task KeepInputAsync()
-    {
-        if (Sections != null && await JS.InvokeAsync<bool>("confirm", $"已核对最新的{Label}？下次提交将以你的输入为准。"))
-            await Sections.KeepInputAsync(Part);
-    }
-
-    private async Task UseCurrentAsync()
-    {
-        if (Sections != null && await JS.InvokeAsync<bool>("confirm", $"将用当前版本替换{Label}中的输入。继续吗？"))
-            await Sections.UseCurrentAsync(Part);
-    }
 }
