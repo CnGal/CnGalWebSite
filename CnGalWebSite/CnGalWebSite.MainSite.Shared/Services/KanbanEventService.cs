@@ -157,7 +157,10 @@ public sealed class KanbanEventService : IKanbanEventService, IAsyncDisposable
     private async Task InitMouseOverEvent()
     {
         var targets = (_eventGroup?.MouseOverEvents ?? [])
-            .Select((item, index) => new KanbanHoverTarget(item.Selector, index)).ToList();
+            .Select((item, index) => (item.Selector, index))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Selector))
+            .Select(item => new KanbanHoverTarget(item.Selector!, item.index))
+            .ToList();
         await _live2D.ConfigureHoverAsync(targets);
     }
 

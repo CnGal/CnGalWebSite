@@ -58,7 +58,10 @@ namespace CnGalWebSite.APIServer.Controllers
             .Add(StaffInforSortField.PositionOfficial, s => s.PositionOfficial)
             .Add(StaffInforSortField.NicknameOfficial, s => s.NicknameOfficial)
             .Add(StaffInforSortField.PositionGeneral, s => s.PositionGeneral)
+            // 保持既有表格排序枚举接口向后兼容
+#pragma warning disable CS0618
             .Add(StaffInforSortField.Role, s => s.Role)
+#pragma warning restore CS0618
             .Add(StaffInforSortField.SubordinateOrganization, s => s.SubordinateOrganization);
 
         private static readonly SortMap<MakerInforTableModel, MakerInforSortField> ListMakersSorting =
@@ -69,10 +72,13 @@ namespace CnGalWebSite.APIServer.Controllers
             .Add(MakerInforSortField.AnotherName, s => s.AnotherName)
             .Add(MakerInforSortField.Bilibili, s => s.Bilibili)
             .Add(MakerInforSortField.MicroBlog, s => s.MicroBlog)
+            // 保持既有表格排序枚举接口向后兼容
+#pragma warning disable CS0618
             .Add(MakerInforSortField.Nickname, s => s.Nickname)
             .Add(MakerInforSortField.Blog, s => s.Blog)
             .Add(MakerInforSortField.Lofter, s => s.Lofter)
             .Add(MakerInforSortField.Other, s => s.Other);
+#pragma warning restore CS0618
 
         private static readonly SortMap<RoleInforTableModel, RoleInforSortField> ListRolesSorting =
             new SortMap<RoleInforTableModel, RoleInforSortField>(RoleInforSortField.Id, RoleInforSortField.Id)

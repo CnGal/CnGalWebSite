@@ -38,7 +38,7 @@ public class RecordWriteBoundaryTests
 
     private AppDbContext Context() => new(_options);
 
-    private static ExamineMain Main(params (string Key, string? Value)[] items) => new()
+    private static ExamineMain CreateMain(params (string Key, string? Value)[] items) => new()
     {
         Items = items.Select(item => new ExamineMainAlone { Key = item.Key, Value = item.Value }).ToList()
     };
@@ -53,7 +53,7 @@ public class RecordWriteBoundaryTests
         await db.SaveChangesAsync();
 
         // 编辑记录里 ParentTagId 是命令键（由 TagService 转成导航赋值），不是实体字段。
-        var main = Main(("Name", "标签子级-改名"), ("ParentTagId", parent.Id.ToString()));
+        var main = CreateMain(("Name", "标签子级-改名"), ("ParentTagId", parent.Id.ToString()));
         using (new EditWriteBoundary(db, tag, Operation.EditTagMain, main))
         {
             tag.Name = "标签子级-改名";
@@ -85,7 +85,7 @@ public class RecordWriteBoundaryTests
         db.Entries.Add(entry);
         await db.SaveChangesAsync();
 
-        var main = Main(("MainPage", "# 不应该出现在主要信息里"));
+        var main = CreateMain(("MainPage", "# 不应该出现在主要信息里"));
         Assert.That(() => new EditWriteBoundary(db, entry, Operation.EstablishMain, main), Throws.InvalidOperationException);
     }
 
@@ -97,7 +97,7 @@ public class RecordWriteBoundaryTests
         db.Tags.Add(tag);
         await db.SaveChangesAsync();
 
-        using var boundary = new EditWriteBoundary(db, tag, Operation.EditTagMain, Main(("Name", "越界列标签-改名")));
+        using var boundary = new EditWriteBoundary(db, tag, Operation.EditTagMain, CreateMain(("Name", "越界列标签-改名")));
         tag.Priority = 9;
         var error = Assert.CatchAsync<InvalidOperationException>(async () => { await db.SaveChangesAsync(); });
         Assert.That(error, Is.Not.Null);
@@ -152,7 +152,7 @@ public class RecordWriteBoundaryTests
         db.Tags.AddRange(tag, other);
         await db.SaveChangesAsync();
 
-        using var boundary = new EditWriteBoundary(db, tag, Operation.EditTagMain, Main(("Name", "边界内标签-改名")));
+        using var boundary = new EditWriteBoundary(db, tag, Operation.EditTagMain, CreateMain(("Name", "边界内标签-改名")));
         db.ChangeTracker.Clear();
 
         // 边界内无法证明“改了哪些列”，分离实体必须被拒绝（调用方应改用 UpdateFields）。

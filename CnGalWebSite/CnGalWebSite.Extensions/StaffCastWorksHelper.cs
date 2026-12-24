@@ -1,4 +1,5 @@
-﻿using CnGalWebSite.DataModel.Model;
+﻿#nullable enable
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Search;
 using System.Collections.Generic;
 using System.Linq;

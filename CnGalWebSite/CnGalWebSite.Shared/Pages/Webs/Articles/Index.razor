@@ -83,15 +83,12 @@ else
     public string CurrentUserRank { get; set; }
     bool isReady = false;
     bool isNotFound = false;
-    bool isAsyncReady = false;
 
     public ArticleViewModel Model { get; set; } = new ArticleViewModel();
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    string LastLookName = "";
-    bool isFrist = true;
     bool CanDeleted;
     bool isLoading = false;
     bool isFirstLoad = true;
@@ -151,7 +148,7 @@ else
             isReady = true;
             //StateHasChanged();
         }
-        catch (Exception exc)
+        catch (Exception)
         {
             isReady = true;
             isNotFound = true;

@@ -150,7 +150,7 @@
                         {
                             <CnGalWebSite.Components.Buttons.MasaButton Rounded Icon="@GetSubmitButtonIcon()" Text="@GetSubmitButtonText()" IsAsync
                                                                         OnClick="SubmitQuestionnaire"
-                                                                        Disabled="@(!IsCurrentAnswerValid() || !CanSubmitQuestionnaire())" />
+                                                                        Disabled="@(_submitting || !IsCurrentAnswerValid() || !CanSubmitQuestionnaire())" />
                         }
                     </div>
                 </MCardActions>
@@ -665,6 +665,11 @@
 
     private async Task SubmitQuestionnaire()
     {
+        if (_submitting)
+        {
+            return;
+        }
+
         try
         {
             _submitting = true;

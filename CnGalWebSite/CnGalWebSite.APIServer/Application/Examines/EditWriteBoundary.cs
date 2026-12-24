@@ -1,4 +1,5 @@
-﻿using CnGalWebSite.APIServer.Infrastructure;
+﻿#nullable enable
+using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.DataModel.ExamineModel.Shared;
 using CnGalWebSite.DataModel.ExamineModel.Entries;
 using CnGalWebSite.DataModel.Model;
@@ -16,9 +17,9 @@ public sealed class EditWriteBoundary : IDisposable
 {
     private readonly AppDbContext db;
     private readonly object target;
-    private readonly HashSet<string> fields;
-    private readonly IReadOnlySet<string> keys;
-    private readonly HashSet<string> dependents;
+    private readonly HashSet<string> fields = new();
+    private readonly IReadOnlySet<string> keys = new HashSet<string>();
+    private readonly HashSet<string> dependents = new();
     private readonly HashSet<string> joins = new();
     private readonly Operation operation;
 

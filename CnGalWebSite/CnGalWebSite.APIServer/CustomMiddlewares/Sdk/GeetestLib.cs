@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -27,7 +28,12 @@ namespace Gt3_server_csharp_aspnetcoremvc_bypass.Controllers.Sdk
         private readonly GeetestLibResult libResult;
 
         // 调试开关，是否输出调试日志
-        private const bool IS_DEBUG = false;
+        private static readonly bool IS_DEBUG = false;
+
+        private static readonly HttpClient SharedHttpClient = new()
+        {
+            Timeout = TimeSpan.FromMilliseconds(HTTP_TIMEOUT_DEFAULT)
+        };
 
         private const string API_URL = "http://api.geetest.com";
 
@@ -231,84 +237,50 @@ namespace Gt3_server_csharp_aspnetcoremvc_bypass.Controllers.Sdk
         // 发送GET请求，获取服务器返回结果
         private static string HttpGet(string url, IDictionary<string, string> paramDict)
         {
-            Stream resStream = null;
-            try
+            var paramStr = new StringBuilder();
+            foreach (var item in paramDict)
             {
-                var paramStr = new StringBuilder();
-                foreach (var item in paramDict)
+                if (!(string.IsNullOrWhiteSpace(item.Key) || string.IsNullOrWhiteSpace(item.Value)))
                 {
-                    if (!(string.IsNullOrWhiteSpace(item.Key) || string.IsNullOrWhiteSpace(item.Value)))
-                    {
-                        paramStr.AppendFormat("&{0}={1}", HttpUtility.UrlEncode(item.Key, Encoding.UTF8), HttpUtility.UrlEncode(item.Value, Encoding.UTF8));
-                    }
+                    paramStr.AppendFormat("&{0}={1}", HttpUtility.UrlEncode(item.Key, Encoding.UTF8), HttpUtility.UrlEncode(item.Value, Encoding.UTF8));
+                }
+            }
 
-                }
+            if (paramStr.Length > 0)
+            {
                 url = url + "?" + paramStr.ToString()[1..];
-                var req = (HttpWebRequest)WebRequest.Create(url);
-                req.ReadWriteTimeout = HTTP_TIMEOUT_DEFAULT;
-                req.Timeout = HTTP_TIMEOUT_DEFAULT;
-                var res = (HttpWebResponse)req.GetResponse();
-                resStream = res.GetResponseStream();
-                var reader = new StreamReader(resStream, Encoding.GetEncoding("utf-8"));
-                return reader.ReadToEnd();
             }
-            catch
-            {
-                throw;
-            }
-            finally
-            {
-                if (resStream != null)
-                {
-                    resStream.Close();
-                }
-            }
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var response = SharedHttpClient.Send(request);
+            response.EnsureSuccessStatusCode();
+            using var resStream = response.Content.ReadAsStream();
+            using var reader = new StreamReader(resStream, Encoding.UTF8);
+            return reader.ReadToEnd();
         }
 
         // 发送POST请求，获取服务器返回结果
         private static string HttpPost(string url, IDictionary<string, string> paramDict)
         {
-            Stream reqStream = null;
-            Stream resStream = null;
-            try
+            var paramStr = new StringBuilder();
+            foreach (var item in paramDict)
             {
-                var paramStr = new StringBuilder();
-                foreach (var item in paramDict)
+                if (!(string.IsNullOrWhiteSpace(item.Key) || string.IsNullOrWhiteSpace(item.Value)))
                 {
-                    if (!(string.IsNullOrWhiteSpace(item.Key) || string.IsNullOrWhiteSpace(item.Value)))
-                    {
-                        paramStr.AppendFormat("&{0}={1}", HttpUtility.UrlEncode(item.Key, Encoding.UTF8), HttpUtility.UrlEncode(item.Value, Encoding.UTF8));
-                    }
+                    paramStr.AppendFormat("&{0}={1}", HttpUtility.UrlEncode(item.Key, Encoding.UTF8), HttpUtility.UrlEncode(item.Value, Encoding.UTF8));
+                }
+            }
 
-                }
-                var bytes = Encoding.UTF8.GetBytes(paramStr.ToString()[1..]);
-                var req = (HttpWebRequest)WebRequest.Create(url);
-                req.Method = "POST";
-                req.ContentType = "application/x-www-form-urlencoded";
-                req.ReadWriteTimeout = HTTP_TIMEOUT_DEFAULT;
-                req.Timeout = HTTP_TIMEOUT_DEFAULT;
-                reqStream = req.GetRequestStream();
-                reqStream.Write(bytes, 0, bytes.Length);
-                var res = (HttpWebResponse)req.GetResponse();
-                resStream = res.GetResponseStream();
-                var reader = new StreamReader(resStream, Encoding.GetEncoding("utf-8"));
-                return reader.ReadToEnd();
-            }
-            catch
+            var body = paramStr.Length > 0 ? paramStr.ToString()[1..] : string.Empty;
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
-                throw;
-            }
-            finally
-            {
-                if (reqStream != null)
-                {
-                    reqStream.Close();
-                }
-                if (resStream != null)
-                {
-                    resStream.Close();
-                }
-            }
+                Content = new StringContent(body, Encoding.UTF8, "application/x-www-form-urlencoded")
+            };
+            using var response = SharedHttpClient.Send(request);
+            response.EnsureSuccessStatusCode();
+            using var resStream = response.Content.ReadAsStream();
+            using var reader = new StreamReader(resStream, Encoding.UTF8);
+            return reader.ReadToEnd();
         }
 
         // md5 加密

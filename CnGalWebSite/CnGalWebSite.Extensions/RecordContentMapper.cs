@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿#nullable enable
+using System.Globalization;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Articles;
@@ -21,12 +22,15 @@ public static class RecordContentMapper
             ("背景图", value.BackgroundPicture), ("小背景图", value.SmallBackgroundPicture));
         Pictures(result, value.Pictures);
         Group(result, "附加信息", (value.Information ?? []).Select(i => (i.Name, (object?)i.Value)));
+        // 历史审核记录回放仍需按原样读取已废弃的 Modifier 与 Additional 分组字段
+#pragma warning disable CS0618
         foreach (var group in (value.AllInformation ?? [])
                      .GroupBy(i => string.IsNullOrWhiteSpace(i.Modifier) ? "附加信息" : i.Modifier))
         {
             Group(result, group.Key, group.SelectMany(i => new[] { (i.DisplayName, (object?)i.DisplayValue) }
                 .Concat((i.Additional ?? []).Select(a => ($"{i.DisplayName} · {a.DisplayName}", (object?)a.DisplayValue)))));
         }
+#pragma warning restore CS0618
         Group(result, "制作组", (value.ProductionGroups ?? []).Select(i => ("名称", (object?)i.DisplayName)));
         Group(result, "发行商", (value.Publishers ?? []).Select(i => ("名称", (object?)i.DisplayName)));
         foreach (var staff in value.Staffs ?? [])

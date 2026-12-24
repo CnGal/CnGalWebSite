@@ -28,7 +28,6 @@
     <PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
     <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />
     <PackageReference Include="Chronos.Blazor.Cropper" Version="1.2.16" />
-    <PackageReference Include="System.Text.Encodings.Web" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

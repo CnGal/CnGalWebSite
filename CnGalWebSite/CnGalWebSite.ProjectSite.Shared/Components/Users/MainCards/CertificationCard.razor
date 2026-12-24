@@ -69,7 +69,7 @@ else
             _entry = await _entryIndex.GetCache($"{_configuration["CnGalAPI"]}api/entries/GetEntryView/{_space.UserCertification.Id}");
             StateHasChanged();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             _notFound = true;
             //await ErrorHandler.ProcessError(ex, "获取认证信息失败");

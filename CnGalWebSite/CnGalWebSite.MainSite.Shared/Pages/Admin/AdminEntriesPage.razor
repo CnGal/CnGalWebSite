@@ -247,7 +247,7 @@
 </CgModal>
 
 @code {
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<EntryOverviewModel, EntrySortField>? _dataTable;
     private CgDataTable<GameRecordOverviewModel, GameRecordSortField>? _playedGameTable;
     private CgDataTable<EntryInformationTypeOverviewModel, EntryInformationTypeSortField>? _infoTypeTable;
@@ -387,7 +387,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

@@ -69,7 +69,7 @@
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("保存成功", "保存用户主页成功，等待审核通过");
                 NavigationManager.NavigateTo("/space/index/" + Model.Id);

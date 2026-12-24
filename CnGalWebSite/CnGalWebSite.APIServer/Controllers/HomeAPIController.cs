@@ -272,6 +272,7 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <param name="sortField">排序字段</param>
         /// <param name="sortDirection">排序方向</param>
         /// <param name="Page"></param>
+        /// <param name="aiMode">AI内容模式</param>
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]

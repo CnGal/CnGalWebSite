@@ -28,7 +28,7 @@ namespace Live2DTest.DataRepositories
                 _repository.Clear();
                 _repository.AddRange(list);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // 如果加载失败，清空仓库
                 _repository.Clear();

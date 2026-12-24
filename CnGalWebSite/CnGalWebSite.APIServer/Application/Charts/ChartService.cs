@@ -26,13 +26,18 @@ namespace CnGalWebSite.APIServer.Application.Charts
         private readonly IRepository<Article, long> _articleRepository;
         private readonly IRepository<ThumbsUp, long> _thumbsUpRepository;
         private readonly IRepository<Message, long> _messageRepository;
+        // 后台统计图表 LineChartType.File 仍需查询历史 UserFile 表数据
+#pragma warning disable CS0618
         private readonly IRepository<UserFile, int> _userFileRepository;
+#pragma warning restore CS0618
         private readonly IRepository<BackUpArchiveDetail, long> _backUpArchiveDetailRepository;
         private readonly IRepository<PerfectionOverview, long> _perfectionOverviewRepository;
 
+#pragma warning disable CS0618
         public ChartService(IRepository<ApplicationUser, string> userRepository, IRepository<UserOnlineInfor, long> userOnlineInforRepository, IRepository<SignInDay, long> signInDayRepository,
             IRepository<Examine, long> examineRepository, IRepository<Comment, long> commentRepository, IRepository<PerfectionOverview, long> perfectionOverviewRepository,
         IRepository<FavoriteObject, long> favoriteObjectRepository, IRepository<Article, long> articleRepository, IRepository<ThumbsUp, long> thumbsUpRepository, IRepository<Message, long> messageRepository, IRepository<UserFile, int> userFileRepository, IRepository<BackUpArchiveDetail, long> backUpArchiveDetailRepository)
+#pragma warning restore CS0618
         {
             _userRepository = userRepository;
             _userOnlineInforRepository = userOnlineInforRepository;

@@ -49,12 +49,11 @@
 
  @code {
     [Parameter]
-    public ConnectionInfo? connectionInfo { get; set; }
+    public ConnectionInfo connectionInfo { get; set; }
     [Parameter]
     public bool? Mobile { get; set; }
 
 
-    private System.Threading.Timer mytimer;
     public Type LayoutType
     {
         get

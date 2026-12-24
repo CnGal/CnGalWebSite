@@ -72,7 +72,7 @@
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("编辑视频主页成功", "编辑视频主页成功，等待审核通过");
                 NavigationManager.NavigateTo("/videos/index/" + Model.Id);

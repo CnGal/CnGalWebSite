@@ -1,4 +1,5 @@
-﻿using CnGalWebSite.APIServer.Application.Articles;
+﻿#nullable enable
+using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Peripheries;
 using CnGalWebSite.APIServer.Application.Tags;
@@ -205,6 +206,7 @@ public sealed class RecordHistoryService(AppDbContext db, IEntryService entries,
 
     private static async Task<Timeline> BuildAsync<T, TView>(T state, List<Examine> records, HashSet<long> ids,
         Func<T, Examine, Task> apply, Func<T, Task<TView>> project, Func<T, string?> mainPage)
+        where TView : notnull
     {
         var views = new Dictionary<long, object>();
         var mainPages = new Dictionary<long, string?>();

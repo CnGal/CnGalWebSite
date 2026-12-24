@@ -153,7 +153,6 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <summary>
         /// 获取搜索结果 标签数量很少 可以简化
         /// </summary>
-        /// <param name="tagName"></param>
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]

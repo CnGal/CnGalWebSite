@@ -6,7 +6,16 @@
 
 <h1>User Claims</h1>
 
-<CnGalWebSite.Expo.Components.Cards.Users.UserClaims/>
+<AuthorizeView>
+    <Authorized>
+        <ul>
+            @foreach (var claim in context.User.Claims)
+            {
+                <li>@claim.Type: @claim.Value</li>
+            }
+        </ul>
+    </Authorized>
+</AuthorizeView>
 
 @code {
 

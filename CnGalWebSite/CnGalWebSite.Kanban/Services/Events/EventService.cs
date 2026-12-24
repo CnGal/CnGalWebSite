@@ -21,7 +21,7 @@ namespace CnGalWebSite.Kanban.Services.Events
         private readonly IDialogBoxService _dialogBoxService;
         private readonly ILogger<EventService> _logger;
         private readonly NavigationManager _navigationManager;
-        private DotNetObjectReference<EventService>? objRef;
+        private DotNetObjectReference<EventService> objRef;
         private readonly IJSRuntime _jSRuntime;
 
         private Random _random;

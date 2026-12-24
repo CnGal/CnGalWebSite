@@ -295,6 +295,8 @@ namespace CnGalWebSite.APIServer.Application.Entries
 
         public async Task UpdateEntryDataAddInforAsync(Entry entry, EntryAddInfor examine)
         {
+            // 历史附加信息审核记录回放仍需兼容旧 Modifier 与 Additional 字段
+#pragma warning disable CS0618
             //附加信息
             foreach (var item in examine.Information)
             {
@@ -369,6 +371,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
 
 
             }
+#pragma warning restore CS0618
             //处理Staff
             foreach (var infor in examine.Staffs)
             {
@@ -1002,6 +1005,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
         /// </summary>
         /// <param name="entry"></param>
         /// <param name="renderMarkdown"></param>
+        /// <param name="includeLiveData"></param>
         /// <returns></returns>
         public async Task<EntryIndexViewModel> GetEntryIndexViewModelAsync(Entry entry, bool renderMarkdown = true, bool includeLiveData = true)
         {
@@ -1534,6 +1538,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
         /// </summary>
         /// <param name="currentEntry"></param>
         /// <param name="newEntry"></param>
+        /// <param name="isCreating"></param>
         /// <returns></returns>
         public List<KeyValuePair<object, Operation>> ExaminesCompletion(Entry currentEntry, Entry newEntry, bool isCreating = false)
         {
@@ -1557,6 +1562,8 @@ namespace CnGalWebSite.APIServer.Application.Entries
             //第二部分 附加信息
             var entryAddInfor = new EntryAddInfor();
 
+            // 审核差异计算需与历史记录中的 Modifier 与 Additional 结构保持一致
+#pragma warning disable CS0618
             //先将所有信息打上删除标签
             foreach (var item in currentEntry.Information)
             {
@@ -1638,6 +1645,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
                     });
                 }
             }
+#pragma warning restore CS0618
 
             //预约
             if (newEntry.Booking != null)
@@ -2635,6 +2643,8 @@ namespace CnGalWebSite.APIServer.Application.Entries
             newEntry.Releases.Clear();
             newEntry.EntryStaffFromEntryNavigation.Clear();
             //获取基础信息
+            // 数据库 BasicEntryInformation 仍保留固定分组值“基本信息”以兼容既有记录与审核比对
+#pragma warning disable CS0618
             newEntry.Information = model.Informations.Where(s => string.IsNullOrWhiteSpace(s.Name) == false && string.IsNullOrWhiteSpace(s.Value) == false).Select(s => new BasicEntryInformation
             {
                 Id = s.Id,
@@ -2642,6 +2652,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
                 DisplayValue = s.Value,
                 Modifier = "基本信息"
             }).ToList();
+#pragma warning restore CS0618
             //根据类别进行序列化操作
             switch (model.Type)
             {
@@ -2960,10 +2971,13 @@ namespace CnGalWebSite.APIServer.Application.Entries
             roleModel.StandingPainting = _appHelper.GetImagePath(entry.MainPicture, "");
             if (entry.Information != null && entry.Information.Any())
             {
+                // 兼容历史角色基础信息记录中以 Modifier == "基本信息" 区分的字段
+#pragma warning disable CS0618
                 roleModel.Age = entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "年龄")?.DisplayValue;
                 roleModel.Birthday = entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "生日")?.DisplayValue;
                 roleModel.Height = entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "身高")?.DisplayValue;
                 roleModel.RoleIdentity = entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "角色身份")?.DisplayValue;
+#pragma warning restore CS0618
             }
 
             return roleModel;

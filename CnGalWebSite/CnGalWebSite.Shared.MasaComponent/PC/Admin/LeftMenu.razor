@@ -6,7 +6,7 @@
                     >
         @foreach (var item in items)
         {
-            <MBorder Value="@(selectedItem == item.Text)" Offset="false" Width="4" >
+            <MBorder Value="@(selectedItem == item.Text)" Offset="false" Size="4" >
                 <MListItem Value="@item.Text">
                     <MListItemIcon>
                         <MIcon Color="primary">@item.Icon</MIcon>
@@ -55,7 +55,6 @@
         new MenuItemModel { Text = "其他设置", Icon = "mdi-cog", Url = "admin/ManageHome" },
     };
 
-    bool offset;
     StringNumber selectedItem = "概览";
 
     protected override void OnInitialized()

@@ -361,10 +361,7 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 裁剪音频并转换格式
         /// </summary>
-        /// <param name="oldPath"></param>
-        /// <param name="newPath"></param>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
+        /// <param name="path"></param>
         private async Task<CutFileResult> CutAudioAsync(string path)
         {
             if (File.Exists(path) == false)
@@ -451,8 +448,7 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 按比例缩小图片
         /// </summary>
-        /// <param name="oldPath"></param>
-        /// <param name="newPath"></param>
+        /// <param name="path"></param>
         /// <param name="proportion"></param>
         private string GetPicThumbnail(string path, double proportion)
         {
@@ -469,8 +465,7 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 裁剪图片
         /// </summary>
-        /// <param name="oldPath"></param>
-        /// <param name="newPath"></param>
+        /// <param name="path"></param>
         /// <param name="x"></param>
         /// <param name="y"></param>
         private string CutImage(string path, double x = 0, double y = 0)

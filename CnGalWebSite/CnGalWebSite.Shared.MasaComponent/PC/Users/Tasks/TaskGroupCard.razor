@@ -70,7 +70,7 @@ else
             Model = await _httpService.PostAsync<object, UserTaskModel>("api/space/GetUserTasks", null!);
             isReady = true;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             //await ErrorHandler.ProcessError(ex, "获取用户任务列表失败");
         }

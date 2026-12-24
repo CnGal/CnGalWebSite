@@ -87,7 +87,6 @@ else
     public ErrorHandler ErrorHandler { get; set; }
 
     public TagIndexViewModel Model { get; set; } = new TagIndexViewModel();
-    string LastLookName = "";
     [CascadingParameter]
     private Task<AuthenticationState> authenticationStateTask { get; set; }
 

@@ -85,7 +85,7 @@
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("编辑视频关联信息成功", "编辑视频关联信息成功，等待审核通过");
                 NavigationManager.NavigateTo( "/videos/index/" + Model.Id);

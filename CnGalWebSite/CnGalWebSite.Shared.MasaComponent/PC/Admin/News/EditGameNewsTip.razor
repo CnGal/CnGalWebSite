@@ -120,7 +120,7 @@
                 await PopupService.ToastSuccessAsync("保存动态数据成功", "保存动态数据成功");
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await PopupService.ToastErrorAsync("保存动态数据失败", "保存动态数据失败");
             //await ErrorHandler.ProcessError(ex, "保存动态数据失败");

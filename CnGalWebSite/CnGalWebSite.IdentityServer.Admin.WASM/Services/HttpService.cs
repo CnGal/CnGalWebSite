@@ -32,7 +32,6 @@ namespace CnGalWebSite.IdentityServer.Admin.WASM.Services
         private readonly AuthenticationStateProvider _authenticationStateProvider;
 
         private readonly string _baseUrl = "https://oauth2.cngal.org/";
-        private bool _isPreRender = true;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
         {

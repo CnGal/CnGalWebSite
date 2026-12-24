@@ -104,7 +104,7 @@
 </div>
 
 @code {
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<CommentOverviewModel, CommentSortField>? _dataTable;
 
     private async Task<CgDataTableResult<CommentOverviewModel>> OnServerQuery(CgDataTableRequest<CommentSortField> request)
@@ -188,7 +188,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

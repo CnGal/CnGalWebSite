@@ -364,12 +364,23 @@
 
     private async Task OnClickLotteryNumberAsync()
     {
+        if (_isDrawing) return;
         if (!await CheckLoginAsync()) return;
         if (Model.IsLotteryNumber) return;
 
         if (Model.IsHasJoinedLottery)
         {
-            await FinishTaskAsync(ExpoTaskType.LotteryNumber);
+            _isDrawing = true;
+            StateHasChanged();
+            try
+            {
+                await FinishTaskAsync(ExpoTaskType.LotteryNumber);
+            }
+            finally
+            {
+                _isDrawing = false;
+                StateHasChanged();
+            }
         }
         else
         {

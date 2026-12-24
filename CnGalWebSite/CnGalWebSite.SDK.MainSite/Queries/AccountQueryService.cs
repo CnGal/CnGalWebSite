@@ -33,7 +33,7 @@ public sealed class AccountQueryService(
             logger.LogError(
                 "Geetest 服务端返回数据无效。Path={Path}; BaseAddress={BaseAddress}",
                 GeetestCodePath,
-                httpClient.BaseAddress);
+                HttpClient.BaseAddress);
 
             return SdkResult<GeetestCodeModel>.Fail(
                 "ACCOUNT_GEETEST_INVALID_RESPONSE",

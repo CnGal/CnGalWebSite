@@ -133,7 +133,7 @@
                 return;
             }
         }
-        catch (Exception exc)
+        catch (Exception)
         {
             await PopupService.ToastErrorAsync("图片裁剪失败", "图片过于复杂无法处理，请尝试压缩图片或直接上传");
             return;
@@ -163,7 +163,7 @@
                 return;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await PopupService.ToastErrorAsync("图片上传失败", "超过1MB的图片请上传到相册");            
             return;

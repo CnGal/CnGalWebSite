@@ -236,7 +236,7 @@
 </CgModal>
 
 @code {
-    private CancellationTokenSource? _cts;
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<ExpoActivityOverviewModel, ExpoActivitySortField>? _activityTable;
     private CgDataTable<ExpoTicketOverviewModel, ExpoTicketSortField>? _ticketTable;
     private bool _showActivityModal;
@@ -262,7 +262,7 @@
     private async Task<CgDataTableResult<ExpoActivityOverviewModel>> OnQueryActivities(CgDataTableRequest<ExpoActivitySortField> request)
     {
         var parameter = request.ToQueryParameter();
-        var result = await AdminQueryService.GetExpoActivitiesAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetExpoActivitiesAsync(parameter, _cts.Token);
         return result.Success && result.Data is not null ? new CgDataTableResult<ExpoActivityOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<ExpoActivityOverviewModel>([], 0);
     }
 
@@ -271,7 +271,7 @@
     private async Task<CgDataTableResult<ExpoTicketOverviewModel>> OnQueryTickets(CgDataTableRequest<ExpoTicketSortField> request)
     {
         var parameter = request.ToQueryParameter();
-        var result = await AdminQueryService.GetExpoTicketsAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetExpoTicketsAsync(parameter, _cts.Token);
         return result.Success && result.Data is not null ? new CgDataTableResult<ExpoTicketOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<ExpoTicketOverviewModel>([], 0);
     }
 
@@ -292,7 +292,7 @@
         _showActivityModal = true;
         StateHasChanged();
 
-        var result = await AdminQueryService.GetExpoActivityEditAsync(model.Id, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetExpoActivityEditAsync(model.Id, _cts.Token);
         if (result.Success && result.Data != null)
         {
             _activityEditModel = result.Data;
@@ -309,7 +309,7 @@
     {
         if (_activityEditModel == null) return;
 
-        var result = await AdminCommandService.EditExpoActivityAsync(_activityEditModel, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminCommandService.EditExpoActivityAsync(_activityEditModel, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("活动已保存", variant: "success");
@@ -339,7 +339,7 @@
         _showTicketModal = true;
         StateHasChanged();
 
-        var result = await AdminQueryService.GetExpoTicketEditAsync(model.Id, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetExpoTicketEditAsync(model.Id, _cts.Token);
         if (result.Success && result.Data != null)
         {
             _ticketEditModel = result.Data;
@@ -356,7 +356,7 @@
     {
         if (_ticketEditModel == null) return;
 
-        var result = await AdminCommandService.EditExpoTicketAsync(_ticketEditModel, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminCommandService.EditExpoTicketAsync(_ticketEditModel, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("票根已保存", variant: "success");
@@ -371,7 +371,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

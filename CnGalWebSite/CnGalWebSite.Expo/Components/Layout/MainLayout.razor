@@ -77,7 +77,7 @@
         MasaBlazor.BreakpointChanged += BreakpointOnOnUpdate;
     }
 
-    private void BreakpointOnOnUpdate(object? sender, BreakpointChangedEventArgs e)
+    private void BreakpointOnOnUpdate(object sender, BreakpointChangedEventArgs e)
     {
         InvokeAsync(StateHasChanged);
     }

@@ -66,7 +66,7 @@
                 Model = await _httpService.GetAsync<AlmanacEditModel>($"api/almanac/edit?id={Id ?? "0"}");
                 StateHasChanged();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 //await ErrorHandler.ProcessError(ex, "获取企划信息失败");
             }

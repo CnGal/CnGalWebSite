@@ -68,7 +68,7 @@
         {
             Model = await _pageModelCatche.GetCache("api/commodities/GetAllCommodities");
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             // await ErrorHandler.ProcessError(ex, "获取看板娘的小卖铺商品列表失败");
         }

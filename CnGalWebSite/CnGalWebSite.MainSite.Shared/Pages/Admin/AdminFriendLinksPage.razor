@@ -96,7 +96,7 @@
 </CgModal>
 
 @code {
-    private CancellationTokenSource? _cts;
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<FriendLinkOverviewModel, FriendLinkSortField>? _table;
     private bool _showEditModal;
     private bool _isNew;
@@ -106,7 +106,7 @@
     {
         var parameter = request.ToQueryParameter();
 
-        var result = await QueryService.GetFriendLinksAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await QueryService.GetFriendLinksAsync(parameter, _cts.Token);
         if (result.Success && result.Data != null)
         {
             return new CgDataTableResult<FriendLinkOverviewModel>(result.Data.Items.ToList(), result.Data.Total);
@@ -118,7 +118,7 @@
 
     private async Task OnEditPriorityAsync(FriendLinkOverviewModel model, int plusPriority)
     {
-        var result = await CommandService.EditFriendLinkPriorityAsync([model.Id], plusPriority, _cts?.Token ?? CancellationToken.None);
+        var result = await CommandService.EditFriendLinkPriorityAsync([model.Id], plusPriority, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("已更新友情链接权重", variant: "success");
@@ -148,7 +148,7 @@
         _showEditModal = true;
         StateHasChanged();
 
-        var result = await QueryService.GetFriendLinkEditAsync(model.Id, _cts?.Token ?? CancellationToken.None);
+        var result = await QueryService.GetFriendLinkEditAsync(model.Id, _cts.Token);
         if (result.Success && result.Data != null)
         {
             _editModel = result.Data;
@@ -165,7 +165,7 @@
     {
         if (_editModel == null) return;
 
-        var result = await CommandService.EditFriendLinkAsync(_editModel, _cts?.Token ?? CancellationToken.None);
+        var result = await CommandService.EditFriendLinkAsync(_editModel, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("友情链接已保存", variant: "success");
@@ -183,7 +183,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

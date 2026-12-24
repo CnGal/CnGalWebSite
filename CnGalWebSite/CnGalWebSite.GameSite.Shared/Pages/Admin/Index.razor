@@ -36,7 +36,6 @@
 
     public ServerStaticOverviewModel APIServerModel = new ServerStaticOverviewModel();
     public ServerStaticOverviewModel BlazorServerModel = new ServerStaticOverviewModel();
-    bool IsReady = false;
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
@@ -51,7 +50,6 @@
                 {
                     BlazorServerModel = SystemEnvironmentHelper.GetServerStaticDataOverview();
                 }
-                IsReady = true;
                 StateHasChanged();
             }
             catch (Exception ex)

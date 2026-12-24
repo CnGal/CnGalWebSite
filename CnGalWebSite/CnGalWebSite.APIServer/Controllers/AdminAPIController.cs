@@ -76,7 +76,6 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<Video, long> _videoRepository;
         private readonly IRepository<FriendLink, int> _friendLinkRepository;
         private readonly IRepository<Carousel, int> _carouselRepository;
-        private readonly IRepository<UserFile, int> _userFileRepository;
         private readonly IRepository<Disambig, int> _disambigRepository;
         private readonly IRepository<Message, long> _messageRepository;
         private readonly IRepository<Comment, long> _commentRepository;
@@ -90,7 +89,6 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<Rank, long> _rankRepository;
         private readonly IRepository<Periphery, long> _peripheryRepository;
         private readonly IRepository<Vote, long> _voteRepository;
-        private readonly IRepository<SteamInfor, long> _steamInforRepository;
         private readonly IRepository<StoreInfo, long> _storeInfoRepository;
         private readonly IUserService _userService;
         private readonly IAppHelper _appHelper;
@@ -116,10 +114,8 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<LotteryUser, long> _lotteryUserRepository;
         private readonly IRepository<LotteryAward, long> _lotteryAwardRepository;
         private readonly IRepository<LotteryPrize, long> _lotteryPrizeRepository;
-        private readonly IRepository<RobotReply, long> _robotReplyRepository;
         private readonly IRepository<SearchCache, long> _searchCacheRepository;
         private readonly IRepository<PlayedGame, long> _playedGameRepository;
-        private readonly IRepository<SteamInforTableModel, long> _steamInforTableModelRepository;
         private readonly IRepository<OperationRecord, long> _operationRecordRepository;
         private readonly IRepository<RankUser, long> _rankUsersRepository;
         private readonly IRepository<EntryStaff, long> _entryStaffRepository;
@@ -139,7 +135,7 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<AlmanacArticle, long> _almanacArticleRepository;
         private readonly IRepository<AlmanacEntry, long> _almanacEntryRepository;
 
-        public AdminAPIController(IRepository<UserOnlineInfor, long> userOnlineInforRepository, IRepository<UserFile, int> userFileRepository, IRepository<FavoriteObject, long> favoriteObjectRepository, IRepository<EntryStaff, long> entryStaffRepository,
+        public AdminAPIController(IRepository<UserOnlineInfor, long> userOnlineInforRepository, IRepository<FavoriteObject, long> favoriteObjectRepository, IRepository<EntryStaff, long> entryStaffRepository,
         IFileService fileService, IRepository<SignInDay, long> signInDayRepository, IRepository<BackUpArchiveDetail, long> backUpArchiveDetailRepository, IVideoService videoService,
         IRepository<ThumbsUp, long> thumbsUpRepository, IRepository<Disambig, int> disambigRepository, IRankService rankService, IBackgroundTaskService backgroundTaskService,
         IRepository<ApplicationUser, string> userRepository, IMessageService messageService, ICommentService commentService, IRepository<Comment, long> commentRepository, IWeiXinService weiXinService, IEditRecordService editRecordService,
@@ -147,8 +143,8 @@ namespace CnGalWebSite.APIServer.Controllers
         IRepository<FriendLink, int> friendLinkRepository, IRepository<Carousel, int> carouselRepositor, IEntryService entryService, IRepository<SearchCache, long> searchCacheRepository,
         IArticleService articleService, IUserService userService, IExamineService examineService, IRepository<Rank, long> rankRepository, INewsService newsService, ISteamInforService steamInforService,
         IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IFavoriteFolderService favoriteFolderService, IRepository<Periphery, long> peripheryRepository,
-        IRepository<Examine, long> examineRepository, IRepository<Tag, int> tagRepository, IPeripheryService peripheryService, IRepository<GameNews, long> gameNewsRepository, IRepository<SteamInforTableModel, long> steamInforTableModelRepository,
-        IVoteService voteService, IRepository<Vote, long> voteRepository, IRepository<SteamInfor, long> steamInforRepository, ILotteryService lotteryService, IRepository<RobotReply, long> robotReplyRepository, IStoreInfoService storeInfoService,
+        IRepository<Examine, long> examineRepository, IRepository<Tag, int> tagRepository, IPeripheryService peripheryService, IRepository<GameNews, long> gameNewsRepository,
+        IVoteService voteService, IRepository<Vote, long> voteRepository, ILotteryService lotteryService, IStoreInfoService storeInfoService,
         IRepository<WeeklyNews, long> weeklyNewsRepository, IConfiguration configuration, IRepository<Lottery, long> lotteryRepository, IRepository<LotteryUser, long> lotteryUserRepository, ILogger<AdminAPIController> logger,
         IRepository<LotteryAward, long> lotteryAwardRepository, ISearchHelper searchHelper, IChartService chartService, IOperationRecordService operationRecordService, IRepository<PlayedGame, long> playedGameRepository, ITimedTaskService timedTaskService,
         IRepository<LotteryPrize, long> lotteryPrizeRepository, IRepository<OperationRecord, long> operationRecordRepository, IRepository<RankUser, long> rankUsersRepository, IRepository<Video, long> videoRepository, IRepository<Almanac, long> almanacRepository,
@@ -172,7 +168,6 @@ namespace CnGalWebSite.APIServer.Controllers
             _commentService = commentService;
             _messageService = messageService;
             _userRepository = userRepository;
-            _userFileRepository = userFileRepository;
             _userOnlineInforRepository = userOnlineInforRepository;
             _thumbsUpRepository = thumbsUpRepository;
             _disambigRepository = disambigRepository;
@@ -192,7 +187,6 @@ namespace CnGalWebSite.APIServer.Controllers
             _voteService = voteService;
             _voteRepository = voteRepository;
             _configuration = configuration;
-            _steamInforRepository = steamInforRepository;
             _lotteryRepository = lotteryRepository;
             _lotteryService = lotteryService;
             _lotteryUserRepository = lotteryUserRepository;
@@ -200,14 +194,12 @@ namespace CnGalWebSite.APIServer.Controllers
             _lotteryPrizeRepository = lotteryPrizeRepository;
             _searchHelper = searchHelper;
             _weiXinService = weiXinService;
-            _robotReplyRepository = robotReplyRepository;
             _searchCacheRepository = searchCacheRepository;
             _webHostEnvironment = webHostEnvironment;
             _chartService = chartService;
             _operationRecordService = operationRecordService;
             _playedGameRepository = playedGameRepository;
             _logger = logger;
-            _steamInforTableModelRepository = steamInforTableModelRepository;
             _operationRecordRepository = operationRecordRepository;
             _rankUsersRepository = rankUsersRepository;
             _steamInforService = steamInforService;

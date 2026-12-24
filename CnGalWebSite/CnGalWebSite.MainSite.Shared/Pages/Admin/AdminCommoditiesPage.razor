@@ -268,7 +268,7 @@
 </CgModal>
 
 @code {
-    private CancellationTokenSource? _cts;
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<CommodityOverviewModel, CommoditySortField>? _commodityTable;
     private CgDataTable<CommodityCodeOverviewModel, CommodityCodeSortField>? _codeTable;
 
@@ -302,7 +302,7 @@
     private async Task<CgDataTableResult<CommodityOverviewModel>> OnQueryCommodities(CgDataTableRequest<CommoditySortField> request)
     {
         var parameter = request.ToQueryParameter();
-        var result = await AdminQueryService.GetCommoditiesAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetCommoditiesAsync(parameter, _cts.Token);
         return result.Success && result.Data is not null ? new CgDataTableResult<CommodityOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<CommodityOverviewModel>([], 0);
     }
 
@@ -311,7 +311,7 @@
     private async Task<CgDataTableResult<CommodityCodeOverviewModel>> OnQueryCodes(CgDataTableRequest<CommodityCodeSortField> request)
     {
         var parameter = request.ToQueryParameter();
-        var result = await AdminQueryService.GetCommodityCodesAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetCommodityCodesAsync(parameter, _cts.Token);
         return result.Success && result.Data is not null ? new CgDataTableResult<CommodityCodeOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<CommodityCodeOverviewModel>([], 0);
     }
 
@@ -332,7 +332,7 @@
         _showCommodityModal = true;
         StateHasChanged();
 
-        var result = await AdminQueryService.GetCommodityEditAsync(model.Id, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetCommodityEditAsync(model.Id, _cts.Token);
         if (result.Success && result.Data != null)
         {
             _commodityEditModel = result.Data;
@@ -349,7 +349,7 @@
     {
         if (_commodityEditModel == null) return;
 
-        var result = await AdminCommandService.EditCommodityAsync(_commodityEditModel, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminCommandService.EditCommodityAsync(_commodityEditModel, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("商品已保存", variant: "success");
@@ -379,7 +379,7 @@
         _showCodeModal = true;
         StateHasChanged();
 
-        var result = await AdminQueryService.GetCommodityCodeEditAsync(model.Id, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetCommodityCodeEditAsync(model.Id, _cts.Token);
         if (result.Success && result.Data != null)
         {
             _codeEditModel = result.Data;
@@ -396,7 +396,7 @@
     {
         if (_codeEditModel == null) return;
 
-        var result = await AdminCommandService.EditCommodityCodeAsync(_codeEditModel, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminCommandService.EditCommodityCodeAsync(_codeEditModel, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("兑换码已保存", variant: "success");
@@ -433,7 +433,7 @@
                 Hide = _importHide
             };
 
-            var result = await AdminCommandService.EditCommodityCodeAsync(model, _cts?.Token ?? CancellationToken.None);
+            var result = await AdminCommandService.EditCommodityCodeAsync(model, _cts.Token);
             if (result.Success) successCount++;
             else failCount++;
         }
@@ -448,7 +448,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

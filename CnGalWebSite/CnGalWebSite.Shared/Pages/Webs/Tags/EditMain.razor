@@ -80,7 +80,7 @@ else
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("编辑标签主要信息成功", "编辑标签主要信息成功，等待审核通过");
                 NavigationManager.NavigateTo( "/tags/index/" + Model.Id);

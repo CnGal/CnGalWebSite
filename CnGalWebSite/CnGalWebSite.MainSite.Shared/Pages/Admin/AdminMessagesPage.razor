@@ -61,7 +61,7 @@
 </div>
 
 @code {
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private async Task<CgDataTableResult<MessageOverviewModel>> OnServerQuery(CgDataTableRequest<MessageSortField> request)
     {
         var parameter = request.ToQueryParameter();
@@ -71,7 +71,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

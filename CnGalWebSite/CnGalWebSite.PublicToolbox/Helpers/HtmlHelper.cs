@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -47,34 +48,29 @@ namespace CnGalWebSite.PublicToolbox.Helpers
          };
 
 
+        private static readonly HttpClient SharedHttpClient = new()
+        {
+            Timeout = TimeSpan.FromSeconds(30)
+        };
+
         public static string GetHtml(string url)
         {
-            HttpWebRequest request = null;
-            HttpWebResponse response = null;
-            Stream stream = null;
-            StreamReader reader = null;
-            var str = string.Empty;
-
             //请求地址
-            request = (HttpWebRequest)WebRequest.Create(url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             //随机使用一个useragents
-            var randomNumber = new Random().Next(0, usersagents.Length);
-            request.UserAgent = usersagents[randomNumber];
-            request.Timeout = 30000;
-            request.ServicePoint.Expect100Continue = false;
-            request.KeepAlive = false;
-            response = (HttpWebResponse)request.GetResponse();
-            if (response.StatusCode == HttpStatusCode.OK)
+            request.Headers.TryAddWithoutValidation("User-Agent", usersagents[Random.Shared.Next(usersagents.Length)]);
+            request.Headers.ExpectContinue = false;
+            request.Headers.ConnectionClose = true;
+
+            using var response = SharedHttpClient.Send(request);
+            if (response.StatusCode != HttpStatusCode.OK)
             {
-                using (stream = response.GetResponseStream())
-                {
-                    reader = new StreamReader(stream);
-                    str = reader.ReadToEnd();
-                    stream.Close();
-                }
+                return string.Empty;
             }
 
-            return str;
+            using var stream = response.Content.ReadAsStream();
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
         }
     }
 }

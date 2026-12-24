@@ -9,7 +9,7 @@
 <CnGalWebSite.Shared.MasaComponent.Shared.Cards.TitleTip/>
 
 <div class="">
-        <EditSpaceCommentsTip Id="@Id" Title="管理空间留言" Type="CommentType.CommentUser"></EditSpaceCommentsTip>
+    <CnGalWebSite.Shared.MasaComponent.PC.Comments.CommentTip ObjectId="@Id" Type="CommentType.CommentUser" CanComment="true" CanDeleted="true" />
 </div>
 
 
@@ -17,6 +17,4 @@
     [Parameter]
     public string Id { get; set; }
     public EditMainPageViewModel Model { get; set; } = new EditMainPageViewModel();
-    bool isReady = false;
-
 }

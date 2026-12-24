@@ -160,7 +160,7 @@
 </CgModal>
 
 @code {
-    private CancellationTokenSource? _cts;
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<StoreInfoOverviewModel, StoreInfoSortField>? _table;
     private bool _showEditModal;
     private bool _isNew;
@@ -170,7 +170,7 @@
     {
         var parameter = request.ToQueryParameter();
 
-        var result = await QueryService.GetStoreInfoListAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await QueryService.GetStoreInfoListAsync(parameter, _cts.Token);
         if (result.Success && result.Data != null)
         {
             return new CgDataTableResult<StoreInfoOverviewModel>(result.Data.Items.ToList(), result.Data.Total);
@@ -195,7 +195,7 @@
         _showEditModal = true;
         StateHasChanged();
 
-        var result = await QueryService.GetStoreInfoEditAsync(model.Id, _cts?.Token ?? CancellationToken.None);
+        var result = await QueryService.GetStoreInfoEditAsync(model.Id, _cts.Token);
         if (result.Success && result.Data != null)
         {
             _editModel = result.Data;
@@ -212,7 +212,7 @@
     {
         if (_editModel == null) return;
 
-        var result = await CommandService.EditStoreInfoAsync(_editModel, _cts?.Token ?? CancellationToken.None);
+        var result = await CommandService.EditStoreInfoAsync(_editModel, _cts.Token);
         if (result.Success)
         {
             ToastService.Show("商店信息已保存", variant: "success");
@@ -230,7 +230,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

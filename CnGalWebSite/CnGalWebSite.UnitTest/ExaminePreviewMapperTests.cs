@@ -134,7 +134,10 @@ public class ExaminePreviewMapperTests
             ],
             AllInformation =
             [
+                // 验证历史审核记录中已废弃的 Modifier 仍可按原样参与差异对比
+#pragma warning disable CS0618
                 new() { Modifier = "基本信息", DisplayName = "发行时间", DisplayValue = "2014年7月20日" }
+#pragma warning restore CS0618
             ]
         });
         var after = RecordContentMapper.Map(new EntryIndexViewModel

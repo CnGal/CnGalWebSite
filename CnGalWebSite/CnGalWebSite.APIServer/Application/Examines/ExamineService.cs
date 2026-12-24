@@ -833,6 +833,8 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     continue;
                 }
                 //遍历信息列表寻找关键词
+                // 兼容历史附加信息记录中按 Modifier 分组展示
+#pragma warning disable CS0618
                 foreach (var infor in information)
                 {
                     if (infor.Modifier == item.Modifier)
@@ -862,6 +864,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     });
                     information.Add(temp);
                 }
+#pragma warning restore CS0618
             }
 
             if(entry.EntryStaffFromEntryNavigation.Any())
@@ -1015,7 +1018,10 @@ namespace CnGalWebSite.APIServer.Application.Examines
             model.Type = ExaminedNormalListModelType.Entry;
 
             var entry = await _entryRepository.GetAll()
+                   // 审核预览需加载历史 Additional 子集合以完整还原审核视图
+#pragma warning disable CS0618
                    .Include(s => s.Information).ThenInclude(s => s.Additional)
+#pragma warning restore CS0618
                    .Include(s=>s.Booking).ThenInclude(s => s.Goals)
                    .Include(s => s.Releases)
                    .Include(s=>s.EntryStaffFromEntryNavigation).ThenInclude(s=>s.ToEntryNavigation)
@@ -5717,90 +5723,6 @@ namespace CnGalWebSite.APIServer.Application.Examines
             }
         }
         /// <summary>
-        /// 迁移词条附加信息 Staff部分
-        /// </summary>
-        /// <returns></returns>
-        public async Task ReplaceEntryStaff()
-        {
-            var entries = await _entryRepository.GetAll()
-                .Where(s => s.Type == EntryType.Game || s.Type == EntryType.Role)
-                .Where(s => s.Information.Any())
-                .Include(s => s.Information).ThenInclude(s => s.Additional)
-                .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-                .ToListAsync();
-
-            foreach (var entry in entries)
-            {
-                //处理Staff
-                foreach (var item in entry.Information.Where(s => s.Modifier == "STAFF"))
-                {
-
-                    var staff = await _entryRepository.FirstOrDefaultAsync(s => s.Name == item.DisplayValue&&(s.Type== EntryType.ProductionGroup||s.Type== EntryType.Staff));
-
-                    var temp = new EntryStaff
-                    {
-                        FromEntry = entry.Id,
-                        FromEntryNavigation = entry
-                    };
-                    if (staff == null)
-                    {
-                        temp.Name = item.DisplayValue;
-                    }
-                    else
-                    {
-                        temp.ToEntry = staff.Id;
-                        temp.ToEntryNavigation = staff;
-                    }
-
-                    foreach (var infor in item.Additional)
-                    {
-                        if (infor.DisplayName == "职位（官方称呼）")
-                        {
-                            temp.PositionOfficial = infor.DisplayValue;
-                        }
-                        else if (infor.DisplayName == "职位（通用）")
-                        {
-                            temp.PositionGeneral = (PositionGeneralType)Enum.Parse(typeof(PositionGeneralType), infor.DisplayValue);
-                        }
-                        else if (infor.DisplayName == "隶属组织")
-                        {
-                            temp.SubordinateOrganization = infor.DisplayValue;
-                        }
-                        else if (infor.DisplayName == "子项目")
-                        {
-                            temp.Modifier = infor.DisplayValue;
-                        }
-                    }
-
-                    if (string.IsNullOrWhiteSpace(temp.PositionOfficial))
-                    {
-                        temp.PositionOfficial = item.DisplayName;
-                    }
-                    if(temp.PositionGeneral== PositionGeneralType.Other)
-                    {
-                        temp.PositionGeneral = ToolHelper.GetGeneralType(temp.PositionOfficial);
-                    }
-
-                    entry.EntryStaffFromEntryNavigation.Add(temp);
-                }
-
-                //处理发行商
-                await SetStaffsFromString(entry, entry.Information.FirstOrDefault(s =>s.Modifier=="基本信息"&& s.DisplayName == "发行商")?.DisplayValue, PositionGeneralType.Publisher);
-                await SetStaffsFromString(entry, entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "制作组")?.DisplayValue, PositionGeneralType.ProductionGroup);
-                await SetStaffsFromString(entry, entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "声优")?.DisplayValue, PositionGeneralType.CV);
-
-                //删除旧数据
-                var list = entry.Information.ToList();
-                list.RemoveAll(s => s.Modifier == "STAFF" || s.DisplayName == "发行商" || s.DisplayName == "制作组" || s.DisplayName == "声优" || s.DisplayName == "昵称"||s.DisplayName== "昵称（官方称呼）");
-                list.RemoveAll(s => s.Modifier == "基本信息" && s.DisplayName == "昵称");
-                entry.Information = list;
-
-                _ = await _entryRepository.UpdateAsync(entry);
-
-                _logger.LogInformation("迁移词条 - {Name}({Id}) 附加信息Staff部分数据", entry.Name, entry.Id);
-            }
-        }
-        /// <summary>
         /// 从字符串中设置Staff
         /// </summary>
         private async Task SetStaffsFromString(EntryAddInfor model, string text, PositionGeneralType type)
@@ -5819,35 +5741,6 @@ namespace CnGalWebSite.APIServer.Application.Examines
                         StaffId= publisherEntry?.Id,
                         PositionGeneral = type,
                         PositionOfficial = type.GetDisplayName()
-                    });
-                }
-
-            }
-        }
-
-        /// <summary>
-        /// 从字符串中设置Staff
-        /// </summary>
-        /// <param name="newEntry"></param>
-        /// <param name="text"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
-        private async Task SetStaffsFromString(Entry newEntry, string text, PositionGeneralType type)
-        {
-            if (string.IsNullOrWhiteSpace(text) == false)
-            {
-                var publishers = text.Replace("，", ",").Replace("、", ",").Split(',');
-                var publisherEntries = await _entryRepository.GetAll().Where(s => publishers.Contains(s.Name)).ToListAsync();
-                foreach (var publisher in publishers)
-                {
-                    var publisherEntry = publisherEntries.FirstOrDefault(s => s.Name == publisher);
-                    newEntry.EntryStaffFromEntryNavigation.Add(new EntryStaff
-                    {
-                        Name = publisherEntry == null ? publisher : null,
-                        ToEntry = publisherEntry?.Id,
-                        ToEntryNavigation = publisherEntry,
-                        PositionGeneral = type,
-                        PositionOfficial=type.GetDisplayName()
                     });
                 }
 
@@ -6225,6 +6118,8 @@ namespace CnGalWebSite.APIServer.Application.Examines
         /// <returns></returns>
         public async Task RefreshEntryStaffRelevances(int id, bool autoCreate, PositionGeneralType type)
         {
+            // 刷新关联后会通过 ExaminesCompletion 比较附加信息，需加载历史 Additional 避免误判删除
+#pragma warning disable CS0618
             var currentEntry = await _entryRepository.GetAll()
                 .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                 .Include(s => s.Information).ThenInclude(s => s.Additional)
@@ -6233,6 +6128,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                 .Include(s=>s.Information).ThenInclude(s=>s.Additional)
                 .FirstOrDefaultAsync(s => s.Id == id);
+#pragma warning restore CS0618
 
             var examineAdminId = _automationUsersOptions.GetOptional(AutomationUsersOptions.SectionName).ExamineAdminId;
             var admin = await _userRepository.FirstOrDefaultAsync(s=>s.Id==examineAdminId);

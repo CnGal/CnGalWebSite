@@ -266,7 +266,7 @@
 </CgModal>
 
 @code {
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<UserOverviewModel, UserSortField>? _dataTable;
     private CgDataTable<RankOverviewModel, RankSortField>? _rankTable;
     private bool _showRankModal;
@@ -406,7 +406,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

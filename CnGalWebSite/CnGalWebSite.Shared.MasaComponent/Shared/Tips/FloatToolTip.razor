@@ -41,7 +41,6 @@
 <CnGalWebSite.Shared.MasaComponent.Shared.Cards.Tools.RepostVideos.MainCard @ref="repostVideosCard" />
 
  @code {
-    private bool fab;
     private bool showEntryStyle;
     CnGalWebSite.Shared.MasaComponent.Shared.Cards.Tools.MergeEntries.MainCard mergeEntriesCard;
     CnGalWebSite.Shared.MasaComponent.Shared.Cards.Tools.RepostArticles.MainCard repostArticlesCard;
@@ -60,7 +59,7 @@
 
     public string ComputeIcon()
     {
-        return fab ? "mdi-close" : " mdi-account-circle";
+        return " mdi-account-circle";
     }
 
     public bool Login()

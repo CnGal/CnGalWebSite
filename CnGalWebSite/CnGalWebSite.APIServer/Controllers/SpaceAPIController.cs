@@ -239,7 +239,10 @@ namespace CnGalWebSite.APIServer.Controllers
                 CanComment = user.CanComment ?? true,
                 RegisteTime = user.RegistTime,
                 Birthday = user.Birthday,
+                // 个人空间与编辑契约仍读取/维护用户收藏夹公开开关
+#pragma warning disable CS0618
                 IsShowFavorites = user.IsShowFavotites,
+#pragma warning restore CS0618
                 PassedExamineCount = userEditInfor.PassedExamineCount,
                 UnpassedExamineCount = userEditInfor.UnpassedExamineCount,
                 PassingExamineCount = userEditInfor.PassingExamineCount,
@@ -485,7 +488,10 @@ namespace CnGalWebSite.APIServer.Controllers
             model.CanComment = user.CanComment ?? true;
             model.SteamIds = user.SteamId?.Split(",")?.Where(s => !string.IsNullOrWhiteSpace(s))?.ToList() ?? [];
             model.Id = user.Id;
+            // 个人空间编辑契约仍映射用户收藏夹公开开关
+#pragma warning disable CS0618
             model.IsShowFavorites = user.IsShowFavotites;
+#pragma warning restore CS0618
             model.IsShowGameRecord = user.IsShowGameRecord;
             model.QQAccountName = user.ThirdPartyLoginInfors?.FirstOrDefault(s => s.Type == ThirdPartyLoginType.QQ)?.Name;
             model.GroupQQ = user.GroupQQ == 0 ? "" : ToolHelper.GetxxxString(user.GroupQQ.ToString());
@@ -581,9 +587,12 @@ namespace CnGalWebSite.APIServer.Controllers
             var ranks = await _rankService.GetUserRankListForEdit(user);
             var ranksChanged = model.Ranks != null && !ranks.OrderBy(r => r.Name).Select(r => (r.Name, r.IsShow))
                 .SequenceEqual(model.Ranks.OrderBy(r => r.Name).Select(r => (r.Name, r.IsShow)));
+            // 个人空间编辑契约仍维护用户收藏夹公开开关
+#pragma warning disable CS0618
             var direct = user.Birthday != model.Birthday || (user.CanComment ?? true) != model.CanComment ||
                 user.IsShowGameRecord != model.IsShowGameRecord || user.IsShowFavotites != model.IsShowFavorites ||
                 steamId != (user.SteamId ?? "");
+#pragma warning restore CS0618
             if (!direct && !submitProfile && !ranksChanged) return new Result { Successful = true, Outcome = "Unchanged" };
             if (user.Birthday != model.Birthday) user.Birthday = model.Birthday;
             if ((user.CanComment ?? true) != model.CanComment) user.CanComment = model.CanComment;
@@ -621,7 +630,10 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
             user.IsShowGameRecord = model.IsShowGameRecord;
+            // 个人空间编辑契约仍维护用户收藏夹公开开关
+#pragma warning disable CS0618
             user.IsShowFavotites = model.IsShowFavorites;
+#pragma warning restore CS0618
             if (ranksChanged) await _rankService.UpdateUserRanksIsHidden(user, model.Ranks);
             if (direct) await _userRepository.UpdateAsync(user);
 
@@ -959,6 +971,8 @@ namespace CnGalWebSite.APIServer.Controllers
         /// 获取用户发表的文章
         /// </summary>
         /// <param name="id"></param>
+        /// <param name="currentPage"></param>
+        /// <param name="maxResultCount"></param>
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet("{id}")]
@@ -1012,7 +1026,6 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <summary>
         /// 获取用户待审核的编辑对象列表
         /// </summary>
-        /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
         public async Task<ActionResult<List<UserPendingDataModel>>> GetUserPendingData()
@@ -1130,7 +1143,8 @@ namespace CnGalWebSite.APIServer.Controllers
             return type switch
             {
                 UserHeatMapType.EditRecords => await _userService.GetUserEditRecordHeatMap(id, after, before),
-                UserHeatMapType.SignInDays => await _userService.GetUserSignInDaysHeatMap(id, after, before)
+                UserHeatMapType.SignInDays => await _userService.GetUserSignInDaysHeatMap(id, after, before),
+                _ => BadRequest($"不支持的热力图类型：{type}")
             };
         }
 

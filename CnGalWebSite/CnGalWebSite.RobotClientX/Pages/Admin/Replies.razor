@@ -57,7 +57,7 @@
 
 <MDialog @bind-Value="_editDialog"
          MaxWidth="1200">
-    <CnGalWebSite.RobotClientX.Components.Replies.EditCard Id="_editedItemId" AllowedScopes="_scopes" OnEdited="OnEdited" @ref="editCard" />
+    <CnGalWebSite.RobotClientX.Components.Replies.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
 </MDialog>
 
 @code {
@@ -88,7 +88,6 @@
 
     private bool _editDialog;
     private long _editedItemId;
-    private bool _detailDialog;
 
     private string _name = "自动回复";
 
@@ -113,22 +112,20 @@
           new (){ Text= "操作", Value= "actions",Sortable=false }
     };
 
-    List<KeyValuePair<string, string>> _scopes;
-
     DataTableCard<RobotReply, RobotRobotReplySortField> dataTableCard;
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
 
-    public void EditItem(RobotReply item)
+    public async Task EditItem(RobotReply item)
     {
         _editedItemId = item.Id;
         _editDialog = true;
         StateHasChanged();
         if (editCard != null)
         {
-            editCard.Refresh();
+            await editCard.Refresh();
         }
     }
 
@@ -142,14 +139,14 @@
         }
     }
 
-    public void AddItem()
+    public async Task AddItem()
     {
         _editedItemId = 0;
         _editDialog = true;
         StateHasChanged();
         if (editCard != null)
         {
-            editCard.Refresh();
+            await editCard.Refresh();
         }
     }
 

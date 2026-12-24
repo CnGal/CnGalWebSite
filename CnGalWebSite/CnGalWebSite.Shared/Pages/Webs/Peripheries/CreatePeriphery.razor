@@ -85,7 +85,7 @@
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("创建周边成功", "创建周边成功，等待审核通过");
                 NavigationManager.NavigateTo("/peripheries/index/" + obj.Error);

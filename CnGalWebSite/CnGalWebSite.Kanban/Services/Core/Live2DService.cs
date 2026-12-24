@@ -25,7 +25,7 @@ namespace CnGalWebSite.Kanban.Services.Core
 
         private readonly ISettingService _settingService;
         private readonly IUserDataService _userDataService;
-        private DotNetObjectReference<Live2DService>? objRef;
+        private DotNetObjectReference<Live2DService> objRef;
         private readonly IConfiguration _configuration;
 
         string kanbanImage;

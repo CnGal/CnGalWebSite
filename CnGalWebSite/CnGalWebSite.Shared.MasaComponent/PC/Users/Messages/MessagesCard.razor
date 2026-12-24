@@ -76,43 +76,27 @@
         @if (isReady)
         {
             <MWindow @bind-Value="selected">
-                  <MWindowItem Value="0">
-                    <ScaleTransition>
-                        <Element Show="selected==0">
-                            <MDCard Style=" display: contents; ">
-                                <GroupMessageViewTip Model="Model" />
-                            </MDCard>
-                        </Element>
-                    </ScaleTransition>
+                <MWindowItem Value="0">
+                    <MDCard Style=" display: contents; ">
+                        <GroupMessageViewTip Model="Model" />
+                    </MDCard>
                 </MWindowItem>
                 <MWindowItem Value="1">
-                    <ScaleTransition>
-                        <Element Show="selected==0">
-                            <MDCard Style=" display: contents; ">
-                                <GroupMessageViewTip Model="RelyItems" />
-                            </MDCard>
-                        </Element>
-                    </ScaleTransition>
+                    <MDCard Style=" display: contents; ">
+                        <GroupMessageViewTip Model="RelyItems" />
+                    </MDCard>
                 </MWindowItem>
 
                 <MWindowItem Value="2">
-                    <ScaleTransition>
-                        <Element Show="selected==1">
-                            <MDCard Style=" display: contents; ">
-                                <GroupMessageViewTip Model="PassedItems" />
-                            </MDCard>
-                        </Element>
-                    </ScaleTransition>
+                    <MDCard Style=" display: contents; ">
+                        <GroupMessageViewTip Model="PassedItems" />
+                    </MDCard>
                 </MWindowItem>
 
                 <MWindowItem Value="3">
-                    <ScaleTransition>
-                        <Element Show="selected==2">
-                            <MDCard Style=" display: contents; ">
-                                <GroupMessageViewTip Model="UnPassedItems" />
-                            </MDCard>
-                        </Element>
-                    </ScaleTransition>
+                    <MDCard Style=" display: contents; ">
+                        <GroupMessageViewTip Model="UnPassedItems" />
+                    </MDCard>
                 </MWindowItem>
             </MWindow>
         }
