@@ -81,13 +81,13 @@ public class DrawingBedImageUploadTests
     // 大标签用例：xFFmpeg.NET 7.1.3 读取此类文件的信息时会一直卡住
     [TestCase(0)]
     [TestCase(200_000)]
-    [Platform("Linux")]
     public async Task AudioDurationIsReadFromConvertedFile(int commentLength)
     {
-        if (!File.Exists("/usr/bin/ffmpeg") && !(Environment.GetEnvironmentVariable("PATH") ?? "")
-            .Split(Path.PathSeparator).Any(dir => File.Exists(Path.Combine(dir, "ffmpeg"))))
+        var ffmpeg = FfmpegAudioTranscoder.ResolveFfmpegPath(DefaultFfmpegOptions.Path);
+        var ffprobe = FfmpegAudioTranscoder.ResolveFfprobePath(ffmpeg);
+        if (!IsInstalled(ffmpeg) || !IsInstalled(ffprobe))
         {
-            Assert.Ignore("需要安装 ffmpeg");
+            Assert.Ignore("需要安装 ffmpeg 和 ffprobe");
         }
 
         var (result, uploadedPath) = await UploadAsync("audio.wav", SilentWav(15, commentLength), UploadFileType.Audio)
@@ -100,6 +100,19 @@ public class DrawingBedImageUploadTests
             Assert.That(result.Duration!.Value.TotalSeconds, Is.EqualTo(15).Within(0.2));
             Assert.That(Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
         });
+
+        static bool IsInstalled(string tool)
+        {
+            if (Path.IsPathRooted(tool))
+            {
+                return File.Exists(tool);
+            }
+
+            var executable = OperatingSystem.IsWindows() ? Path.ChangeExtension(tool, ".exe") : tool;
+            return (Environment.GetEnvironmentVariable("PATH") ?? "")
+                .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+                .Any(dir => File.Exists(Path.Combine(dir, executable)));
+        }
     }
 
     [TestCase("cover.png")]

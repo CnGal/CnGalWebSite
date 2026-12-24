@@ -6,7 +6,7 @@
 <cg-owned @ref="_root" class="cg-pie-chart @CssClass" style="@Style">
     @if (Chart.ErrorMessage is not null)
     {
-        <CgAlert>@Chart.ErrorMessage</CgAlert><button type="button" @onclick="RetryAsync">重试</button>
+        <CgAlert>@Chart.ErrorMessage</CgAlert><button type="button" @onclick="Chart.RetryAsync">重试</button>
     }
 
     @if (!string.IsNullOrWhiteSpace(Title))
@@ -45,12 +45,6 @@
     public string? Style { get; set; }
 
     protected override Task OnAfterRenderAsync(bool firstRender) => RenderChart();
-
-    private async Task RetryAsync()
-    {
-        await Chart.RetryAsync();
-        StateHasChanged();
-    }
 
     private async Task RenderChart()
     {

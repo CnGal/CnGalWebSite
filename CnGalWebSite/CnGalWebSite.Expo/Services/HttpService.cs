@@ -61,9 +61,7 @@ namespace CnGalWebSite.Expo.Services
         public async Task<TValue> PostAsync<TModel, TValue>(string url, TModel model)
         {
             var client = await GetClientAsync();
-            using var result = await client.PostAsJsonAsync(url.Contains("://") ? url : _configuration["WebApiPath"] + url, model);
-            string jsonContent = await result.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url.Contains("://") ? url : _configuration["WebApiPath"] + url, model, _jsonOptions);
         }
 
         public Task<HttpClient> GetClientAsync()

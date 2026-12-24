@@ -1,11 +1,13 @@
 # 主站本地运行与验证
 
-从自己的 fork 建立工作分支，在包含 `CnGalWebSite.sln` 的仓库根目录执行下面的命令（PowerShell 7、.NET 10 SDK）。先按[代码入口](../README.md)定位要改的项目，再选择最小的运行环境：编辑历史或审核页面用本地夹具；需要验证 MySQL、 API 与鉴权交互时才启动真实服务。
+从自己的 fork 建立工作分支，在包含 `CnGalWebSite.sln` 的仓库根目录执行下面的命令（PowerShell 7、.NET 11 SDK）。先按[代码入口](../README.md)定位要改的项目，再选择最小的运行环境：编辑历史或审核页面用本地夹具；需要验证 MySQL、 API 与鉴权交互时才启动真实服务。
 
 ```powershell
 dotnet build CnGalWebSite/CnGalWebSite.MainSite
 dotnet build CnGalWebSite/CnGalWebSite.APIServer
 ```
+
+完整构建使用 `dotnet build CnGalWebSite.sln -c Release`。仓库根目录的 `global.json` 选择已安装的 .NET 11 稳定版 SDK。需要管理数据库迁移时，在根目录运行 `dotnet tool restore`，再用 `dotnet ef --version` 确认本地工具与 EF Core 11 版本一致。
 
 Windows 深层工作目录可能在检出 IdentityServer 迁移文件时报 `Filename too long`。优先缩短克隆路径，或在新克隆时用 `git clone -c core.longpaths=true <你的 fork URL>`，不必更改全局 Git 配置。
 

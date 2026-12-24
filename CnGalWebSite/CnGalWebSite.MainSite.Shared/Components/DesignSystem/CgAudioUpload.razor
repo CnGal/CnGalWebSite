@@ -57,7 +57,6 @@
 
         _errorMessage = null;
         _isUploading = true;
-        StateHasChanged();
 
         try
         {
@@ -70,7 +69,6 @@
         finally
         {
             _isUploading = false;
-            if (!_disposed) StateHasChanged();
         }
     }
 

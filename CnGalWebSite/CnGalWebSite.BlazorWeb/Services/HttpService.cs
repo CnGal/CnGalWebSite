@@ -19,7 +19,7 @@ using System.Text.Json.Serialization;
 
 namespace CnGalWebSite.BlazorWeb.Services
 {
-    public class HttpService: IHttpService
+    public class HttpService : IHttpService
     {
         private readonly HttpClient _client;
         private readonly AuthenticationStateProvider _authenticationStateProvider;
@@ -48,16 +48,14 @@ namespace CnGalWebSite.BlazorWeb.Services
         }
         public async Task<TValue> GetAsync<TValue>(string url)
         {
-            var client =await GetClientAsync();
-            return await client.GetFromJsonAsync<TValue>( url, _jsonOptions);
+            var client = await GetClientAsync();
+            return await client.GetFromJsonAsync<TValue>(url, _jsonOptions);
         }
 
         public async Task<TValue> PostAsync<TModel,TValue>(string url, TModel model)
         {
-            var client =await GetClientAsync();
-            var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = result.Content.ReadAsStringAsync().Result;
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            var client = await GetClientAsync();
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
         }
 
         public async Task<HttpClient> GetClientAsync()

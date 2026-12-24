@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -32,6 +33,27 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteEditorStateTests
 {
+    [Test]
+    public async Task MarkdownEditor_OnlySendsChangedParametersToTheBrowser()
+    {
+        var js = new RecordingJsRuntime();
+        using var services = new ServiceCollection().AddLogging()
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddSingleton<IJSRuntime>(js).BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var parameters = new Dictionary<string, object?> { ["Value"] = "first", ["Disabled"] = false };
+        var (_, id) = await renderer.MountAsync<CgMarkdownEditor>(parameters);
+
+        await renderer.UpdateAsync(id, parameters);
+        Assert.That(js.Calls, Is.EqualTo(new[] { "import", "create" }));
+        parameters["Disabled"] = true;
+        await renderer.UpdateAsync(id, parameters);
+        parameters["Value"] = "second";
+        await renderer.UpdateAsync(id, parameters);
+        await renderer.UpdateAsync(id, parameters);
+        Assert.That(js.Calls, Is.EqualTo(new[] { "import", "create", "setDisabled", "setValue" }));
+    }
+
     [TestCase(null, null, null, null, null)]
     [TestCase("bad", "bad", " ", "bad", "bad")]
     [TestCase("-2", "1000", "", "Comments", "bad")]
@@ -570,6 +592,7 @@ public class MainSiteEditorStateTests
     private sealed class ComponentRenderer(IServiceProvider services)
         : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
+        protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: true);
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
         protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode)
             => activator.CreateInstance(type);

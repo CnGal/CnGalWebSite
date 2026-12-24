@@ -16,7 +16,7 @@ using CnGalWebSite.GameSite.Shared.Extentions;
 
 namespace CnGalWebSite.GameSite.SSR.Services
 {
-    public class HttpService: IHttpService
+    public class HttpService : IHttpService
     {
 
         private readonly HttpClient _client;
@@ -53,9 +53,7 @@ namespace CnGalWebSite.GameSite.SSR.Services
         public async Task<TValue> PostAsync<TModel, TValue>(string url, TModel model)
         {
             var client = await GetClientAsync();
-            var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = result.Content.ReadAsStringAsync().Result;
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
         }
 
         public async Task<HttpClient> GetClientAsync()

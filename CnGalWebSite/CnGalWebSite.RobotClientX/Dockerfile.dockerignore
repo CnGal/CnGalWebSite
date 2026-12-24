@@ -11,8 +11,6 @@ CnGalWebSite/*
 !CnGalWebSite/CnGalWebSite.Components/**
 !CnGalWebSite/CnGalWebSite.Core/
 !CnGalWebSite/CnGalWebSite.Core/**
-!CnGalWebSite/CnGalWebSite.DataModel/
-!CnGalWebSite/CnGalWebSite.DataModel/**
 !CnGalWebSite/CnGalWebSite.DrawingBed.Helper/
 !CnGalWebSite/CnGalWebSite.DrawingBed.Helper/**
 !CnGalWebSite/CnGalWebSite.DrawingBed.Models/

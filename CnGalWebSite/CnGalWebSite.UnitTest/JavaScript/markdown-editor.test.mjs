@@ -76,6 +76,7 @@ test('replacement queued before initialization keeps its source after initializa
     const fixture = await mount('old');
     fixture.controller.setValue('queued', 3);
     assert.equal(await fixture.controller.flush(), 'queued');
+    assert.equal(fixture.notifications.length, 0);
     fixture.ready();
     assert.equal(await fixture.controller.flush(), 'queued');
     assert.equal(fixture.notifications.at(-1)[2], 3);

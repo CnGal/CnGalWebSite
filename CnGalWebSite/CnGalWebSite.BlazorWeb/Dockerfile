@@ -1,12 +1,15 @@
 #See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
 
-FROM littlefishtentears/dotnet-with-curl:10.0 AS base
-USER app
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["CnGalWebSite/Directory.Build.props", "CnGalWebSite/Directory.Packages.props", "CnGalWebSite/"]
@@ -30,10 +33,9 @@ COPY ["CnGalWebSite/CnGalWebSite.Shared.Extentions/CnGalWebSite.Shared.Extention
 COPY ["CnGalWebSite/CnGalWebSite.Shared.Models/CnGalWebSite.Shared.Models.csproj", "CnGalWebSite/CnGalWebSite.Shared.Models/"]
 COPY ["CnGalWebSite/CnGalWebSite.Shared.Layout/CnGalWebSite.Shared.Layout.csproj", "CnGalWebSite/CnGalWebSite.Shared.Layout/"]
 COPY ["CnGalWebSite/CnGalWebSite.Shared.Component/CnGalWebSite.Shared.Component.csproj", "CnGalWebSite/CnGalWebSite.Shared.Component/"]
-RUN dotnet restore "./CnGalWebSite/CnGalWebSite.BlazorWeb/./CnGalWebSite.BlazorWeb.csproj"
+RUN dotnet restore "./CnGalWebSite/CnGalWebSite.BlazorWeb/CnGalWebSite.BlazorWeb.csproj"
 COPY . .
 WORKDIR "/src/CnGalWebSite/CnGalWebSite.BlazorWeb"
-RUN dotnet build "./CnGalWebSite.BlazorWeb.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release

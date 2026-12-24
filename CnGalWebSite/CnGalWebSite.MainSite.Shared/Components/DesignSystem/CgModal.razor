@@ -30,7 +30,7 @@
     {
         <section class="cg-modal-fallback" aria-label="@Title">
             <CgAlert>@_loadError</CgAlert>
-            <button type="button" @onclick="RetryAsync">重试弹层</button>
+            <button type="button" @onclick="Retry">重试弹层</button>
             <button type="button" @onclick="RequestClose">关闭</button>
             @ChildContent
             @Footer
@@ -75,7 +75,7 @@
         catch (JSException ex) { _loadError = "弹层加载失败，内容已在页面中显示"; Console.Error.WriteLine($"CgModal mount: {ex.Message}"); if (!_disposed) StateHasChanged(); }
     }
 
-    private Task RetryAsync() { _loadError = null; StateHasChanged(); return Task.CompletedTask; }
+    private void Retry() => _loadError = null;
 
     [JSInvokable] public Task RequestClose() => _disposed ? Task.CompletedTask : OnClose.InvokeAsync();
 

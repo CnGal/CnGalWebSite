@@ -92,7 +92,7 @@
 
             <CgFormGroup Label="游戏平台">
                 <div class="cg-checkbox-group">
-                    @foreach (var platform in _gamePlatformValues)
+                    @foreach (var platform in GamePlatformValues)
                     {
                         var current = platform;
                         <CgCheckbox Value="@_releaseEditing.GamePlatformTypes.Contains(current)"
@@ -113,21 +113,11 @@
     [Parameter]
     public List<EditReleaseModel> Releases { get; set; } = default!;
 
-    private readonly List<GamePlatformType> _gamePlatformValues = Enum.GetValues<GamePlatformType>().ToList();
+    private static readonly GamePlatformType[] GamePlatformValues = Enum.GetValues<GamePlatformType>();
 
     private bool _releaseDialogOpen;
     private EditReleaseModel? _releaseEditing;
     private EditReleaseModel? _releaseTarget;
-    private List<EditReleaseModel>? _lastReleases;
-
-    protected override void OnParametersSet()
-    {
-        if (!ReferenceEquals(_lastReleases, Releases))
-        {
-            _lastReleases = Releases;
-            StateHasChanged();
-        }
-    }
 
     private string GetPublishPlatformText(EditReleaseModel model)
         => model.PublishPlatformType == PublishPlatformType.Other && !string.IsNullOrWhiteSpace(model.PublishPlatformName)

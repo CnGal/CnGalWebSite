@@ -202,10 +202,9 @@ function setValue(value, nextRevision) {
     revision = nextRevision ?? revision + 1;
     _sourceValue = value ?? '';
     _suppressedFinalValue = undefined;
-    if (!_vditor) { _pendingValue = value ?? ''; return; }
     // 编辑器尚未就绪，排队等待 after 回调
-    if (!_ready) {
-        _pendingValue = value || '';
+    if (!_vditor || !_ready) {
+        _pendingValue = _sourceValue;
         return;
     }
     var current = _vditor.getValue();
@@ -299,9 +298,10 @@ const controller = own(root, {
     async flush() {
         clearTimeout(changeTimer);
         await pendingChange;
-        if (_disabled || lifetime.signal.aborted || !_ready) return;
+        if (_disabled || lifetime.signal.aborted) return;
         const value = getValue();
-        if (_dotNetRef) await _dotNetRef.invokeMethodAsync('OnEditorValueChanged', value, revision);
+        // 初始化期间只返回排队的原文，避免把外部赋值当作用户编辑回传。
+        if (_ready && _dotNetRef) await _dotNetRef.invokeMethodAsync('OnEditorValueChanged', value, revision);
         return value;
     }
 });

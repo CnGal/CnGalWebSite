@@ -53,9 +53,7 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
         public async Task<TValue> PostAsync<TModel, TValue>(string url, TModel model)
         {
             var client = await GetClientAsync();
-            using var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = await result.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
         }
 
         public Task<HttpClient> GetClientAsync()

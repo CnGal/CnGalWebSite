@@ -1,6 +1,8 @@
 using System.Net;
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Channels;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Kanban.ChatGPT.Configuration;
@@ -27,6 +29,44 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class ServiceRegressionTests
 {
+    [TestCase(HttpStatusCode.OK)]
+    [TestCase(HttpStatusCode.BadRequest)]
+    public async Task PostJson_UsesWebRequestDefaultsAndReadsBusinessResponses(HttpStatusCode status)
+    {
+        using var response = Json("""{"state":"Accepted"}""", status);
+        Task<string>? requestBody = null;
+        using var client = new HttpClient(new Handler(request =>
+        {
+            requestBody = request.Content!.ReadAsStringAsync();
+            return response;
+        }));
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+        var result = await client.PostAndReadJsonAsync<object, Reply>("https://site.example.org/api",
+            new { UserId = 42 }, options);
+
+        Assert.That(await requestBody!, Is.EqualTo("""{"userId":42}"""));
+        Assert.That(result?.State, Is.EqualTo(HttpStatusCode.Accepted));
+        Assert.Throws<ObjectDisposedException>(() => response.Content.ReadAsStream());
+    }
+
+    [Test]
+    public void PostJson_ReleasesResponseWhenDeserializationFails()
+    {
+        using var response = Json("invalid");
+        using var client = new HttpClient(new Handler(_ => response));
+
+        Assert.ThrowsAsync<JsonException>(() => client.PostAndReadJsonAsync<int, Reply>(
+            "https://site.example.org/api", 42, JsonSerializerOptions.Web));
+        Assert.Throws<ObjectDisposedException>(() => response.Content.ReadAsStream());
+    }
+
+    private sealed record Reply(HttpStatusCode State);
+
     [Test]
     public async Task TimedTask_WaitsFromCompletionAndRunsAtTheDueTime()
     {

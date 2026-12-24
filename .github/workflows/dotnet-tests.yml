@@ -26,36 +26,20 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       # 图床音频测试在没有 ffmpeg 时会跳过
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
-      - name: Build tests
-        run: dotnet build ./CnGalWebSite/CnGalWebSite.UnitTest -clp:ErrorsOnly
+      - name: Build solution
+        run: dotnet build CnGalWebSite.sln -c Release -clp:ErrorsOnly
+
+      - name: Build editor test host
+        run: dotnet build ./CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/EditorHost -c Release -clp:ErrorsOnly
 
       - name: Run tests
-        run: dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest --no-build --filter 'TestCategory!=Browser&FullyQualifiedName!~ExamineBrowserTests'
+        run: dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest -c Release --no-build --filter 'TestCategory!=Browser&FullyQualifiedName!~ExamineBrowserTests'
 
-  # 单元测试没有引用的、仍在维护的可部署项目
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Build services
-        run: |
-          for project in MainSite IdentityServer IdentityServer.Admin.SSR TimedTask ExamineService Expo Kanban.ChatGPT WebAssembly; do
-            echo "::group::$project"
-            dotnet build "./CnGalWebSite/CnGalWebSite.$project" -clp:ErrorsOnly
-            echo "::endgroup::"
-          done
+      - name: Test JavaScript interop
+        run: node --experimental-vm-modules --test CnGalWebSite/CnGalWebSite.UnitTest/JavaScript/*.test.mjs

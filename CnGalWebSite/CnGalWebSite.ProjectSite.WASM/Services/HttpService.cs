@@ -49,7 +49,7 @@ namespace CnGalWebSite.ProjectSite.WASM.Services
         public async Task<TValue> GetAsync<TValue>(string url)
         {
             _logger.LogInformation(IsAuth ? "AuthAPI" : "AnonymousAPI");
-            var client =await GetClientAsync();
+            using var client = await GetClientAsync();
 
             try
             {
@@ -67,10 +67,8 @@ namespace CnGalWebSite.ProjectSite.WASM.Services
             _logger.LogInformation(IsAuth ? "AuthAPI" : "AnonymousAPI");
             try
             {
-                var client = await GetClientAsync();
-                var result = await client.PostAsJsonAsync(url.Contains("://") ? url : _baseUrl + url, model);
-                string jsonContent = result.Content.ReadAsStringAsync().Result;
-                return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+                using var client = await GetClientAsync();
+                return await client.PostAndReadJsonAsync<TModel, TValue>(url.Contains("://") ? url : _baseUrl + url, model, _jsonOptions);
             }
             catch (AccessTokenNotAvailableException ex)
             {

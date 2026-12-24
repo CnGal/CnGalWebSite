@@ -204,9 +204,9 @@ UI：新版主站使用自研 `Cg` 组件；旧版前端使用 Masa Blazor 等�
 
 数据库：MySQL 8.0
 
-主站 ORM：Entity Framework Core 10
+主站 ORM：Entity Framework Core 11
 
-主站 SDK：.NET 10。其他子项目以各自 `.csproj` 的目标框架为准。
+`CnGalWebSite.sln` 中的所有项目均使用 .NET 11 SDK。
 
 ### 鉴权中心
 

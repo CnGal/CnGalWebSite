@@ -48,7 +48,7 @@ namespace CnGalWebSite.WebAssembly.Services
         public async Task<TValue> GetAsync<TValue>(string url)
         {
            // _logger.LogInformation(IsAuth ? "AuthAPI" : "AnonymousAPI");
-            var client = await GetClientAsync();
+            using var client = await GetClientAsync();
 
             try
             {
@@ -72,10 +72,8 @@ namespace CnGalWebSite.WebAssembly.Services
             //_logger.LogInformation(IsAuth ? "AuthAPI" : "AnonymousAPI");
             try
             {
-                var client = await GetClientAsync();
-                var result = await client.PostAsJsonAsync(url.Contains("://") ? url : _baseUrl + url, model);
-                string jsonContent = await result.Content.ReadAsStringAsync();
-                return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+                using var client = await GetClientAsync();
+                return await client.PostAndReadJsonAsync<TModel, TValue>(url.Contains("://") ? url : _baseUrl + url, model, _jsonOptions);
             }
             catch (AccessTokenNotAvailableException ex)
             {
@@ -93,11 +91,6 @@ namespace CnGalWebSite.WebAssembly.Services
         public async Task<HttpClient> GetClientAsync()
         {
             return _httpClientFactory.CreateClient((await _accessTokenProvider.RequestAccessToken()).Status == AccessTokenResultStatus.Success ? "AuthAPI" : "AnonymousAPI");
-        }
-
-        public HttpClient GetClient()
-        {
-            return GetClientAsync().Result;
         }
     }
 }

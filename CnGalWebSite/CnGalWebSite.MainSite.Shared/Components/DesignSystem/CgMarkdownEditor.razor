@@ -39,6 +39,7 @@
     private DotNetObjectReference<CgMarkdownEditor>? _dotNetRef;
     private bool _initialized;
     private bool _loading;
+    private bool _lastDisabled;
     private string? _lastKnownValue;
     private long _valueVersion;
 
@@ -58,7 +59,11 @@
     {
         if (firstRender)
         {
-            await InitializeAsync();
+            // OnAfterRenderAsync 不会自动刷新。重试按钮则由 Blazor 负责刷新。
+            var initialization = InitializeAsync();
+            if (!initialization.IsCompleted) StateHasChanged();
+            await initialization;
+            if (!_disposed) StateHasChanged();
         }
     }
 
@@ -71,7 +76,6 @@
             _dotNetRef = DotNetObjectReference.Create(this);
             _loadError = null;
             _loading = true;
-            StateHasChanged();
 
             _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
                 "import",
@@ -80,32 +84,37 @@
             var imageApiBaseUrl = Configuration["ImageApi:BaseAddress"] ?? string.Empty;
 
             _lastKnownValue = Value;
+            _lastDisabled = Disabled;
             if (_disposed) { await _jsModule.DisposeAsync(); return; }
             _controller = await _jsModule.InvokeAsync<IJSObjectReference>("create", _dotNetRef, _containerRef, Value ?? string.Empty, Placeholder ?? string.Empty, imageApiBaseUrl, Disabled, _valueVersion);
             if (_disposed) { await _controller.InvokeVoidAsync("dispose"); await _controller.DisposeAsync(); return; }
-            if (!string.Equals(Value, _lastKnownValue, StringComparison.Ordinal)) await _controller.InvokeVoidAsync("setValue", Value ?? string.Empty, ++_valueVersion);
+            await SyncParametersAsync();
             _initialized = true;
-            _loading = false;
-            StateHasChanged();
         }
+        catch (JSDisconnectedException) { }
         catch (JSException ex) { _loadError = "编辑器加载失败，已切换到 Markdown 原文。"; Logger.LogWarning(ex, "CgMarkdownEditor mount failed"); }
-        finally { _loading = false; if (!_disposed) StateHasChanged(); }
+        finally { _loading = false; }
     }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        if (!_initialized || _controller is null)
-        {
-            return;
-        }
+    protected override Task OnParametersSetAsync() => _initialized ? SyncParametersAsync() : Task.CompletedTask;
 
-        await _controller.InvokeVoidAsync("setDisabled", Disabled);
-        // 当外部参数变更时，同步到 JS 编辑器
-        if (!string.Equals(Value, _lastKnownValue, StringComparison.Ordinal))
+    private async Task SyncParametersAsync()
+    {
+        if (_disposed || _controller is null) return;
+        try
         {
-            _lastKnownValue = Value;
-            await _controller.InvokeVoidAsync("setValue", Value ?? string.Empty, ++_valueVersion);
+            if (_lastDisabled != Disabled)
+            {
+                _lastDisabled = Disabled;
+                await _controller.InvokeVoidAsync("setDisabled", Disabled);
+            }
+            if (!_disposed && !string.Equals(Value, _lastKnownValue, StringComparison.Ordinal))
+            {
+                _lastKnownValue = Value;
+                await _controller.InvokeVoidAsync("setValue", Value ?? string.Empty, ++_valueVersion);
+            }
         }
+        catch (JSDisconnectedException) { }
     }
 
     /// <summary>

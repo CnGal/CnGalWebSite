@@ -109,7 +109,6 @@
         finally
         {
             _isSubmitting = false;
-            StateHasChanged();
         }
     }
 
@@ -117,14 +116,12 @@
     {
         if (UseMarkdown && _markdownEditor is not null) await _markdownEditor.FlushAsync();
         UseMarkdown = !UseMarkdown;
-        StateHasChanged();
     }
 
     private async Task OnImageUploaded(string path)
     {
         if (UseMarkdown && _markdownEditor is not null) await _markdownEditor.FlushAsync();
         _text += $"![]({path})";
-        StateHasChanged();
     }
 
     private async Task OnCancelAsync(MouseEventArgs _)
