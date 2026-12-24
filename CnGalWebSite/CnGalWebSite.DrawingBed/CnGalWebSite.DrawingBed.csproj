@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="Aliyun.OSS.SDK.NetCore" Version="2.14.1" />
-    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="NetVips" Version="3.2.0" />
     <PackageReference Include="NetVips.Native.linux-arm64" Version="8.18.8" />
@@ -29,10 +29,10 @@
     <PackageReference Include="NetVips.Native.osx-arm64" Version="8.18.8" />
     <PackageReference Include="NetVips.Native.win-x64" Version="8.18.8" />
     <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
-    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
-    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.0" />
-    <PackageReference Include="Tencent.QCloud.Cos.Sdk" Version="5.4.49" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.1" />
+    <PackageReference Include="Tencent.QCloud.Cos.Sdk" Version="5.4.52" />
     <PackageReference Include="TweetinviAPI" Version="5.0.4" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
@@ -41,8 +41,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Security.AntiSSRF" Version="1.0.0" />
-    <PackageReference Include="xFFmpeg.NET" Version="7.2.0" />
+    <PackageReference Include="Microsoft.Security.AntiSSRF" Version="1.0.1" />
+    <PackageReference Include="xFFmpeg.NET" Version="7.4.0" />
 
   </ItemGroup>
 
