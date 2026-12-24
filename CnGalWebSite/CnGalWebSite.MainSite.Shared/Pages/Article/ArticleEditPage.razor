@@ -1,3 +1,4 @@
+@inject ICurrentUserAccessor CurrentUser
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 @page "/articles/create"
@@ -19,9 +20,9 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IAsyncDisposable
 
-<CgPageMeta Title="@(Session.IsCreate ? "发表文章" : "编辑文章")" />
+<CgPageMeta Title="@(Id is null or <= 0 ? "发表文章" : "编辑文章")" />
 
-@if (Session.IsLoading)
+@if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
     <section class="article-edit-loading" aria-label="加载中">
         <div class="article-edit-loading-spinner"></div>
@@ -33,12 +34,18 @@ else if (Session.LoadErrorMessage != null)
     <section class="article-edit-error">
         <h1>加载失败</h1>
         <p>@Session.LoadErrorMessage</p>
+        @if (ReEditId.HasValue)
+        {
+            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
+            <a href="@($"/articles/edit/{Id}")">进入普通编辑</a>
+        }
         <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
     </section>
 }
 else if (Session.Model != null)
 {
-    <article class="article-edit-page" @ref="_editRoot" data-cg-edit-root>
+    <CascadingValue TValue="IEditSections" Value="Session.Sections!">
+    <article @key="Session" class="article-edit-page" @ref="_editRoot" data-cg-edit-root>
         <div class="article-edit-layout">
             <ArticleEditorSidebar IsCreate="Session.IsCreate"
                                   IsSubmitting="Session.IsSubmitting"
@@ -48,28 +55,39 @@ else if (Session.Model != null)
                                   OnCancel="Session.Cancel" />
 
             <main class="article-edit-main">
-                <ArticleMainEditor Model="Session.Model.Data.Main" MainPageModel="Session.Model.Data.MainPage" IsAdmin="Session.IsAdmin"
+                <CgEditStatus />
+                <ArticleMainEditor @key="(Session.Model.Data.Main, Session.Model.Data.MainPage)" Model="Session.Model.Data.Main" MainPageModel="Session.Model.Data.MainPage" IsAdmin="Session.IsAdmin"
                                    OnTypeChangedCallback="StateHasChanged" />
-                <ArticleSupplementaryEditor Model="Session.Model.Data.Main" IsAdmin="Session.IsAdmin" />
-                <ArticleRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
+                <CgEditSection Part="Operation.EditArticleMain" @key="Session.Model.Data.Main">
+                    <ArticleSupplementaryEditor Model="Session.Model.Data.Main" IsAdmin="Session.IsAdmin" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EditArticleRelevanes" @key="Session.Model.Data.Relevances">
+                    <ArticleRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
+                </CgEditSection>
             </main>
         </div>
 
     </article>
+    </CascadingValue>
 }
 
 @code {
     [Parameter] public long? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
     private EditSessionHost<ArticleEditSession>? _sessions;
     private ArticleEditSession Session => _sessions!.Current;
     private ElementReference _editRoot;
-    protected override Task OnParametersSetAsync()
+    private long _routeVersion;
+    protected override async Task OnParametersSetAsync()
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
-        return _sessions.SetAsync($"{Id}", () =>
+        var version = ++_routeVersion;
+        var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"{userId}:{ReEditId}:{Id}", () =>
         {
-            var session = new ArticleEditSession(ArticleCommandService, NavigationManager, LocalStorage, ToastService, AuthenticationStateProvider) { Id = Id };
+            var session = new ArticleEditSession(ArticleCommandService, NavigationManager, LocalStorage, ToastService, AuthenticationStateProvider) { UserId = userId, ReEditId = ReEditId, Id = Id };
             session.Draft.Dispatch = work => InvokeAsync(work);
             session.Draft.FlushInputs = () => CgMarkdownEditor.FlushAllAsync(JS, _editRoot);
             return session;

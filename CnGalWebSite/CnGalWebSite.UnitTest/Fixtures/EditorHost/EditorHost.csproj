@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../CnGalWebSite.MainSite.Shared/CnGalWebSite.MainSite.Shared.csproj" />
+    <ProjectReference Include="../../../CnGalWebSite.SDK.MainSite.AspNet/CnGalWebSite.SDK.MainSite.AspNet.csproj" />
+  </ItemGroup>
+</Project>

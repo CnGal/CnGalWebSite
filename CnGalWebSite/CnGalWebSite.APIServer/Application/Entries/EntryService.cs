@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.APIServer.Application.Examines;
+using CnGalWebSite.DataModel.Sorting;
 
 using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.Entries.Dtos;
@@ -805,41 +807,17 @@ namespace CnGalWebSite.APIServer.Application.Entries
         public async Task UpdateEntryDataTagsAsync(Entry entry, EntryTags examine)
         {
 
-            //序列化相关性列表
-            //先读取词条信息
-            var relevances = entry.Tags;
-
+            var relations = entry.Tags;
             foreach (var item in examine.Tags)
             {
-                var isAdd = false;
-
-                //遍历信息列表寻找关键词
-                foreach (var infor in relevances)
+                var existing = relations.FirstOrDefault(x => x.Id == item.TagId);
+                if (existing != null)
                 {
-
-                    if (infor.Id == item.TagId)
-                    {
-                        //查看是否为删除操作
-                        if (item.IsDelete == true)
-                        {
-                            relevances.Remove(infor);
-                            isAdd = true;
-                            break;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
+                    if (item.IsDelete) relations.Remove(existing);
                 }
-                if (isAdd == false && item.IsDelete == false)
+                else if (!item.IsDelete && await _tagRepository.FirstOrDefaultAsync(x => x.Id == item.TagId) is { } related)
                 {
-                    //查找Tag
-                    var tagNew = await _tagRepository.FirstOrDefaultAsync(s => s.Id == item.TagId);
-                    if (tagNew != null)
-                    {
-                        relevances.Add(tagNew);
-                    }
+                    relations.Add(related);
                 }
             }
 
@@ -1004,163 +982,18 @@ namespace CnGalWebSite.APIServer.Application.Entries
         public async Task<EntryEditState> GetEntryEditState(ApplicationUser user, int entryId)
         {
             var model = new EntryEditState();
-            //获取该词条的各部分编辑状态
-            //读取审核信息
-            List<Examine> examineQuery = null;
             if (user != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.EntryId == entryId && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EstablishMain || s.Operation == Operation.EstablishMainPage || s.Operation == Operation.EstablishAddInfor || s.Operation == Operation.EstablishImages
-                               || s.Operation == Operation.EstablishRelevances || s.Operation == Operation.EstablishTags || s.Operation == Operation.EstablishAudio || s.Operation == Operation.EstablishWebsite))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation,
-                                   Context = s.Context
-                               })
-                               .ToListAsync();
+                var states = await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Entry, entryId, user.Id, statesOnly: true);
+                model.MainState = states[Operation.EstablishMain];
+                model.InforState = states[Operation.EstablishAddInfor];
+                model.MainPageState = states[Operation.EstablishMainPage];
+                model.ImagesState = states[Operation.EstablishImages];
+                model.RelevancesState = states[Operation.EstablishRelevances];
+                model.TagState = states[Operation.EstablishTags];
+                model.AudioState = states[Operation.EstablishAudio];
+                model.WebsiteState = states[Operation.EstablishWebsite];
             }
-
-            if (user != null)
-            {
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishMainPage))
-                {
-                    model.MainPageState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishAddInfor))
-                {
-                    model.InforState = EditState.Preview;
-                }
-
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishImages))
-                {
-                    model.ImagesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishRelevances))
-                {
-                    model.RelevancesState = EditState.Preview;
-                }
-
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishTags))
-                {
-                    model.TagState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishAudio))
-                {
-                    model.AudioState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishWebsite))
-                {
-                    model.WebsiteState = EditState.Preview;
-                }
-            }
-            //获取各部分状态
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.EntryId == entryId && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.InforState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishAddInfor))
-                    {
-                        model.InforState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.InforState = EditState.Normal;
-                    }
-                }
-                if (model.MainPageState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishMainPage))
-                    {
-                        model.MainPageState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainPageState = EditState.Normal;
-                    }
-                }
-                if (model.ImagesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishImages))
-                    {
-                        model.ImagesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ImagesState = EditState.Normal;
-                    }
-                }
-                if (model.RelevancesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishRelevances))
-                    {
-                        model.RelevancesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelevancesState = EditState.Normal;
-                    }
-                }
-                if (model.TagState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishTags))
-                    {
-                        model.TagState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.TagState = EditState.Normal;
-                    }
-                }
-                if (model.AudioState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishAudio))
-                    {
-                        model.AudioState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.AudioState = EditState.Normal;
-                    }
-                }
-                if (model.WebsiteState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishAudio))
-                    {
-                        model.WebsiteState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.WebsiteState = EditState.Normal;
-                    }
-                }
-            }
-
             return model;
         }
 
@@ -2219,7 +2052,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             }
 
             //第五部分 主页
-            if (newEntry.MainPage != currentEntry.MainPage)
+            if (!MarkdownContentComparer.AreEquivalent(newEntry.MainPage, currentEntry.MainPage))
             {
                 if (string.IsNullOrWhiteSpace(newEntry.MainPage) && string.IsNullOrWhiteSpace(currentEntry.MainPage))
                 {

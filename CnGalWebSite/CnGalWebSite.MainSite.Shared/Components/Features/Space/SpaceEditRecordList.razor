@@ -90,6 +90,8 @@ else if (_model?.Items.Count > 0)
                             </span>
                         }
 
+                        <ReEditAction RecordId="record.Id" Operation="record.Operation" ObjectId="@record.RelatedId"
+                                      Author="@record.UserInfor?.Id" Passed="record.IsPassed" />
                         <span class="cg-edit-record-id">#@record.Id</span>
                     </div>
                 </div>

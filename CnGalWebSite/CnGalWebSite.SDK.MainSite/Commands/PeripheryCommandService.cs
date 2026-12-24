@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Peripheries;
 using CnGalWebSite.SDK.MainSite.Abstractions;
@@ -13,7 +14,7 @@ public sealed class PeripheryCommandService(
     PublicDataCache publicCache,
     ILogger<PeripheryCommandService> logger,
     ExamineUserCache userCache,
-    ICurrentUserAccessor currentUserAccessor) : CommandServiceBase(httpClient, publicCache), IPeripheryCommandService
+    ICurrentUserAccessor currentUserAccessor) : EditCommandBase(httpClient, publicCache, EditLayout.Periphery, "PERIPHERY"), IPeripheryCommandService
 {
 
     protected override ILogger Logger => logger;
@@ -38,50 +39,9 @@ public sealed class PeripheryCommandService(
         }
     }
 
-    public async Task<SdkResult<PeripheryEditViewModel>> GetPeripheryEditAsync(long id, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            var mainTask = GetFromJsonAsync<EditPeripheryMainViewModel>($"api/peripheries/editmain/{id}", cancellationToken);
-            var imagesTask = GetFromJsonAsync<EditPeripheryImagesViewModel>($"api/peripheries/editimages/{id}", cancellationToken);
-            var entriesTask = GetFromJsonAsync<EditPeripheryRelatedEntriesViewModel>($"api/peripheries/editrelatedentries/{id}", cancellationToken);
-            var peripheriesTask = GetFromJsonAsync<EditPeripheryRelatedPeripheriesViewModel>($"api/peripheries/editrelatedperipheries/{id}", cancellationToken);
-
-            await Task.WhenAll(mainTask, imagesTask, entriesTask, peripheriesTask);
-
-            var model = new PeripheryEditViewModel
-            {
-                IsCreate = false,
-                Data = new CreatePeripheryViewModel
-                {
-                    Main = mainTask.Result ?? new(),
-                    Images = imagesTask.Result ?? new(),
-                    Entries = entriesTask.Result ?? new(),
-                    Peripheries = peripheriesTask.Result ?? new()
-                }
-            };
-
-            // 设置 Id 和 Name 以便后续提交
-            model.Data.Id = id;
-            model.Data.Name = model.Data.Main.Name;
-            model.Data.Main.Id = id;
-            model.Data.Images.Id = id;
-            model.Data.Entries.Id = id;
-            model.Data.Peripheries.Id = id;
-            model.Data.Images.Name = model.Data.Main.Name;
-            model.Data.Entries.Name = model.Data.Main.Name;
-            model.Data.Peripheries.Name = model.Data.Main.Name;
-
-            return SdkResult<PeripheryEditViewModel>.Ok(model);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "获取周边编辑数据异常。PeripheryId={PeripheryId}; BaseAddress={BaseAddress}", id, HttpClient.BaseAddress);
-            return SdkFailure.FromException<PeripheryEditViewModel>(ex, "PERIPHERY_EDIT_QUERY_EXCEPTION", "请求周边编辑数据时发生异常");
-        }
-    }
+    public Task<SdkResult<PeripheryEditViewModel>> GetPeripheryEditAsync(long id, CancellationToken cancellationToken = default, long? reEditId = null, bool statesOnly = false) =>
+        ReadEditorAsync<CreatePeripheryViewModel, PeripheryEditViewModel>(id, reEditId, statesOnly,
+            form => new() { Form = form, Data = form.Data }, cancellationToken);
 
     public async Task<SdkResult<PeripheryEditMetaOptions>> GetPeripheryEditMetaOptionsAsync(CancellationToken cancellationToken = default)
     {
@@ -136,32 +96,7 @@ public sealed class PeripheryCommandService(
 
                 return SdkResult<long>.Fail("PERIPHERY_CREATE_FAILED", result?.Error ?? "创建周边失败");
             }
-            else
-            {
-                var errors = new List<string>();
-
-                var responses = await Task.WhenAll(
-                    SubmitPartAsync("api/peripheries/EditMain", request.Data.Main, cancellationToken),
-                    SubmitPartAsync("api/peripheries/EditImages", request.Data.Images, cancellationToken),
-                    SubmitPartAsync("api/peripheries/EditRelatedEntries", request.Data.Entries, cancellationToken),
-                    SubmitPartAsync("api/peripheries/EditRelatedPeripheries", request.Data.Peripheries, cancellationToken)
-                );
-
-                foreach (var res in responses)
-                {
-                    if (res?.Successful != true)
-                    {
-                        errors.Add(res?.Error ?? "某个部分保存失败");
-                    }
-                }
-
-                if (errors.Count > 0)
-                {
-                    return SdkResult<long>.Fail("PERIPHERY_EDIT_PARTIAL_FAILED", string.Join("；", errors));
-                }
-
-                return SdkResult<long>.Ok(request.Data.Main.Id);
-            }
+            return await SubmitSectionsAsync(request.Data, request.Submission, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -180,10 +115,6 @@ public sealed class PeripheryCommandService(
         }
     }
 
-    private Task<Result?> SubmitPartAsync<T>(string path, T model, CancellationToken cancellationToken)
-    {
-        return PostAsJsonAsync<T, Result>(path, model, cancellationToken);
-    }
 
     public async Task<SdkResult<bool>> CheckIsCollectedAsync(long peripheryId, CancellationToken cancellationToken = default)
     {

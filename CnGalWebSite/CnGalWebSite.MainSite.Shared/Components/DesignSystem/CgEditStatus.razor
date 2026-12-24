@@ -1,0 +1,54 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+
+@if (Sections is { } state)
+{
+    <div class="edit-status" aria-live="polite">
+        @if (state.Recovery is { } recovery)
+        {
+            <a href="@($"/examine?Id={recovery.RecordId}")">查看原记录 #@recovery.RecordId</a>
+            @if (recovery.MainRecordId.HasValue) { <strong>恢复首次创建 · 主记录 #@recovery.MainRecordId</strong> }
+            @if (!string.IsNullOrWhiteSpace(recovery.Comments)) { <p>审核批注　@recovery.Comments</p> }
+            @if (!string.IsNullOrWhiteSpace(recovery.Note)) { <p>原提交说明　@recovery.Note</p> }
+            @if (state.Layout.Sections.Any(s => state.Recovered(s.Operation)))
+            {
+                <p>已载入驳回稿的分区　@string.Join("、", state.Layout.Sections.Where(s => state.Recovered(s.Operation)).Select(s => s.Label))</p>
+            }
+        }
+        @foreach (var warning in state.Warnings) { <p>@warning</p> }
+        @if (state.Layout.Sections.Any(s => state.Conflict(s.Operation)))
+        {
+            <p>以下分区需要核对最新版本　@string.Join("、", state.Layout.Sections.Where(s => state.Conflict(s.Operation)).Select(s => s.Label))</p>
+        }
+        else if (!state.CanSubmit) { <p>请等待分区解锁后再提交。仍可查看内容和刷新状态。</p> }
+        @if (!string.IsNullOrWhiteSpace(state.Feedback)) { <p>@state.Feedback</p> }
+        <label>本次提交说明
+            <input type="text" @bind="state.Note" @bind:event="oninput" disabled="@state.Busy" placeholder="选填" />
+        </label>
+        <CgButton Variant="outline" Disabled="state.Busy" OnClick="state.RefreshAsync">刷新状态</CgButton>
+        @if (state.HasLegacy)
+        {
+            <CgButton Variant="outline" Disabled="state.Busy" OnClick="ShowLegacyAsync">查看旧版草稿</CgButton>
+        }
+        @if (state.HasLocal)
+        {
+            <CgButton Variant="outline" Disabled="state.Busy" OnClick="ContinueAsync">继续上次草稿</CgButton>
+        }
+    </div>
+}
+
+@code {
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private async Task ShowLegacyAsync()
+    {
+        if (Sections != null && await JS.InvokeAsync<bool>("confirm", "这个浏览器中有未标记账号的旧版草稿。确认是自己的草稿后，可展开查看。"))
+            await Sections.ReadLegacyAsync();
+    }
+
+    private async Task ContinueAsync()
+    {
+        if (Sections != null && await JS.InvokeAsync<bool>("confirm", "将用版本匹配的草稿替换对应分区的输入。继续吗？"))
+            await Sections.ContinueAsync();
+    }
+
+    [CascadingParameter] private IEditSections? Sections { get; set; }
+}

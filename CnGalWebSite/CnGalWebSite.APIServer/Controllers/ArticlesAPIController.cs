@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel.Base;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Entries;
@@ -39,7 +41,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [ApiController]
     [Route("api/articles/[action]")]
-    public class ArticlesAPIController : ControllerBase
+    public class ArticlesAPIController : SectionEditController<Article, CreateArticleViewModel>
     {
         private static readonly SortMap<Article, ArticleSortField> ListSorting =
             new SortMap<Article, ArticleSortField>(ArticleSortField.Id, ArticleSortField.Id)
@@ -77,7 +79,8 @@ namespace CnGalWebSite.APIServer.Controllers
         public ArticlesAPIController(IArticleService articleService, IRepository<Comment, long> commentUpRepository, IRepository<ThumbsUp, long> thumbsUpRepository, IUserService userService, IVideoService videoService, IRepository<Video, long> videoRepository,
         IExamineService examineService, IEntryService entryService, IRepository<ApplicationUser, string> userRepository, IWebHostEnvironment webHostEnvironment, IEditRecordService editRecordService,
          IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Examine, long> examineRepository,
-        IRepository<Entry, int> entryRepository, IQueryService queryService, RecordHistoryService recordHistory, IAiContentService aiContentService)
+        IRepository<Entry, int> entryRepository, IQueryService queryService, RecordHistoryService recordHistory, IAiContentService aiContentService, EditRecordUnitOfWork work)
+            : base(work, appHelper, editRecordService, EditLayout.Article)
         {
             
             _entryRepository = entryRepository;
@@ -130,43 +133,13 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
 
-            List<Examine> examineQuery = null;
-
-
-            //读取审核信息
-            if (user != null)
+            var states = user == null ? null :
+                await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Article, article.Id, user.Id);
+            if (states != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.ArticleId == article.Id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditArticleMain || s.Operation == Operation.EditArticleMainPage || s.Operation == Operation.EditArticleRelevanes))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation,
-                                   Context = s.Context
-                               })
-                               .ToListAsync();
-            }
-
-            //读取当前登入用户审核信息 获取待审核的内容
-            Examine examine = null;
-            if (user != null)
-            {
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditArticleMain);
-                if (examine != null)
-                {
-                    await _articleService.UpdateArticleData(article, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditArticleMainPage);
-
-                if (examine != null)
-                {
-                    await _articleService.UpdateArticleData(article, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditArticleRelevanes);
-                if (examine != null)
-                {
-                    await _articleService.UpdateArticleData(article, examine);
-                }
+                foreach (var section in EditLayout.Article.Sections)
+                    if (states[section.Operation] == EditState.Preview)
+                        await _articleService.UpdateArticleData(article, states.Pending(section.Operation));
             }
 
             //建立视图模型
@@ -174,20 +147,11 @@ namespace CnGalWebSite.APIServer.Controllers
             model.RelatedEntries = await _aiContentService.ApplyToEntryCardsAsync(model.RelatedEntries, aiMode, HttpContext.RequestAborted);
             model.CommentCount = await _commentUpRepository.LongCountAsync(s => s.ArticleId == id);
 
-            if (user != null)
+            if (states != null)
             {
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleMainPage))
-                {
-                    model.MainPageState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleRelevanes))
-                {
-                    model.RelevancesState = EditState.Preview;
-                }
+                model.MainState = states[Operation.EditArticleMain];
+                model.MainPageState = states[Operation.EditArticleMainPage];
+                model.RelevancesState = states[Operation.EditArticleRelevanes];
             }
 
             //复制数据
@@ -233,51 +197,6 @@ namespace CnGalWebSite.APIServer.Controllers
             else
             {
                 model.IsThumbsUp = false;
-            }
-
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.ArticleId == article.Id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-
-            //获取各部分状态
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditArticleMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.MainPageState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditArticleMainPage))
-                    {
-                        model.MainPageState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainPageState = EditState.Normal;
-                    }
-                }
-                if (model.RelevancesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditArticleRelevanes))
-                    {
-                        model.RelevancesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelevancesState = EditState.Normal;
-                    }
-                }
             }
 
 
@@ -435,41 +354,52 @@ namespace CnGalWebSite.APIServer.Controllers
 
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditArticleMainViewModel>> EditMainAsync(long Id)
+        protected override Task<Target> FindTargetAsync(long id) =>
+            _articleRepository.GetAll().Where(s => s.Id == id && !s.IsHidden)
+                .Select(s => new Target(s.Name, s.CreateUserId)).SingleOrDefaultAsync();
+
+        protected override Task ReplayAsync(Article value, Examine record) => _articleService.UpdateArticleData(value, record);
+
+        protected override List<KeyValuePair<object, Operation>> Differences(Article before, Article after, bool creating) =>
+            _articleService.ExaminesCompletion(before, after, creating);
+
+        protected override Task<bool> CanEditAsync(ApplicationUser user, long id) =>
+            _articleService.CanUserEditArticleAsync(user, id);
+
+        protected override IQueryable<Article> EditQuery(long id, Operation? part)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            var query = _articleRepository.GetAll().Where(s => s.Id == id && !s.IsHidden);
+            if (part is null or Operation.EditArticleRelevanes)
+                query = query
+                    .Include(s => s.ArticleRelationFromArticleNavigation).ThenInclude(s => s.ToArticleNavigation)
+                    .Include(s => s.Entries)
+                    .Include(s => s.Videos)
+                    .Include(s => s.Outlinks);
+            return query;
+        }
 
-            var article = await _articleRepository.GetAll().AsNoTracking()
-                .FirstOrDefaultAsync(s => s.Id == Id);
-            if (article == null)
+        protected override Task<BaseEditModel> ProjectAsync(Article article, Operation part) =>
+            Task.FromResult<BaseEditModel>(part switch
             {
-                return NotFound();
-            }
+                Operation.EditArticleMain => ProjectMain(article),
+                Operation.EditArticleMainPage => ProjectMainPage(article),
+                Operation.EditArticleRelevanes => ProjectRelevances(article),
+                _ => throw new ArgumentOutOfRangeException(nameof(part))
+            });
 
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId != user.Id && s.IsPassed == null && s.ArticleId == Id
-            && (s.Operation == Operation.EditArticleMain)))
+        protected override async Task<Result> PrepareAsync(Article value, BaseEditModel input) =>
+            input switch
             {
-                return NotFound();
-            }
-
-            var model = new EditArticleMainViewModel
-            {
-                Id = article.Id,
-                Name = article.Name,
+                EditArticleMainViewModel model => await PrepareMain(value, model),
+                EditArticleMainPageViewModel model => PrepareMainPage(value, model),
+                EditArticleRelevancesViewModel model => await PrepareRelevances(value, model),
+                _ => throw new ArgumentOutOfRangeException(nameof(input))
             };
-            //获取审核记录
-            var examines = await _examineRepository.GetAllListAsync(s => s.ArticleId == article.Id && s.ApplicationUserId == user.Id
-              && (s.Operation == Operation.EditArticleMain) && s.IsPassed == null);
 
-            //第一步 获取主要信息
-            var examine = examines.FirstOrDefault(s => s.Operation == Operation.EditArticleMain);
-            if (examine != null)
-            {
-                await _articleService.UpdateArticleData(article, examine);
-            }
+        private EditArticleMainViewModel ProjectMain(Article article)
+        {
+            var model = new EditArticleMainViewModel { Id = article.Id, Name = article.Name };
+
             model.MainPicture = article.MainPicture;
             model.BackgroundPicture = article.BackgroundPicture;
 
@@ -487,119 +417,27 @@ namespace CnGalWebSite.APIServer.Controllers
             model.SmallBackgroundPicture = article.SmallBackgroundPicture;
             model.IsCreatedByCurrentUser = article.IsCreatedByCurrentUser;
 
-
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditMainAsync(EditArticleMainViewModel model)
+        private async Task<Result> PrepareMain(Article newArticle, EditArticleMainViewModel model)
         {
-            try
+            model.Name = model.Name?.Trim();
+            if (model.Type == ArticleType.Notice && _userService.CheckCurrentUserRole( "Admin") == false)
             {
-                var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-                //检查是否超过编辑上限
-                if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-                {
-                    return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-                }
-                if (await _articleService.CanUserEditArticleAsync(user, model.Id) == false)
-                {
-                    return new Result { Error = "权限不足，文章有其发布者和管理员才能编辑", Successful = false };
-                }
-                //判断是否为锁定状态
-                if (await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId != user.Id && s.ArticleId == model.Id && s.IsPassed == null && (s.Operation == Operation.EditArticleMain)))
-                {
-                    return new Result { Error = "当前文章已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-                }
-                if (model.Type == ArticleType.Notice && _userService.CheckCurrentUserRole( "Admin") == false)
-                {
-                    return new Result { Error = "只有管理员才有权限发布公告", Successful = false };
-                }
-
-                //判断名称是否重复
-                if (await _articleRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
-                {
-                    return new Result { Error = "该文章的名称与其他文章重复", Successful = false };
-                }
-
-
-
-                //查找当前文章
-                var currentArticle = await _articleRepository.GetAll()
-                    .FirstOrDefaultAsync(s => s.Id == model.Id);
-                var newArticle = await _articleRepository.GetAll().AsNoTracking()
-                    .FirstOrDefaultAsync(s => s.Id == model.Id);
-
-                if (currentArticle == null)
-                {
-                    return new Result { Error = $"无法找到ID为{model.Id}的文章", Successful = false };
-                }
-
-
-
-                //第一步 修改文章主要信息
-
-                _articleService.SetDataFromEditArticleMainViewModel(newArticle, model);
-
-
-
-                var examines = _articleService.ExaminesCompletion(currentArticle, newArticle);
-
-                if (examines.Any(s => s.Value == Operation.EditArticleMain) == false)
-                {
-                    return new Result { Successful = true };
-                }
-                var examine = examines.FirstOrDefault(s => s.Value == Operation.EditArticleMain);
-
-                //保存并尝试应用审核记录
-                await _editRecordService.SaveAndApplyEditRecord(currentArticle, user, examine.Key, Operation.EditArticleMain, model.Note);
-
-                return new Result { Successful = true, Error = currentArticle.Id.ToString() };
+                return new Result { Error = "只有管理员才有权限发布公告", Successful = false };
             }
-            catch (Exception ex) when (ex is not ConfigurationException)
+            if (await _articleRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
             {
-                return new Result { Error = "修改文章的过程中发生未知错误，请确保数据格式正确后联系管理员", Successful = false };
-
+                return new Result { Error = "该文章的名称与其他文章重复", Successful = false };
             }
-
+            _articleService.SetDataFromEditArticleMainViewModel(newArticle, model);
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditArticleMainPageViewModel>> EditMainPageAsync(long Id)
+        private EditArticleMainPageViewModel ProjectMainPage(Article article)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取词条
-            var article = await _articleRepository.GetAll().AsNoTracking()
-                .FirstOrDefaultAsync(s => s.Id == Id);
-            if (article == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId != user.Id && s.IsPassed == null && s.ArticleId == Id
-            && (s.Operation == Operation.EditArticleMainPage)))
-            {
-                return NotFound();
-            }
-
-            var model = new EditArticleMainPageViewModel
-            {
-                Id = article.Id,
-                Name = article.Name,
-            };
-            //获取审核记录
-            var examines = await _examineRepository.GetAllListAsync(s => s.ArticleId == article.Id && s.ApplicationUserId == user.Id
-              && (s.Operation == Operation.EditArticleMainPage) && s.IsPassed == null);
-
-            //第三步 获取正文
-            var examine = examines.FirstOrDefault(s => s.Operation == Operation.EditArticleMainPage);
-            if (examine != null)
-            {
-                await _articleService.UpdateArticleData(article, examine);
-            }
+            var model = new EditArticleMainPageViewModel { Id = article.Id, Name = article.Name };
 
 
             model.Context = article.MainPage;
@@ -607,115 +445,15 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditMainPageAsync(EditArticleMainPageViewModel model)
+        private Result PrepareMainPage(Article newArticle, EditArticleMainPageViewModel model)
         {
-            try
-            {
-                var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-                //检查是否超过编辑上限
-                if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-                {
-                    return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-                }
-
-                if (await _articleService.CanUserEditArticleAsync(user, model.Id) == false)
-                {
-                    return new Result { Error = "权限不足，文章有其发布者和管理员才能编辑", Successful = false };
-                }
-
-                //判断是否为锁定状态
-                if (await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId != user.Id && s.ArticleId == model.Id && s.IsPassed == null && (s.Operation == Operation.EditArticleMainPage)))
-                {
-                    return new Result { Error = "当前文章已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-                }
-
-                //判断名称是否重复
-                if (await _articleRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
-                {
-                    return new Result { Error = "该文章的名称与其他文章重复", Successful = false };
-                }
-
-
-                //查找当前文章
-                var currentArticle = await _articleRepository.GetAll()
-                    .FirstOrDefaultAsync(s => s.Id == model.Id);
-                var newArticle = await _articleRepository.GetAll().AsNoTracking()
-                    .FirstOrDefaultAsync(s => s.Id == model.Id);
-
-                if (currentArticle == null)
-                {
-                    return new Result { Error = $"无法找到ID为{model.Id}的文章", Successful = false };
-                }
-
-
-
-
-                //第三步 修改文章正文
-                _articleService.SetDataFromEditArticleMainPageViewModel(newArticle, model);
-
-
-                var examines = _articleService.ExaminesCompletion(currentArticle, newArticle);
-
-                if (examines.Any(s => s.Value == Operation.EditArticleMainPage) == false)
-                {
-                    return new Result { Successful = true };
-                }
-                var examine = examines.FirstOrDefault(s => s.Value == Operation.EditArticleMainPage);
-
-                //保存并尝试应用审核记录
-                await _editRecordService.SaveAndApplyEditRecord(currentArticle, user, examine.Key, Operation.EditArticleMainPage, model.Note);
-
-
-                return new Result { Successful = true, Error = currentArticle.Id.ToString() };
-            }
-            catch (Exception ex) when (ex is not ConfigurationException)
-            {
-                return new Result { Error = "修改文章的过程中发生未知错误，请确保数据格式正确后联系管理员", Successful = false };
-            }
-
+            _articleService.SetDataFromEditArticleMainPageViewModel(newArticle, model);
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditArticleRelevancesViewModel>> EditRelevancesAsync(long Id)
+        private EditArticleRelevancesViewModel ProjectRelevances(Article article)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取词条
-            var article = await _articleRepository.GetAll().AsNoTracking()
-                .Include(s => s.ArticleRelationFromArticleNavigation).ThenInclude(s => s.ToArticleNavigation)
-                .Include(s => s.Entries)
-                .Include(s => s.Videos)
-                .Include(s => s.Outlinks)
-                .FirstOrDefaultAsync(s => s.Id == Id);
-            if (article == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId != user.Id && s.IsPassed == null && s.ArticleId == Id
-            && (s.Operation == Operation.EditArticleRelevanes)))
-            {
-                return NotFound();
-            }
-
-            var model = new EditArticleRelevancesViewModel
-            {
-                Id = article.Id,
-                Name = article.Name,
-            };
-            //获取审核记录
-            var examines = await _examineRepository.GetAllListAsync(s => s.ArticleId == article.Id && s.ApplicationUserId == user.Id
-              && (s.Operation == Operation.EditArticleRelevanes) && s.IsPassed == null);
-
-
-            var examine = examines.FirstOrDefault(s => s.Operation == Operation.EditArticleRelevanes);
-            if (examine != null)
-            {
-                await _articleService.UpdateArticleData(article, examine);
-            }
+            var model = new EditArticleRelevancesViewModel { Id = article.Id, Name = article.Name };
 
             var roles = new List<RelevancesModel>();
             var staffs = new List<RelevancesModel>();
@@ -794,116 +532,70 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditRelevancesAsync(EditArticleRelevancesViewModel model)
+        private async Task<Result> PrepareRelevances(Article newArticle, EditArticleRelevancesViewModel model)
         {
+            model.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            model.Staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            model.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            model.Games.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            model.Articles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            model.Others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            model.Videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
+            var entryIds = new List<int>();
+            var entryNames = new List<string>();
+            var articleIds = new List<long>();
+            var articleNames = new List<string>();
+            var videoIds = new List<long>();
+            var videoNames = new List<string>();
+            entryNames.AddRange(model.Games.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            entryNames.AddRange(model.Groups.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            entryNames.AddRange(model.Staffs.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            entryNames.AddRange(model.Roles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            articleNames.AddRange(model.Articles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            videoNames.AddRange(model.Videos.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             try
             {
-                var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-                //检查是否超过编辑上限
-                if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-                {
-                    return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-                }
-                if (await _articleService.CanUserEditArticleAsync(user, model.Id) == false)
-                {
-                    return new Result { Error = "权限不足，文章有其发布者和管理员才能编辑", Successful = false };
-                }
-                //判断是否为锁定状态
-                if (await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId != user.Id && s.ArticleId == model.Id && s.IsPassed == null && (s.Operation == Operation.EditArticleMain || s.Operation == Operation.EditArticleMainPage || s.Operation == Operation.EditArticleRelevanes)))
-                {
-                    return new Result { Error = "当前文章已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-                }
-
-                //处理原始数据 删除空项目
-                model.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Games.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Articles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-                model.Videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-
-
-                //预处理 建立词条关联信息
-                //判断关联是否存在
-                var entryIds = new List<int>();
-                var entryNames = new List<string>();
-
-                var articleIds = new List<long>();
-                var articleNames = new List<string>();
-
-                var videoIds = new List<long>();
-                var videoNames = new List<string>();
-
-                entryNames.AddRange(model.Games.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-                entryNames.AddRange(model.Groups.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-                entryNames.AddRange(model.Staffs.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-                entryNames.AddRange(model.Roles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-                //建立文章关联信息
-                articleNames.AddRange(model.Articles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-                //视频
-                videoNames.AddRange(model.Videos.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-                try
-                {
-                    entryIds = await _entryService.GetEntryIdsFromNames(entryNames);
-                    articleIds = await _articleService.GetArticleIdsFromNames(articleNames);
-                    videoIds = await _videoService.GetIdsFromNames(videoNames);
-                }
-                catch (Exception ex) when (ex is not ConfigurationException)
-                {
-                    return new Result { Successful = false, Error = ex.Message };
-                }
-
-                //查找当前文章
-                var currentArticle = await _articleRepository.GetAll()
-                    .Include(s => s.ArticleRelationFromArticleNavigation).ThenInclude(s => s.ToArticleNavigation)
-                    .Include(s => s.Entries)
-                    .Include(s => s.Videos)
-                    .Include(s => s.Outlinks)
-                    .FirstOrDefaultAsync(s => s.Id == model.Id);
-                var newArticle = await _articleRepository.GetAll().AsNoTracking()
-                    .Include(s => s.ArticleRelationFromArticleNavigation).ThenInclude(s => s.ToArticleNavigation)
-                    .Include(s => s.Entries)
-                    .Include(s => s.Videos)
-                    .Include(s => s.Outlinks)
-                    .FirstOrDefaultAsync(s => s.Id == model.Id);
-
-                if (currentArticle == null)
-                {
-                    return new Result { Error = $"无法找到ID为{model.Id}的文章", Successful = false };
-                }
-
-
-
-                var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
-                var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
-                var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
-
-                _articleService.SetDataFromEditArticleRelevancesViewModel(newArticle, model, entries, articles,videos);
-
-                var examines = _articleService.ExaminesCompletion(currentArticle, newArticle);
-
-                if (examines.Any(s => s.Value == Operation.EditArticleRelevanes) == false)
-                {
-                    return new Result { Successful = true };
-                }
-                var examine = examines.FirstOrDefault(s => s.Value == Operation.EditArticleRelevanes);
-
-                //保存并尝试应用审核记录
-                await _editRecordService.SaveAndApplyEditRecord(currentArticle, user, examine.Key, Operation.EditArticleRelevanes, model.Note);
-
-                return new Result { Successful = true, Error = currentArticle.Id.ToString() };
+                entryIds = await _entryService.GetEntryIdsFromNames(entryNames);
+                articleIds = await _articleService.GetArticleIdsFromNames(articleNames);
+                videoIds = await _videoService.GetIdsFromNames(videoNames);
             }
             catch (Exception ex) when (ex is not ConfigurationException)
             {
-                return new Result { Error = "修改文章的过程中发生未知错误，请确保数据格式正确后联系管理员", Successful = false };
-
+                return new Result { Successful = false, Error = ex.Message };
             }
-
+            var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
+            var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
+            var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
+            _articleService.SetDataFromEditArticleRelevancesViewModel(newArticle, model, entries, articles,videos);
+            return null;
         }
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditArticleMainViewModel>> EditMainAsync(long Id) =>
+            ReadPartAsync<EditArticleMainViewModel>(Id, Operation.EditArticleMain);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditMainAsync(EditArticleMainViewModel model) =>
+            SavePartAsync(model, Operation.EditArticleMain);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditArticleMainPageViewModel>> EditMainPageAsync(long Id) =>
+            ReadPartAsync<EditArticleMainPageViewModel>(Id, Operation.EditArticleMainPage);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditMainPageAsync(EditArticleMainPageViewModel model) =>
+            SavePartAsync(model, Operation.EditArticleMainPage);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditArticleRelevancesViewModel>> EditRelevancesAsync(long Id) =>
+            ReadPartAsync<EditArticleRelevancesViewModel>(Id, Operation.EditArticleRelevanes);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditRelevancesAsync(EditArticleRelevancesViewModel model) =>
+            SavePartAsync(model, Operation.EditArticleRelevanes);
 
 
         [HttpPost]

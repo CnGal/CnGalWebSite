@@ -1,3 +1,4 @@
+@using CnGalWebSite.DataModel.ViewModel.Editing
 @* 游玩记录编辑/添加弹窗 *@
 
 @using CnGalWebSite.DataModel.Model
@@ -18,6 +19,7 @@
         }
         else if (_model is not null)
         {
+            @if (_recovery != null) { <CgRecoveryNote Recovery="_recovery" /> }
             <p class="space-game-record-edit__hint">你可以在这里记录游玩状态和评分，还可以在个人空间中绑定 Steam 库存</p>
 
             @* 游玩状态选择 *@
@@ -83,6 +85,31 @@
     [Parameter]
     public EventCallback OnSaved { get; set; }
 
+    private EditRecovery? _recovery;
+    private long _generation;
+    public async Task OpenRejectedAsync(long id)
+    {
+        var generation = ++_generation;
+        _isOpen = _isLoading = true;
+        _model = null;
+        StateHasChanged();
+        var result = await PlayedGameCommandService.GetReEditFormAsync(id);
+        if (generation != _generation) return;
+        _isLoading = false;
+        if (result.Data is { } form)
+        {
+            _recovery = form.Recovery;
+            _isDubbing = form.IsDubbing;
+            _model = form.Data;
+        }
+        else
+        {
+            ToastService.Show(result.Error?.Message ?? "无法恢复游玩记录。", null, "error");
+            _isOpen = false;
+        }
+        StateHasChanged();
+    }
+
     private bool _isOpen;
     private bool _isLoading;
     private bool _isSaving;
@@ -109,6 +136,8 @@
     /// </summary>
     public async Task OpenAsync(int gameId, bool isDubbing)
     {
+        var generation = ++_generation;
+        _recovery = null;
         _isDubbing = isDubbing;
         _isOpen = true;
         _isLoading = true;
@@ -116,6 +145,7 @@
         StateHasChanged();
 
         var result = await PlayedGameCommandService.GetEditDataAsync(gameId);
+        if (generation != _generation) return;
         if (result.Success && result.Data is not null)
         {
             _model = result.Data;
@@ -132,10 +162,11 @@
 
     private async Task SaveAsync()
     {
-        if (_model is null) return;
+        if (_model is null || _isSaving) return;
+        var generation = _generation;
 
         // 校验：如果有部分评分为0，则必须全部为0或全部填写
-        if (!_isDubbing)
+        if (!_isDubbing && _recovery == null)
         {
             _model.CVSocre = -1;
         }
@@ -161,9 +192,12 @@
         try
         {
             // 收集设备识别信息
-            _model.Identification = await DeviceIdentificationService.GetIdentificationAsync();
+            var identification = await DeviceIdentificationService.GetIdentificationAsync();
+            if (generation != _generation) return;
+            _model.Identification = identification;
 
             var result = await PlayedGameCommandService.SaveAsync(_model);
+            if (generation != _generation) return;
             if (result.Success)
             {
                 // 清除缓存，确保刷新时获取最新数据
@@ -191,6 +225,7 @@
 
     private Task CloseAsync()
     {
+        ++_generation;
         _isOpen = false;
         StateHasChanged();
         return Task.CompletedTask;

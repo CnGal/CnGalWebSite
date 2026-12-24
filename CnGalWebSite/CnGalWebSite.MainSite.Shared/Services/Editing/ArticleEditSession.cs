@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.Extensions;
 using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components;
@@ -18,6 +19,10 @@ public sealed class ArticleEditSession(IArticleCommandService ArticleCommandServ
 
     public long? Id { get; set; }
 
+    public string UserId { get; init; } = "";
+    public long? ReEditId { get; init; }
+    public SectionEditor<CreateArticleViewModel>? Sections { get; private set; }
+
     public bool IsCreate => Id is null or <= 0;
 
     public bool IsLoading => Draft.IsLoading;
@@ -29,12 +34,12 @@ public sealed class ArticleEditSession(IArticleCommandService ArticleCommandServ
 
     private string DraftKey => IsCreate ? "ArticleDraft_Create" : $"ArticleDraft_Edit_{Id}";
 
-    public bool HasDraftRecovered => Draft.HasDraftRecovered;
+    public bool HasDraftRecovered => Draft.HasDraftRecovered || Sections?.HasLocal == true;
     public bool IsAdmin { get; private set; }
 
     private EditDraftController<CreateArticleViewModel>? _draft;
     public EditDraftController<CreateArticleViewModel> Draft => _draft ??= new(
-        DraftKey, LocalStorage, ToastService, () => Model?.Data, data => Model!.Data = data);
+        DraftKey + "_" + UserId, LocalStorage, ToastService, () => Model?.Data, data => Model!.Data = data);
     public event Action? Changed { add => Draft.Changed += value; remove => Draft.Changed -= value; }
     public Task InitializeAsync() => Draft.InitializeAsync(InitializeDomainAsync);
     public Task LoadDataAsync() => Draft.LoadAsync(LoadCoreAsync);
@@ -53,19 +58,37 @@ public sealed class ArticleEditSession(IArticleCommandService ArticleCommandServ
         try
         {
             SdkResult<ArticleEditViewModel> result;
+            if (IsCreate && ReEditId.HasValue)
+            {
+                LoadErrorMessage = "驳回记录需要有效的对象编号。";
+                return;
+            }
             if (IsCreate)
             {
                 result = await ArticleCommandService.GetArticleCreateTemplateAsync(Draft.Token);
             }
             else
             {
-                result = await ArticleCommandService.GetArticleEditAsync(Id!.Value, Draft.Token);
+                result = await ArticleCommandService.GetArticleEditAsync(Id!.Value, Draft.Token, ReEditId);
             }
 
             if (result.Success && result.Data != null)
             {
                 Model = result.Data;
-                Model.Data = await Draft.RestoreAsync(result.Data.Data);
+                Draft.Token.ThrowIfCancellationRequested();
+                if (Model.Form is { } form)
+                {
+                    if (ReEditId != null)
+                        Draft.Key = $"ReEdit_{UserId}_articles_{Id}_{form.Recovery.MainRecordId ?? ReEditId}";
+                    Sections = new(EditLayout.Article, form, UserId, Draft, ToastService, async statesOnly =>
+                    {
+                        var refresh = await ArticleCommandService.GetArticleEditAsync(Id!.Value, Draft.Token, ReEditId, statesOnly);
+                        return refresh.Data?.Form ?? throw new InvalidOperationException(refresh.Error?.Message ?? "无法刷新分区，请重试。");
+                    }, (data, batch) => ArticleCommandService.SubmitEditAsync(new() { Data = data, Submission = batch }, Draft.Token));
+                    Model.Data = await Sections.InitializeAsync();
+                }
+                else if (IsCreate) Model.Data = await Draft.RestoreAsync(result.Data.Data);
+                else throw new InvalidOperationException("编辑服务版本不匹配。");
 
                 // 获取关联候选列表
                 var metaResult = await ArticleCommandService.GetArticleEditMetaOptionsAsync(Draft.Token);
@@ -92,6 +115,13 @@ public sealed class ArticleEditSession(IArticleCommandService ArticleCommandServ
     {
         if (Model == null) return;
 
+        if (Sections != null)
+        {
+            if (await Sections.SubmitAsync() is long submitted)
+                NavigationManager.NavigateTo($"/articles/index/{submitted}");
+            return;
+        }
+        if (!IsCreate) return;
         var validationResult = Model.Data.Validate();
         if (!validationResult.Successful)
         {

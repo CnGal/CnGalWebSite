@@ -17,6 +17,8 @@
     @if (_loadError is not null)
     {
         <CgAlert>@_loadError</CgAlert>
+        <textarea aria-label="Markdown 原文" rows="12" style="width:100%" readonly="@Disabled" value="@Value"
+                  @oninput="e => OnEditorValueChanged(e.Value?.ToString() ?? string.Empty, _valueVersion)"></textarea>
         <button type="button" @onclick="InitializeAsync">重试</button>
     }
     <div @ref="_containerRef" style="@(_loading ? "display:none" : null)"></div>
@@ -108,7 +110,7 @@
     [JSInvokable]
     public async Task OnEditorValueChanged(string value, long revision)
     {
-        if (_disposed || revision != _valueVersion) return;
+        if (Disabled || _disposed || revision != _valueVersion) return;
         _lastKnownValue = value;
         Value = value;
         await ValueChanged.InvokeAsync(value);

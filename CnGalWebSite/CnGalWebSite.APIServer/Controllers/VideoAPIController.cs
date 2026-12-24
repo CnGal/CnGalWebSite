@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel.Base;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Entries;
@@ -30,7 +32,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [ApiController]
     [Route("api/videos/[action]")]
-    public class VideoAPIController : ControllerBase
+    public class VideoAPIController : SectionEditController<Video, CreateVideoViewModel>
     {
         private static readonly SortMap<Video, VideoSortField> ListSorting =
             new SortMap<Video, VideoSortField>(VideoSortField.Id, VideoSortField.Id)
@@ -69,7 +71,8 @@ namespace CnGalWebSite.APIServer.Controllers
         public VideoAPIController(IArticleService articleService, IRepository<Comment, long> commentUpRepository, IRepository<ThumbsUp, long> thumbsUpRepository, IUserService userService, ILogger<VideoAPIController> logger,
         IExamineService examineService, IEntryService entryService, IRepository<ApplicationUser, string> userRepository, IWebHostEnvironment webHostEnvironment, IEditRecordService editRecordService,
          IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Examine, long> examineRepository, IVideoService videoService,
-        IRepository<Entry, int> entryRepository, IRepository<Video, long> videoRepository, IQueryService queryService, RecordHistoryService recordHistory, IAiContentService aiContentService)
+        IRepository<Entry, int> entryRepository, IRepository<Video, long> videoRepository, IQueryService queryService, RecordHistoryService recordHistory, IAiContentService aiContentService, EditRecordUnitOfWork work)
+            : base(work, appHelper, editRecordService, EditLayout.Video)
         {
             
             _entryRepository = entryRepository;
@@ -124,48 +127,13 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
 
-            List<Examine> examineQuery = null;
-
-
-            //读取审核信息
-            if (user != null)
+            var states = user == null ? null :
+                await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Video, video.Id, user.Id);
+            if (states != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.VideoId == video.Id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditVideoImages || s.Operation == Operation.EditVideoMain || s.Operation == Operation.EditVideoMainPage || s.Operation == Operation.EditVideoRelevanes))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation,
-                                   Context = s.Context
-                               })
-                               .ToListAsync();
-            }
-
-            //读取当前登入用户审核信息 获取待审核的内容
-            Examine examine = null;
-            if (user != null)
-            {
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditVideoMain);
-                if (examine != null)
-                {
-                    await _videoService.UpdateData(video, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditVideoMainPage);
-
-                if (examine != null)
-                {
-                    await _videoService.UpdateData(video, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditVideoRelevanes);
-                if (examine != null)
-                {
-                    await _videoService.UpdateData(video, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EditVideoImages);
-                if (examine != null)
-                {
-                    await _videoService.UpdateData(video, examine);
-                }
+                foreach (var section in EditLayout.Video.Sections)
+                    if (states[section.Operation] == EditState.Preview)
+                        await _videoService.UpdateData(video, states.Pending(section.Operation));
             }
 
             //建立视图模型
@@ -173,24 +141,12 @@ namespace CnGalWebSite.APIServer.Controllers
             model.RelatedEntries = await _aiContentService.ApplyToEntryCardsAsync(model.RelatedEntries, aiMode, HttpContext.RequestAborted);
             model.CommentCount = await _commentUpRepository.CountAsync(s => s.VideoId == id);
 
-            if (user != null)
+            if (states != null)
             {
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoMainPage))
-                {
-                    model.MainPageState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoRelevanes))
-                {
-                    model.RelevancesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoImages))
-                {
-                    model.ImagesState = EditState.Preview;
-                }
+                model.MainState = states[Operation.EditVideoMain];
+                model.MainPageState = states[Operation.EditVideoMainPage];
+                model.ImagesState = states[Operation.EditVideoImages];
+                model.RelevancesState = states[Operation.EditVideoRelevanes];
             }
 
             //复制数据
@@ -237,62 +193,6 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
 
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.VideoId == video.Id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-
-            //获取各部分状态
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.MainPageState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoMainPage))
-                    {
-                        model.MainPageState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainPageState = EditState.Normal;
-                    }
-                }
-                if (model.RelevancesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoRelevanes))
-                    {
-                        model.RelevancesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelevancesState = EditState.Normal;
-                    }
-                }
-                if (model.ImagesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoImages))
-                    {
-                        model.ImagesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ImagesState = EditState.Normal;
-                    }
-                }
-            }
-
 
             //增加阅读次数
             _videoRepository.Clear();
@@ -301,131 +201,68 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditVideoMainViewModel>> EditMainAsync(long id)
+        protected override Task<Target> FindTargetAsync(long id) =>
+            _videoRepository.GetAll().Where(s => s.Id == id && !s.IsHidden)
+                .Select(s => new Target(s.Name, s.CreateUserId)).SingleOrDefaultAsync();
+
+        protected override Task ReplayAsync(Video value, Examine record) => _videoService.UpdateData(value, record);
+
+        protected override List<KeyValuePair<object, Operation>> Differences(Video before, Video after, bool creating) =>
+            _videoService.ExaminesCompletion(before, after, creating);
+
+        protected override IQueryable<Video> EditQuery(long id, Operation? part)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取词条
-            var video = await _videoRepository.FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (video == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(id, user.Id, Operation.EditVideoMain))
-            {
-                return NotFound();
-            }
-
-            //获取审核记录
-            var examine = await _examineService.GetUserVideoActiveExamineAsync(video.Id, user.Id, Operation.EditVideoMain);
-            if (examine != null)
-            {
-                await _videoService.UpdateData(video, examine);
-            }
-
-            var model = _videoService.GetEditMain(video);
-
-            return model;
+            var query = _videoRepository.GetAll().Where(s => s.Id == id && !s.IsHidden);
+            if (part is null or Operation.EditVideoImages)
+                query = query.Include(s => s.Pictures);
+            if (part is null or Operation.EditVideoRelevanes)
+                query = query
+                    .Include(s => s.Outlinks)
+                    .Include(s => s.Articles)
+                    .Include(s => s.Entries)
+                    .Include(s => s.VideoRelationFromVideoNavigation).ThenInclude(s => s.ToVideoNavigation);
+            return query;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditMainAsync(EditVideoMainViewModel model)
+        protected override Task<BaseEditModel> ProjectAsync(Video video, Operation part) =>
+            Task.FromResult<BaseEditModel>(part switch
+            {
+                Operation.EditVideoMain => _videoService.GetEditMain(video),
+                Operation.EditVideoMainPage => _videoService.GetEditMainPage(video),
+                Operation.EditVideoImages => _videoService.GetEditImages(video),
+                Operation.EditVideoRelevanes => _videoService.GetEditRelevances(video),
+                _ => throw new ArgumentOutOfRangeException(nameof(part))
+            });
+
+        protected override async Task<Result> PrepareAsync(Video value, BaseEditModel input) =>
+            input switch
+            {
+                EditVideoMainViewModel model => await PrepareMain(value, model),
+                EditVideoMainPageViewModel model => PrepareMainPage(value, model),
+                EditVideoImagesViewModel model => PrepareImages(value, model),
+                EditVideoRelevancesViewModel model => await PrepareRelevances(value, model),
+                _ => throw new ArgumentOutOfRangeException(nameof(input))
+            };
+
+        private async Task<Result> PrepareMain(Video newVideo, EditVideoMainViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EditVideoMain))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-
-            //判断名称是否重复
+            model.Name = model.Name?.Trim();
             if (await _videoRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
             {
                 return new Result { Error = "该视频的名称与其他视频重复", Successful = false };
             }
-
-            //查找当前词条
-            var currentVideo = await _videoRepository.FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newVideo = await _videoRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == model.Id);
-
-            if (currentVideo == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的视频", Successful = false };
-            }
-
-            //设置数据
             _videoService.SetDataFromEditMain(newVideo, model);
-
-            var examines = _videoService.ExaminesCompletion(currentVideo, newVideo);
-
-            if (examines.Any(s => s.Value == Operation.EditVideoMain) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditVideoMain);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentVideo, user, examine.Key, Operation.EditVideoMain, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditVideoImagesViewModel>> EditImagesAsync(long Id)
+        private Result PrepareMainPage(Video newVideo, EditVideoMainPageViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var video = await _videoRepository.GetAll().AsNoTracking().Include(s => s.Pictures).FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (video == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishImages))
-            {
-                return NotFound();
-            }
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserVideoActiveExamineAsync(video.Id, user.Id, Operation.EstablishImages);
-            if (examine != null)
-            {
-                await _videoService.UpdateData(video, examine);
-            }
-
-            return _videoService.GetEditImages(video);
+            _videoService.SetDataFromEditMainPage(newVideo, model);
+            return null;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditImagesAsync(EditVideoImagesViewModel model)
+        private Result PrepareImages(Video newVideo, EditVideoImagesViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishImages))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //检查图片链接 是否包含外链
             foreach (var item in model.Images)
             {
                 if (item.Image.Contains("image.cngal.org") == false && item.Image.Contains("pic.cngal.top") == false)
@@ -433,108 +270,19 @@ namespace CnGalWebSite.APIServer.Controllers
                     return new Result { Successful = false, Error = "相册中不能添加外部图片：" + item.Image };
                 }
             }
-            //检查是否重复
             foreach (var item in model.Images)
             {
                 if (model.Images.Count(s => s.Image == item.Image) > 1)
                 {
                     return new Result { Error = "图片链接不能重复，重复的链接：" + item.Image, Successful = false };
-
                 }
             }
-            //查找词条
-            var currentVideo = await _videoRepository.GetAll().Include(s => s.Pictures).FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newVideo = await _videoRepository.GetAll().AsNoTracking().Include(s => s.Pictures).FirstOrDefaultAsync(x => x.Id == model.Id);
-            if (currentVideo == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的视频", Successful = false };
-            }
-
-            //设置数据
             _videoService.SetDataFromEditImages(newVideo, model);
-
-            var examines = _videoService.ExaminesCompletion(currentVideo, newVideo);
-
-            if (examines.Any(s => s.Value == Operation.EditVideoImages) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditVideoImages);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentVideo, user, examine.Key, Operation.EditVideoImages, model.Note);
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditVideoRelevancesViewModel>> EditRelevances(long Id)
+        private async Task<Result> PrepareRelevances(Video newVideo, EditVideoRelevancesViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var video = await _videoRepository.GetAll().AsNoTracking()
-                .Include(s => s.Outlinks)
-                .Include(s => s.Articles)
-                .Include(s => s.Entries)
-                .Include(s => s.VideoRelationFromVideoNavigation).ThenInclude(s => s.ToVideoNavigation)
-                .FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-
-            if (video == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishRelevances))
-            {
-                return NotFound();
-            }
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserVideoActiveExamineAsync(video.Id, user.Id, Operation.EstablishRelevances);
-            if (examine != null)
-            {
-                await _videoService.UpdateData(video, examine);
-            }
-
-            return _videoService.GetEditRelevances(video);
-        }
-
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditRelevances(EditVideoRelevancesViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishRelevances))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //查找词条
-            var currentVideo = await _videoRepository.GetAll()
-              .Include(s => s.Outlinks)
-              .Include(s => s.Articles)
-                .Include(s => s.Entries)
-              .Include(s => s.VideoRelationFromVideoNavigation).ThenInclude(s => s.ToVideoNavigation)
-              .FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newVideo = await _videoRepository.GetAll().AsNoTracking()
-              .Include(s => s.Outlinks)
-              .Include(s => s.Articles)
-               .Include(s => s.Entries)
-              .Include(s => s.VideoRelationFromVideoNavigation).ThenInclude(s => s.ToVideoNavigation)
-              .FirstOrDefaultAsync(x => x.Id == model.Id);
-
-            if (currentVideo == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的视频", Successful = false };
-            }
-            //处理原始数据 删除空项目
             model.Roles.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
             model.staffs.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
             model.Groups.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
@@ -543,31 +291,19 @@ namespace CnGalWebSite.APIServer.Controllers
             model.news.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
             model.videos.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
             model.others.RemoveAll(s => string.IsNullOrWhiteSpace(s.DisplayName));
-
-
-            //预处理 建立词条关联信息
-            //判断关联是否存在
             var entryIds = new List<int>();
             var entryNames = new List<string>();
-
             var articleIds = new List<long>();
             var articleNames = new List<string>();
-
             var videoIds = new List<long>();
             var videoNames = new List<string>();
-
             entryNames.AddRange(model.Games.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             entryNames.AddRange(model.Groups.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             entryNames.AddRange(model.staffs.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             entryNames.AddRange(model.Roles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-            //建立文章关联信息
             articleNames.AddRange(model.articles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             articleNames.AddRange(model.news.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-            //建立视频关联信息
             videoNames.AddRange(model.videos.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
             try
             {
                 entryIds = await _entryService.GetEntryIdsFromNames(entryNames);
@@ -578,96 +314,48 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Successful = false, Error = ex.Message };
             }
-
-            //获取词条文章
             var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
             var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
             var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
-
             _videoService.SetDataFromEditRelevances(newVideo, model, entries, articles, videos);
-
-            var examines = _videoService.ExaminesCompletion(currentVideo, newVideo);
-
-            if (examines.Any(s => s.Value == Operation.EditVideoRelevanes) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditVideoRelevanes);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentVideo, user, examine.Key, Operation.EditVideoRelevanes, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditVideoMainPageViewModel>> EditMainPageAsync(long Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var video = await _videoRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (video == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EditVideoMainPage))
-            {
-                return NotFound();
-            }
-            //获取审核记录
-
-            var examine = await _examineService.GetUserVideoActiveExamineAsync(video.Id, user.Id, Operation.EditVideoMainPage);
-            if (examine != null)
-            {
-                await _videoService.UpdateData(video, examine);
-            }
-
-            return _videoService.GetEditMainPage(video);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditVideoMainViewModel>> EditMainAsync(long id) =>
+            ReadPartAsync<EditVideoMainViewModel>(id, Operation.EditVideoMain);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditMainPageAsync(EditVideoMainPageViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishMain))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //查找词条
-            var currentVideo = await _videoRepository.GetAll().FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newVideo = await _videoRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(x => x.Id == model.Id);
+        public Task<ActionResult<Result>> EditMainAsync(EditVideoMainViewModel model) =>
+            SavePartAsync(model, Operation.EditVideoMain);
 
-            if (currentVideo == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的视频", Successful = false };
-            }
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditVideoImagesViewModel>> EditImagesAsync(long Id) =>
+            ReadPartAsync<EditVideoImagesViewModel>(Id, Operation.EditVideoImages);
 
-            _videoService.SetDataFromEditMainPage(newVideo, model);
+        [HttpPost]
+        public Task<ActionResult<Result>> EditImagesAsync(EditVideoImagesViewModel model) =>
+            SavePartAsync(model, Operation.EditVideoImages);
 
-            var examines = _videoService.ExaminesCompletion(currentVideo, newVideo);
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditVideoRelevancesViewModel>> EditRelevances(long Id) =>
+            ReadPartAsync<EditVideoRelevancesViewModel>(Id, Operation.EditVideoRelevanes);
 
-            if (examines.Any(s => s.Value == Operation.EditVideoMainPage) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditVideoMainPage);
+        [HttpPost]
+        public Task<ActionResult<Result>> EditRelevances(EditVideoRelevancesViewModel model) =>
+            SavePartAsync(model, Operation.EditVideoRelevanes);
 
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentVideo, user, examine.Key, Operation.EditVideoMainPage, model.Note);
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditVideoMainPageViewModel>> EditMainPageAsync(long Id) =>
+            ReadPartAsync<EditVideoMainPageViewModel>(Id, Operation.EditVideoMainPage);
 
-            return new Result { Successful = true };
-        }
+        [HttpPost]
+        public Task<ActionResult<Result>> EditMainPageAsync(EditVideoMainPageViewModel model) =>
+            SavePartAsync(model, Operation.EditVideoMainPage);
 
         [HttpPost]
         public async Task<ActionResult<Result>> CreateAsync(CreateVideoViewModel model)

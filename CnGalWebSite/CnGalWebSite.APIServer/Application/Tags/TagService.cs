@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.APIServer.Application.Helper;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.APIServer.Application.Examines;
+using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.DataModel.ExamineModel.Shared;
 using CnGalWebSite.DataModel.ExamineModel.Tags;
@@ -189,41 +191,17 @@ namespace CnGalWebSite.APIServer.Application.Tags
 
         public async Task UpdateTagDataChildTagsAsync(Tag tag, TagChildTags examine)
         {
-            //序列化相关性列表
-            //先读取词条信息
-            var relevances = tag.InverseParentCodeNavigation;
-
+            var relations = tag.InverseParentCodeNavigation;
             foreach (var item in examine.ChildTags)
             {
-                var isAdd = false;
-
-                //遍历信息列表寻找关键词
-                foreach (var infor in relevances)
+                var existing = relations.FirstOrDefault(x => x.Id == item.TagId);
+                if (existing != null)
                 {
-
-                    if (infor.Id == item.TagId)
-                    {
-                        //查看是否为删除操作
-                        if (item.IsDelete == true)
-                        {
-                            relevances.Remove(infor);
-                            isAdd = true;
-                            break;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
+                    if (item.IsDelete) relations.Remove(existing);
                 }
-                if (isAdd == false && item.IsDelete == false)
+                else if (!item.IsDelete && await _tagRepository.FirstOrDefaultAsync(x => x.Id == item.TagId) is { } related)
                 {
-                    //查找Tag
-                    var tagNew = await _tagRepository.FirstOrDefaultAsync(s => s.Id == item.TagId);
-                    if (tagNew != null)
-                    {
-                        relevances.Add(tagNew);
-                    }
+                    relations.Add(related);
                 }
             }
 
@@ -233,41 +211,17 @@ namespace CnGalWebSite.APIServer.Application.Tags
 
         public async Task UpdateTagDataChildEntriesAsync(Tag tag, TagChildEntries examine)
         {
-            //序列化相关性列表
-            //先读取词条信息
-            var relevances = tag.Entries;
-
+            var relations = tag.Entries;
             foreach (var item in examine.ChildEntries)
             {
-                var isAdd = false;
-
-                //遍历信息列表寻找关键词
-                foreach (var infor in relevances)
+                var existing = relations.FirstOrDefault(x => x.Id == item.EntryId);
+                if (existing != null)
                 {
-
-                    if (infor.Id == item.EntryId)
-                    {
-                        //查看是否为删除操作
-                        if (item.IsDelete == true)
-                        {
-                            relevances.Remove(infor);
-                            isAdd = true;
-                            break;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
+                    if (item.IsDelete) relations.Remove(existing);
                 }
-                if (isAdd == false && item.IsDelete == false)
+                else if (!item.IsDelete && await _entryRepository.FirstOrDefaultAsync(x => x.Id == item.EntryId) is { } related)
                 {
-                    //查找Tag
-                    var entry = await _entryRepository.FirstOrDefaultAsync(s => s.Id == item.EntryId);
-                    if (tag != null)
-                    {
-                        relevances.Add(entry);
-                    }
+                    relations.Add(related);
                 }
             }
 
@@ -364,84 +318,13 @@ namespace CnGalWebSite.APIServer.Application.Tags
         public async Task<TagEditState> GetTagEditState(ApplicationUser user, long tagId)
         {
             var model = new TagEditState();
-            //获取该词条的各部分编辑状态
-            //读取审核信息
-            List<Examine> examineQuery = null;
             if (user != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.TagId == tagId && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditTagMain || s.Operation == Operation.EditTagChildTags || s.Operation == Operation.EditTagChildEntries))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation
-                               })
-                               .ToListAsync();
+                var states = await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Tag, tagId, user.Id, statesOnly: true);
+                model.MainState = states[Operation.EditTagMain];
+                model.ChildTagsState = states[Operation.EditTagChildTags];
+                model.ChildEntriesState = states[Operation.EditTagChildEntries];
             }
-
-            if (user != null)
-            {
-                if (examineQuery.Any(s => s.Operation == Operation.EditTagMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditTagChildTags))
-                {
-                    model.ChildTagsState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditTagChildEntries))
-                {
-                    model.ChildEntriesState = EditState.Preview;
-                }
-
-
-            }
-            //获取各部分状态
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.TagId == tagId && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.ChildTagsState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EditTagChildTags))
-                    {
-                        model.ChildTagsState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ChildTagsState = EditState.Normal;
-                    }
-                }
-                if (model.ChildEntriesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditTagChildEntries))
-                    {
-                        model.ChildEntriesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ChildEntriesState = EditState.Normal;
-                    }
-                }
-
-            }
-
             return model;
         }
 

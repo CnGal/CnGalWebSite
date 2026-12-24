@@ -15,6 +15,33 @@ public sealed class EditRecordUnitOfWork(AppDbContext db, ILogger<EditRecordUnit
 {
     /// <summary>死锁重试次数（含首次执行）。</summary>
     private const int MaxDeadlockAttempts = 3;
+    internal AppDbContext Db => db;
+    private List<Func<Task>> afterCommit;
+
+    internal Task LockTargetAsync(Examine record) => record switch
+    {
+        { EntryId: { } id } => LockAsync<Entry>(id),
+        { ArticleId: { } id } => LockAsync<Article>(id),
+        { VideoId: { } id } => LockAsync<Video>(id),
+        { PeripheryId: { } id } => LockAsync<Periphery>(id),
+        { TagId: { } id } => LockAsync<Tag>(id),
+        { FavoriteFolderId: { } id } => LockAsync<FavoriteFolder>(id),
+        { PlayedGameId: { } id } => LockAsync<PlayedGame>(id),
+        { Operation: Operation.EditUserMain or Operation.UserMainPage } => LockAsync<ApplicationUser>(record.ApplicationUserId),
+        _ => Task.CompletedTask
+    };
+
+    internal async Task LockAsync<T>(object id) where T : class
+    {
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("需要在事务内锁定编辑对象");
+        if (!db.Database.IsMySql()) return;
+        var entity = db.Model.FindEntityType(typeof(T));
+        var table = entity.GetTableName().Replace("`", "``");
+        var key = entity.FindPrimaryKey().Properties.Single().GetColumnName().Replace("`", "``");
+        // 表名和主键来自 EF 元数据，目标 ID 单独参数化。锁定读必须先于普通快照读。
+        var sql = $"SELECT `{key}` FROM `{table}` WHERE `{key}` = {{0}} FOR UPDATE";
+        await db.Database.ExecuteSqlRawAsync(sql, id);
+    }
 
     /// <summary>
     /// 在单个事务中执行审核写入。
@@ -33,6 +60,7 @@ public sealed class EditRecordUnitOfWork(AppDbContext db, ILogger<EditRecordUnit
         var attempts = retryOnDeadlock ? MaxDeadlockAttempts : 1;
         for (var attempt = 1; ; attempt++)
         {
+            afterCommit = [];
             await using var transaction = await db.Database.BeginTransactionAsync();
             try
             {
@@ -45,6 +73,9 @@ public sealed class EditRecordUnitOfWork(AppDbContext db, ILogger<EditRecordUnit
                 }
                 await db.SaveChangesAsync();
                 await transaction.CommitAsync();
+                var callbacks = afterCommit;
+                afterCommit = null;
+                foreach (var callback in callbacks) await AfterCommitAsync(callback);
                 return result;
             }
             catch (Exception error) when (attempt < attempts && IsDeadlock(error))
@@ -63,6 +94,7 @@ public sealed class EditRecordUnitOfWork(AppDbContext db, ILogger<EditRecordUnit
                 db.ChangeTracker.Clear();
                 throw;
             }
+            finally { afterCommit = null; }
         }
     }
 
@@ -79,6 +111,7 @@ public sealed class EditRecordUnitOfWork(AppDbContext db, ILogger<EditRecordUnit
 
     public async Task AfterCommitAsync(Func<Task> action)
     {
+        if (afterCommit != null) { afterCommit.Add(action); return; }
         try { await action(); }
         catch (Exception error) { logger.LogError(error, "审核内容已提交，但更新积分或等级失败。"); }
     }

@@ -42,6 +42,38 @@ dotnet test CnGalWebSite/CnGalWebSite.UnitTest --filter "FullyQualifiedName~Exam
 
 截图输出到仓库 `.cache/examine-screenshots/`。测试结束后可用 Ctrl+C 停止两个本地服务。
 
+## 驳回重编与分区锁定
+
+在仓库根目录运行 SQLite、SDK 和草稿回归测试。
+
+```powershell
+dotnet test CnGalWebSite/CnGalWebSite.UnitTest --filter "FullyQualifiedName~SectionEditTests|FullyQualifiedName~EntryEditFailureTests|FullyQualifiedName~SpaceEditNoChangeTests"
+```
+
+[SectionEditTests](../SectionEditTests.cs) 按 22 个操作验证目标分区回放、读写鉴权、锁定、本人待审稿原样提交和历史保留，并覆盖创建组重提及个人操作。[EntryEditFailureTests](../EntryEditFailureTests.cs) 检查真实 HTTP 请求体、分区版本、0/6/7/8 个请求、超时和草稿恢复。
+
+编辑器浏览器测试复用上文的本地模拟 API。保持 5361 端口上的夹具运行，在单独的终端启动 [EditorHost](EditorHost/Program.cs)，再在另一终端运行测试。两组浏览器测试共享模拟 API，请依次运行。
+
+```powershell
+$env:NO_PROXY='localhost,127.0.0.1'
+dotnet run --project CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/EditorHost --no-launch-profile
+```
+
+```powershell
+$env:NO_PROXY='localhost,127.0.0.1'
+dotnet test CnGalWebSite/CnGalWebSite.UnitTest --filter "FullyQualifiedName~SectionEditBrowserTests"
+```
+
+测试宿主固定使用本机 5168 端口和测试账号，渲染真实词条编辑页。浏览器屏蔽外网，Markdown 使用原文输入框。测试分别以 375px 和 1440px 检查选稿、锁定、原文输入、提交说明、请求数量、版本头和请求体。完成后停止两个本机服务。
+
+MySQL 行锁验收使用单独的本机测试实例。通过环境变量 `CNGAL_TEST_MYSQL` 提供连接字符串，服务器须为 `127.0.0.1`，账号需具备创建及删除测试库的权限。测试创建随机名称的独立数据库，在结束时删除该测试库。
+
+```powershell
+dotnet test CnGalWebSite/CnGalWebSite.UnitTest --filter "FullyQualifiedName~SectionEditMySqlTests"
+```
+
+竞争测试分别让两名用户写入同一分区，以及让同一用户在两个窗口同时恢复创建。验证只有一个写入成功，另一个收到锁定或组版本冲突。
+
 ## 数据语义
 
 审核详情的 `RawContent` 是作者提交的原始文本，`RawBeforeContent` 为正文修改前的原始文本；后者为 null 时只展示提交内容，为空字符串时表示空基准。前端按纯文本计算差异并转义输出，不能把这两个字段作为 HTML 渲染。`EditOverview` 仍提供旧客户端使用的安全 HTML；新前端仅在旧接口未返回 `RawContent` 时解析兼容格式。

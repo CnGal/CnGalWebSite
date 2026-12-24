@@ -54,11 +54,13 @@
         </ChildContent>
     </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false" Width="80px">
+    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false" Width="145px">
         <ChildContent Context="item">
             <a class="edit-record-view" href="@RecordPresentation.RecordUrl(item)" title="查看" aria-label="@($"查看编辑记录 {item.Id}")">
                 <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
             </a>
+            <ReEditAction RecordId="item.Id" Operation="item.Operation" ObjectId="@item.RelatedId"
+                          Author="@item.UserInfor?.Id" Passed="item.IsPassed" />
         </ChildContent>
     </CgDataTableColumn>
 </CgDataTable>

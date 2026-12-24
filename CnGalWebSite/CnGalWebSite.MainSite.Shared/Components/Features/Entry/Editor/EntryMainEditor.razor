@@ -1,3 +1,4 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.Extensions
@@ -10,12 +11,13 @@
 
     @if (Model != null)
     {
+        @if (TypeLocked) { <p>附加信息或关联已锁定，切换类型会重置这些内容。请在解锁后切换。</p> }
         <CgFormGroup Label="类型">
             <div class="entry-type-selector">
                 @foreach (var type in _entryTypes)
                 {
                     var isActive = Model.Type == type;
-                    <button type="button"
+                    <button type="button" disabled="@TypeLocked"
                             class="entry-type-btn @(isActive ? "active" : "")"
                             @onclick="() => OnTypeChanged(type)">
                         <CgMdiIcon Name="@GetEntryTypeIcon(type)" Class="entry-type-icon" aria-hidden="true"/>
@@ -92,6 +94,9 @@
 </section>
 
 @code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
+    private bool TypeLocked => Sections?.Locked(Operation.EstablishAddInfor) == true ||
+        Sections?.Locked(Operation.EstablishRelevances) == true;
     [Parameter] public EditMainViewModel Model { get; set; } = default!;
 
     [Parameter] public EventCallback<EntryType> TypeChanged { get; set; }
@@ -129,6 +134,7 @@
 
     private async Task OnTypeChanged(EntryType newType)
     {
+        if (TypeLocked || Sections?.Locked(Operation.EstablishMain) == true) return;
         Model.Type = newType;
         await TypeChanged.InvokeAsync(newType);
     }

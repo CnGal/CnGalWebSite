@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel.Base;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Entries;
@@ -42,7 +44,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [ApiController]
     [Route("api/entries/[action]")]
-    public class EntriesAPIController : ControllerBase
+    public class EntriesAPIController : SectionEditController<Entry, EstablishEntryViewModel>
     {
         private static readonly SortMap<EntryInformationType, EntryInformationTypeSortField> ListEntryInformationTypesSorting =
             new SortMap<EntryInformationType, EntryInformationTypeSortField>(EntryInformationTypeSortField.Id, EntryInformationTypeSortField.Id)
@@ -89,7 +91,8 @@ namespace CnGalWebSite.APIServer.Controllers
         public EntriesAPIController( IRepository<Article, long> articleRepository, IRepository<Periphery, long> peripheryRepository, IVideoService videoService, IRepository<Lottery, long> lotteryRepository,
         IPerfectionService perfectionService, IRepository<Examine, long> examineRepository, IArticleService articleService, IEditRecordService editRecordService, ILogger<EntriesAPIController> logger, IUserService userService,
         IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<Tag, int> tagRepository, IEntryService entryService, IExamineService examineService, IRepository<Video, long> videoRepository, IQueryService queryService,
-        IRepository<EntryInformationType, long> entryInformationTypeRepository, RecordHistoryService recordHistory, IAiContentService aiContentService)
+        IRepository<EntryInformationType, long> entryInformationTypeRepository, RecordHistoryService recordHistory, IAiContentService aiContentService, EditRecordUnitOfWork work)
+            : base(work, appHelper, editRecordService, EditLayout.Entry)
         {
             
             _entryRepository = entryRepository;
@@ -164,63 +167,13 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             //读取审核信息
-            List<Examine> examineQuery = null;
-            if (user != null)
+            var states = user == null ? null :
+                await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Entry, entry.Id, user.Id);
+            if (states != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.EntryId == entry.Id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EstablishMain || s.Operation == Operation.EstablishMainPage || s.Operation == Operation.EstablishAddInfor || s.Operation == Operation.EstablishImages
-                               || s.Operation == Operation.EstablishRelevances || s.Operation == Operation.EstablishTags || s.Operation == Operation.EstablishAudio || s.Operation == Operation.EstablishWebsite))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation,
-                                   Context = s.Context
-                               })
-                               .ToListAsync();
-            }
-
-            if (user != null)
-            {
-                var examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishMain);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishMainPage);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishAddInfor);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishImages);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishRelevances);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishTags);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishAudio);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
-                examine = examineQuery.FirstOrDefault(s => s.Operation == Operation.EstablishWebsite);
-                if (examine != null)
-                {
-                    await _entryService.UpdateEntryDataAsync(entry, examine);
-                }
+                foreach (var section in EditLayout.Entry.Sections)
+                    if (states[section.Operation] == EditState.Preview)
+                        await _entryService.UpdateEntryDataAsync(entry, states.Pending(section.Operation));
             }
 
             _entryRepository.Clear();
@@ -257,143 +210,19 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
 
-            if (user != null)
+            if (states != null)
             {
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishMainPage))
-                {
-                    model.MainPageState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishAddInfor))
-                {
-                    model.InforState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishImages))
-                {
-                    model.ImagesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishRelevances))
-                {
-                    model.RelevancesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishTags))
-                {
-                    model.TagState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishAudio))
-                {
-                    model.AudioState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EstablishWebsite))
-                {
-                    model.WebsiteState = EditState.Preview;
-                }
+                model.MainState = states[Operation.EstablishMain];
+                model.InforState = states[Operation.EstablishAddInfor];
+                model.MainPageState = states[Operation.EstablishMainPage];
+                model.ImagesState = states[Operation.EstablishImages];
+                model.RelevancesState = states[Operation.EstablishRelevances];
+                model.TagState = states[Operation.EstablishTags];
+                model.AudioState = states[Operation.EstablishAudio];
+                model.WebsiteState = states[Operation.EstablishWebsite];
             }
 
             //获取各部分状态
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.EntryId == entry.Id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-            }
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.InforState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishAddInfor))
-                    {
-                        model.InforState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.InforState = EditState.Normal;
-                    }
-                }
-                if (model.MainPageState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishMainPage))
-                    {
-                        model.MainPageState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainPageState = EditState.Normal;
-                    }
-                }
-                if (model.ImagesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishImages))
-                    {
-                        model.ImagesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ImagesState = EditState.Normal;
-                    }
-                }
-                if (model.RelevancesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EstablishRelevances))
-                    {
-                        model.RelevancesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelevancesState = EditState.Normal;
-                    }
-                }
-                if (model.TagState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishTags))
-                    {
-                        model.TagState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.TagState = EditState.Normal;
-                    }
-                }
-                if (model.AudioState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishAudio))
-                    {
-                        model.AudioState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.AudioState = EditState.Normal;
-                    }
-                }
-                if (model.WebsiteState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EstablishAudio))
-                    {
-                        model.WebsiteState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.WebsiteState = EditState.Normal;
-                    }
-                }
-            }
 
             //增加词条阅读次数
             
@@ -409,128 +238,225 @@ namespace CnGalWebSite.APIServer.Controllers
             return await _entryService.GetPaginatedResult(input);
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditMainViewModel>> EditMainAsync(int id)
+        protected override Task<Target> FindTargetAsync(long id) =>
+            _entryRepository.GetAll().Where(s => s.Id == id && !s.IsHidden)
+                .Select(s => new Target(s.Name, null)).SingleOrDefaultAsync();
+
+        protected override Task ReplayAsync(Entry value, Examine record) => _entryService.UpdateEntryDataAsync(value, record);
+
+        protected override List<KeyValuePair<object, Operation>> Differences(Entry before, Entry after, bool creating) =>
+            _entryService.ExaminesCompletion(before, after, creating);
+
+        protected override IQueryable<Entry> EditQuery(long id, Operation? part)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取词条
-            var entry = await _entryRepository.FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(id, user.Id, Operation.EstablishMain))
-            {
-                return Conflict(new Result { Successful = false, Error = "主要信息有其他用户的修改正在审核，请审核完成后重试" });
-            }
-
-            //获取审核记录
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishMain);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            var model = _entryService.GetEditMainViewModel(entry);
-
-            return model;
+            var query = _entryRepository.GetAll().Where(s => s.Id == id && !s.IsHidden);
+            if (part is null or Operation.EstablishAddInfor)
+                query = query
+                    .Include(s=>s.Booking).ThenInclude(s=>s.Goals)
+                    .Include(s => s.Information).ThenInclude(s => s.Additional)
+                    .Include(s=>s.EntryStaffFromEntryNavigation).ThenInclude(s=>s.ToEntryNavigation)
+                    .Include(s=>s.Releases)
+                    .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation);
+            if (part is null or Operation.EstablishImages)
+                query = query.Include(s => s.Pictures);
+            if (part is null or Operation.EstablishRelevances)
+                query = query
+                    .Include(s => s.Outlinks)
+                    .Include(s => s.Articles)
+                    .Include(s => s.Videos)
+                    .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation);
+            if (part is null or Operation.EstablishTags)
+                query = query.Include(s => s.Tags);
+            if (part is null or Operation.EstablishAudio)
+                query = query.Include(s => s.Audio);
+            if (part is null or Operation.EstablishWebsite)
+                query = query.Include(s => s.WebsiteAddInfor).ThenInclude(s => s.Images);
+            return query;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditMainAsync(EditMainViewModel model)
+        protected override async Task<BaseEditModel> ProjectAsync(Entry entry, Operation part) =>
+            part switch
+            {
+                Operation.EstablishMain => _entryService.GetEditMainViewModel(entry),
+                Operation.EstablishAddInfor => await _entryService.GetEditAddInforViewModel(entry),
+                Operation.EstablishMainPage => _entryService.GetEditMainPageViewModel(entry),
+                Operation.EstablishImages => _entryService.GetEditImagesViewModel(entry),
+                Operation.EstablishRelevances => _entryService.GetEditRelevancesViewModel(entry),
+                Operation.EstablishTags => _entryService.GetEditTagsViewModel(entry),
+                Operation.EstablishAudio => _entryService.GetEditAudioViewModel(entry),
+                Operation.EstablishWebsite => _entryService.GetEditWebsitViewModel(entry),
+                _ => throw new ArgumentOutOfRangeException(nameof(part))
+            };
+
+        protected override async Task<Result> PrepareAsync(Entry value, BaseEditModel input) =>
+            input switch
+            {
+                EditMainViewModel model => await PrepareMain(value, model),
+                EditAddInforViewModel model => await PrepareAddInfor(value, model),
+                EditMainPageViewModel model => PrepareMainPage(value, model),
+                EditImagesViewModel model => PrepareImages(value, model),
+                EditRelevancesViewModel model => await PrepareRelevances(value, model),
+                EditEntryTagViewModel model => await PrepareTags(value, model),
+                EditAudioViewModel model => PrepareAudio(value, model),
+                EditEntryWebsiteViewModel model => PrepareWebsite(value, model),
+                _ => throw new ArgumentOutOfRangeException(nameof(input))
+            };
+
+        private async Task<Result> PrepareMain(Entry newEntry, EditMainViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishMain))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
+            model.Name = model.Name?.Trim();
             var validation = EntryEditNames.Prepare(model);
             if (!validation.Successful)
             {
                 return validation;
             }
-            //判断名称是否重复
             if (await _entryRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
             {
                 return new Result { Error = "该词条的名称与其他词条重复", Successful = false };
             }
-
-            //查找当前词条
-            var currentEntry = await _entryRepository.FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == model.Id);
-
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-
-            //设置数据
             _entryService.SetDataFromEditMainViewModel(newEntry, model);
+            return null;
+        }
 
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishMain) == false)
+        private async Task<Result> PrepareAddInfor(Entry newEntry, EditAddInforViewModel model)
+        {
+            var validation = await EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name));
+            if (!validation.Successful)
             {
-                return new Result { Successful = true };
+                return validation;
             }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishMain);
+            var lotteryId = await FindBookingLotteryIdAsync(model.Booking.LotteryName);
+            if (lotteryId == null)
+            {
+                return new Result { Successful = false, Error = "预约关联抽奖不存在" };
+            }
+            await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model, lotteryId.Value);
+            return null;
+        }
 
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishMain, model.Note);
+        private Result PrepareMainPage(Entry newEntry, EditMainPageViewModel model)
+        {
+            _entryService.SetDataFromEditMainPageViewModel(newEntry, model);
+            return null;
+        }
 
+        private Result PrepareImages(Entry newEntry, EditImagesViewModel model)
+        {
+            foreach (var item in model.Images)
+            {
+                if (item.Image.Contains("image.cngal.org") == false && item.Image.Contains("pic.cngal.top") == false)
+                {
+                    return new Result { Successful = false, Error = "相册中不能添加外部图片：" + item.Image };
+                }
+            }
+            foreach (var item in model.Images)
+            {
+                if (model.Images.Count(s => s.Image == item.Image) > 1)
+                {
+                    return new Result { Error = "图片链接不能重复，重复的链接：" + item.Image, Successful = false };
+                }
+            }
+            _entryService.SetDataFromEditImagesViewModel(newEntry, model);
+            return null;
+        }
 
-            return new Result { Successful = true };
+        private async Task<Result> PrepareRelevances(Entry newEntry, EditRelevancesViewModel model)
+        {
+            await PrepareRelevancesAsync(model);
+            var entryIds = new List<int>();
+            var entryNames = new List<string>();
+            var videoIds = new List<long>();
+            var videoNames = new List<string>();
+            var articleIds = new List<long>();
+            var articleNames = new List<string>();
+            entryNames.AddRange(model.Games.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            entryNames.AddRange(model.Groups.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            entryNames.AddRange(model.staffs.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            entryNames.AddRange(model.Roles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            articleNames.AddRange(model.articles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            articleNames.AddRange(model.news.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            videoNames.AddRange(model.videos.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
+            try
+            {
+                entryIds = await _entryService.GetEntryIdsFromNames(entryNames);
+                articleIds = await _articleService.GetArticleIdsFromNames(articleNames);
+                videoIds = await _videoService.GetIdsFromNames(videoNames);
+            }
+            catch (Exception ex) when (ex is not ConfigurationException)
+            {
+                return new Result { Successful = false, Error = ex.Message };
+            }
+            var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
+            var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
+            var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
+            _entryService.SetDataFromEditRelevancesViewModel(newEntry, model, entries, articles,videos);
+            return null;
+        }
 
+        private async Task<Result> PrepareTags(Entry newEntry, EditEntryTagViewModel model)
+        {
+            var validation = await EntryEditNames.PrepareAsync(model, _tagRepository.GetAll().Select(t => t.Name));
+            if (!validation.Successful)
+            {
+                return validation;
+            }
+            var tags = new List<Tag>();
+            var tagNames = model.Tags.Select(tag => tag.DisplayName).Distinct();
+            foreach (var item in tagNames)
+            {
+                var infor = await _tagRepository.GetAll().Where(s => s.Name == item).FirstOrDefaultAsync();
+                if (infor == null)
+                {
+                    return new Result { Successful = false, Error = "标签 " + item + " 不存在" };
+                }
+                else
+                {
+                    tags.Add(infor);
+                }
+            }
+            _entryService.SetDataFromEditTagsViewModel(newEntry, model, tags);
+            return null;
+        }
+
+        private Result PrepareAudio(Entry newEntry, EditAudioViewModel model)
+        {
+            foreach (var item in model.Audio)
+            {
+                if (model.Audio.Count(s => s.Url == item.Url) > 1)
+                {
+                    return new Result { Error = $"{item.Name} 与其他音频重复了，链接：{item.Url}", Successful = false };
+                }
+            }
+            _entryService.SetDataFromEditAudioViewModel(newEntry, model);
+            return null;
+        }
+
+        private Result PrepareWebsite(Entry newEntry, EditEntryWebsiteViewModel model)
+        {
+            foreach (var item in model.Images)
+            {
+                if (model.Images.Count(s => s.Image == item.Image&&s.Type==item.Type) > 1)
+                {
+                    return new Result { Error = "相同类型的图片链接不能重复，重复的链接：" + item.Image, Successful = false };
+                }
+            }
+            _entryService.SetDataFromEditWebsiteViewModel(newEntry, model);
+            return null;
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditAddInforViewModel>> EditAddInforAsync(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var entry = await _entryRepository.GetAll().AsNoTracking()
-                .Include(s=>s.Booking).ThenInclude(s=>s.Goals)
-                .Include(s => s.Information)
-                .Include(s=>s.EntryStaffFromEntryNavigation).ThenInclude(s=>s.ToEntryNavigation)
-                .Include(s=>s.Releases)
-                .FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(entry.Id, user.Id, Operation.EstablishAddInfor))
-            {
-                return Conflict(new Result { Successful = false, Error = "附加信息有其他用户的修改正在审核，请审核完成后重试" });
-            }
-            //获取审核记录
-            //根据类别生成首个视图模型
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditMainViewModel>> EditMainAsync(int id) =>
+            ReadPartAsync<EditMainViewModel>(id, Operation.EstablishMain);
 
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishAddInfor);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-            examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishMain);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
+        [HttpPost]
+        public Task<ActionResult<Result>> EditMainAsync(EditMainViewModel model) =>
+            SavePartAsync(model, Operation.EstablishMain);
 
-            return await _entryService.GetEditAddInforViewModel(entry);
-        }
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditAddInforViewModel>> EditAddInforAsync(int Id) =>
+            ReadPartAsync<EditAddInforViewModel>(Id, Operation.EstablishAddInfor);
 
         private async Task<int?> FindBookingLotteryIdAsync(string name)
         {
@@ -553,614 +479,66 @@ namespace CnGalWebSite.APIServer.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditAddInforAsync(EditAddInforViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishAddInfor))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll()
-                .Include(s => s.Booking).ThenInclude(s => s.Goals)
-                .Include(s => s.Information)
-                .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-                .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-                .Include(s => s.Releases)
-                .FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking()
-                .Include(s => s.Booking).ThenInclude(s => s.Goals)
-                .Include(s => s.Information)
-                .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-                .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-                .Include(s => s.Releases)
-                .FirstOrDefaultAsync(x => x.Id == model.Id);
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-            //检查预约关联抽奖是否存在
-            var validation = await EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name));
-            if (!validation.Successful)
-            {
-                return validation;
-            }
-            var lotteryId = await FindBookingLotteryIdAsync(model.Booking.LotteryName);
-            if (lotteryId == null)
-            {
-                return new Result { Successful = false, Error = "预约关联抽奖不存在" };
-            }
-
-
-            //设置数据
-            await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model, lotteryId.Value);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishAddInfor) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishAddInfor);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishAddInfor, model.Note);
-
-            return new Result { Successful = true };
-        }
+        public Task<ActionResult<Result>> EditAddInforAsync(EditAddInforViewModel model) =>
+            SavePartAsync(model, Operation.EstablishAddInfor);
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditImagesViewModel>> EditImagesAsync(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var entry = await _entryRepository.GetAll().AsNoTracking().Include(s => s.Pictures).FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishImages))
-            {
-                return Conflict(new Result { Successful = false, Error = "图片有其他用户的修改正在审核，请审核完成后重试" });
-            }
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishImages);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            return _entryService.GetEditImagesViewModel(entry);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditImagesViewModel>> EditImagesAsync(int Id) =>
+            ReadPartAsync<EditImagesViewModel>(Id, Operation.EstablishImages);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditImagesAsync(EditImagesViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishImages))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //检查图片链接 是否包含外链
-            foreach (var item in model.Images)
-            {
-                if (item.Image.Contains("image.cngal.org") == false && item.Image.Contains("pic.cngal.top") == false)
-                {
-                    return new Result { Successful = false, Error = "相册中不能添加外部图片：" + item.Image };
-                }
-            }
-            //检查是否重复
-            foreach (var item in model.Images)
-            {
-                if (model.Images.Count(s => s.Image == item.Image) > 1)
-                {
-                    return new Result { Error = "图片链接不能重复，重复的链接：" + item.Image, Successful = false };
-
-                }
-            }
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll().Include(s => s.Pictures).FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking().Include(s => s.Pictures).FirstOrDefaultAsync(x => x.Id == model.Id);
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-
-            //设置数据
-            _entryService.SetDataFromEditImagesViewModel(newEntry, model);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishImages) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishImages);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishImages, model.Note);
-
-
-
-            return new Result { Successful = true };
-
-        }
+        public Task<ActionResult<Result>> EditImagesAsync(EditImagesViewModel model) =>
+            SavePartAsync(model, Operation.EstablishImages);
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditRelevancesViewModel>> EditRelevances(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var entry = await _entryRepository.GetAll().AsNoTracking()
-                .Include(s => s.Outlinks)
-                .Include(s => s.Articles)
-                .Include(s => s.Videos)
-                .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-                .FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishRelevances))
-            {
-                return Conflict(new Result { Successful = false, Error = "关联内容有其他用户的修改正在审核，请审核完成后重试" });
-            }
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishRelevances);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-            examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishMain);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            return _entryService.GetEditRelevancesViewModel(entry);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditRelevancesViewModel>> EditRelevances(int Id) =>
+            ReadPartAsync<EditRelevancesViewModel>(Id, Operation.EstablishRelevances);
 
         private Task PrepareRelevancesAsync(EditRelevancesViewModel model) =>
             EntryEditNames.PrepareAsync(model, _entryRepository.GetAll().Select(e => e.Name),
                 _articleRepository.GetAll().Select(a => a.Name), _videoRepository.GetAll().Select(v => v.Name));
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditRelevances(EditRelevancesViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishRelevances))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll()
-              .Include(s => s.Outlinks)
-              .Include(s => s.Articles)
-              .Include(s => s.Videos)
-              .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-              .FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking()
-              .Include(s => s.Outlinks)
-              .Include(s => s.Videos)
-              .Include(s => s.Articles)
-              .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
-              .FirstOrDefaultAsync(x => x.Id == model.Id);
-
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-            await PrepareRelevancesAsync(model);
-
-            //预处理 建立词条关联信息
-            //判断关联是否存在
-            var entryIds = new List<int>();
-            var entryNames = new List<string>();
-
-            var videoIds = new List<long>();
-            var videoNames = new List<string>();
-
-            var articleIds = new List<long>();
-            var articleNames = new List<string>();
-
-            entryNames.AddRange(model.Games.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-            entryNames.AddRange(model.Groups.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-            entryNames.AddRange(model.staffs.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-            entryNames.AddRange(model.Roles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-            //建立文章关联信息
-            articleNames.AddRange(model.articles.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-            articleNames.AddRange(model.news.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-            //视频
-            videoNames.AddRange(model.videos.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
-            try
-            {
-                entryIds = await _entryService.GetEntryIdsFromNames(entryNames);
-                articleIds = await _articleService.GetArticleIdsFromNames(articleNames);
-                videoIds = await _videoService.GetIdsFromNames(videoNames);
-            }
-            catch (Exception ex) when (ex is not ConfigurationException)
-            {
-                return new Result { Successful = false, Error = ex.Message };
-            }
-            //获取词条文章
-            var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
-            var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
-            var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
-
-            _entryService.SetDataFromEditRelevancesViewModel(newEntry, model, entries, articles,videos);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishRelevances) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishRelevances);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishRelevances, model.Note);
-
-
-            return new Result { Successful = true };
-
-        }
+        public Task<ActionResult<Result>> EditRelevances(EditRelevancesViewModel model) =>
+            SavePartAsync(model, Operation.EstablishRelevances);
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditMainPageViewModel>> EditMainPageAsync(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var entry = await _entryRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishMainPage))
-            {
-                return Conflict(new Result { Successful = false, Error = "介绍有其他用户的修改正在审核，请审核完成后重试" });
-            }
-            //获取审核记录
-
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishMainPage);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            return _entryService.GetEditMainPageViewModel(entry);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditMainPageViewModel>> EditMainPageAsync(int Id) =>
+            ReadPartAsync<EditMainPageViewModel>(Id, Operation.EstablishMainPage);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditMainPageAsync(EditMainPageViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishMain))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll().FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(x => x.Id == model.Id);
-
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-
-            _entryService.SetDataFromEditMainPageViewModel(newEntry, model);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishMainPage) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishMainPage);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishMainPage, model.Note);
-
-            return new Result { Successful = true };
-        }
+        public Task<ActionResult<Result>> EditMainPageAsync(EditMainPageViewModel model) =>
+            SavePartAsync(model, Operation.EstablishMainPage);
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditEntryTagViewModel>> EditTags(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取词条
-            var entry = await _entryRepository.GetAll().Include(s => s.Tags).FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishTags))
-            {
-                return Conflict(new Result { Successful = false, Error = "标签有其他用户的修改正在审核，请审核完成后重试" });
-            }
-
-            //获取用户审核记录
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishTags);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            return _entryService.GetEditTagsViewModel(entry);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditEntryTagViewModel>> EditTags(int Id) =>
+            ReadPartAsync<EditEntryTagViewModel>(Id, Operation.EstablishTags);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditTagsAsync(EditEntryTagViewModel model)
-        {
-            var validation = await EntryEditNames.PrepareAsync(model, _tagRepository.GetAll().Select(t => t.Name));
-            if (!validation.Successful)
-            {
-                return validation;
-            }
-
-
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishTags))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll().Include(s => s.Tags).FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking().Include(s => s.Tags).FirstOrDefaultAsync(x => x.Id == model.Id);
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-
-            //预处理 建立词条关联信息
-            //判断关联是否存在
-            var tags = new List<Tag>();
-
-            var tagNames = model.Tags.Select(tag => tag.DisplayName).Distinct();
-
-            foreach (var item in tagNames)
-            {
-                var infor = await _tagRepository.GetAll().Where(s => s.Name == item).FirstOrDefaultAsync();
-                if (infor == null)
-                {
-                    return new Result { Successful = false, Error = "标签 " + item + " 不存在" };
-                }
-                else
-                {
-                    tags.Add(infor);
-                }
-            }
-            _entryService.SetDataFromEditTagsViewModel(newEntry, model, tags);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishTags) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishTags);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishTags, model.Note);
-
-
-            return new Result { Successful = true };
-
-        }
+        public Task<ActionResult<Result>> EditTagsAsync(EditEntryTagViewModel model) =>
+            SavePartAsync(model, Operation.EstablishTags);
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditAudioViewModel>> EditAudioAsync(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var entry = await _entryRepository.GetAll().AsNoTracking().Include(s => s.Audio).FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishAudio))
-            {
-                return Conflict(new Result { Successful = false, Error = "音频有其他用户的修改正在审核，请审核完成后重试" });
-            }
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishAudio);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            return _entryService.GetEditAudioViewModel(entry);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditAudioViewModel>> EditAudioAsync(int Id) =>
+            ReadPartAsync<EditAudioViewModel>(Id, Operation.EstablishAudio);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditAudioAsync(EditAudioViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishAudio))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //检查是否重复
-            foreach (var item in model.Audio)
-            {
-                if (model.Audio.Count(s => s.Url == item.Url) > 1)
-                {
-                    return new Result { Error = $"{item.Name} 与其他音频重复了，链接：{item.Url}", Successful = false };
-
-                }
-            }
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll().Include(s => s.Audio).FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking().Include(s => s.Audio).FirstOrDefaultAsync(x => x.Id == model.Id);
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-
-            //设置数据
-            _entryService.SetDataFromEditAudioViewModel(newEntry, model);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishAudio) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishAudio);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishAudio, model.Note);
-
-
-            return new Result { Successful = true };
-
-        }
+        public Task<ActionResult<Result>> EditAudioAsync(EditAudioViewModel model) =>
+            SavePartAsync(model, Operation.EstablishAudio);
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EditEntryWebsiteViewModel>> EditWebsiteAsync(int Id)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var entry = await _entryRepository.GetAll().AsNoTracking()
-                .Include(s => s.WebsiteAddInfor).ThenInclude(s => s.Images)
-                .FirstOrDefaultAsync(s => s.Id == Id && s.IsHidden != true);
-            if (entry == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(Id, user.Id, Operation.EstablishWebsite))
-            {
-                return Conflict(new Result { Successful = false, Error = "官方网站有其他用户的修改正在审核，请审核完成后重试" });
-            }
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserEntryActiveExamineAsync(entry.Id, user.Id, Operation.EstablishWebsite);
-            if (examine != null)
-            {
-                await _entryService.UpdateEntryDataAsync(entry, examine);
-            }
-
-            return _entryService.GetEditWebsitViewModel(entry);
-        }
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditEntryWebsiteViewModel>> EditWebsiteAsync(int Id) =>
+            ReadPartAsync<EditEntryWebsiteViewModel>(Id, Operation.EstablishWebsite);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EditWebsiteAsync(EditEntryWebsiteViewModel model)
-        {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _appHelper.IsEntryLockedAsync(model.Id, user.Id, Operation.EstablishWebsite))
-            {
-                return new Result { Error = "当前词条该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-
-            //检查是否重复
-            foreach (var item in model.Images)
-            {
-                if (model.Images.Count(s => s.Image == item.Image&&s.Type==item.Type) > 1)
-                {
-                    return new Result { Error = "相同类型的图片链接不能重复，重复的链接：" + item.Image, Successful = false };
-
-                }
-            }
-
-            //查找词条
-            var currentEntry = await _entryRepository.GetAll()
-                .Include(s => s.WebsiteAddInfor).ThenInclude(s => s.Images)
-                .FirstOrDefaultAsync(x => x.Id == model.Id);
-            var newEntry = await _entryRepository.GetAll().AsNoTracking()
-                .Include(s => s.WebsiteAddInfor).ThenInclude(s => s.Images)
-                .FirstOrDefaultAsync(x => x.Id == model.Id);
-            if (currentEntry == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的词条", Successful = false };
-            }
-
-            //设置数据
-            _entryService.SetDataFromEditWebsiteViewModel(newEntry, model);
-
-            var examines = _entryService.ExaminesCompletion(currentEntry, newEntry);
-
-            if (examines.Any(s => s.Value == Operation.EstablishWebsite) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EstablishWebsite);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentEntry, user, examine.Key, Operation.EstablishWebsite, model.Note);
-
-
-
-            return new Result { Successful = true };
-
-        }
+        public Task<ActionResult<Result>> EditWebsiteAsync(EditEntryWebsiteViewModel model) =>
+            SavePartAsync(model, Operation.EstablishWebsite);
 
         [HttpPost]
         public async Task<ActionResult<Result>> EstablishEntryAsync(EstablishEntryViewModel model)

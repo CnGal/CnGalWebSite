@@ -1,3 +1,4 @@
+@inject ICurrentUserAccessor CurrentUser
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 @page "/space/edit"
@@ -19,7 +20,7 @@
 
 <CgPageMeta Title="编辑个人空间" />
 
-@if (Session.IsLoading)
+@if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
     <section class="space-edit-loading" aria-label="加载中">
         <div class="space-edit-loading-spinner"></div>
@@ -30,13 +31,18 @@ else if (Session.LoadErrorMessage != null)
 {
     <section class="space-edit-error">
         <h1>加载失败</h1>
+        @if (ReEditId.HasValue)
+        {
+            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
+            <a href="@($"/space/edit")">进入普通编辑</a>
+        }
         <p>@Session.LoadErrorMessage</p>
         <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
     </section>
 }
 else if (Session.Model != null)
 {
-    <article class="space-edit-page" @ref="_editRoot" data-cg-edit-root>
+    <article @key="Session" class="space-edit-page" @ref="_editRoot" data-cg-edit-root>
         <div class="space-edit-layout">
             <SpaceEditorSidebar IsSubmitting="Session.IsSubmitting"
                                 HasDraftRecovered="Session.HasDraftRecovered"
@@ -45,10 +51,15 @@ else if (Session.Model != null)
                                 OnCancel="Session.Cancel" />
 
             <main class="space-edit-main">
+                <CgRecoveryNote Recovery="Session.Recovery" />
+                @if (Session.PreviousDraft != null)
+                {
+                    <CgButton Variant="outline" OnClick="Session.ContinueDraft">继续上次草稿</CgButton>
+                }
                 <SpaceProfileEditor Model="Session.Model.UserData" />
                 <SpaceAccountEditor Model="Session.Model.UserData" />
                 <SpacePrivacyEditor Model="Session.Model.UserData" />
-                <SpaceMainPageEditor Model="Session.Model.MainPage" />
+                <SpaceMainPageEditor @key="Session.Model.MainPage" Model="Session.Model.MainPage" />
             </main>
         </div>
 
@@ -57,15 +68,20 @@ else if (Session.Model != null)
 
 @code {
 
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
     private EditSessionHost<SpaceEditSession>? _sessions;
     private SpaceEditSession Session => _sessions!.Current;
     private ElementReference _editRoot;
-    protected override Task OnParametersSetAsync()
+    private long _routeVersion;
+    protected override async Task OnParametersSetAsync()
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
-        return _sessions.SetAsync("space", () =>
+        var version = ++_routeVersion;
+        var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"space:{userId}:{ReEditId}", () =>
         {
-            var session = new SpaceEditSession(SpaceCommandService, NavigationManager, LocalStorage, ToastService);
+            var session = new SpaceEditSession(SpaceCommandService, NavigationManager, LocalStorage, ToastService) { UserId = userId, ReEditId = ReEditId };
             session.Draft.Dispatch = work => InvokeAsync(work);
             session.Draft.FlushInputs = () => CgMarkdownEditor.FlushAllAsync(JS, _editRoot);
             return session;

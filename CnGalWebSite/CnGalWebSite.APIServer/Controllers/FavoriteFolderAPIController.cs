@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.AiContent;
@@ -88,12 +89,15 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IQueryService _queryService;
         private readonly IAiContentService _aiContentService;
 
+        private readonly EditRecordUnitOfWork _editWork;
+
         public FavoriteFolderAPIController(IRepository<FavoriteFolder, long> favoriteFolderRepository, IRepository<Periphery, long> peripheryRepository, IRepository<Video, long> videoRepository, IRepository<Tag, long> tagRepository,
         IRepository<ApplicationUser, string> userRepository, IRepository<FavoriteObject, long> favoriteObjectRepository, IRepository<Examine, long> examineRepository,
          IFavoriteObjectService favoriteObjectService, IEditRecordService editRecordService, IUserService userService, IQueryService queryService,
         IRepository<Article, long> articleRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IFavoriteFolderService favoriteFolderService,
-        IAiContentService aiContentService)
+        IAiContentService aiContentService, EditRecordUnitOfWork editWork)
         {
+            _editWork = editWork;
             
             _entryRepository = entryRepository;
             _appHelper = appHelper;
@@ -798,42 +802,52 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<EditFavoriteFolderViewModel>> EditFavoriteFolderAsync(long id)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //判断是否为管理员
-            var isAdmin = _userService.CheckCurrentUserRole( "Admin");
-            //获取收藏夹
-            var folder = await _favoriteFolderRepository.GetAll().Include(s => s.ApplicationUser).FirstOrDefaultAsync(s => s.Id == id);
-            if (folder == null)
+            var response = await GetEditFormAsync(id);
+            if (response.Value == null) return response.Result;
+            if (response.Value.Sections.Single().State == EditState.Locked) return Conflict(FolderLocked());
+            return response.Value.Data;
+        }
+
+        private static Result FolderLocked() => new() { Code = "SECTION_LOCKED", Error = "其他用户的修改正在审核，收藏夹暂时只读。" };
+
+        private static EditFavoriteFolderViewModel ProjectFolder(FavoriteFolder folder) => new()
+        {
+            Id = folder.Id, Name = folder.Name, MainImage = folder.MainImage, BriefIntroduction = folder.BriefIntroduction,
+            ShowPublicly = folder.ShowPublicly, IsDefault = folder.IsDefault, IsHidden = folder.IsHidden
+        };
+
+        [HttpGet("{id:long}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<EditFormResponse<EditFavoriteFolderViewModel>>> GetEditFormAsync(long id, [FromQuery] long? reEditId = null)
+        {
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext, createIfMissing: false);
+            if (user == null) return Unauthorized();
+            using var scope = new RecordReadScope(_editWork.Db);
+            var folder = await _favoriteFolderRepository.GetAll().AsNoTracking().SingleOrDefaultAsync(s => s.Id == id);
+            if (folder == null || folder.ApplicationUserId != user.Id && !_userService.CheckCurrentUserRole("Admin")) return NotFound();
+            const Operation op = Operation.EditFavoriteFolderMain;
+            var history = _editWork.Db.Examines.AsNoTracking();
+            var locked = await SectionQuery.LockedAsync(history, id, user.Id, op);
+            var mine = history.Where(e => e.FavoriteFolderId == id && e.ApplicationUserId == user.Id && e.Operation == op);
+            var pending = locked ? null : await mine.Where(e => e.IsPassed == null).OrderByDescending(e => e.ApplyTime)
+                .ThenByDescending(e => e.Id).FirstOrDefaultAsync();
+            if (pending != null) _favoriteFolderService.UpdateData(folder, pending);
+            var form = new EditFormResponse<EditFavoriteFolderViewModel>
             {
-                return NotFound();
-            }
-            //判断是否有权限编辑
-            if (folder.ApplicationUserId != user.Id && isAdmin == false)
+                Mode = EditMode.Existing, Data = ProjectFolder(folder),
+                Sections = [new(op, locked ? EditState.Locked : pending != null ? EditState.Preview : EditState.Normal)]
+            };
+            if (reEditId == null) return form;
+            var record = await mine.SingleOrDefaultAsync(e => e.Id == reEditId && e.IsPassed == false);
+            if (record == null || !SectionQuery.SingleTarget(record)) return NotFound();
+            form.Recovery = new() { RecordId = record.Id, Comments = record.Comments, Note = record.Note, Targets = [op] };
+            if (!locked)
             {
-                return NotFound();
+                var source = await _favoriteFolderRepository.GetAll().AsNoTracking().SingleAsync(s => s.Id == id);
+                _favoriteFolderService.UpdateData(source, record);
+                form.Recovery.Parts.EditFavoriteFolderMain = ProjectFolder(source);
             }
-
-            //获取审核记录
-            var examines = await _examineRepository.GetAllListAsync(s => s.FavoriteFolderId ==id && s.ApplicationUserId == user.Id
-              && (s.Operation == Operation.EditFavoriteFolderMain) && s.IsPassed == null);
-
-            var examine = examines.FirstOrDefault(s => s.Operation == Operation.EditFavoriteFolderMain);
-            if (examine != null)
-            {
-                _favoriteFolderService.UpdateData(folder, examine);
-            }
-
-            EditFavoriteFolderViewModel model = new();
-            model.Name = folder.Name;
-            model.Id = folder.Id;
-            model.BriefIntroduction = folder.BriefIntroduction;
-            model.IsDefault = folder.IsDefault;
-            model.IsHidden=folder.IsHidden;
-            model.ShowPublicly=folder.ShowPublicly;
-            model.MainImage = folder.MainImage;
-
-            return model;
+            return form;
         }
 
         /// <summary>
@@ -844,54 +858,56 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> EditFavoriteFolderAsync(EditFavoriteFolderViewModel model)
         {
-            //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //判断是否为管理员
-            var isAdmin = _userService.CheckCurrentUserRole( "Admin");
-            //获取收藏夹
-            var folder = await _favoriteFolderRepository.GetAll().Include(s => s.ApplicationUser).FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (folder == null)
+            if (user == null) return Unauthorized();
+            return await _editWork.RunAsync(async () =>
             {
-                return NotFound();
-            }
-            //判断是否有权限编辑
-            if (folder.ApplicationUserId != user.Id && isAdmin == false)
-            {
-                return NotFound();
-            }
-
-
-            if (model.Name != folder.Name || model.BriefIntroduction != folder.BriefIntroduction || model.ShowPublicly != folder.ShowPublicly || model.MainImage != folder.MainImage)
-            {
-                if (model.ShowPublicly)
+                await _editWork.LockAsync<FavoriteFolder>(model.Id);
+                var folder = await _favoriteFolderRepository.GetAll().SingleOrDefaultAsync(s => s.Id == model.Id);
+                if (folder == null || folder.ApplicationUserId != user.Id && !_userService.CheckCurrentUserRole("Admin"))
+                    return new Result { Code = "EDIT_FORBIDDEN", Error = "收藏夹不可用" };
+                const Operation op = Operation.EditFavoriteFolderMain;
+                if (await SectionQuery.LockedAsync(_editWork.Db.Examines, model.Id, user.Id, op)) return FolderLocked();
+                var pending = await _editWork.Db.Examines.AsNoTracking()
+                    .Where(e => e.FavoriteFolderId == model.Id && e.ApplicationUserId == user.Id && e.IsPassed == null && e.Operation == op)
+                    .OrderByDescending(e => e.ApplyTime).ThenByDescending(e => e.Id).FirstOrDefaultAsync();
+                var current = folder;
+                if (pending != null)
                 {
-                    var favoriteFolderMain = new FavoriteFolderMain
-                    {
-                        BriefIntroduction = model.BriefIntroduction,
-                        ShowPublicly = model.ShowPublicly,
-                        MainImage = model.MainImage,
-                        Name = model.Name,
-                    };
-
-                    //保存并尝试应用审核记录
-                    await _editRecordService.SaveAndApplyEditRecord(folder, user, favoriteFolderMain, Operation.EditFavoriteFolderMain, "");
+                    current = await _favoriteFolderRepository.GetAll().AsNoTracking().SingleAsync(s => s.Id == model.Id);
+                    _favoriteFolderService.UpdateData(current, pending);
                 }
-            }
-            else
-            {
-                folder.Name = model.Name;
-                folder.BriefIntroduction = model.BriefIntroduction;
-                folder.MainImage = model.MainImage;
-                folder.ShowPublicly = model.ShowPublicly;
-            }
-
-            folder.LastEditTime = DateTime.Now.ToCstTime();
-            folder.IsDefault = model.IsDefault;         
-            folder.IsHidden = model.IsHidden;
-          
-            await _favoriteFolderRepository.UpdateAsync(folder);
-
-            return new Result { Successful = true };
+                bool Different(FavoriteFolder value) => model.Name != value.Name || model.ShowPublicly != value.ShowPublicly ||
+                    (model.BriefIntroduction ?? "") != (value.BriefIntroduction ?? "") || (model.MainImage ?? "") != (value.MainImage ?? "");
+                var changed = Different(current);
+                var direct = folder.IsDefault != model.IsDefault || folder.IsHidden != model.IsHidden;
+                if (!changed && !direct) return new Result { Successful = true, Outcome = "Unchanged" };
+                if (changed && string.IsNullOrWhiteSpace(model.Name)) return new Result { Error = "请填写收藏夹名称。" };
+                if (changed && pending != null && !Different(folder))
+                    return new Result { Code = "PENDING_UNCHANGED", Error = "提交值与正式版本相同，原待审稿仍有效。" };
+                if (changed && model.ShowPublicly)
+                {
+                    var data = new FavoriteFolderMain { BriefIntroduction = model.BriefIntroduction,
+                        ShowPublicly = true, MainImage = model.MainImage, Name = model.Name };
+                    await _editRecordService.SaveAndApplyEditRecord(folder, user, data, op, model.Note);
+                }
+                else if (changed)
+                {
+                    folder.Name = model.Name;
+                    folder.BriefIntroduction = model.BriefIntroduction;
+                    folder.MainImage = model.MainImage;
+                    folder.ShowPublicly = false;
+                }
+                if (direct || changed && !model.ShowPublicly)
+                {
+                    folder.LastEditTime = DateTime.Now.ToCstTime();
+                    folder.IsDefault = model.IsDefault;
+                    folder.IsHidden = model.IsHidden;
+                    await _favoriteFolderRepository.UpdateAsync(folder);
+                }
+                return new Result { Successful = true, Outcome = changed && model.ShowPublicly &&
+                    !await _editRecordService.CheckUserExaminePermission(folder, user) ? "Pending" : "Applied" };
+            }, result => result.Successful);
         }
 
         /// <summary>

@@ -1,4 +1,6 @@
-﻿
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.APIServer.Application.Examines;
+
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.DataModel.ExamineModel.Entries;
@@ -764,7 +766,7 @@ namespace CnGalWebSite.APIServer.Application.Videos
             }
 
             //第四部分 主页
-            if (newVideo.MainPage != currentVideo.MainPage)
+            if (!MarkdownContentComparer.AreEquivalent(newVideo.MainPage, currentVideo.MainPage))
             {
                 //序列化
                 var resulte = newVideo.MainPage;
@@ -799,96 +801,14 @@ namespace CnGalWebSite.APIServer.Application.Videos
         public async Task<VideoEditState> GetEditState(ApplicationUser user, long id)
         {
             var model = new VideoEditState();
-            //获取该词条的各部分编辑状态
-            //读取审核信息
-            List<Examine> examineQuery = null;
             if (user != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.VideoId == id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditVideoImages || s.Operation == Operation.EditVideoMain || s.Operation == Operation.EditVideoMainPage || s.Operation == Operation.EditVideoRelevanes))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation
-                               })
-                               .ToListAsync();
+                var states = await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Video, id, user.Id, statesOnly: true);
+                model.MainState = states[Operation.EditVideoMain];
+                model.MainPageState = states[Operation.EditVideoMainPage];
+                model.ImagesState = states[Operation.EditVideoImages];
+                model.RelevancesState = states[Operation.EditVideoRelevanes];
             }
-
-            if (user != null)
-            {
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoMainPage))
-                {
-                    model.MainPageState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoRelevanes))
-                {
-                    model.RelevancesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditVideoImages))
-                {
-                    model.ImagesState = EditState.Preview;
-                }
-            }
-            //获取各部分状态
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.VideoId == id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.MainPageState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EditVideoMainPage))
-                    {
-                        model.MainPageState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainPageState = EditState.Normal;
-                    }
-                }
-                if (model.RelevancesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoRelevanes))
-                    {
-                        model.RelevancesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelevancesState = EditState.Normal;
-                    }
-                }
-                if (model.ImagesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditVideoImages))
-                    {
-                        model.ImagesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ImagesState = EditState.Normal;
-                    }
-                }
-            }
-
             return model;
         }
 

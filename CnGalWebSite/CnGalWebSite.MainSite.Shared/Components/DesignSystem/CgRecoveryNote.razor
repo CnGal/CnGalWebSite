@@ -1,0 +1,14 @@
+@using CnGalWebSite.DataModel.ViewModel.Editing
+@if (Recovery != null)
+{
+    <CgAlert Variant="info">
+        <a href="@($"/examine?Id={Recovery.RecordId}")">驳回记录 #@Recovery.RecordId</a>
+        @if (!string.IsNullOrWhiteSpace(Recovery.Comments)) { <p>审核批注　@Recovery.Comments</p> }
+        @if (!string.IsNullOrWhiteSpace(Recovery.Note)) { <p>原提交说明　@Recovery.Note</p> }
+        @if (!Locked) { <p>已载入驳回稿。如有变化，提交后会更新该部分已有的待审稿。</p> }
+    </CgAlert>
+}
+@code {
+    [Parameter] public EditRecovery? Recovery { get; set; }
+    [Parameter] public bool Locked { get; set; }
+}

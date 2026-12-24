@@ -1,3 +1,5 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Examines;
@@ -77,11 +79,14 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IRepository<UserIntegral, string> _userIntegralRepository;
         private readonly IRepository<PlayedGame, long> _playedGameRepository;
 
+        private readonly EditRecordUnitOfWork _editWork;
+
         public SpaceAPIController(IRepository<Message, int> messageRepository, IMessageService messageService, IAppHelper appHelper, IRepository<ApplicationUser, long> userRepository, IRepository<Entry, int> entryRepository, IRepository<Video, long> videoRepository,
          IRepository<SignInDay, long> signInDayRepository, IRepository<Article, long> articleRepository, IUserService userService, IRepository<UserCertification, long> userCertificationRepository, IRepository<PlayedGame, long> playedGameRepository,
         IRepository<Examine, long> examineRepository, IExamineService examineService, IRankService rankService, IRepository<FavoriteObject, long> favoriteObjectRepository, IEditRecordService editRecordService, IRepository<UserAddress, long> userAddressRepository,
-        ISteamInforService steamInforService, IQueryService queryService, IRepository<UserIntegral, string> userIntegralRepository)
+        ISteamInforService steamInforService, IQueryService queryService, IRepository<UserIntegral, string> userIntegralRepository, EditRecordUnitOfWork editWork)
         {
+            _editWork = editWork;
             _examineRepository = examineRepository;
             _examineService = examineService;
             _appHelper = appHelper;
@@ -344,16 +349,64 @@ namespace CnGalWebSite.APIServer.Controllers
         }
 
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<EditFormResponse<EditParts>>> GetEditFormAsync([FromQuery] long? reEditId = null)
+        {
+            using var scope = new RecordReadScope(_editWork.Db);
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext, createIfMissing: false);
+            if (user == null) return Unauthorized();
+            var data = new EditParts
+            {
+                EditUserMain = (await EditUserDataAsync()).Value,
+                UserMainPage = (await EditMainPageAsync()).Value
+            };
+            var result = new EditFormResponse<EditParts> { Mode = EditMode.Existing, Data = data };
+            if (reEditId == null) return result;
+            var record = await _editWork.Db.Examines.SingleOrDefaultAsync(e => e.Id == reEditId &&
+                e.ApplicationUserId == user.Id && e.IsPassed == false &&
+                (e.Operation == Operation.UserMainPage || e.Operation == Operation.EditUserMain) &&
+                e.EntryId == null && e.ArticleId == null && e.VideoId == null && e.TagId == null && e.CommentId == null &&
+                e.PeripheryId == null && e.PlayedGameId == null && e.DisambigId == null && e.FavoriteFolderId == null);
+            if (record == null) return NotFound();
+            var restored = result.Recovery = new() { RecordId = record.Id, Note = record.Note,
+                Comments = record.Comments, Targets = [record.Operation] };
+            if (record.Operation == Operation.UserMainPage)
+                restored.Parts.UserMainPage = new() { Id = user.Id, MainPage = record.Context };
+            else
+            {
+                var profile = await _editWork.Db.Users.SingleAsync(u => u.Id == user.Id);
+                await _userService.UpdateUserData(profile, record);
+                var model = restored.Parts.EditUserMain = new EditUserDataViewModel();
+                CopyProfile(model, profile);
+            }
+            return result;
+        }
+
+        private static void CopyProfile(EditUserDataViewModel model, ApplicationUser user)
+        {
+            model.Id = user.Id;
+            model.UserName = user.UserName;
+            model.BackgroundName = user.BackgroundImage;
+            model.MBgImageName = user.MBgImage;
+            model.SBgImageName = user.SBgImage;
+            model.PhotoName = user.PhotoPath;
+            model.PersonalSignature = user.PersonalSignature;
+        }
+
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<ActionResult<EditUserMainPageViewModel>> EditMainPageAsync()
         {
             //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext, createIfMissing: false);
+            if (user == null) return Unauthorized();
 
             //判断用户是否有待审核的主页编辑记录
             var examine = await _examineService.GetUserInforActiveExamineAsync(user.Id, Operation.UserMainPage);
 
             if (examine != null)
             {
+                user = await _editWork.Db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
                 await _userService.UpdateUserData(user, examine);
             }
             var model = new EditUserMainPageViewModel
@@ -370,6 +423,18 @@ namespace CnGalWebSite.APIServer.Controllers
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            if (user == null) return Unauthorized();
+            return await _editWork.RunAsync(async () =>
+            {
+                await _editWork.LockAsync<ApplicationUser>(user.Id);
+                var profile = await _editWork.Db.Users.AsTracking().SingleAsync(u => u.Id == user.Id);
+                await _editWork.Db.Entry(profile).ReloadAsync();
+                return await SaveMainPageAsync(profile, model);
+            }, result => result.Successful);
+        }
+
+        private async Task<Result> SaveMainPageAsync(ApplicationUser user, EditUserMainPageViewModel model)
+        {
             // GET 会合并本人待审核内容，POST 必须使用同一基线，避免重复提交已有草稿。
             var pending = await _examineService.GetUserInforActiveExamineAsync(user.Id, Operation.UserMainPage);
             var currentContent = pending != null ? pending.Context : user.MainPageContext;
@@ -379,7 +444,7 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
+            if (pending == null && await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
             {
                 return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
             }
@@ -393,11 +458,13 @@ namespace CnGalWebSite.APIServer.Controllers
         }
 
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<ActionResult<EditUserDataViewModel>> EditUserDataAsync()
         {
             //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            user = await _userRepository.GetAll()
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext, createIfMissing: false);
+            if (user == null) return Unauthorized();
+            user = await _userRepository.GetAll().AsNoTracking()
                 .Include(s => s.ThirdPartyLoginInfors)
                 .Include(s => s.Certification).ThenInclude(s => s.Entry)
                 .FirstOrDefaultAsync(s => s.Id == user.Id);
@@ -413,13 +480,8 @@ namespace CnGalWebSite.APIServer.Controllers
             EditUserDataViewModel model = new();
             model.Email = ToolHelper.GetxxxString(user.Email);
             model.Phone = ToolHelper.GetxxxString(user.PhoneNumber);
-            model.UserName = user.UserName;
-            model.BackgroundName = user.BackgroundImage;
-            model.MBgImageName = user.MBgImage;
-            model.SBgImageName = user.SBgImage;
-            model.PhotoName = user.PhotoPath;
+            CopyProfile(model, user);
             model.Birthday = user.Birthday;
-            model.PersonalSignature = user.PersonalSignature;
             model.CanComment = user.CanComment ?? true;
             model.SteamIds = user.SteamId?.Split(",")?.Where(s => !string.IsNullOrWhiteSpace(s))?.ToList() ?? [];
             model.Id = user.Id;
@@ -464,8 +526,34 @@ namespace CnGalWebSite.APIServer.Controllers
         {
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            if (user == null) return Unauthorized();
+            return await _editWork.RunAsync(async () =>
+            {
+                await _editWork.LockAsync<ApplicationUser>(user.Id);
+                var profile = await _editWork.Db.Users.AsTracking().SingleAsync(u => u.Id == user.Id);
+                await _editWork.Db.Entry(profile).ReloadAsync();
+                return await SaveProfileAsync(profile, model);
+            }, result => result.Successful);
+        }
+
+        private async Task<Result> SaveProfileAsync(ApplicationUser user, EditUserDataViewModel model)
+        {
+            var current = user;
+            var pending = await _examineService.GetUserInforActiveExamineAsync(user.Id, Operation.EditUserMain);
+            if (pending != null)
+            {
+                current = await _editWork.Db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
+                await _userService.UpdateUserData(current, pending);
+            }
+            bool Changed(ApplicationUser value) => value.UserName != model.UserName ||
+                (value.PersonalSignature ?? "") != (model.PersonalSignature ?? "") ||
+                (value.PhotoPath ?? "") != (model.PhotoName ?? "") || (value.BackgroundImage ?? "") != (model.BackgroundName ?? "") ||
+                (value.MBgImage ?? "") != (model.MBgImageName ?? "") || (value.SBgImage ?? "") != (model.SBgImageName ?? "");
+            var submitProfile = Changed(current);
+            if (submitProfile && !Changed(user))
+                return new Result { Code = "PENDING_UNCHANGED", Error = "资料与正式版本相同，原待审稿仍有效。" };
             //检查重名
-            if (user.UserName != model.UserName)
+            if (submitProfile && user.UserName != model.UserName)
             {
                 if (await _userRepository.GetAll().AnyAsync(s => s.UserName == model.UserName))
                 {
@@ -477,7 +565,9 @@ namespace CnGalWebSite.APIServer.Controllers
             if (model.SteamIds == null)
                 return new Result { Successful = false, Error = "SteamId列表不能为空；解除绑定请提交空列表" };
 
-            var steamId = string.Join(",", model.SteamIds);
+            // GET 将旧数据中的空项滤掉。原样提交时保留数据库原值，避免误解绑和触发同步。
+            var previous = (user.SteamId ?? "").Split(',').Where(id => !string.IsNullOrWhiteSpace(id));
+            var steamId = previous.SequenceEqual(model.SteamIds) ? user.SteamId ?? "" : string.Join(",", model.SteamIds);
             // 未修改旧绑定时允许保存其它资料；新增或修改绑定使用与前端相同的校验。
             if (steamId != (user.SteamId ?? ""))
             {
@@ -489,8 +579,15 @@ namespace CnGalWebSite.APIServer.Controllers
                 model.SteamIds = normalized;
             }
 
-            user.Birthday = model.Birthday;
-            user.CanComment = model.CanComment;
+            var ranks = await _rankService.GetUserRankListForEdit(user);
+            var ranksChanged = model.Ranks != null && !ranks.OrderBy(r => r.Name).Select(r => (r.Name, r.IsShow))
+                .SequenceEqual(model.Ranks.OrderBy(r => r.Name).Select(r => (r.Name, r.IsShow)));
+            var direct = user.Birthday != model.Birthday || (user.CanComment ?? true) != model.CanComment ||
+                user.IsShowGameRecord != model.IsShowGameRecord || user.IsShowFavotites != model.IsShowFavorites ||
+                steamId != (user.SteamId ?? "");
+            if (!direct && !submitProfile && !ranksChanged) return new Result { Successful = true, Outcome = "Unchanged" };
+            if (user.Birthday != model.Birthday) user.Birthday = model.Birthday;
+            if ((user.CanComment ?? true) != model.CanComment) user.CanComment = model.CanComment;
 
             //判断SteamId是否改变
             if (steamId != (user.SteamId ?? ""))
@@ -525,17 +622,11 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
             user.IsShowGameRecord = model.IsShowGameRecord;
-            //user.IsShowFavotites = model.IsShowFavorites;
-            //更新头衔是否显示
-            await _rankService.UpdateUserRanksIsHidden(user, model.Ranks);
+            user.IsShowFavotites = model.IsShowFavorites;
+            if (ranksChanged) await _rankService.UpdateUserRanksIsHidden(user, model.Ranks);
+            if (direct) await _userRepository.UpdateAsync(user);
 
-            await _userRepository.UpdateAsync(user);
-
-
-            //敏感数据 判断是否修改
-            if (user.UserName != model.UserName || user.PersonalSignature != model.PersonalSignature
-                || user.PhotoPath != model.PhotoName || user.BackgroundImage != model.BackgroundName
-                || user.MBgImage != model.MBgImageName || user.SBgImage != model.SBgImageName)
+            if (submitProfile)
             {
                 //添加修改记录
                 //新建审核数据对象

@@ -1,0 +1,8 @@
+.edit-fields { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.section-hint { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .8rem 1rem; border-inline-start: 3px solid currentColor; background: color-mix(in srgb, currentColor 5%, transparent); border-radius: .5rem; font-size: .9rem; }
+.section-hint button, summary { color: inherit; cursor: pointer; text-decoration: underline; border: 0; background: none; }
+details, pre { width: 100%; min-width: 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; user-select: text; }
+.comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.comparison > div { min-width: 0; }
+.edit-fields[aria-invalid="true"] { outline: 2px solid var(--cg-color-danger, #c34444); scroll-margin-top: 6rem; }

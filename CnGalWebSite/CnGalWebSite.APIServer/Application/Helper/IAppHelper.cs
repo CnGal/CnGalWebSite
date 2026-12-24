@@ -42,9 +42,10 @@ namespace CnGalWebSite.APIServer.Application.Helper
         /// <summary>
         /// 在API方法中获取登入用户
         /// </summary>
-        /// <param name="context"></param>
+        /// <param name="context">当前请求。</param>
+        /// <param name="createIfMissing">只读编辑和回放传入 false，避免创建用户。</param>
         /// <returns></returns>
-        Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context);
+        Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context, bool createIfMissing = true);
 
         /// <summary>
         /// 删除文件 这个文件必须是传入的用户创建的

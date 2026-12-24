@@ -1,3 +1,4 @@
+using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.DataModel.Helper;
@@ -108,9 +109,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
 
         public async Task<bool> IsEntryLockedAsync(long entryId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s =>
-                s.EntryId == entryId && s.ApplicationUserId != userId && s.IsPassed == null &&
-                s.Operation == operation) != null;
+            return await SectionQuery.LockedAsync(_examineRepository.GetAll(), entryId, userId, operation);
         }
 
         public string GetImagePath(string image, string defaultStr)
@@ -129,7 +128,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
         }
 
 
-        public async Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context)
+        public async Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context, bool createIfMissing = true)
         {
             var id = context.User?.Claims?.GetUserId();
             if (string.IsNullOrWhiteSpace(id))
@@ -155,6 +154,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
                 return user;
             }
 
+            if (!createIfMissing) return null;
             //新用户
             var (email, name) = context.User.Claims.GetExternalUserInfor();
             //if (await _userRepository.AnyAsync(s => s.Email == email))
@@ -261,10 +261,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
 
         public async Task<bool> IsTagLockedAsync(int tagId, string userId, Operation operation)
         {
-            return await _examineRepository.GetAll().AsNoTracking().AnyAsync(s =>
-                       s.TagId == tagId && s.ApplicationUserId != userId && s.IsPassed == null &&
-                       s.Operation == operation) !=
-                   false;
+            return await SectionQuery.LockedAsync(_examineRepository.GetAll(), tagId, userId, operation);
         }
 
         public async Task ArticleReaderNumUpAsync(long articleId)

@@ -1,5 +1,24 @@
 ﻿export function mount(root, { signal }) {
     const scope = root.closest('article, [data-cg-edit-root]') ?? root.parentElement;
+    // Fieldset disables native controls. Stop custom drag/drop, menus and upload handlers too.
+    for (const type of ['click', 'dblclick', 'dragstart', 'dragover', 'drop', 'paste', 'beforeinput', 'keydown', 'pointerdown']) {
+        scope.addEventListener(type, event => {
+            const field = event.target.closest('fieldset[data-readonly="true"]');
+            if (!field || event.target.closest('summary, a[href]')) return;
+            if (type === 'keydown' && (event.key === 'Tab' || (event.ctrlKey || event.metaKey) &&
+                ['a', 'c'].includes(event.key.toLowerCase()))) return;
+            if (type !== 'pointerdown') event.preventDefault();
+            event.stopImmediatePropagation();
+        }, { capture: true, signal });
+    }
+    const validation = new MutationObserver(() => {
+        const invalid = scope.querySelector('fieldset[data-section][aria-invalid="true"]');
+        if (!invalid) return;
+        invalid.scrollIntoView({ block: 'start' });
+        invalid.querySelector('[aria-invalid="true"]:not(:disabled), input:invalid, textarea:invalid')?.focus({ preventScroll: true });
+    });
+    validation.observe(scope, { subtree: true, attributes: true, attributeFilter: ['aria-invalid'] });
+    signal.addEventListener('abort', () => validation.disconnect(), { once: true });
     let links = [], sections = [];
     function select(id) {
         links.forEach(link => {

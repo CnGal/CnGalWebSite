@@ -103,7 +103,7 @@ namespace CnGalWebSite.DataModel.ViewModel.Space
                 return new Result { Error = "用户名必须少于20个字符" };
             }
             //处理头衔
-            if (Ranks.Any(s => s.IsShow) == false)
+            if (Ranks is { Count: > 0 } && !Ranks.Any(s => s.IsShow))
             {
                 return new Result { Error = "至少展示一个头衔" };
             }

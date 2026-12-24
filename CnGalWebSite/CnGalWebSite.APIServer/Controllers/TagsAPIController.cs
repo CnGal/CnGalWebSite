@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel.Base;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Entries;
@@ -40,7 +42,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [ApiController]
     [Route("api/tags/[action]")]
-    public class TagsAPIController : ControllerBase
+    public class TagsAPIController : SectionEditController<Tag, CreateTagViewModel>
     {
         private static readonly SortMap<Tag, TagSortField> ListSorting =
             new SortMap<Tag, TagSortField>(TagSortField.Id, TagSortField.Id)
@@ -70,7 +72,8 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly RecordHistoryService _recordHistory;
 
         public TagsAPIController( IAppHelper appHelper, IRepository<Tag, int> tagRepository, ITagService tagService, IEditRecordService editRecordService, IRepository<Article, long> articleRepository, IUserService userService, IQueryService queryService,
-        IRepository<Entry, int> entryRepository, IExamineService examineService, IRepository<Examine, long> examineRepository, IEntryService entryService, IRepository<Carousel, int> carouselRepository, IArticleService articleService, RecordHistoryService recordHistory, IAiContentService aiContentService, AppDbContext dbContext)
+        IRepository<Entry, int> entryRepository, IExamineService examineService, IRepository<Examine, long> examineRepository, IEntryService entryService, IRepository<Carousel, int> carouselRepository, IArticleService articleService, RecordHistoryService recordHistory, IAiContentService aiContentService, AppDbContext dbContext, EditRecordUnitOfWork work)
+            : base(work, appHelper, editRecordService, EditLayout.Tag)
         {
             
             _tagRepository = tagRepository;
@@ -119,105 +122,24 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             //读取审核信息
-            List<Examine> examineQuery = null;
-            if (user != null)
+            var states = user == null ? null :
+                await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Tag, tag.Id, user.Id);
+            if (states != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.TagId == tag.Id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditTagMain || s.Operation == Operation.EditTagChildTags || s.Operation == Operation.EditTagChildEntries))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation,
-                                   Context = s.Context
-                               })
-                               .ToListAsync();
-            }
-
-            if (user != null)
-            {
-                var examine = examineQuery.Find(s => s.Operation == Operation.EditTagMain);
-                if (examine != null)
-                {
-                    await _tagService.UpdateTagDataAsync(tag, examine);
-                }
-                examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagChildTags);
-                if (examine != null)
-                {
-                    await _tagService.UpdateTagDataAsync(tag, examine);
-                }
-                examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagChildEntries);
-                if (examine != null)
-                {
-                    await _tagService.UpdateTagDataAsync(tag, examine);
-                }
+                foreach (var section in EditLayout.Tag.Sections)
+                    if (states[section.Operation] == EditState.Preview)
+                        await _tagService.UpdateTagDataAsync(tag, states.Pending(section.Operation));
             }
 
             var model = await _tagService.GetTagViewModel(tag);
             model.ChildrenEntries = await _aiContentService.ApplyToEntryCardsAsync(model.ChildrenEntries, aiMode, HttpContext.RequestAborted);
 
 
-            if (user != null)
+            if (states != null)
             {
-                var examine = examineQuery.Find(s => s.Operation == Operation.EditTagMain);
-                if (examine != null)
-                {
-                    model.MainState = EditState.Preview;
-                }
-                examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagChildTags);
-                if (examine != null)
-                {
-                    model.ChildTagsState = EditState.Preview;
-                }
-                examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagChildEntries);
-                if (examine != null)
-                {
-                    model.ChildEntriesState = EditState.Preview;
-                }
-            }
-
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.TagId == tag.Id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-
-            //获取各部分状态
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditTagMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.ChildTagsState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditTagChildTags))
-                    {
-                        model.ChildTagsState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ChildTagsState = EditState.Normal;
-                    }
-                }
-                if (model.ChildEntriesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditTagChildEntries))
-                    {
-                        model.ChildEntriesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ChildEntriesState = EditState.Normal;
-                    }
-                }
+                model.MainState = states[Operation.EditTagMain];
+                model.ChildTagsState = states[Operation.EditTagChildTags];
+                model.ChildEntriesState = states[Operation.EditTagChildEntries];
             }
 
             //增加阅读人数
@@ -392,34 +314,47 @@ namespace CnGalWebSite.APIServer.Controllers
 
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditTagMainViewModel>> EditMainAsync(int id)
+        protected override Task<Target> FindTargetAsync(long id) =>
+            _tagRepository.GetAll().Where(s => s.Id == id && !s.IsHidden)
+                .Select(s => new Target(s.Name, null)).SingleOrDefaultAsync();
+
+        protected override Task ReplayAsync(Tag value, Examine record) => _tagService.UpdateTagDataAsync(value, record);
+
+        protected override List<KeyValuePair<object, Operation>> Differences(Tag before, Tag after, bool creating) =>
+            _tagService.ExaminesCompletion(before, after, creating);
+
+        protected override IQueryable<Tag> EditQuery(long id, Operation? part)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            var query = _tagRepository.GetAll().Where(s => s.Id == id && !s.IsHidden);
+            if (part is null or Operation.EditTagMain)
+                query = query.Include(s => s.ParentCodeNavigation);
+            if (part is null or Operation.EditTagChildTags)
+                query = query.Include(s => s.InverseParentCodeNavigation);
+            if (part is null or Operation.EditTagChildEntries)
+                query = query.Include(s => s.Entries);
+            return query;
+        }
 
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditTagMain)))
+        protected override Task<BaseEditModel> ProjectAsync(Tag tag, Operation part) =>
+            Task.FromResult<BaseEditModel>(part switch
             {
-                return NotFound("当前标签该部分已经被另一名用户编辑，正在等待审核，请等待审核结束后再进行编辑");
-            }
+                Operation.EditTagMain => ProjectMain(tag),
+                Operation.EditTagChildTags => ProjectTags(tag),
+                Operation.EditTagChildEntries => ProjectEntries(tag),
+                _ => throw new ArgumentOutOfRangeException(nameof(part))
+            });
 
-
-            //获取标签
-            var tag = await _tagRepository.GetAll().Include(s => s.ParentCodeNavigation).FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (tag == null)
+        protected override async Task<Result> PrepareAsync(Tag value, BaseEditModel input) =>
+            input switch
             {
-                return NotFound();
-            }
+                EditTagMainViewModel model => await PrepareMain(value, model),
+                EditTagChildTagsViewModel model => await PrepareTags(value, model),
+                EditTagChildEntriesViewModel model => await PrepareEntries(value, model),
+                _ => throw new ArgumentOutOfRangeException(nameof(input))
+            };
 
-            //获取审核记录
-            var examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagMain);
-            if (examine != null)
-            {
-                await _tagService.UpdateTagDataAsync(tag, examine);
-            }
-
-
+        private EditTagMainViewModel ProjectMain(Tag tag)
+        {
             var model = new EditTagMainViewModel
             {
                 Id = tag.Id,
@@ -432,28 +367,14 @@ namespace CnGalWebSite.APIServer.Controllers
                 ParentTagName = tag.ParentCodeNavigation?.Name ?? ""
             };
 
-
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditMainAsync(EditTagMainViewModel model)
+        private async Task<Result> PrepareMain(Tag newTag, EditTagMainViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditTagMain)))
-            {
-                return new Result { Error = "当前标签该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-
-
-            //判断父标签是否存在
+            model.Name = model.Name?.Trim();
+            if (await _tagRepository.GetAll().AnyAsync(t => t.Id != model.Id && t.Name == model.Name))
+                return new Result { Error = "该标签的名称与其他标签重复" };
             Tag parentTag = null;
             if (model.Name != "游戏" && model.Name != "角色" && model.Name != "制作组" && model.Name != "STAFF")
             {
@@ -470,64 +391,16 @@ namespace CnGalWebSite.APIServer.Controllers
                     }
                 }
             }
-
-            //查找当前标签
-            var currentTag = await _tagRepository.GetAll().Include(s => s.ParentCodeNavigation).FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newTag = await _tagRepository.GetAll().AsNoTracking().Include(s => s.ParentCodeNavigation).FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (currentTag == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的标签", Successful = false };
-            }
-
             _tagService.SetDataFromEditTagMainViewModel(newTag, model, parentTag);
-
-
-            var examines = _tagService.ExaminesCompletion(currentTag, newTag);
-
-            if (examines.Any(s => s.Value == Operation.EditTagMain) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditTagMain);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentTag, user, examine.Key, Operation.EditTagMain, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditTagChildTagsViewModel>> EditChildTags(int id)
+        private EditTagChildTagsViewModel ProjectTags(Tag tag)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取周边
-            var tag = await _tagRepository.GetAll().Include(s => s.InverseParentCodeNavigation).FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (tag == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditTagChildTags)))
-            {
-                return NotFound("当前标签该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑");
-            }
-
-            //获取审核记录
-            var examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagChildTags);
-            if (examine != null)
-            {
-                await _tagService.UpdateTagDataAsync(tag, examine);
-            }
-
             //处理附加信息
             var model = new EditTagChildTagsViewModel
             {
-                Id = id,
+                Id = tag.Id,
                 Name = tag.Name
             };
             var tags = tag.InverseParentCodeNavigation;
@@ -543,28 +416,11 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditChildTags(EditTagChildTagsViewModel model)
+        private async Task<Result> PrepareTags(Tag newTag, EditTagChildTagsViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditTagChildTags)))
-            {
-                return new Result { Error = "当前标签该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //预处理 建立词条关联信息
-            //判断关联是否存在
             var tagIds = new List<int>();
-
             var tagNames = new List<string>();
             tagNames.AddRange(model.Tags.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
             try
             {
                 tagIds = await _tagService.GetTagIdsFromNames(tagNames);
@@ -573,65 +429,17 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Successful = false, Error = ex.Message };
             }
-            //获取标签
             var tags = await _tagRepository.GetAll().Where(s => tagIds.Contains(s.Id)).ToListAsync();
-
-            //查找当前周边
-            var currentTag = await _tagRepository.GetAll().Include(s => s.InverseParentCodeNavigation).FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newTag = await _tagRepository.GetAll().AsNoTracking().Include(s => s.InverseParentCodeNavigation).FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (currentTag == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的标签", Successful = false };
-            }
-
             _tagService.SetDataFromEditTagChildTagsViewModel(newTag, model, tags);
-
-            var examines = _tagService.ExaminesCompletion(currentTag, newTag);
-
-            if (examines.Any(s => s.Value == Operation.EditTagChildTags) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditTagChildTags);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentTag, user, examine.Key, Operation.EditTagChildTags, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditTagChildEntriesViewModel>> EditChildEntries(int id)
+        private EditTagChildEntriesViewModel ProjectEntries(Tag tag)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取周边
-            var tag = await _tagRepository.GetAll().Include(s => s.Entries).FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (tag == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditTagChildEntries)))
-            {
-                return NotFound("当前标签该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑");
-            }
-
-            //获取审核记录
-            var examine = await _examineService.GetUserTagActiveExamineAsync(tag.Id, user.Id, Operation.EditTagChildEntries);
-            if (examine != null)
-            {
-                await _tagService.UpdateTagDataAsync(tag, examine);
-            }
-
             //处理附加信息
             var model = new EditTagChildEntriesViewModel
             {
-                Id = id,
+                Id = tag.Id,
                 Name = tag.Name
             };
             var tags = tag.Entries;
@@ -647,28 +455,11 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditChildEntries(EditTagChildEntriesViewModel model)
+        private async Task<Result> PrepareEntries(Tag newTag, EditTagChildEntriesViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditTagChildEntries)))
-            {
-                return new Result { Error = "当前标签该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //预处理 建立词条关联信息
-            //判断关联是否存在
             var entryIds = new List<int>();
-
             var entryNames = new List<string>();
             entryNames.AddRange(model.Entries.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
-
             try
             {
                 entryIds = await _entryService.GetEntryIdsFromNames(entryNames);
@@ -677,33 +468,37 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Successful = false, Error = ex.Message };
             }
-            //获取词条
             var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
-
-            //查找当前标签
-            var currentTag = await _tagRepository.GetAll().Include(s => s.Entries).FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newTag = await _tagRepository.GetAll().AsNoTracking().Include(s => s.Entries).FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (currentTag == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的标签", Successful = false };
-            }
-
             _tagService.SetDataFromEditTagChildEntriesViewModel(newTag, model, entries);
-
-            var examines = _tagService.ExaminesCompletion(currentTag, newTag);
-
-            if (examines.Any(s => s.Value == Operation.EditTagChildEntries) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditTagChildEntries);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentTag, user, examine.Key, Operation.EditTagChildEntries, model.Note);
-
-            return new Result { Successful = true };
-
+            return null;
         }
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditTagMainViewModel>> EditMainAsync(int id) =>
+            ReadPartAsync<EditTagMainViewModel>(id, Operation.EditTagMain);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditMainAsync(EditTagMainViewModel model) =>
+            SavePartAsync(model, Operation.EditTagMain);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditTagChildTagsViewModel>> EditChildTags(int id) =>
+            ReadPartAsync<EditTagChildTagsViewModel>(id, Operation.EditTagChildTags);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditChildTags(EditTagChildTagsViewModel model) =>
+            SavePartAsync(model, Operation.EditTagChildTags);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditTagChildEntriesViewModel>> EditChildEntries(int id) =>
+            ReadPartAsync<EditTagChildEntriesViewModel>(id, Operation.EditTagChildEntries);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditChildEntries(EditTagChildEntriesViewModel model) =>
+            SavePartAsync(model, Operation.EditTagChildEntries);
 
         [AllowAnonymous]
         [HttpGet]

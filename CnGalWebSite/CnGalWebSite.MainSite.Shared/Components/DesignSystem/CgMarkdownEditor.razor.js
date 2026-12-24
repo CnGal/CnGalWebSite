@@ -40,13 +40,14 @@ let _sourceValue = initialValue ?? '';
 let _editorBaseline;
 
 function notifyEditorValueChanged(value) {
-    if (!_ready || _suppressChangeEvent || !_dotNetRef) {
+    if (_disabled || lifetime.signal.aborted || !_ready || _suppressChangeEvent || !_dotNetRef) {
         return;
     }
 
     value = value === _editorBaseline ? _sourceValue : value;
     clearTimeout(changeTimer);
     changeTimer = setTimeout(() => {
+        if (_disabled || lifetime.signal.aborted) return;
         pendingChange = _dotNetRef?.invokeMethodAsync('OnEditorValueChanged', value, revision)
             .catch(error => console.error('[CgMarkdownEditor] change', error));
     }, 250);
@@ -244,6 +245,8 @@ function disposeEditor() {
  * 通过 fetch 直接将文件上传到图床 API，绕过 SignalR 通道
  */
 function handleImageUpload(file) {
+    if (_disabled || lifetime.signal.aborted) return;
+    const startedAt = revision;
     if (!_vditor || !_imageApiBaseUrl) {
         if (_vditor) {
             _vditor.tip('图片上传未配置', 3000);
@@ -275,7 +278,7 @@ function handleImageUpload(file) {
         if (!first.uploaded || !first.url) {
             throw new Error(first.error || '上传失败');
         }
-        if (_vditor) {
+        if (!_disabled && !lifetime.signal.aborted && startedAt === revision && _vditor) {
             _vditor.insertValue('\n![' + file.name + '](' + first.url + ')\n');
         }
     })
@@ -288,10 +291,15 @@ function handleImageUpload(file) {
 
 const controller = own(root, {
     getValue, setValue, dispose: disposeEditor,
-    setDisabled(value) { _disabled = value; if (_ready && _vditor) value ? _vditor.disabled() : _vditor.enable(); },
+    setDisabled(value) {
+        _disabled = value;
+        if (value) clearTimeout(changeTimer);
+        if (_ready && _vditor) value ? _vditor.disabled() : _vditor.enable();
+    },
     async flush() {
         clearTimeout(changeTimer);
         await pendingChange;
+        if (_disabled || lifetime.signal.aborted || !_ready) return;
         const value = getValue();
         if (_dotNetRef) await _dotNetRef.invokeMethodAsync('OnEditorValueChanged', value, revision);
         return value;

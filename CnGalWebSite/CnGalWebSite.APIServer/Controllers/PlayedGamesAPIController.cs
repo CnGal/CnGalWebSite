@@ -1,3 +1,5 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.AiContent;
@@ -73,11 +75,14 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly ILotteryService _lotteryService;
         private readonly IAiContentService _aiContentService;
 
+        private readonly EditRecordUnitOfWork _editWork;
+
         public PlayedGamesAPIController(IPlayedGameService playedGameService, ISteamInforService steamInforService, IRepository<ApplicationUser, string> userRepository, IRepository<Lottery, long> lotteryRepository, ILotteryService lotteryService,
         ILogger<PlayedGamesAPIController> logger, IOperationRecordService operationRecordService, IEditRecordService editRecordService, IQueryService queryService, IRepository<SteamAppRreview, int> steamAppRreviewRepository,
         IRepository<PlayedGame, long> playedGameRepository, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IExamineService examineService, IUserService userService, IRepository<Examine, string> examineRepository,
-        IAiContentService aiContentService)
+        IAiContentService aiContentService, EditRecordUnitOfWork editWork)
         {
+            _editWork = editWork;
             _entryRepository = entryRepository;
             _appHelper = appHelper;
             _playedGameRepository = playedGameRepository;
@@ -99,15 +104,41 @@ namespace CnGalWebSite.APIServer.Controllers
         }
 
         /// <summary>
-        /// 编辑游玩记录
+        /// 按审核记录恢复作者的游玩感想，游戏编号以游玩记录关联的词条为准。
         /// </summary>
-        /// <param name="id">游戏Id</param>
-        /// <returns></returns>
+        /// <param name="reEditId">作者选择的驳回审核编号。</param>
+        [HttpGet("{reEditId:long}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<ActionResult<GameReEditForm>> GetReEditFormAsync(long reEditId)
+        {
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext, createIfMissing: false);
+            if (user == null) return Unauthorized();
+            using var scope = new RecordReadScope(_editWork.Db);
+            var record = await _editWork.Db.Examines.SingleOrDefaultAsync(e => e.Id == reEditId &&
+                e.ApplicationUserId == user.Id && e.IsPassed == false && e.Operation == Operation.EditPlayedGameMain);
+            if (record?.PlayedGameId == null || !SectionQuery.SingleTarget(record)) return NotFound();
+            var game = await _playedGameRepository.GetAll().AsNoTracking().Include(g => g.Entry).ThenInclude(e => e.Tags)
+                .SingleOrDefaultAsync(g => g.Id == record.PlayedGameId && g.ApplicationUserId == user.Id &&
+                    g.Entry.Type == EntryType.Game && !g.Entry.IsHidden);
+            if (game?.EntryId == null) return NotFound();
+            _playedGameService.UpdatePlayedGameData(game, record);
+            var data = new EditGameRecordModel
+            {
+                GameId = game.EntryId.Value, Type = game.Type, IsHidden = game.IsHidden, ShowPublicly = game.ShowPublicly,
+                PlayImpressions = game.PlayImpressions, ScriptSocre = game.ScriptSocre, ShowSocre = game.ShowSocre,
+                MusicSocre = game.MusicSocre, PaintSocre = game.PaintSocre, TotalSocre = game.TotalSocre,
+                SystemSocre = game.SystemSocre, CVSocre = game.CVSocre, LoadSteamReview = false
+            };
+            return new GameReEditForm(data, !game.Entry.Tags.Any(t => t.Name == "无配音"),
+                new EditRecovery { RecordId = record.Id, Comments = record.Comments, Note = record.Note, Targets = [record.Operation] });
+        }
+
         [HttpGet("{id}")]
         public async Task<ActionResult<EditGameRecordModel>> EditGameRecordAsync(int id)
         {
             //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext, createIfMissing: false);
+            if (user == null) return Unauthorized();
 
             var entry = await _entryRepository.GetAll().Include(s => s.Releases).FirstOrDefaultAsync(s => s.Type == EntryType.Game && s.Id == id);
             if (entry == null)
@@ -120,7 +151,7 @@ namespace CnGalWebSite.APIServer.Controllers
             var steam = await _steamAppRreviewRepository.FirstOrDefaultAsync(s => s.steamid == user.SteamId && steamIds.Contains(s.appid.ToString()) && string.IsNullOrWhiteSpace(s.review) == false);
 
             //查找是否已经添加
-            var game = await _playedGameRepository.GetAll().FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id && s.EntryId == id);
+            var game = await _playedGameRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id && s.EntryId == id);
             if (game == null)
             {
 
@@ -133,13 +164,7 @@ namespace CnGalWebSite.APIServer.Controllers
             }
             else
             {
-                //查询是否有待审核的请求
-
-                //获取审核记录
-                var examines = await _examineRepository.GetAllListAsync(s => s.PlayedGameId == game.Id && s.ApplicationUserId == user.Id
-                  && (s.Operation == Operation.EditPlayedGameMain) && s.IsPassed == null);
-
-                var examine = examines.FirstOrDefault(s => s.Operation == Operation.EditPlayedGameMain);
+                var examine = await _examineService.GetUserPlayedGameActiveExamineAsync(game.Id, user.Id, Operation.EditPlayedGameMain);
                 if (examine != null)
                 {
                     _playedGameService.UpdatePlayedGameData(game, examine);
@@ -174,7 +199,21 @@ namespace CnGalWebSite.APIServer.Controllers
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
 
-            var entry = await _entryRepository.FirstOrDefaultAsync(s => s.Type == EntryType.Game && s.Id == model.GameId);
+            if (user == null) return Unauthorized();
+            var rowId = await _playedGameRepository.GetAll().AsNoTracking()
+                .Where(g => g.ApplicationUserId == user.Id && g.EntryId == model.GameId)
+                .Select(g => (long?)g.Id).FirstOrDefaultAsync();
+            return await _editWork.RunAsync(async () =>
+            {
+                if (rowId.HasValue) await _editWork.LockAsync<PlayedGame>(rowId.Value);
+                else await _editWork.LockAsync<ApplicationUser>(user.Id);
+                return await SaveGameAsync(user, model);
+            }, result => result.Successful);
+        }
+
+        private async Task<Result> SaveGameAsync(ApplicationUser user, EditGameRecordModel model)
+        {
+            var entry = await _entryRepository.FirstOrDefaultAsync(s => s.Type == EntryType.Game && !s.IsHidden && s.Id == model.GameId);
             if (entry == null)
             {
                 return new Result { Successful = false, Error = "不存在Id：" + model.GameId + " 的游戏" };
@@ -182,6 +221,25 @@ namespace CnGalWebSite.APIServer.Controllers
 
             //查找是否已经添加
             var game = await _playedGameRepository.GetAll().FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id && s.EntryId == model.GameId);
+            var scoreChanged = game == null || game.ScriptSocre != model.ScriptSocre ||
+                game.ShowSocre != model.ShowSocre || game.MusicSocre != model.MusicSocre ||
+                game.PaintSocre != model.PaintSocre || game.SystemSocre != model.SystemSocre ||
+                game.CVSocre != model.CVSocre || game.TotalSocre != model.TotalSocre;
+            var impressionsChanged = true;
+            if (game != null)
+            {
+                var current = game;
+                var pending = await _examineService.GetUserPlayedGameActiveExamineAsync(game.Id, user.Id, Operation.EditPlayedGameMain);
+                if (pending != null)
+                {
+                    current = new PlayedGame();
+                    _playedGameService.UpdatePlayedGameData(current, pending);
+                }
+                impressionsChanged = current.ShowPublicly != model.ShowPublicly ||
+                    (current.PlayImpressions ?? "") != (model.PlayImpressions ?? "");
+                if (!impressionsChanged && !scoreChanged && game.Type == model.Type && game.IsHidden == model.IsHidden)
+                    return new Result { Successful = true, Outcome = "Unchanged" };
+            }
             if (game == null)
             {
                 game = await _playedGameRepository.InsertAsync(new PlayedGame
@@ -204,7 +262,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 });
 
             }
-            else
+            else if (scoreChanged || game.Type != model.Type || game.IsHidden != model.IsHidden)
             {
                 game.Type = model.Type;
                 game.IsHidden = model.IsHidden;
@@ -221,20 +279,23 @@ namespace CnGalWebSite.APIServer.Controllers
 
             }
 
-            try
+            if (scoreChanged)
             {
-                await _operationRecordService.AddOperationRecord(OperationRecordType.Score, entry.Id.ToString(), user, model.Identification, HttpContext);
-            }
-            catch (ConfigurationException ex)
-            {
-                _logger.LogWarning("Skipping operation record due to configuration: {Section}", ex.Section);
-            }
-            catch (Exception ex) when (ex is not ConfigurationException)
-            {
-                _logger.LogError(ex, "用户 {Name}({Id})身份识别失败", user.UserName, user.Id);
+                try
+                {
+                    await _operationRecordService.AddOperationRecord(OperationRecordType.Score, entry.Id.ToString(), user, model.Identification, HttpContext);
+                }
+                catch (ConfigurationException ex)
+                {
+                    _logger.LogWarning("Skipping operation record due to configuration: {Section}", ex.Section);
+                }
+                catch (Exception ex) when (ex is not ConfigurationException)
+                {
+                    _logger.LogError(ex, "用户 {Name}({Id})身份识别失败", user.UserName, user.Id);
+                }
             }
 
-            if (game.ShowPublicly == model.ShowPublicly && model.PlayImpressions == game.PlayImpressions)
+            if (!impressionsChanged || game.ShowPublicly == model.ShowPublicly && model.PlayImpressions == game.PlayImpressions)
             {
                 return new Result { Successful = true };
             }

@@ -17,6 +17,18 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     private string? _lastSavedSnapshot;
     private bool _initialized, _disposed, _submitPending, _submitted, _readable = true;
 
+    public string Key { get; set; } = key;
+    internal Func<EditDraftStore, string, CancellationToken, Task<bool>>? RestoreSections { get; set; }
+    internal Func<EditDraftStore, string, CancellationToken, Task>? SaveSections { get; set; }
+    internal Func<TDraft>? ResetSections { get; set; }
+    internal async Task SaveSectionsNowAsync()
+    {
+        if (!_readable) throw new InvalidOperationException("本地草稿不可读，请先核对并放弃损坏的草稿。");
+        if (SaveSections != null) await SaveSections(_store, Key, Token);
+    }
+
+    internal Task ExclusiveAsync(Func<Task> action) => SubmitAsync(action);
+
     public event Action? Changed;
     public Func<Task> FlushInputs { get; set; } = () => Task.CompletedTask;
     public Func<Func<Task>, Task> Dispatch { get; set; } = work => work();
@@ -62,14 +74,20 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
         var data = original;
         try
         {
-            var draft = await _store.ReadAsync<TDraft>(key, Token);
-            Token.ThrowIfCancellationRequested();
-            if (draft is not null) { data = draft; HasDraftRecovered = true; }
+            if (RestoreSections != null)
+                HasDraftRecovered = await RestoreSections(_store, Key, Token);
+            else
+            {
+                var draft = await _store.ReadAsync<TDraft>(Key, Token);
+                Token.ThrowIfCancellationRequested();
+                if (draft is not null) { data = draft; HasDraftRecovered = true; }
+            }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
             _readable = false;
+            HasDraftRecovered = true;
             toast.Show("草稿读取失败，已暂停自动保存", ex.Message, "warning");
         }
         _lastSavedSnapshot = Snapshot(data);
@@ -83,9 +101,14 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     {
         using var lease = await _saveLoop.EnterAsync(Token);
         if (OriginalData is null || getData() is null || _disposed || _submitted) return;
-        var data = Clone(OriginalData);
+        try { await _store.RemoveAsync(Key, Token); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            toast.Show("删除草稿失败", ex.Message, "warning");
+            return;
+        }
+        var data = ResetSections?.Invoke() ?? Clone(OriginalData);
         setData(data);
-        await _store.RemoveAsync(key, Token);
         HasDraftRecovered = false;
         _lastSavedSnapshot = Snapshot(data);
         _readable = true;
@@ -108,7 +131,7 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
             await submit();
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch (Exception ex) { toast.Show("提交失败，草稿已保留", ex.Message, "error"); }
+        catch (Exception ex) { toast.Show("操作未完成，请保留当前页面", ex.Message, "error"); }
         finally { _submitPending = false; IsSubmitting = false; NotifyChanged(); }
     }
 
@@ -116,7 +139,11 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     public async Task CompleteAsync()
     {
         _submitted = true;
-        await _store.RemoveAsync(key, Token);
+        try { await _store.RemoveAsync(Key, Token); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            toast.Show("已提交，但未能清理本机草稿", ex.Message, "warning");
+        }
     }
 
     public Task SaveAndLeaveAsync(Action navigate) => _disposed ? Task.CompletedTask
@@ -125,13 +152,19 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     private async Task SaveAndLeaveCoreAsync(Action navigate)
     {
         using var lease = await _saveLoop.EnterAsync(Token);
-        await SaveCoreAsync(Token);
+        if (!await SaveCoreAsync(Token)) return;
         if (!_disposed && !Token.IsCancellationRequested) navigate();
     }
 
-    private async Task SaveCoreAsync(CancellationToken token)
+    private async Task<bool> SaveCoreAsync(CancellationToken token)
     {
-        if (_disposed || _submitted || !_readable || getData() is null || IsLoading || IsSubmitting) return;
+        if (_disposed || _submitted || getData() is null || IsLoading || IsSubmitting) return true;
+        if (!_readable)
+        {
+            if (Snapshot(getData()) == _lastSavedSnapshot) return true;
+            toast.Show("草稿不可读，未保存新的输入", "请先复制需要保留的内容。", "warning");
+            return false;
+        }
         try
         {
             await FlushInputs();
@@ -139,12 +172,16 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
             Token.ThrowIfCancellationRequested();
             var data = getData();
             var snapshot = Snapshot(data);
-            if (data is null || snapshot == _lastSavedSnapshot) return;
-            await _store.WriteAsync(key, data, token);
+            if (data is null || snapshot == _lastSavedSnapshot) return true;
+            if (SaveSections != null) await SaveSections(_store, Key, token);
+            else await _store.WriteAsync(Key, data, token);
             _lastSavedSnapshot = snapshot;
+            if (SaveSections != null) NotifyChanged();
+            return true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested || _lifetime.IsCancellationRequested) { }
-        catch (Exception ex) { toast.Show("草稿保存失败", ex.Message, "warning"); }
+        catch (Exception ex) { toast.Show("草稿保存失败，请勿关闭页面", ex.Message, "warning"); }
+        return false;
     }
 
     private static string? Snapshot(TDraft? data) => data is null ? null : JsonSerializer.Serialize(data);
@@ -155,6 +192,8 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
 
     private async Task DisposeCoreAsync()
     {
+        // 路由切换时组件可能已从 DOM 移除。保存已同步到模型的输入，避免向新页面刷新旧编辑器。
+        var saveLast = _initialized && !IsLoading && !_submitted && _readable && SaveSections != null;
         _disposed = true;
         await _lifetime.CancelAsync();
         try
@@ -163,6 +202,15 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
                 _submission, _discard, _leaving);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        finally { _lifetime.Dispose(); }
+        finally
+        {
+            try
+            {
+                if (saveLast && !_submitted && getData() is { } data && Snapshot(data) != _lastSavedSnapshot)
+                    await SaveSections!(_store, Key, CancellationToken.None);
+            }
+            catch (Exception ex) { toast.Show("离页时未能保存本机草稿", ex.Message, "warning"); }
+            _lifetime.Dispose();
+        }
     }
 }

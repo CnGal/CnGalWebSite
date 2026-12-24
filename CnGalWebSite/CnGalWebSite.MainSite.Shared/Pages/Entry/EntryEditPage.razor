@@ -1,3 +1,4 @@
+@inject ICurrentUserAccessor CurrentUser
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 @page "/entries/establish"
@@ -21,9 +22,9 @@
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
 
-<CgPageMeta Title="@(Session.IsCreate ? "创建词条" : "编辑词条")" />
+<CgPageMeta Title="@(Id is null or <= 0 ? "创建词条" : "编辑词条")" />
 
-@if (Session.IsLoading)
+@if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
     <section class="entry-edit-loading" aria-label="加载中">
         <div class="entry-edit-loading-spinner"></div>
@@ -35,12 +36,18 @@ else if (Session.LoadErrorMessage != null)
     <section class="entry-edit-error">
         <h1>加载失败</h1>
         <p>@Session.LoadErrorMessage</p>
+        @if (ReEditId.HasValue)
+        {
+            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
+            <a href="@($"/entries/edit/{Id}")">进入普通编辑</a>
+        }
         <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
     </section>
 }
 else if (Session.Model != null)
 {
-    <article class="entry-edit-page" @ref="_editRoot" data-cg-edit-root>
+    <CascadingValue TValue="IEditSections" Value="Session.Sections!">
+    <article @key="Session" class="entry-edit-page" @ref="_editRoot" data-cg-edit-root>
         <div class="entry-edit-layout">
             <EntryEditorSidebar IsCreate="Session.IsCreate"
                                 IsSubmitting="Session.IsSubmitting"
@@ -53,33 +60,56 @@ else if (Session.Model != null)
                                 OnCancel="Session.Cancel" />
 
             <main class="entry-edit-main">
-                <EntryMainEditor Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
-                <EntryAddInforEditor @ref="_addInforEditorRef" Model="Session.Model.Data.AddInfor" MetaOptions="Session.Model.MetaOptions" />
-                <EntryImagesEditor Model="Session.Model.Data.Images" />
-                <EntryMainPageEditor Model="Session.Model.Data.MainPage" />
-                <EntryRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
-                <EntryTagsEditor Model="Session.Model.Data.Tags" MetaOptions="Session.Model.MetaOptions" />
-                <EntryAudioEditor Model="Session.Model.Data.Audio" />
-                <EntryWebsiteEditor Model="Session.Model.Data.Website" />
+                <CgEditStatus />
+                <CgEditSection Part="Operation.EstablishMain" @key="Session.Model.Data.Main">
+                    <EntryMainEditor Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishAddInfor" @key="Session.Model.Data.AddInfor">
+                    <EntryAddInforEditor @ref="_addInforEditorRef" Model="Session.Model.Data.AddInfor" MetaOptions="Session.Model.MetaOptions" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishImages" @key="Session.Model.Data.Images">
+                    <EntryImagesEditor Model="Session.Model.Data.Images" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishMainPage" @key="Session.Model.Data.MainPage">
+                    <EntryMainPageEditor Model="Session.Model.Data.MainPage" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishRelevances" @key="Session.Model.Data.Relevances">
+                    <EntryRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishTags" @key="Session.Model.Data.Tags">
+                    <EntryTagsEditor Model="Session.Model.Data.Tags" MetaOptions="Session.Model.MetaOptions" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishAudio" @key="Session.Model.Data.Audio">
+                    <EntryAudioEditor Model="Session.Model.Data.Audio" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EstablishWebsite" @key="Session.Model.Data.Website">
+                    <EntryWebsiteEditor Model="Session.Model.Data.Website" />
+                </CgEditSection>
             </main>
         </div>
 
     </article>
+    </CascadingValue>
 }
 
 @code {
     [Parameter] public int? Id { get; set; }
     [SupplyParameterFromQuery] public string? Type { get; set; }
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
     private EditSessionHost<EntryEditSession>? _sessions;
     private EntryEditSession Session => _sessions!.Current;
     private ElementReference _editRoot;
     private EntryAddInforEditor? _addInforEditorRef;
-    protected override Task OnParametersSetAsync()
+    private long _routeVersion;
+    protected override async Task OnParametersSetAsync()
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
-        return _sessions.SetAsync($"{Id}:{Type}", () =>
+        var version = ++_routeVersion;
+        var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"{userId}:{ReEditId}:{Id}:{Type}", () =>
         {
-            var session = new EntryEditSession(EntryCommandService, TagQueryService, NavigationManager, LocalStorage, ToastService) { Id = Id, Type = Type };
+            var session = new EntryEditSession(EntryCommandService, TagQueryService, NavigationManager, LocalStorage, ToastService) { UserId = userId, ReEditId = ReEditId, Id = Id, Type = Type };
             session.Draft.Dispatch = work => InvokeAsync(work);
             session.Draft.FlushInputs = () => CgMarkdownEditor.FlushAllAsync(JS, _editRoot);
             return session;
@@ -90,6 +120,8 @@ else if (Session.Model != null)
 
     private async Task OnTypeChanged(EntryType newType)
     {
+        if (Session.Sections is { } state && (state.Busy || state.Locked(Operation.EstablishMain) ||
+            state.Locked(Operation.EstablishAddInfor) || state.Locked(Operation.EstablishRelevances))) return;
         if (Session.Model != null)
         {
             Session.Model.Data.Type = newType;
@@ -108,8 +140,10 @@ else if (Session.Model != null)
     {
         if (Session.Model?.Data != null)
         {
-            Session.Model.Data.AddInfor.Releases = [.. Session.Model.Data.AddInfor.Releases];
-            Session.Model.Data.Images.Images = [.. Session.Model.Data.Images.Images];
+            if (Session.Sections?.Locked(Operation.EstablishAddInfor) != true)
+                Session.Model.Data.AddInfor.Releases = [.. Session.Model.Data.AddInfor.Releases];
+            if (Session.Sections?.Locked(Operation.EstablishImages) != true)
+                Session.Model.Data.Images.Images = [.. Session.Model.Data.Images.Images];
         }
 
         await InvokeAsync(StateHasChanged);

@@ -1,3 +1,5 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.APIServer.Application.Examines;
 
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.DataReositories;
@@ -382,97 +384,14 @@ namespace CnGalWebSite.APIServer.Application.Peripheries
         public async Task<PeripheryEditState> GetPeripheryEditState(ApplicationUser user, long peripheryId)
         {
             var model = new PeripheryEditState();
-            //获取该词条的各部分编辑状态
-            //读取审核信息
-            List<Examine> examineQuery = null;
             if (user != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.PeripheryId == peripheryId && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditPeripheryMain || s.Operation == Operation.EditPeripheryImages || s.Operation == Operation.EditPeripheryRelatedEntries || s.Operation == Operation.EditPeripheryRelatedPeripheries))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation
-                               })
-                               .ToListAsync();
+                var states = await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Periphery, peripheryId, user.Id, statesOnly: true);
+                model.MainState = states[Operation.EditPeripheryMain];
+                model.ImagesState = states[Operation.EditPeripheryImages];
+                model.RelatedEntriesState = states[Operation.EditPeripheryRelatedEntries];
+                model.RelatedPeripheriesState = states[Operation.EditPeripheryRelatedPeripheries];
             }
-
-            if (user != null)
-            {
-                if (examineQuery.Any(s => s.Operation == Operation.EditPeripheryMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditPeripheryImages))
-                {
-                    model.ImagesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditPeripheryRelatedEntries))
-                {
-                    model.RelatedEntriesState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditPeripheryRelatedPeripheries))
-                {
-                    model.RelatedPeripheriesState = EditState.Preview;
-                }
-
-            }
-            //获取各部分状态
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.PeripheryId == peripheryId && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.ImagesState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EditPeripheryImages))
-                    {
-                        model.ImagesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ImagesState = EditState.Normal;
-                    }
-                }
-                if (model.RelatedEntriesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryRelatedEntries))
-                    {
-                        model.RelatedEntriesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelatedEntriesState = EditState.Normal;
-                    }
-                }
-                if (model.RelatedPeripheriesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryRelatedPeripheries))
-                    {
-                        model.RelatedPeripheriesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelatedPeripheriesState = EditState.Normal;
-                    }
-                }
-            }
-
             return model;
         }
 

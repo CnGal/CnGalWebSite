@@ -1,3 +1,4 @@
+@inject ICurrentUserAccessor CurrentUser
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 @page "/tags/create"
@@ -20,9 +21,9 @@
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
 
-<CgPageMeta Title="@(Session.IsCreate ? "创建标签" : "编辑标签")" />
+<CgPageMeta Title="@(Id is null or <= 0 ? "创建标签" : "编辑标签")" />
 
-@if (Session.IsLoading)
+@if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
     <section class="tag-edit-loading" aria-label="加载中">
         <div class="tag-edit-loading-spinner"></div>
@@ -34,12 +35,18 @@ else if (Session.LoadErrorMessage != null)
     <section class="tag-edit-error">
         <h1>加载失败</h1>
         <p>@Session.LoadErrorMessage</p>
+        @if (ReEditId.HasValue)
+        {
+            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
+            <a href="@($"/tags/edit/{Id}")">进入普通编辑</a>
+        }
         <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
     </section>
 }
 else if (Session.Model != null)
 {
-    <article class="tag-edit-page" @ref="_editRoot" data-cg-edit-root>
+    <CascadingValue TValue="IEditSections" Value="Session.Sections!">
+    <article @key="Session" class="tag-edit-page" @ref="_editRoot" data-cg-edit-root>
         <div class="tag-edit-layout">
             <TagEditorSidebar IsCreate="Session.IsCreate"
                               IsSubmitting="Session.IsSubmitting"
@@ -49,27 +56,40 @@ else if (Session.Model != null)
                               OnCancel="Session.Cancel" />
 
             <main class="tag-edit-main">
-                <TagMainEditor Model="Session.Model.Data.Main" TagItems="Session.Model.MetaOptions.TagItems" />
-                <TagChildEntriesEditor Model="Session.Model.Data.Entries" EntryItems="Session.Model.MetaOptions.EntryItems" />
-                <TagChildTagsEditor Model="Session.Model.Data.Tags" TagItems="Session.Model.MetaOptions.TagItems" TagTreeItems="Session.Model.MetaOptions.TagTreeItems" />
+                <CgEditStatus />
+                <CgEditSection Part="Operation.EditTagMain" @key="Session.Model.Data.Main">
+                    <TagMainEditor Model="Session.Model.Data.Main" TagItems="Session.Model.MetaOptions.TagItems" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EditTagChildEntries" @key="Session.Model.Data.Entries">
+                    <TagChildEntriesEditor Model="Session.Model.Data.Entries" EntryItems="Session.Model.MetaOptions.EntryItems" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EditTagChildTags" @key="Session.Model.Data.Tags">
+                    <TagChildTagsEditor Model="Session.Model.Data.Tags" TagItems="Session.Model.MetaOptions.TagItems" TagTreeItems="Session.Model.MetaOptions.TagTreeItems" />
+                </CgEditSection>
             </main>
         </div>
 
     </article>
+    </CascadingValue>
 }
 
 @code {
     [Parameter] public int? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
     private EditSessionHost<TagEditSession>? _sessions;
     private TagEditSession Session => _sessions!.Current;
     private ElementReference _editRoot;
-    protected override Task OnParametersSetAsync()
+    private long _routeVersion;
+    protected override async Task OnParametersSetAsync()
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
-        return _sessions.SetAsync($"{Id}", () =>
+        var version = ++_routeVersion;
+        var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"{userId}:{ReEditId}:{Id}", () =>
         {
-            var session = new TagEditSession(TagCommandService, TagQueryService, NavigationManager, LocalStorage, ToastService) { Id = Id };
+            var session = new TagEditSession(TagCommandService, TagQueryService, NavigationManager, LocalStorage, ToastService) { UserId = userId, ReEditId = ReEditId, Id = Id };
             session.Draft.Dispatch = work => InvokeAsync(work);
             session.Draft.FlushInputs = () => CgMarkdownEditor.FlushAllAsync(JS, _editRoot);
             return session;

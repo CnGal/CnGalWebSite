@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Favorites;
@@ -144,6 +145,10 @@ public sealed class FavoriteFolderQueryService(
             return SdkFailure.FromException<IReadOnlyList<FavoriteFolderSummaryItem>>(ex, "FAVORITE_FOLDER_ALL_EXCEPTION", "请求全部收藏夹列表时发生异常");
         }
     }
+
+    public Task<SdkResult<EditFormResponse<EditFavoriteFolderViewModel>>> GetFolderFormAsync(long id, long? reEditId, CancellationToken cancellationToken = default) =>
+        GetAsync<EditFormResponse<EditFavoriteFolderViewModel>>($"api/favorites/GetEditForm/{id}" +
+            (reEditId.HasValue ? $"?reEditId={reEditId}" : ""), "FAVORITE_FOLDER", "收藏夹编辑数据", cancellationToken);
 
     public async Task<SdkResult<EditFavoriteFolderViewModel>> GetFavoriteFolderForEditAsync(long id, CancellationToken cancellationToken = default)
     {

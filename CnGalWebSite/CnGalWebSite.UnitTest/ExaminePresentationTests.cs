@@ -971,6 +971,7 @@ public class ExaminePresentationTests
     private static EditRecordAloneViewModel History(long id) => new() { Id = id, UserName = "编辑者", Operation = Operation.EstablishMain };
     private static ServiceProvider Services(IExamineQueryService? query = null, IExamineCommandService? command = null)
         => new ServiceCollection().AddLogging().AddSupplyValueFromQueryProvider().AddSingleton(query ?? Proxy<IExamineQueryService>((_, _) => throw new NotSupportedException()))
+            .AddSingleton(Proxy<ICurrentUserAccessor>((_, _) => ValueTask.FromResult<string?>("test-user")))
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
             .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
@@ -978,6 +979,7 @@ public class ExaminePresentationTests
         => new ServiceCollection().AddLogging().AddAuthorizationCore().AddCascadingAuthenticationState().AddSupplyValueFromQueryProvider()
             .AddSingleton<AuthenticationStateProvider, TestAuthStateProvider>()
             .AddSingleton(query ?? Proxy<IExamineQueryService>((_, _) => throw new NotSupportedException()))
+            .AddSingleton(Proxy<ICurrentUserAccessor>((_, _) => ValueTask.FromResult<string?>("test-user")))
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
             .AddSingleton(spaceQuery ?? Proxy<ISpaceQueryService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()

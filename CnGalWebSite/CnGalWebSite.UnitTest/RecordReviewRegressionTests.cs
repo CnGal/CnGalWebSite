@@ -412,10 +412,11 @@ public class RecordReviewRegressionTests
     public async Task CreateAndRenameCheckTheTrimmedUniqueName(bool create)
     {
         await using var db = Context();
-        db.Entries.Add(new Entry { Name = "游戏 A" });
+        var existing = new Entry { Name = "待改名游戏" };
+        db.Entries.AddRange(existing, new Entry { Name = "游戏 A" });
         await db.SaveChangesAsync();
         var controller = ApprovalServices(db, await db.Users.SingleAsync(u => u.Id == AuthorId)).Get<EntriesAPIController>();
-        var main = new EditMainViewModel { Name = "　游戏 A\t", DisplayName = "游戏" };
+        var main = new EditMainViewModel { Id = create ? 0 : existing.Id, Name = "　游戏 A\t", DisplayName = "游戏" };
         var response = create
             ? await controller.EstablishEntryAsync(new EstablishEntryViewModel { Main = main })
             : await controller.EditMainAsync(main);

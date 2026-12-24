@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Articles;
 using CnGalWebSite.SDK.MainSite.Abstractions;
@@ -13,7 +14,7 @@ public sealed class ArticleCommandService(
     PublicDataCache publicCache,
     ILogger<ArticleCommandService> logger,
     ExamineUserCache userCache,
-    ICurrentUserAccessor currentUserAccessor) : CommandServiceBase(httpClient, publicCache), IArticleCommandService
+    ICurrentUserAccessor currentUserAccessor) : EditCommandBase(httpClient, publicCache, EditLayout.Article, "ARTICLE"), IArticleCommandService
 {
 
     protected override ILogger Logger => logger;
@@ -44,46 +45,9 @@ public sealed class ArticleCommandService(
         }
     }
 
-    public async Task<SdkResult<ArticleEditViewModel>> GetArticleEditAsync(long id, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            var mainTask = GetFromJsonAsync<EditArticleMainViewModel>($"api/articles/EditMain/{id}", cancellationToken);
-            var mainPageTask = GetFromJsonAsync<EditArticleMainPageViewModel>($"api/articles/EditMainPage/{id}", cancellationToken);
-            var relevancesTask = GetFromJsonAsync<EditArticleRelevancesViewModel>($"api/articles/EditRelevances/{id}", cancellationToken);
-
-            await Task.WhenAll(mainTask, mainPageTask, relevancesTask);
-
-            var model = new ArticleEditViewModel
-            {
-                IsCreate = false,
-                Data = new CreateArticleViewModel
-                {
-                    Main = mainTask.Result ?? new(),
-                    MainPage = mainPageTask.Result ?? new(),
-                    Relevances = relevancesTask.Result ?? new()
-                }
-            };
-
-            // 设置 Id 和 Name 以便后续提交
-            model.Data.Id = id;
-            model.Data.Name = model.Data.Main.Name;
-            model.Data.Main.Id = id;
-            model.Data.MainPage.Id = id;
-            model.Data.Relevances.Id = id;
-            model.Data.MainPage.Name = model.Data.Main.Name;
-            model.Data.Relevances.Name = model.Data.Main.Name;
-
-            return SdkResult<ArticleEditViewModel>.Ok(model);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "获取文章编辑数据异常。ArticleId={ArticleId}; BaseAddress={BaseAddress}", id, HttpClient.BaseAddress);
-            return SdkFailure.FromException<ArticleEditViewModel>(ex, "ARTICLE_EDIT_QUERY_EXCEPTION", "请求文章编辑数据时发生异常");
-        }
-    }
+    public Task<SdkResult<ArticleEditViewModel>> GetArticleEditAsync(long id, CancellationToken cancellationToken = default, long? reEditId = null, bool statesOnly = false) =>
+        ReadEditorAsync<CreateArticleViewModel, ArticleEditViewModel>(id, reEditId, statesOnly,
+            form => new() { Form = form, Data = form.Data }, cancellationToken);
 
     public async Task<SdkResult<ArticleEditMetaOptions>> GetArticleEditMetaOptionsAsync(CancellationToken cancellationToken = default)
     {
@@ -140,31 +104,7 @@ public sealed class ArticleCommandService(
 
                 return SdkResult<long>.Fail("ARTICLE_CREATE_FAILED", result?.Error ?? "创建文章失败");
             }
-            else
-            {
-                var errors = new List<string>();
-
-                var responses = await Task.WhenAll(
-                    SubmitPartAsync("api/articles/EditMain", request.Data.Main, cancellationToken),
-                    SubmitPartAsync("api/articles/EditMainPage", request.Data.MainPage, cancellationToken),
-                    SubmitPartAsync("api/articles/EditRelevances", request.Data.Relevances, cancellationToken)
-                );
-
-                foreach (var res in responses)
-                {
-                    if (res?.Successful != true)
-                    {
-                        errors.Add(res?.Error ?? "某个部分保存失败");
-                    }
-                }
-
-                if (errors.Count > 0)
-                {
-                    return SdkResult<long>.Fail("ARTICLE_EDIT_PARTIAL_FAILED", string.Join("；", errors));
-                }
-
-                return SdkResult<long>.Ok(request.Data.Main.Id);
-            }
+            return await SubmitSectionsAsync(request.Data, request.Submission, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex)
@@ -183,8 +123,4 @@ public sealed class ArticleCommandService(
         }
     }
 
-    private Task<Result?> SubmitPartAsync<T>(string path, T model, CancellationToken cancellationToken)
-    {
-        return PostAsJsonAsync<T, Result>(path, model, cancellationToken);
-    }
 }
