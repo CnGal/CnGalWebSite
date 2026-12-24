@@ -1,0 +1,13 @@
+.fixture-header {
+    height: var(--cg-header-height);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--cg-color-surface);
+}
+
+.fixture-content {
+    width: min(1440px, 100%);
+    margin: 0 auto;
+    padding: var(--cg-spacing-6) var(--cg-page-gutter);
+}

@@ -202,7 +202,8 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
     private bool MergeDraft()
     {
         if (_local.Mode != null && (_local.Mode != form.Mode || _local.GroupRevision != form.GroupRevision)) return false;
-        var merged = false;
+        // 只填写提交说明时没有分区版本。若草稿包含分区，仍需至少一个版本匹配才能带入说明。
+        var merged = _local.Revisions.Count == 0 && !string.IsNullOrEmpty(_local.Note);
         foreach (var part in layout.Sections)
         {
             var op = part.Operation;
@@ -220,7 +221,8 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
 
     public Task ContinueAsync() => draft.ExclusiveAsync(() =>
     {
-        Feedback = MergeDraft() ? "已恢复版本匹配的可编辑分区。" : "草稿版本已变化或分区仍只读，请展开本地内容对照。";
+        Feedback = !MergeDraft() ? "草稿版本已变化或分区仍只读，请展开本地内容对照。"
+            : _local.Revisions.Count == 0 ? "已恢复本次提交说明。" : "已恢复版本匹配的可编辑分区。";
         return Task.CompletedTask;
     });
 

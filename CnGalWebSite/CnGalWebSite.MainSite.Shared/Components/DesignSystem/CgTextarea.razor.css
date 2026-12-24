@@ -19,6 +19,13 @@
     outline: 2px solid var(--cg-color-focus-ring);
 }
 
+.cg-textarea:disabled {
+    color: var(--cg-color-text-muted);
+    background: var(--cg-color-section-bg);
+    cursor: not-allowed;
+    resize: none;
+}
+
 .cg-textarea--mono {
     font-family: monospace;
 }

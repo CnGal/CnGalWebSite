@@ -1,6 +1,5 @@
 ﻿.cg-alert {
     display: flex;
-    align-items: flex-start;
     gap: var(--cg-spacing-3);
     padding: var(--cg-spacing-3) var(--cg-spacing-4);
     border-radius: var(--cg-radius-md);
@@ -8,7 +7,7 @@
     line-height: 1.6;
     border: 1px solid transparent;
     border-left: 4px solid transparent;
-    align-items: center;
+    align-items: var(--cg-alert-align, center);
     /* 提示条后若有内容则留出间距；父容器已有 gap 时可通过该变量归零。 */
     margin-block-end: var(--cg-alert-margin-bottom, var(--cg-spacing-4));
 }
@@ -27,6 +26,7 @@
 .cg-alert__content {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* ── info ── */
@@ -34,7 +34,7 @@
     background-color: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
     border-left-color: var(--cg-color-primary);
-    color: #1e40af;
+    color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-text));
 }
 
 /* ── success ── */
@@ -42,7 +42,7 @@
     background-color: color-mix(in oklab, var(--cg-color-success) 8%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-success) 25%, transparent);
     border-left-color: var(--cg-color-success);
-    color: #166534;
+    color: color-mix(in oklab, var(--cg-color-success) 45%, var(--cg-color-text));
 }
 
 /* ── warning ── */

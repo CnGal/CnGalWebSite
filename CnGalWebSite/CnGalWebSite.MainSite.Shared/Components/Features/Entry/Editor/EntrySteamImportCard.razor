@@ -11,23 +11,22 @@
 
 @if (Model != null && Model.AddInfor?.Type == EntryType.Game)
 {
-    <div class="entry-edit-sidebar__card entry-edit-sidebar__card--steam">
-        <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
-        <div>
-            <h3>Steam 导入</h3>
-            <p>从商店页面<button type="button" class="entry-edit-sidebar__card-link" disabled="@Unavailable" @onclick="OpenDialog">导入信息</button></p>
-        </div>
+    <div class="steam-import">
+        <CgButton Variant="outline" Disabled="Unavailable" OnClick="OpenDialog" aria-haspopup="dialog">
+            <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
+            从 Steam 导入信息
+        </CgButton>
     </div>
 
     <CgModal IsOpen="@_dialogOpen" Title="导入 Steam 信息" OnClose="CloseDialog">
         <ChildContent>
-            <p class="steam-import-dialog__desc">自动抓取 Steam 商店页面的信息，请注意"制作组"和"发行商"需要根据站内信息进行修改。</p>
+            <p class="steam-import-dialog__desc">从 Steam 商店页面导入游戏信息后，请按站内资料核对制作组和发行商。</p>
             <CgFormGroup Label="Steam App ID">
-                <CgInput @bind-Value="_steamId" Placeholder="在 Steam 商店页面 URL 中查找" />
+                <CgInput @bind-Value="_steamId" AriaLabel="Steam App ID" Placeholder="在 Steam 商店页面 URL 中查找" />
             </CgFormGroup>
             @if (!string.IsNullOrWhiteSpace(_errorMessage))
             {
-                <div class="steam-import-dialog__error">@_errorMessage</div>
+                <CgAlert Variant="error">@_errorMessage</CgAlert>
             }
         </ChildContent>
         <Footer>

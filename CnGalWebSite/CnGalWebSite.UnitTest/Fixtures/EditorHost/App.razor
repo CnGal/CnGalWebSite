@@ -10,7 +10,11 @@
     <link rel="stylesheet" href="EditorHost.styles.css" />
 </head>
 <body>
-    <EntryEditPage Id="42" />
+    @* 模拟主站吸顶页头和内容区留白，测试侧栏和窄屏布局。 *@
+    <div class="fixture-header" aria-hidden="true"></div>
+    <div class="fixture-content">
+        <EntryEditPage Id="42" />
+    </div>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

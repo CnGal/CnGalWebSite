@@ -249,6 +249,28 @@ public class EntryEditFailureTests
     }
 
     [Test]
+    public async Task NoteOnlyDraftRequiresExplicitRestoreDuringRecoveryAndKeepsRejectedContent()
+    {
+        const string note = "更新标题\n补充来源";
+        var storage = new BrowserStorage { Saved = new() { Owner = "author", Mode = EditMode.Existing, Note = note } };
+        var toast = new CgToastService();
+        EstablishEntryViewModel? working = null;
+        await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
+            () => working, data => working = data);
+        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, RejectedForm(), "author", draft, toast,
+            _ => Task.FromResult(RejectedForm()), (_, _) => throw new AssertionException("Unexpected post"));
+        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
+        Assert.That(editor.Note, Is.Null.Or.Empty);
+        await editor.ContinueAsync();
+        Assert.That(editor.Note, Is.EqualTo(note));
+        Assert.That(editor.Recovered(Operation.EstablishMain), Is.True);
+        Assert.That(working!.Main.Name, Is.EqualTo("A"));
+        await draft.DiscardAsync();
+        Assert.That(editor.Note, Is.Null.Or.Empty);
+        Assert.That(storage.Saved, Is.Null);
+    }
+
+    [Test]
     public async Task OpeningRejectedDraftDoesNotOverwriteBrowserOrPendingVersions()
     {
         var storage = new BrowserStorage { Saved = new() { Owner = "author",

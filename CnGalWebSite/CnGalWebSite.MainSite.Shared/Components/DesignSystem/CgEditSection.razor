@@ -1,51 +1,89 @@
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 
-@if (Sections != null)
-{
-    @if (Locked)
+<div class="cg-edit-section">
+    @if (Sections is { } state)
     {
-        <div class="section-hint">
-            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
-            <strong>@Label · 只读</strong>
-            <span>其他用户的修改正在审核，本次不会提交此分区。</span>
-            <button type="button" disabled="@Sections.Busy" @onclick="Sections.RefreshAsync">刷新状态</button>
-        </div>
-    }
-    else if (Sections.Recovered(Part) || Sections.Conflict(Part))
-    {
-        <div class="section-hint">
-            @if (Sections.Conflict(Part))
-            {
-                <strong>服务器上的@Label 已更新，核对前暂停提交此分区。</strong>
-                <button type="button" disabled="@Sections.Busy" @onclick="KeepInputAsync">已核对，保留我的输入</button>
-            }
-            else { <strong>已载入驳回稿 · @Label</strong> }
-            @if (Sections.Preview(Part)) { <span>提交后如有变化，将更新该区现有待审稿。</span> }
-            <button type="button" disabled="@Sections.Busy" @onclick="UseCurrentAsync">使用当前版本</button>
-            <details>
-                <summary>对照当前@(Sections.Preview(Part) ? "待审稿" : "正式版本")</summary>
-                <div class="comparison">
-                    <div><strong>当前版本</strong><pre>@Sections.CurrentComparison(Part)</pre></div>
-                    <div><strong>本次输入</strong><pre>@Sections.InputComparison(Part)</pre></div>
-                </div>
+        var conflict = state.Conflict(Part);
+        @if (Locked || conflict || state.Recovered(Part))
+        {
+            <div class="cg-edit-section__notice">
+                <CgAlert Variant="@(Locked || conflict ? "warning" : "info")" Role="note"
+                         Icon="@(Locked ? "mdiLockOutline" : conflict ? "mdiAlertOutline" : "mdiFileRestoreOutline")">
+                    <div class="cg-edit-section__header">
+                        <div class="cg-edit-section__message">
+                            @if (Locked)
+                            {
+                                <strong>@Label · 只读</strong>
+                                <span>其他用户的修改正在审核，本次不会提交此分区。</span>
+                            }
+                            else
+                            {
+                                @if (conflict)
+                                {
+                                    <strong>服务器上的@Label 已更新，核对前暂停提交此分区。</strong>
+                                }
+                                else
+                                {
+                                    <strong>已载入驳回稿 · @Label</strong>
+                                }
+                                @if (state.Preview(Part))
+                                {
+                                    <span>此分区如有修改，提交后会更新现有待审稿。</span>
+                                }
+                            }
+                        </div>
+                        <div class="cg-edit-section__actions">
+                            @if (Locked)
+                            {
+                                <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="state.RefreshAsync">
+                                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                                    刷新状态
+                                </CgButton>
+                            }
+                            else
+                            {
+                                @if (conflict)
+                                {
+                                    <CgButton Size="sm" Disabled="state.Busy" OnClick="KeepInputAsync">已核对，保留我的输入</CgButton>
+                                }
+                                <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="UseCurrentAsync">使用当前版本</CgButton>
+                            }
+                        </div>
+                    </div>
+                    <details class="cg-edit-section__details">
+                        @if (Locked)
+                        {
+                            <summary>查看并复制正式内容</summary>
+                            <pre>@state.CurrentComparison(Part)</pre>
+                        }
+                        else
+                        {
+                            <summary>对照当前@(state.Preview(Part) ? "待审稿" : "正式版本")</summary>
+                            <div class="cg-edit-section__comparison">
+                                <div><strong>当前版本</strong><pre>@state.CurrentComparison(Part)</pre></div>
+                                <div><strong>本次输入</strong><pre>@state.InputComparison(Part)</pre></div>
+                            </div>
+                        }
+                    </details>
+                </CgAlert>
+            </div>
+        }
+        @if (state.LocalComparison(Part) is { } saved)
+        {
+            <details class="cg-edit-section__details cg-edit-section__local">
+                <summary>查看本地保留的@Label</summary>
+                <pre>@saved</pre>
             </details>
-        </div>
+        }
     }
-    @if (Locked)
-    {
-        <details class="section-hint"><summary>查看并复制正式内容</summary><pre>@Sections.CurrentComparison(Part)</pre></details>
-    }
-    @if (Sections.LocalComparison(Part) is { } saved)
-    {
-        <details class="section-hint"><summary>查看本地保留的@Label</summary><pre>@saved</pre></details>
-    }
-}
-<fieldset class="edit-fields" disabled="@(Locked || Sections?.Busy == true)" data-section="@Part"
-          aria-invalid="@(Sections?.InvalidPart == Part ? "true" : null)"
-          data-readonly="@(Locked ? "true" : "false")">
-    @ChildContent
-</fieldset>
+    <fieldset class="cg-edit-section__fields" disabled="@(Locked || Sections?.Busy == true)" data-section="@Part"
+              aria-label="@(Sections == null ? null : Label)"
+              aria-invalid="@(Sections?.InvalidPart == Part ? "true" : null)"
+              data-readonly="@(Locked ? "true" : "false")">
+        @ChildContent
+    </fieldset>
+</div>
 
 @code {
     [CascadingParameter] private IEditSections? Sections { get; set; }

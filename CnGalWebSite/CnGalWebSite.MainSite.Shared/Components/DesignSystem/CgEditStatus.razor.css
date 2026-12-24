@@ -1,4 +1,7 @@
-.edit-status { display: flex; flex-flow: row wrap; align-items: center; gap: .65rem 1rem; overflow-wrap: anywhere; }
-.edit-status p { flex-basis: 100%; white-space: pre-wrap; margin: 0; }
-.edit-status label { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-.edit-status input { color: inherit; background: transparent; font: inherit; padding: .5rem .75rem; border: 1px solid currentColor; border-radius: .5rem; max-width: 100%; }
+.cg-edit-status {
+    --cg-alert-margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+    min-width: 0;
+}

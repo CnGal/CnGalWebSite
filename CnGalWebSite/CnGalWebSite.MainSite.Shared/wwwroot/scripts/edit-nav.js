@@ -1,4 +1,6 @@
-﻿export function mount(root, { signal }) {
+﻿import { observeContent } from './component-lifecycle.js';
+
+export function mount(root, { signal }) {
     const scope = root.closest('article, [data-cg-edit-root]') ?? root.parentElement;
     // Fieldset disables native controls. Stop custom drag/drop, menus and upload handlers too.
     for (const type of ['click', 'dblclick', 'dragstart', 'dragover', 'drop', 'paste', 'beforeinput', 'keydown', 'pointerdown']) {
@@ -18,34 +20,53 @@
         invalid.querySelector('[aria-invalid="true"]:not(:disabled), input:invalid, textarea:invalid')?.focus({ preventScroll: true });
     });
     validation.observe(scope, { subtree: true, attributes: true, attributeFilter: ['aria-invalid'] });
-    signal.addEventListener('abort', () => validation.disconnect(), { once: true });
-    let links = [], sections = [];
-    function select(id) {
-        links.forEach(link => {
-            const active = link.hash === `#${id}`;
-            link.classList.toggle('cg-edit-nav-active', active);
-            const base = [...link.classList].find(name => name.endsWith('-nav-item'));
-            if (base) link.classList.toggle(`${base}--active`, active);
-            link.setAttribute('aria-current', active ? 'location' : 'false');
-        });
-    }
+    const targets = new Map();
     const observer = new IntersectionObserver(entries => {
-        for (const entry of entries) if (entry.isIntersecting) select(entry.target.id);
+        for (const entry of entries) {
+            if (!entry.isIntersecting || !targets.has(entry.target)) continue;
+            for (const [section, link] of targets) {
+                const active = section === entry.target;
+                link.classList.toggle('cg-edit-nav-item--active', active);
+                link.setAttribute('aria-current', active ? 'location' : 'false');
+            }
+        }
     }, { rootMargin: '-10% 0px -60% 0px', threshold: 0 });
+
     function update() {
-        links = [...root.querySelectorAll('a[href^="#"]')];
-        sections = links.map(link => scope.querySelector(`[id="${CSS.escape(link.hash.slice(1))}"]`)).filter(Boolean);
         observer.disconnect();
-        sections.forEach(section => observer.observe(section));
+        targets.clear();
+        for (const link of root.querySelectorAll('.cg-edit-nav-item[href^="#"]')) {
+            const section = scope.querySelector(`[id="${CSS.escape(link.hash.slice(1))}"]`);
+            if (!section) continue;
+            // 分区提示在只读 fieldset 外，定位和高亮都要包含它。
+            const target = section.closest('.cg-edit-section') ?? section;
+            targets.set(target, link);
+            observer.observe(target);
+        }
     }
+
+    // 选择当前版本或刷新锁定状态时，Blazor 会替换带 @key 的分区。
+    const stopObserving = observeContent(scope, update, record =>
+        record.type === 'childList' && [...record.addedNodes, ...record.removedNodes].some(node =>
+            node.nodeType === Node.ELEMENT_NODE && node.matches('.cg-edit-section, section[id], .cg-edit-nav-item')));
+
     root.addEventListener('click', event => {
-        const link = event.target.closest('a[href^="#"]');
-        const section = sections.find(item => `#${item.id}` === link?.hash);
-        if (!section) return;
-        event.preventDefault();
-        const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-        window.scrollTo({ top: section.getBoundingClientRect().top + scrollY - 72, behavior });
+        const link = event.target.closest('.cg-edit-nav-item');
+        if (!link) return;
+        for (const [target, item] of targets) {
+            if (item !== link) continue;
+            event.preventDefault();
+            const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+            target.scrollIntoView({ block: 'start', behavior });
+            break;
+        }
     }, { signal });
-    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
-    return { update, dispose() { observer.disconnect(); } };
+
+    function dispose() {
+        stopObserving();
+        observer.disconnect();
+        validation.disconnect();
+    }
+    signal.addEventListener('abort', dispose, { once: true });
+    return { update, dispose };
 }

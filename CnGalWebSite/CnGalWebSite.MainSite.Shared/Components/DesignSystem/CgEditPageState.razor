@@ -1,0 +1,35 @@
+@inject NavigationManager Navigation
+
+<section class="cg-edit-page-state">
+    @if (ErrorMessage == null)
+    {
+        <CgProgressRing Size="lg" Color="var(--cg-color-primary)" />
+        <p role="status">正在获取数据…</p>
+    }
+    else
+    {
+        <h1><CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />加载失败</h1>
+        <p role="alert">@ErrorMessage</p>
+        <div class="cg-edit-page-state__actions">
+            @if (ReEditId.HasValue)
+            {
+                <CgButton Variant="outline" Href="@($"/examine?Id={ReEditId}")">查看原记录</CgButton>
+                <CgButton Variant="outline" Href="@Navigation.GetUriWithQueryParameter("reEditId", (long?)null)">进入普通编辑</CgButton>
+            }
+            @if (OnRetry.HasDelegate)
+            {
+                <CgButton OnClick="OnRetry" Async>重试</CgButton>
+            }
+            else
+            {
+                <CgButton Href="/">返回首页</CgButton>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public long? ReEditId { get; set; }
+    [Parameter] public EventCallback OnRetry { get; set; }
+}

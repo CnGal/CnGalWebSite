@@ -26,21 +26,26 @@
     user-select: none;
 }
 
-.entry-type-btn:hover {
+.entry-type-btn:hover:enabled {
     border-color: var(--cg-color-primary);
     color: var(--cg-color-primary);
     background: color-mix(in srgb, var(--cg-color-primary) 6%, var(--cg-color-surface));
 }
 
 .entry-type-btn:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
     outline-offset: 2px;
+}
+
+.entry-type-btn:disabled {
+    cursor: not-allowed;
+    background: var(--cg-color-section-bg);
 }
 
 .entry-type-btn.active {
     border-color: var(--cg-color-primary);
     background: color-mix(in srgb, var(--cg-color-primary) 12%, var(--cg-color-surface));
-    color: var(--cg-color-primary);
+    color: color-mix(in oklab, var(--cg-color-primary) 72%, var(--cg-color-text));
 }
 
 .entry-type-btn ::deep .cg-mdi-icon {
@@ -49,7 +54,7 @@
 }
 
 /* 小屏幕时折叠为两列 */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
     .entry-type-selector {
         grid-template-columns: repeat(2, 1fr);
     }

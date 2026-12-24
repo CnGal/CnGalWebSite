@@ -1,61 +1,90 @@
 @using CnGalWebSite.MainSite.Shared.Services.Editing
+@inject IJSRuntime JS
+
 <cg-edit-nav class="cg-edit-sidebar @Class">
-    @BeforeContent
-    <div class="cg-edit-sidebar__card cg-edit-sidebar__card--primary">
-        <CgMdiIcon Name="@HeaderIcon" aria-hidden="true" />
-        <div>
-            <h3>@(IsCreate ? "创建模式" : "编辑模式")</h3>
-            <p>@Hint</p>
+    <div class="cg-edit-sidebar__body">
+        <div class="cg-edit-sidebar__header">
+            <span class="cg-edit-sidebar__mode">
+                <CgMdiIcon Name="@HeaderIcon" aria-hidden="true" />
+            </span>
+            <div class="cg-edit-sidebar__title">
+                <strong>@(IsCreate ? "创建模式" : "编辑模式")</strong>
+                <span>@Hint</span>
+            </div>
+            @if (Sections is { } editor)
+            {
+                <CgButton Variant="ghost" Size="sm" Disabled="editor.Busy" OnClick="editor.RefreshAsync">
+                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                    刷新状态
+                </CgButton>
+            }
         </div>
+
+        @BeforeContent
+
+        @if (HasDraftRecovered || Sections is { HasLocal: true } or { HasLegacy: true })
+        {
+            <div class="cg-edit-sidebar__draft">
+                <span><CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />本地草稿</span>
+                <div class="cg-edit-sidebar__draft-actions">
+                    @if (Sections?.HasLocal == true || OnContinueDraft.HasDelegate)
+                    {
+                        <CgButton Variant="outline" Size="sm" Disabled="IsSubmitting" OnClick="ContinueAsync">继续上次草稿</CgButton>
+                    }
+                    @if (Sections?.HasLegacy == true)
+                    {
+                        <CgButton Variant="outline" Size="sm" Disabled="IsSubmitting" OnClick="ShowLegacyAsync">查看旧版草稿</CgButton>
+                    }
+                    @if (HasDraftRecovered)
+                    {
+                        <CgButton Variant="ghost-danger" Size="sm" Disabled="IsSubmitting" OnClick="OnDiscardDraft">丢弃</CgButton>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(WarningText))
+        {
+            <CgAlert Variant="warning">@WarningText</CgAlert>
+        }
+
+        <nav class="cg-edit-sidebar__nav" aria-label="编辑分区">
+            @foreach (var item in Items)
+            {
+                <a class="cg-edit-nav-item" href="@($"#{item.Id}")">
+                    <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
+                    <span>@item.Label</span>
+                    @if (LockLabel(item) is { } label)
+                    {
+                        <small class="cg-edit-nav-item__lock">
+                            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                            @label
+                        </small>
+                    }
+                </a>
+            }
+        </nav>
     </div>
 
-    @if (HasDraftRecovered)
-    {
-        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--warning">
-            <CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />
-            <span>有未提交的本地草稿</span>
-            <button class="cg-edit-sidebar__card-action" @onclick="OnDiscardDraft">丢弃</button>
-        </div>
-    }
-
-    @if (!string.IsNullOrWhiteSpace(WarningText))
-    {
-        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <span>@WarningText</span>
-        </div>
-    }
-
-    <nav class="cg-edit-sidebar__nav">
-        @foreach (var item in Items)
+    <div class="cg-edit-sidebar__footer">
+        @if (Sections is { } state)
         {
-            <a class="cg-edit-nav-item" href="@($"#{item.Id}")">
-                <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
-                <span>@item.Label</span>
-                @if (Sections != null && item.Part.HasValue)
-                {
-                    var primary = Sections.Locked(item.Part.Value);
-                    var secondary = item.Secondary.HasValue && Sections.Locked(item.Secondary.Value);
-                    if (primary || secondary)
-                    {
-                        <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
-                        <small>@(item.Secondary.HasValue && primary != secondary ? "部分只读" : "只读")</small>
-                    }
-                }
-            </a>
+            <label class="cg-edit-sidebar__note">
+                <span>本次提交说明<small aria-hidden="true">选填</small></span>
+                <CgTextarea @bind-Value="state.Note" Rows="2" Disabled="@(state.Busy || !state.CanSubmit)"
+                            Placeholder="简要说明本次修改" />
+            </label>
+            @if (state.Layout.Sections.Any(s => state.Recovered(s.Operation) && state.Preview(s.Operation)))
+            {
+                <p class="cg-edit-sidebar__notice">修改驳回内容会更新对应的待审稿。</p>
+            }
         }
-    </nav>
-
-    @if (Sections is { } state && state.Layout.Sections.Any(s => state.Recovered(s.Operation) && state.Preview(s.Operation)))
-    {
-        <p>已载入驳回稿的分区如有变化，将更新你现有的待审稿。</p>
-    }
-    <div class="cg-edit-sidebar__actions">
-        <CgButton Variant="primary" Disabled="@(IsSubmitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="OnSubmit">
-            @if (IsSubmitting && ShowSpinner) { <span class="cg-spinner"></span> }
-            <span>@(IsSubmitting ? BusyText : SubmitText)</span>
-        </CgButton>
-        <CgButton Variant="outline" Disabled="@(IsSubmitting && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>
+        <div class="cg-edit-sidebar__actions">
+            <CgButton Variant="primary" Async="ShowSpinner" Disabled="@(IsSubmitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="SubmitAsync">
+                @(_submitting ? BusyText : SubmitText)
+            </CgButton>
+            <CgButton Variant="outline" Disabled="@(IsSubmitting && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>
+        </div>
     </div>
 </cg-edit-nav>
 
@@ -78,4 +107,36 @@
     [Parameter] public EventCallback OnSubmit { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
     [Parameter] public EventCallback OnDiscardDraft { get; set; }
+    [Parameter] public EventCallback OnContinueDraft { get; set; }
+
+    private bool _submitting;
+
+    private string? LockLabel(CgEditNavItem item)
+    {
+        if (Sections == null || item.Part is not { } part) return null;
+        var primary = Sections.Locked(part);
+        if (item.Secondary is { } other && primary != Sections.Locked(other)) return "部分只读";
+        return primary ? "只读" : null;
+    }
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        try { await OnSubmit.InvokeAsync(); }
+        finally { _submitting = false; }
+    }
+
+    private async Task ShowLegacyAsync()
+    {
+        if (Sections != null && await JS.InvokeAsync<bool>("confirm", "这个浏览器中有未标记账号的旧版草稿。确认是自己的草稿后，可展开查看。"))
+            await Sections.ReadLegacyAsync();
+    }
+
+    private async Task ContinueAsync()
+    {
+        if (OnContinueDraft.HasDelegate)
+            await OnContinueDraft.InvokeAsync();
+        else if (Sections != null && await JS.InvokeAsync<bool>("confirm", "将用版本匹配的草稿替换对应分区的输入。继续吗？"))
+            await Sections.ContinueAsync();
+    }
 }

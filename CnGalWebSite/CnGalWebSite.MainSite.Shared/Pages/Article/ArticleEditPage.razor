@@ -24,38 +24,25 @@
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
-    <section class="article-edit-loading" aria-label="加载中">
-        <div class="article-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.LoadErrorMessage != null)
 {
-    <section class="article-edit-error">
-        <h1>加载失败</h1>
-        <p>@Session.LoadErrorMessage</p>
-        @if (ReEditId.HasValue)
-        {
-            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
-            <a href="@($"/articles/edit/{Id}")">进入普通编辑</a>
-        }
-        <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.LoadErrorMessage" ReEditId="ReEditId" OnRetry="Session.LoadDataAsync" />
 }
 else if (Session.Model != null)
 {
-    <CascadingValue TValue="IEditSections" Value="Session.Sections!">
     <article @key="Session" class="article-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <div class="article-edit-layout">
-            <ArticleEditorSidebar IsCreate="Session.IsCreate"
-                                  IsSubmitting="Session.IsSubmitting"
-                                  HasDraftRecovered="Session.HasDraftRecovered"
-                                  OnDiscardDraft="Session.DiscardDraft"
-                                  OnSubmit="Session.SubmitAsync"
-                                  OnCancel="Session.Cancel" />
-
-            <main class="article-edit-main">
-                <CgEditStatus />
+        <CgEditLayout Sections="Session.Sections">
+            <Sidebar>
+                <ArticleEditorSidebar IsCreate="Session.IsCreate"
+                                      IsSubmitting="Session.IsSubmitting"
+                                      HasDraftRecovered="Session.HasDraftRecovered"
+                                      OnDiscardDraft="Session.DiscardDraft"
+                                      OnSubmit="Session.SubmitAsync"
+                                      OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
                 <ArticleMainEditor @key="(Session.Model.Data.Main, Session.Model.Data.MainPage)" Model="Session.Model.Data.Main" MainPageModel="Session.Model.Data.MainPage" IsAdmin="Session.IsAdmin"
                                    OnTypeChangedCallback="StateHasChanged" />
                 <CgEditSection Part="Operation.EditArticleMain" @key="Session.Model.Data.Main">
@@ -64,11 +51,9 @@ else if (Session.Model != null)
                 <CgEditSection Part="Operation.EditArticleRelevanes" @key="Session.Model.Data.Relevances">
                     <ArticleRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
                 </CgEditSection>
-            </main>
-        </div>
-
+            </ChildContent>
+        </CgEditLayout>
     </article>
-    </CascadingValue>
 }
 
 @code {

@@ -26,41 +26,28 @@
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
-    <section class="entry-edit-loading" aria-label="加载中">
-        <div class="entry-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.LoadErrorMessage != null)
 {
-    <section class="entry-edit-error">
-        <h1>加载失败</h1>
-        <p>@Session.LoadErrorMessage</p>
-        @if (ReEditId.HasValue)
-        {
-            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
-            <a href="@($"/entries/edit/{Id}")">进入普通编辑</a>
-        }
-        <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.LoadErrorMessage" ReEditId="ReEditId" OnRetry="Session.LoadDataAsync" />
 }
 else if (Session.Model != null)
 {
-    <CascadingValue TValue="IEditSections" Value="Session.Sections!">
     <article @key="Session" class="entry-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <div class="entry-edit-layout">
-            <EntryEditorSidebar IsCreate="Session.IsCreate"
-                                IsSubmitting="Session.IsSubmitting"
-                                HasDraftRecovered="Session.HasDraftRecovered"
-                                EntryType="Session.Model.Data.Main.Type"
-                                Model="Session.Model.Data"
-                                OnModelChanged="OnSteamImportCompleted"
-                                OnDiscardDraft="Session.DiscardDraft"
-                                OnSubmit="Session.SubmitAsync"
-                                OnCancel="Session.Cancel" />
-
-            <main class="entry-edit-main">
-                <CgEditStatus />
+        <CgEditLayout Sections="Session.Sections">
+            <Sidebar>
+                <EntryEditorSidebar IsCreate="Session.IsCreate"
+                                    IsSubmitting="Session.IsSubmitting"
+                                    HasDraftRecovered="Session.HasDraftRecovered"
+                                    EntryType="Session.Model.Data.Main.Type"
+                                    Model="Session.Model.Data"
+                                    OnModelChanged="OnSteamImportCompleted"
+                                    OnDiscardDraft="Session.DiscardDraft"
+                                    OnSubmit="Session.SubmitAsync"
+                                    OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
                 <CgEditSection Part="Operation.EstablishMain" @key="Session.Model.Data.Main">
                     <EntryMainEditor Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
                 </CgEditSection>
@@ -85,11 +72,9 @@ else if (Session.Model != null)
                 <CgEditSection Part="Operation.EstablishWebsite" @key="Session.Model.Data.Website">
                     <EntryWebsiteEditor Model="Session.Model.Data.Website" />
                 </CgEditSection>
-            </main>
-        </div>
-
+            </ChildContent>
+        </CgEditLayout>
     </article>
-    </CascadingValue>
 }
 
 @code {

@@ -73,7 +73,11 @@
     /* ── 组件 Token ── */
     --cg-color-section-bg: #f8fafc;
     --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    /* 实心按钮使用独立色对，避免影响链接、图标和其他品牌色背景。 */
+    --cg-color-button-primary: color-mix(in oklab, var(--cg-color-primary) 90%, var(--cg-color-text));
+    --cg-color-button-on-primary: var(--cg-color-on-primary);
     --cg-color-hover-overlay: rgba(0, 0, 0, 0.04);
+    --cg-touch-target: 44px;
     --cg-header-height: 64.67px;
 
     /* ── 编辑器状态色 ── */
@@ -162,6 +166,8 @@
 
     /* ── 组件 Token ── */
     --cg-color-section-bg: #151d28;
+    --cg-color-button-primary: var(--cg-color-primary);
+    --cg-color-button-on-primary: var(--cg-color-bg);
     --cg-color-hover-overlay: rgba(255, 255, 255, 0.06);
 
     /* ── 编辑器状态色 ── */

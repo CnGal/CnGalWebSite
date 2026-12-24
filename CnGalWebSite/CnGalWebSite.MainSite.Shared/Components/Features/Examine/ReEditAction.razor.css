@@ -1,0 +1,25 @@
+.record-object__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cg-touch-target);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in oklab, var(--cg-color-link) 80%, var(--cg-color-text));
+    font: inherit;
+    font-size: var(--cg-font-size-sm);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.record-object__action:hover {
+    color: var(--cg-color-primary-hover);
+    text-decoration: underline;
+    text-underline-offset: var(--cg-spacing-1);
+}
+
+.record-object__action:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+    border-radius: var(--cg-radius-sm);
+}

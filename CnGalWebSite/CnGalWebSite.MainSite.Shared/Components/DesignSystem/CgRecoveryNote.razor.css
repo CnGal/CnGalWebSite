@@ -1,0 +1,67 @@
+.cg-recovery-note {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+    padding: var(--cg-spacing-4);
+    border: 1px solid var(--cg-color-border);
+    border-inline-start: 4px solid var(--cg-color-primary);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface);
+    box-shadow: var(--cg-shadow-sm);
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.cg-recovery-note__header,
+.cg-recovery-note__header strong,
+.cg-recovery-note__sections {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+}
+
+.cg-recovery-note__header {
+    justify-content: space-between;
+}
+
+.cg-recovery-note__header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cg-touch-target);
+    color: color-mix(in oklab, var(--cg-color-link) 80%, var(--cg-color-text));
+}
+
+.cg-recovery-note__header strong ::deep .cg-mdi-icon {
+    width: var(--cg-spacing-5);
+    height: var(--cg-spacing-5);
+    color: var(--cg-color-primary);
+}
+
+.cg-recovery-note dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--cg-spacing-1) var(--cg-spacing-3);
+}
+
+.cg-recovery-note dl,
+.cg-recovery-note dd,
+.cg-recovery-note p {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+.cg-recovery-note dt,
+.cg-recovery-note__sections {
+    color: var(--cg-color-text-muted);
+}
+
+.cg-recovery-note__sections span {
+    padding: 2px var(--cg-spacing-2);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-xs);
+}

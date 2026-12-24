@@ -21,38 +21,25 @@
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
-    <section class="periphery-edit-loading" aria-label="加载中">
-        <div class="periphery-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.LoadErrorMessage != null)
 {
-    <section class="periphery-edit-error">
-        <h1>加载失败</h1>
-        <p>@Session.LoadErrorMessage</p>
-        @if (ReEditId.HasValue)
-        {
-            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
-            <a href="@($"/peripheries/edit/{Id}")">进入普通编辑</a>
-        }
-        <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.LoadErrorMessage" ReEditId="ReEditId" OnRetry="Session.LoadDataAsync" />
 }
 else if (Session.Model != null)
 {
-    <CascadingValue TValue="IEditSections" Value="Session.Sections!">
     <article @key="Session" class="periphery-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <div class="periphery-edit-layout">
-            <PeripheryEditorSidebar IsCreate="Session.IsCreate"
-                                    IsSubmitting="Session.IsSubmitting"
-                                    HasDraftRecovered="Session.HasDraftRecovered"
-                                    OnDiscardDraft="Session.DiscardDraft"
-                                    OnSubmit="Session.SubmitAsync"
-                                    OnCancel="Session.Cancel" />
-
-            <main class="periphery-edit-main">
-                <CgEditStatus />
+        <CgEditLayout Sections="Session.Sections">
+            <Sidebar>
+                <PeripheryEditorSidebar IsCreate="Session.IsCreate"
+                                        IsSubmitting="Session.IsSubmitting"
+                                        HasDraftRecovered="Session.HasDraftRecovered"
+                                        OnDiscardDraft="Session.DiscardDraft"
+                                        OnSubmit="Session.SubmitAsync"
+                                        OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
                 <CgEditSection Part="Operation.EditPeripheryMain" @key="Session.Model.Data.Main">
                     <PeripheryMainEditor Model="Session.Model.Data.Main" />
                 </CgEditSection>
@@ -65,11 +52,9 @@ else if (Session.Model != null)
                 <CgEditSection Part="Operation.EditPeripheryRelatedPeripheries" @key="Session.Model.Data.Peripheries">
                     <PeripheryRelatedPeripheriesEditor Model="Session.Model.Data.Peripheries" MetaOptions="Session.Model.MetaOptions" />
                 </CgEditSection>
-            </main>
-        </div>
-
+            </ChildContent>
+        </CgEditLayout>
     </article>
-    </CascadingValue>
 }
 
 @code {

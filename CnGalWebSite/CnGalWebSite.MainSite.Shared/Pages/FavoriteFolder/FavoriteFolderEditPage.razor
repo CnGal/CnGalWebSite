@@ -27,84 +27,80 @@
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
-    <section class="cg-ff-edit-loading" aria-label="加载中">
-        <div class="cg-ff-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.ErrorMessage is not null)
 {
-    <section class="cg-ff-edit-error">
-        <h1>加载失败</h1>
-        @if (ReEditId.HasValue)
-        {
-            <a href="@($"/examine?Id={ReEditId}")">查看原记录</a>
-            <a href="@($"/favoritefolders/edit/{Id}")">进入普通编辑</a>
-        }
-        <p>@Session.ErrorMessage</p>
-        <CgButton Variant="primary" OnClick="@(() => NavigationManager.NavigateTo("/"))">返回首页</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.ErrorMessage" ReEditId="ReEditId" />
 }
 else
 {
     <article @key="Session" class="cg-ff-edit-page">
-        <CgRecoveryNote Recovery="Session.Recovery" Locked="Session.Locked" />
-        @if (Session.Locked)
-        {
-            <p>只读 · 其他用户的修改正在审核，本次未恢复收藏夹。</p>
-            <CgButton Variant="outline" OnClick="@(() => NavigationManager.Refresh(true))">刷新状态</CgButton>
-        }
-        <div class="cg-ff-edit-layout">
-            <CgEditSidebar Class="cg-ff-edit-sidebar" Items="GetNavItems()"
-                           DisableSubmit="Session.Locked" IsCreate="Session.IsCreateMode" IsSubmitting="Session.IsSaving"
-                           HeaderIcon="mdiHeartMultiple" Hint="完成后点击保存" BusyText="保存中..."
-                           SubmitText="@(Id == 0 ? "创建" : "保存")"
-                           ShowSpinner="false" DisableCancelWhileSubmitting="false"
-                           OnSubmit="Session.SubmitAsync" OnCancel="Session.Cancel" />
-
-            <main class="cg-ff-edit-main">
-                <fieldset disabled="@Session.Locked" data-readonly="@(Session.Locked ? "true" : "false")">
-                <section id="basic-info" class="cg-ff-edit-section">
-                    <h2>
-                        <CgMdiIcon Name="mdiTextBoxOutline" aria-hidden="true" />
-                        基本信息
-                    </h2>
-
-                    <CgFormGroup Label="名称">
-                        <CgInput @bind-Value="Session.Name" Placeholder="请输入收藏夹名称" />
-                    </CgFormGroup>
-
-                    <CgFormGroup Label="简介">
-                        <CgTextarea @bind-Value="Session.BriefIntroduction" Placeholder="请输入收藏夹简介" />
-                    </CgFormGroup>
-
-                    <CgFormGroup Label="主图">
-                        <CgImageUpload @bind-Value="Session.MainImage"
-                                       Text="上传主图"
-                                       ShowCropper
-                                       Type="ImageAspectType._16_9" />
-                    </CgFormGroup>
-
-                    <div class="cg-ff-edit-checkboxes">
-                        <CgCheckbox Label="默认收藏夹" @bind-Value="Session.IsDefault" />
-                        <CgCheckbox Label="向他人公开" @bind-Value="Session.ShowPublicly" />
-                        <CgCheckbox Label="不展示在个人主页中" @bind-Value="Session.IsHidden" />
-                    </div>
-                </section>
-
-                @if (!Session.IsCreateMode)
+        <CgEditLayout>
+            <Sidebar>
+                <CgEditSidebar Class="cg-ff-edit-sidebar" Items="GetNavItems()"
+                               DisableSubmit="Session.Locked" IsCreate="Session.IsCreateMode" IsSubmitting="Session.IsSaving"
+                               HeaderIcon="mdiHeartMultiple" Hint="完成后点击保存" BusyText="保存中..."
+                               SubmitText="@(Id == 0 ? "创建" : "保存")"
+                               ShowSpinner="false" DisableCancelWhileSubmitting="false"
+                               OnSubmit="Session.SubmitAsync" OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
+                <CgRecoveryNote Recovery="Session.Recovery" Locked="Session.Locked" />
+                @if (Session.Locked)
                 {
-                    <section id="manage-objects" class="cg-ff-edit-section">
-                        <h2>
-                            <CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" />
-                            管理收藏
-                        </h2>
-                        <FavoriteFolderObjectManager FolderId="Id" />
-                    </section>
+                    <CgAlert Variant="warning" Icon="mdiLockOutline" Role="note">
+                        <div class="cg-ff-edit-lock">
+                            <span>收藏夹只读。其他用户的修改正在审核，本次未恢复收藏夹。</span>
+                            <CgButton Variant="secondary" Size="sm" OnClick="@(() => NavigationManager.Refresh(true))">
+                                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                                刷新状态
+                            </CgButton>
+                        </div>
+                    </CgAlert>
                 }
+                <fieldset class="cg-ff-edit-fields" aria-label="收藏夹内容" disabled="@Session.Locked" data-readonly="@(Session.Locked ? "true" : "false")">
+                    <section id="basic-info" class="cg-editor-section">
+                        <h2>
+                            <CgMdiIcon Name="mdiTextBoxOutline" aria-hidden="true" />
+                            基本信息
+                        </h2>
+
+                        <CgFormGroup Label="名称">
+                            <CgInput @bind-Value="Session.Name" Placeholder="请输入收藏夹名称" />
+                        </CgFormGroup>
+
+                        <CgFormGroup Label="简介">
+                            <CgTextarea @bind-Value="Session.BriefIntroduction" Placeholder="请输入收藏夹简介" />
+                        </CgFormGroup>
+
+                        <CgFormGroup Label="主图">
+                            <CgImageUpload @bind-Value="Session.MainImage"
+                                           Text="上传主图"
+                                           ShowCropper
+                                           Type="ImageAspectType._16_9" />
+                        </CgFormGroup>
+
+                        <div class="cg-ff-edit-checkboxes">
+                            <CgCheckbox Label="默认收藏夹" @bind-Value="Session.IsDefault" />
+                            <CgCheckbox Label="向他人公开" @bind-Value="Session.ShowPublicly" />
+                            <CgCheckbox Label="不展示在个人主页中" @bind-Value="Session.IsHidden" />
+                        </div>
+                    </section>
+
+                    @if (!Session.IsCreateMode)
+                    {
+                        <section id="manage-objects" class="cg-editor-section">
+                            <h2>
+                                <CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" />
+                                管理收藏
+                            </h2>
+                            <FavoriteFolderObjectManager FolderId="Id" />
+                        </section>
+                    }
                 </fieldset>
-            </main>
-        </div>
+            </ChildContent>
+        </CgEditLayout>
     </article>
 }
 

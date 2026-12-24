@@ -1,7 +1,7 @@
 <CgEditSidebar Class="space-edit-sidebar" Items="_navItems"
                IsSubmitting="IsSubmitting" HasDraftRecovered="HasDraftRecovered"
                HeaderIcon="mdiAccountEditOutline" SubmitText="保存修改"
-               OnSubmit="OnSubmit" OnCancel="OnCancel" OnDiscardDraft="OnDiscardDraft" />
+               OnSubmit="OnSubmit" OnCancel="OnCancel" OnDiscardDraft="OnDiscardDraft" OnContinueDraft="OnContinueDraft" />
 
 @code {
     [Parameter] public bool IsSubmitting { get; set; }
@@ -9,6 +9,7 @@
     [Parameter] public EventCallback OnSubmit { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
     [Parameter] public EventCallback OnDiscardDraft { get; set; }
+    [Parameter] public EventCallback OnContinueDraft { get; set; }
 
     private static readonly CgEditNavItem[] _navItems =
     [
