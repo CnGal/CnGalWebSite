@@ -408,6 +408,15 @@ export function install(blazor) {
             event.preventDefault(); event.target.click();
         }
     });
+    document.addEventListener('play', event => {
+        const current = event.target;
+        if (!(current instanceof HTMLAudioElement) || current.paused) return;
+        const group = current.closest('[data-cg-audio-group]');
+        if (!group) return;
+        for (const player of group.querySelectorAll('audio')) {
+            if (player !== current && !player.paused) player.pause();
+        }
+    }, true);
     document.addEventListener('error', event => {
         const target = event.target;
         if (target.matches?.('[data-cg-image-fallback]')) { target.hidden = true; target.parentElement.classList.add('commodity-item-card__image-wrapper--broken'); }

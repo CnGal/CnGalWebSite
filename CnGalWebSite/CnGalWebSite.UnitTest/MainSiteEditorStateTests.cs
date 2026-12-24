@@ -1,6 +1,11 @@
+using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.Sorting;
+using CnGalWebSite.DrawingBed.Models.DataModels;
+using CnGalWebSite.DrawingBed.Models.Sorting;
+using CnGalWebSite.DrawingBed.Models.ViewModels;
 using CnGalWebSite.MainSite.Shared.Components.DesignSystem;
 using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
+using CnGalWebSite.MainSite.Shared.Pages.Admin;
 using CnGalWebSite.MainSite.Shared.Pages.UserCenter;
 using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
@@ -16,6 +21,7 @@ using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using NUnit.Framework;
 using System.Reflection;
 
@@ -210,6 +216,44 @@ public class MainSiteEditorStateTests
         await renderer.EventAsync(select, "onclick", new MouseEventArgs(), 4);
         Assert.That(host.State.PageSize, Is.EqualTo(20));
         Assert.That(host.State.Page, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task UploadTablePreviewsSafeMediaOnDemandAndKeepsFullIdentifiers()
+    {
+        const string userId = "2ea906d0-e646-46ba-8d34-d43e82db9677";
+        const string sha1 = "1234567890abcdef1234567890abcdef12345678";
+        var records = new QueryResultModel<UploadRecordOverviewModel, DrawingBedUploadRecordSortField>
+        {
+            Items =
+            [
+                new() { Id = 4, Type = UploadFileType.Audio, Url = "javascript:void(0)" },
+                new() { Id = 3, Type = UploadFileType.Audio, Url = "/sample.mp3", Duration = TimeSpan.FromSeconds(106), UserId = userId, Sha1 = sha1 },
+                new() { Id = 2, Type = UploadFileType.Image, Url = "https://example.org/photo.png", Size = 4096 },
+                new() { Id = 1, Type = (UploadFileType)99, Url = "/other" }
+            ],
+            Total = 4
+        };
+        var files = DispatchProxy.Create<IFileQueryService, ServiceProxy>();
+        ((ServiceProxy)(object)files).Handler = (_, _) => Task.FromResult(
+            SdkResult<QueryResultModel<UploadRecordOverviewModel, DrawingBedUploadRecordSortField>>.Ok(records));
+        var js = DispatchProxy.Create<IJSRuntime, ServiceProxy>();
+        ((ServiceProxy)(object)js).Handler = (_, _) => throw new InvalidOperationException("No browser during rendering.");
+        using var services = new ServiceCollection().AddLogging().AddSingleton(files).AddSingleton(js).BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, root) = await renderer.MountAsync<AdminFilesPage>();
+        var table = renderer.ChildId<CgDataTable<UploadRecordOverviewModel, DrawingBedUploadRecordSortField>>(root);
+        var text = renderer.Text(table);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Attributes(table, "src"), Is.EqualTo(new[] { "/sample.mp3", "https://example.org/photo.png" }));
+            Assert.That(renderer.Attribute(table, "controls"), Is.Not.Null);
+            Assert.That(renderer.Attribute(table, "preload"), Is.EqualTo("none"));
+            Assert.That(text, Does.Contain("图片").And.Contain("音频").And.Contain("未知").And.Contain("暂无预览"));
+            Assert.That(text, Does.Contain("00:01:46").And.Contain("4 KB").And.Contain(userId).And.Contain(sha1));
+            Assert.That(renderer.Attributes(table, "commandfor"), Is.EquivalentTo(new[] { "upload-user-3", "upload-sha1-3" }));
+        });
     }
 
     [Test]
@@ -527,6 +571,8 @@ public class MainSiteEditorStateTests
         : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
+        protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode)
+            => activator.CreateInstance(type);
         public int SortButtonInsertions { get; private set; }
         protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
         {
@@ -556,7 +602,10 @@ public class MainSiteEditorStateTests
             return frames.Array.Take(frames.Count).ToArray();
         }
         public int ChildId<T>(int id) => Frames(id).Single(frame => frame.FrameType == RenderTreeFrameType.Component && frame.ComponentType == typeof(T)).ComponentId;
-        public object? Attribute(int id, string name) => Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name).Select(frame => frame.AttributeValue).FirstOrDefault();
+        public IEnumerable<object?> Attributes(int id, string name) => Frames(id)
+            .Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name)
+            .Select(frame => frame.AttributeValue);
+        public object? Attribute(int id, string name) => Attributes(id, name).FirstOrDefault();
         public string Text(int id) => string.Join(" ", Frames(id)
             .Where(frame => frame.FrameType is RenderTreeFrameType.Text or RenderTreeFrameType.Markup)
             .Select(frame => frame.FrameType == RenderTreeFrameType.Markup ? frame.MarkupContent : frame.TextContent));
