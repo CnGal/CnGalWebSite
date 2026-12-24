@@ -2,12 +2,25 @@
     --cg-alert-margin-bottom: 0;
 }
 
-.cg-ff-edit-lock {
-    display: flex;
+.cg-ff-edit-readonly-badge {
+    margin-inline-start: auto;
+    display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--cg-spacing-2);
+    gap: var(--cg-spacing-1);
+    padding: 3px var(--cg-spacing-3);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    color: var(--cg-color-editor-warning-text);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.cg-ff-edit-readonly-badge ::deep .cg-mdi-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
 }
 
 .cg-ff-edit-fields {
@@ -22,7 +35,7 @@
 
 .cg-ff-edit-checkboxes {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: var(--cg-spacing-3);
     margin-top: var(--cg-spacing-3);
 }

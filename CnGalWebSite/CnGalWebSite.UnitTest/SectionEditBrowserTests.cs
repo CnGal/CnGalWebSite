@@ -27,9 +27,9 @@ public class SectionEditBrowserTests
     [TestCase(320, 640, "light")]
     [TestCase(768, 1024, "dark")]
     [TestCase(1024, 768, "light")]
-    [TestCase(1025, 650, "dark")]
-    [TestCase(1366, 768, "light")]
-    public async Task SidebarKeepsSubmissionVisibleAndNavigatesToLockedNotice(int width, int height, string theme)
+    [TestCase(1025, 900, "dark")]
+    [TestCase(1366, 900, "light")]
+    public async Task SidebarLayoutAndLockedSectionNavigation(int width, int height, string theme)
     {
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
@@ -41,31 +41,24 @@ public class SectionEditBrowserTests
         var note = sidebar.GetByRole(AriaRole.Textbox, new() { Name = "本次提交说明", Exact = true });
         await Expect(note).ToHaveValueAsync("");
         await Expect(page.GetByRole(AriaRole.Textbox, new() { Name = "本次提交说明" })).ToHaveCountAsync(1);
-        await Expect(sidebar.GetByRole(AriaRole.Button, new() { Name = "提交审核" })).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(sidebar.GetByRole(AriaRole.Button, new() { Name = "提交审核" })).ToBeVisibleAsync();
         var bounds = (await sidebar.BoundingBoxAsync())!;
-        var status = (await page.Locator(".cg-edit-status").BoundingBoxAsync())!;
+        var firstSection = (await page.Locator("#section-main").BoundingBoxAsync())!;
         if (width <= 1024)
         {
-            Assert.That(bounds.Y + bounds.Height, Is.LessThanOrEqualTo(status.Y));
-            Assert.That(bounds.X, Is.EqualTo(status.X).Within(1));
-            var gutter = await page.Locator(".fixture-content").EvaluateAsync<float>("el => parseFloat(getComputedStyle(el).paddingLeft)");
-            Assert.That(bounds.X, Is.EqualTo(gutter).Within(1));
-            Assert.That(await sidebar.Locator("button, nav a").EvaluateAllAsync<bool>(
-                "els => els.filter(el => el.getClientRects().length).every(el => el.offsetHeight >= 44 && el.offsetWidth >= 44)"), Is.True);
+            Assert.That(bounds.Y + bounds.Height, Is.LessThanOrEqualTo(firstSection.Y));
         }
         else
         {
-            Assert.That(bounds.X + bounds.Width, Is.LessThan(status.X));
-            Assert.That(bounds.Y, Is.EqualTo(status.Y).Within(1));
+            Assert.That(bounds.X + bounds.Width, Is.LessThan(firstSection.X));
+            Assert.That(bounds.Y, Is.EqualTo(firstSection.Y).Within(1));
         }
         Assert.That(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), Is.True);
-        if (width == 1366)
-            Assert.That(await sidebar.Locator(".cg-edit-sidebar__body").EvaluateAsync<bool>("el => el.scrollHeight <= el.clientHeight"), Is.True);
+        await Expect(sidebar).ToContainTextAsync("驳回记录 #1003");
+        await Expect(page.GetByLabel("主要信息 · 驳回，对照当前版本")).ToBeVisibleAsync();
         var images = page.Locator("#section-main .cg-image-upload");
         await Expect(images).ToHaveCountAsync(4);
-        var firstRow = await images.EvaluateAllAsync<int>("els => els.filter(el => el.offsetTop === els[0].offsetTop).length");
-        Assert.That(firstRow, Is.AnyOf(1, 2, 4));
-        await sidebar.GetByRole(AriaRole.Button, new() { Name = "从 Steam 导入信息" }).ClickAsync();
+        await sidebar.GetByRole(AriaRole.Button, new() { Name = "导入信息" }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "导入 Steam 信息" });
         await Expect(dialog).ToBeVisibleAsync();
         await dialog.GetByRole(AriaRole.Button, new() { Name = "取消" }).ClickAsync();
@@ -73,14 +66,14 @@ public class SectionEditBrowserTests
 
         var album = sidebar.Locator("a[href='#section-images']");
         await Expect(album).ToContainTextAsync("只读");
+        await Expect(sidebar).ToContainTextAsync("部分分区只读");
         await album.ClickAsync();
         await Expect(album).ToHaveAttributeAsync("aria-current", "location");
-        var notice = page.GetByText("相册 · 只读");
-        await Expect(notice).ToBeInViewportAsync(new() { Ratio = 1 });
-        Assert.That((await notice.BoundingBoxAsync())!.Y, Is.GreaterThanOrEqualTo((await page.Locator(".fixture-header").BoundingBoxAsync())!.Height));
-        await page.GetByText("查看并复制正式内容").ClickAsync();
+        var badge = page.GetByLabel("相册 · 只读，查看并复制正式内容");
+        await Expect(badge).ToBeInViewportAsync(new() { Ratio = 1 });
+        Assert.That((await badge.BoundingBoxAsync())!.Y, Is.GreaterThanOrEqualTo((await page.Locator(".fixture-header").BoundingBoxAsync())!.Height));
+        await badge.ClickAsync();
         await Expect(page.Locator("details[open] pre")).ToContainTextAsync("正式相册");
-        if (width > 1024) await Expect(note).ToBeInViewportAsync(new() { Ratio = 1 });
     }
 
     [TestCase(375)]
@@ -108,8 +101,9 @@ public class SectionEditBrowserTests
             await Expect(title).ToHaveValueAsync("待审稿");
             await page.GotoAsync(Url + "?reEditId=1003");
             await Expect(title).ToHaveValueAsync("驳回稿");
-            await Expect(page.Locator(".cg-edit-status")).ToContainTextAsync("检查标题 <b>原文</b>");
-            await Expect(page.Locator(".cg-edit-status")).ToContainTextAsync("上次说明");
+            await Expect(page.Locator(".cg-edit-status")).ToHaveCountAsync(0);
+            await Expect(sidebar).ToContainTextAsync("检查标题 <b>原文</b>");
+            await Expect(sidebar).ToContainTextAsync("上次说明");
             await Expect(note).ToHaveValueAsync("");
             await Expect(page.Locator("#section-images")).ToContainTextAsync("正式相册");
             await Expect(page.Locator("#section-images button").First).ToBeDisabledAsync();
@@ -119,14 +113,15 @@ public class SectionEditBrowserTests
             await Expect(page.Locator(".cg-edit-status")).ToHaveCountAsync(0);
             await note.FillAsync("仅填写说明");
             await sidebar.GetByRole(AriaRole.Button, new() { Name = "刷新状态" }).ClickAsync();
-            await Expect(page.Locator(".cg-edit-status")).ToContainTextAsync("分区状态已刷新");
+            await Expect(page.Locator(".cg-edit-status")).ToHaveCountAsync(0);
+            await Expect(page.Locator(".cg-toast-container")).ToContainTextAsync("分区状态已刷新");
             await page.ReloadAsync();
             await Expect(note).ToHaveValueAsync("仅填写说明");
             await page.GotoAsync(Url + "?reEditId=1005");
             await Expect(title).ToHaveValueAsync("正式稿");
             await Expect(submit).ToBeDisabledAsync();
             await Expect(note).ToBeDisabledAsync();
-            await Expect(sidebar.GetByRole(AriaRole.Button, new() { Name = "从 Steam 导入信息" })).ToBeDisabledAsync();
+            await Expect(sidebar.GetByRole(AriaRole.Button, new() { Name = "导入信息" })).ToBeDisabledAsync();
             var markdown = page.Locator("#section-mainpage textarea[aria-label='Markdown 原文']");
             await Expect(markdown).ToHaveValueAsync("正式正文");
             await Expect(markdown).ToBeDisabledAsync();

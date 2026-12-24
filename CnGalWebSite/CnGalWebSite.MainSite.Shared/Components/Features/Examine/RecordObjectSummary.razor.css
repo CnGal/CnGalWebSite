@@ -80,15 +80,16 @@ p {
     align-items: center;
     gap: var(--cg-spacing-4);
     margin-top: var(--cg-spacing-2);
+    font-size: var(--cg-font-size-sm);
 }
 
-.record-object__actions ::deep a {
+.record-object__actions ::deep a:not(.cg-btn) {
     color: var(--cg-color-link);
     font-size: var(--cg-font-size-sm);
     text-decoration: none;
 }
 
-.record-object__actions ::deep a:hover {
+.record-object__actions ::deep a:not(.cg-btn):hover {
     text-decoration: underline;
 }
 

@@ -1,27 +1,28 @@
+/* ── 两栏布局 ── */
 .cg-edit-layout {
-    --cg-editor-panel-padding: var(--cg-spacing-8);
     display: flex;
     min-height: 100vh;
 }
 
+/* ── 右侧主内容区 ── */
 .cg-edit-layout__main {
-    display: flex;
-    flex-direction: column;
     flex: 1;
     min-width: 0;
     padding: var(--cg-spacing-8);
+    display: flex;
+    flex-direction: column;
     gap: var(--cg-spacing-6);
 }
 
-/* 各领域组件提供分区内容。沿用 section-* 导航锚点，自定义锚点可显式使用 cg-editor-section。 */
+/* ── 编辑器 Section 样式（穿透子组件）── */
 .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) {
-    background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    background-color: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-sm);
-    padding: var(--cg-editor-panel-padding);
-    scroll-margin-top: calc(var(--cg-header-height) + var(--cg-spacing-3));
-    transition: box-shadow var(--cg-transition-normal);
+    padding: var(--cg-spacing-8);
+    border: 1px solid var(--cg-color-border);
+    scroll-margin-top: calc(var(--cg-header-height) + var(--cg-spacing-4));
+    transition: box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
 }
 
 .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section):hover {
@@ -32,37 +33,42 @@
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
-    margin: 0 0 var(--cg-spacing-3);
-    padding-bottom: var(--cg-spacing-3);
     font-size: var(--cg-font-size-xl);
     font-weight: var(--cg-font-weight-bold);
     color: var(--cg-color-text);
+    margin-top: 0;
+    margin-bottom: var(--cg-spacing-3);
+    padding-bottom: var(--cg-spacing-3);
+    border-bottom: none;
     line-height: 1.3;
 }
 
 .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) > h2 > .cg-mdi-icon {
-    width: var(--cg-spacing-8);
-    height: var(--cg-spacing-8);
+    width: 2rem;
+    height: 2rem;
     color: var(--cg-color-primary);
+    flex-shrink: 0;
 }
 
 .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) > p {
     color: var(--cg-color-text-muted);
-    margin: 0 0 var(--cg-spacing-4);
+    margin-top: 0;
+    margin-bottom: var(--cg-spacing-4);
     font-size: var(--cg-font-size-sm);
-    line-height: 1.6;
 }
 
+/* ── 统一空状态 ── */
 .cg-edit-layout__main ::deep .cg-editor-empty {
     text-align: center;
     color: var(--cg-color-text-muted);
     padding: var(--cg-spacing-8) var(--cg-spacing-4);
     font-size: var(--cg-font-size-sm);
-    background: linear-gradient(135deg, var(--cg-color-section-bg), var(--cg-color-surface));
+    background: linear-gradient(135deg, var(--cg-color-section-bg) 0%, var(--cg-color-surface) 100%);
     border: 2px dashed var(--cg-color-border);
     border-radius: var(--cg-radius-md);
 }
 
+/* ── 统一操作按钮列 ── */
 .cg-edit-layout__main ::deep .cg-actions {
     white-space: nowrap;
     display: flex;
@@ -70,16 +76,17 @@
     min-width: 110px;
 }
 
+/* ── 响应式 ── */
 @media (max-width: 1024px) {
     .cg-edit-layout {
-        --cg-editor-panel-padding: var(--cg-spacing-5);
         flex-direction: column;
-        gap: var(--cg-spacing-4);
     }
 
     .cg-edit-layout__main {
-        /* 窄屏沿用主站容器的页边距，侧栏和正文共用一条对齐线。 */
-        padding: 0;
-        gap: var(--cg-spacing-4);
+        padding: var(--cg-spacing-4);
+    }
+
+    .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) {
+        padding: var(--cg-spacing-5);
     }
 }

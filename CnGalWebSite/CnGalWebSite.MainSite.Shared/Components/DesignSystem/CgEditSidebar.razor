@@ -1,97 +1,171 @@
+@using CnGalWebSite.DataModel.ViewModel.Editing
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 
+@{
+    var hasLockedSections = Sections != null && Sections.Layout.Sections.Any(s => Sections.Locked(s.Operation));
+    var allLocked = ReadOnly || (Sections is { CanSubmit: false } && !Sections.Layout.Sections.Any(s => Sections.Conflict(s.Operation)));
+    var activeRecovery = Recovery ?? Sections?.Recovery;
+    var recoveredLabels = Sections == null
+        ? []
+        : Sections.Layout.Sections.Where(s => Sections.Recovered(s.Operation)).Select(s => s.Label).ToArray();
+}
+
 <cg-edit-nav class="cg-edit-sidebar @Class">
-    <div class="cg-edit-sidebar__body">
-        <div class="cg-edit-sidebar__header">
-            <span class="cg-edit-sidebar__mode">
-                <CgMdiIcon Name="@HeaderIcon" aria-hidden="true" />
-            </span>
-            <div class="cg-edit-sidebar__title">
-                <strong>@(IsCreate ? "创建模式" : "编辑模式")</strong>
-                <span>@Hint</span>
-            </div>
-            @if (Sections is { } editor)
-            {
-                <CgButton Variant="ghost" Size="sm" Disabled="editor.Busy" OnClick="editor.RefreshAsync">
-                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                    刷新状态
-                </CgButton>
-            }
+    @BeforeContent
+    <div class="cg-edit-sidebar__card cg-edit-sidebar__card--primary">
+        <CgMdiIcon Name="@HeaderIcon" aria-hidden="true" />
+        <div class="cg-edit-sidebar__card-body">
+            <h3>@(IsCreate ? "创建模式" : "编辑模式")</h3>
+            <p>@Hint</p>
         </div>
-
-        @BeforeContent
-
-        @if (HasDraftRecovered || Sections is { HasLocal: true } or { HasLegacy: true })
+        @if (Sections is { } editor)
         {
-            <div class="cg-edit-sidebar__draft">
-                <span><CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />本地草稿</span>
-                <div class="cg-edit-sidebar__draft-actions">
-                    @if (Sections?.HasLocal == true || OnContinueDraft.HasDelegate)
+            <button type="button"
+                    class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--primary"
+                    disabled="@editor.Busy"
+                    title="刷新状态"
+                    aria-label="刷新状态"
+                    @onclick="editor.RefreshAsync">
+                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            </button>
+        }
+        else if (OnRefresh.HasDelegate)
+        {
+            <button type="button"
+                    class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--primary"
+                    disabled="@IsSubmitting"
+                    title="刷新状态"
+                    aria-label="刷新状态"
+                    @onclick="OnRefresh">
+                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            </button>
+        }
+    </div>
+
+    @if (activeRecovery is { } recovery)
+    {
+        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--error" role="note">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <div class="cg-edit-sidebar__card-body">
+                <h3>@(recovery.MainRecordId.HasValue ? $"恢复创建 #{recovery.MainRecordId}" : $"驳回记录 #{recovery.RecordId}")</h3>
+                <p>@(recoveredLabels.Length > 0 ? $"已载入：{string.Join("、", recoveredLabels)}" : "已载入驳回稿")</p>
+            </div>
+            <a class="cg-edit-sidebar__icon-btn cg-edit-sidebar__icon-btn--error"
+               href="@($"/examine?Id={recovery.RecordId}")"
+               title="@($"查看原记录 #{recovery.RecordId}")"
+               aria-label="@($"查看原记录 #{recovery.RecordId}")">
+                <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
+            </a>
+            @if (!string.IsNullOrWhiteSpace(recovery.Comments) || !string.IsNullOrWhiteSpace(recovery.Note))
+            {
+                <div class="cg-edit-sidebar__recovery-meta">
+                    @if (!string.IsNullOrWhiteSpace(recovery.Comments))
                     {
-                        <CgButton Variant="outline" Size="sm" Disabled="IsSubmitting" OnClick="ContinueAsync">继续上次草稿</CgButton>
+                        <p><strong>批注：</strong>@recovery.Comments</p>
                     }
-                    @if (Sections?.HasLegacy == true)
+                    @if (!string.IsNullOrWhiteSpace(recovery.Note))
                     {
-                        <CgButton Variant="outline" Size="sm" Disabled="IsSubmitting" OnClick="ShowLegacyAsync">查看旧版草稿</CgButton>
-                    }
-                    @if (HasDraftRecovered)
-                    {
-                        <CgButton Variant="ghost-danger" Size="sm" Disabled="IsSubmitting" OnClick="OnDiscardDraft">丢弃</CgButton>
+                        <p><strong>原说明：</strong>@recovery.Note</p>
                     }
                 </div>
-            </div>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(WarningText))
-        {
-            <CgAlert Variant="warning">@WarningText</CgAlert>
-        }
-
-        <nav class="cg-edit-sidebar__nav" aria-label="编辑分区">
-            @foreach (var item in Items)
-            {
-                <a class="cg-edit-nav-item" href="@($"#{item.Id}")">
-                    <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
-                    <span>@item.Label</span>
-                    @if (LockLabel(item) is { } label)
-                    {
-                        <small class="cg-edit-nav-item__lock">
-                            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
-                            @label
-                        </small>
-                    }
-                </a>
             }
-        </nav>
-    </div>
+        </div>
+    }
+
+    @if (allLocked || hasLockedSections)
+    {
+        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--warning" role="note">
+            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+            <div class="cg-edit-sidebar__card-body">
+                <h3>@(allLocked ? "只读锁定" : "部分分区只读")</h3>
+                <p>@(allLocked ? "他人修改待审核，暂不可提交" : "他人修改待审核，不会提交只读分区")</p>
+            </div>
+        </div>
+    }
+
+    @if (HasDraftRecovered || Sections is { HasLocal: true } or { HasLegacy: true } || OnContinueDraft.HasDelegate)
+    {
+        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--warning">
+            <CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />
+            <span>@(HasDraftRecovered ? "有未提交的本地草稿" : "检测到本地草稿")</span>
+            <div class="cg-edit-sidebar__card-actions">
+                @if (Sections?.HasLocal == true || OnContinueDraft.HasDelegate)
+                {
+                    <button type="button" class="cg-edit-sidebar__card-action" disabled="@IsSubmitting" @onclick="ContinueAsync">继续上次草稿</button>
+                }
+                @if (Sections?.HasLegacy == true)
+                {
+                    <button type="button" class="cg-edit-sidebar__card-action" disabled="@IsSubmitting" @onclick="ShowLegacyAsync">查看旧版草稿</button>
+                }
+                @if (HasDraftRecovered)
+                {
+                    <button type="button" class="cg-edit-sidebar__card-action" disabled="@IsSubmitting" @onclick="OnDiscardDraft">丢弃</button>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(WarningText))
+    {
+        <div class="cg-edit-sidebar__card cg-edit-sidebar__card--error">
+            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
+            <span>@WarningText</span>
+        </div>
+    }
+
+    <nav class="cg-edit-sidebar__nav" aria-label="编辑分区">
+        @foreach (var item in Items)
+        {
+            <a class="cg-edit-nav-item" href="@($"#{item.Id}")">
+                <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
+                <span>@item.Label</span>
+                @if (LockLabel(item) is { } lockLabel)
+                {
+                    <small class="cg-edit-nav-item__badge cg-edit-nav-item__badge--lock">
+                        <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                        <span>@lockLabel</span>
+                    </small>
+                }
+                else if (IsRecovered(item))
+                {
+                    <small class="cg-edit-nav-item__badge cg-edit-nav-item__badge--recovered">
+                        <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                        <span>驳回</span>
+                    </small>
+                }
+            </a>
+        }
+    </nav>
 
     <div class="cg-edit-sidebar__footer">
         @if (Sections is { } state)
         {
-            <label class="cg-edit-sidebar__note">
-                <span>本次提交说明<small aria-hidden="true">选填</small></span>
+            <div class="cg-edit-sidebar__note">
                 <CgTextarea @bind-Value="state.Note" Rows="2" Disabled="@(state.Busy || !state.CanSubmit)"
-                            Placeholder="简要说明本次修改" />
-            </label>
+                            AriaLabel="本次提交说明" Placeholder="简要说明本次修改（选填）" />
+            </div>
             @if (state.Layout.Sections.Any(s => state.Recovered(s.Operation) && state.Preview(s.Operation)))
             {
-                <p class="cg-edit-sidebar__notice">修改驳回内容会更新对应的待审稿。</p>
+                <p class="cg-edit-sidebar__notice">已载入驳回稿的分区如有变化，将更新现有待审稿。</p>
             }
         }
         <div class="cg-edit-sidebar__actions">
-            <CgButton Variant="primary" Async="ShowSpinner" Disabled="@(IsSubmitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="SubmitAsync">
-                @(_submitting ? BusyText : SubmitText)
+            <CgButton Variant="primary" Disabled="@(IsSubmitting || _submitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="SubmitAsync">
+                @if ((IsSubmitting || _submitting) && ShowSpinner) { <span class="cg-spinner"></span> }
+                <span>@(IsSubmitting || _submitting ? BusyText : SubmitText)</span>
             </CgButton>
-            <CgButton Variant="outline" Disabled="@(IsSubmitting && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>
+            <CgButton Variant="outline" Disabled="@((IsSubmitting || _submitting) && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>
         </div>
     </div>
 </cg-edit-nav>
 
 @code {
     [CascadingParameter] private IEditSections? Sections { get; set; }
+    [Parameter] public EditRecovery? Recovery { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public bool IsCreate { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool DisableSubmit { get; set; }
     [Parameter] public bool IsSubmitting { get; set; }
     [Parameter] public bool HasDraftRecovered { get; set; }
@@ -108,6 +182,7 @@
     [Parameter] public EventCallback OnCancel { get; set; }
     [Parameter] public EventCallback OnDiscardDraft { get; set; }
     [Parameter] public EventCallback OnContinueDraft { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
 
     private bool _submitting;
 
@@ -117,6 +192,12 @@
         var primary = Sections.Locked(part);
         if (item.Secondary is { } other && primary != Sections.Locked(other)) return "部分只读";
         return primary ? "只读" : null;
+    }
+
+    private bool IsRecovered(CgEditNavItem item)
+    {
+        if (Sections == null || item.Part is not { } part) return false;
+        return Sections.Recovered(part) || (item.Secondary is { } other && Sections.Recovered(other));
     }
 
     private async Task SubmitAsync()

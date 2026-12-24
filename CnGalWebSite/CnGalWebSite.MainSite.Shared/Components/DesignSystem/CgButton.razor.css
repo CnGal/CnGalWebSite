@@ -11,8 +11,7 @@
     font-family: inherit;
     line-height: 1;
     cursor: pointer;
-    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast),
-                border-color var(--cg-transition-fast), transform var(--cg-transition-fast);
+    transition: all var(--cg-transition-fast);
     text-decoration: none;
     gap: var(--cg-spacing-1);
     user-select: none;
@@ -38,14 +37,14 @@
 }
 
 .cg-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
 }
 
 /* ── primary ── */
 .cg-btn--primary {
-    background: var(--cg-color-button-primary);
-    color: var(--cg-color-button-on-primary);
+    background: var(--cg-color-primary);
+    color: var(--cg-color-on-primary);
 }
 
 .cg-btn--primary:hover:not(:disabled):not(.cg-btn--disabled) {

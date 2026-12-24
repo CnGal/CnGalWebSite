@@ -3,15 +3,9 @@
 @if (Sections is { } state)
 {
     var conflicts = state.Layout.Sections.Where(s => state.Conflict(s.Operation)).Select(s => s.Label).ToArray();
-    @if (state.Recovery != null || state.Warnings.Count > 0 || conflicts.Length > 0 ||
-        !state.CanSubmit || !string.IsNullOrWhiteSpace(state.Feedback))
+    @if (state.Warnings.Count > 0 || conflicts.Length > 0 || !string.IsNullOrWhiteSpace(state.Feedback))
     {
         <div class="cg-edit-status">
-            @if (state.Recovery != null)
-            {
-                var restored = state.Layout.Sections.Where(s => state.Recovered(s.Operation)).Select(s => s.Label);
-                <CgRecoveryNote Recovery="state.Recovery" RestoredSections="restored.ToArray()" />
-            }
             @foreach (var warning in state.Warnings)
             {
                 <CgAlert Variant="warning">@warning</CgAlert>
@@ -19,10 +13,6 @@
             @if (conflicts.Length > 0)
             {
                 <CgAlert Variant="warning">请核对以下分区的最新版本：@string.Join("、", conflicts)</CgAlert>
-            }
-            else if (!state.CanSubmit)
-            {
-                <CgAlert Variant="warning" Icon="mdiLockOutline">请等待分区解锁后再提交。仍可查看内容和刷新状态。</CgAlert>
             }
             @if (!string.IsNullOrWhiteSpace(state.Feedback))
             {

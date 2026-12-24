@@ -1,41 +1,48 @@
+/* ── 加载/错误状态 ── */
 .cg-edit-page-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     min-height: 50vh;
-    padding: var(--cg-spacing-4);
-    gap: var(--cg-spacing-4);
     text-align: center;
 }
 
-.cg-edit-page-state h1,
+.cg-edit-page-state__spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--cg-color-border);
+    border-top-color: var(--cg-color-primary);
+    border-radius: 50%;
+    animation: cg-edit-page-spin 1s linear infinite;
+    margin-bottom: var(--cg-spacing-4);
+}
+
+@keyframes cg-edit-page-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.cg-edit-page-state h1 {
+    margin: 0 0 var(--cg-spacing-2);
+    font-size: var(--cg-font-size-xl);
+    color: var(--cg-color-text);
+}
+
+.cg-edit-page-state p {
+    margin: 0 0 var(--cg-spacing-4);
+    max-width: 40rem;
+    overflow-wrap: anywhere;
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.6;
+}
+
 .cg-edit-page-state__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-2);
-}
-
-.cg-edit-page-state h1 {
-    margin: 0;
-    font-size: var(--cg-font-size-xl);
-}
-
-.cg-edit-page-state h1 ::deep .cg-mdi-icon {
-    color: var(--cg-color-error);
-}
-
-.cg-edit-page-state__actions ::deep .cg-btn {
-    min-height: var(--cg-touch-target);
-}
-
-.cg-edit-page-state p {
-    margin: 0;
-    max-width: 40rem;
-    overflow-wrap: anywhere;
-    color: var(--cg-color-text-muted);
-    font-size: var(--cg-font-size-sm);
-    line-height: 1.6;
 }

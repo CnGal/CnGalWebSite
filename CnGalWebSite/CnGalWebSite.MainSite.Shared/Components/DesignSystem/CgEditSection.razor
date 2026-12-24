@@ -1,70 +1,85 @@
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 
-<div class="cg-edit-section">
+@{
+    var conflict = Sections?.Conflict(Part) == true;
+    var recovered = !Locked && !conflict && Sections?.Recovered(Part) == true;
+    var hasTitleBadge = Locked || recovered;
+}
+
+<div class="cg-edit-section @(hasTitleBadge ? "cg-edit-section--badged" : "")">
     @if (Sections is { } state)
     {
-        var conflict = state.Conflict(Part);
-        @if (Locked || conflict || state.Recovered(Part))
+        @if (Locked)
+        {
+            <details class="cg-edit-section__badge-menu">
+                <summary class="cg-edit-section__badge cg-edit-section__badge--lock"
+                         title="@($"{Label} · 只读：其他用户的修改正在审核，本次不会提交此分区；点击查看并复制正式内容")"
+                         aria-label="@($"{Label} · 只读，查看并复制正式内容")">
+                    <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                    <span>只读</span>
+                </summary>
+                <div class="cg-edit-section__badge-panel">
+                    <div class="cg-edit-section__badge-header">
+                        <div class="cg-edit-section__badge-title">
+                            <strong>@Label · 只读</strong>
+                            <span>其他用户的修改正在审核，本次不会提交此分区。</span>
+                        </div>
+                    </div>
+                    <pre>@state.CurrentComparison(Part)</pre>
+                </div>
+            </details>
+        }
+        else if (recovered)
+        {
+            <details class="cg-edit-section__badge-menu">
+                <summary class="cg-edit-section__badge cg-edit-section__badge--recovered"
+                         title="@($"已载入驳回稿 · {Label}；点击对照当前版本或切换为当前版本")"
+                         aria-label="@($"{Label} · 驳回，对照当前版本")">
+                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                    <span>驳回</span>
+                </summary>
+                <div class="cg-edit-section__badge-panel cg-edit-section__badge-panel--wide">
+                    <div class="cg-edit-section__badge-header">
+                        <div class="cg-edit-section__badge-title">
+                            <strong>已载入驳回稿 · @Label</strong>
+                            @if (state.Preview(Part))
+                            {
+                                <span>此分区如有修改，提交后会更新现有待审稿。</span>
+                            }
+                        </div>
+                        <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="UseCurrentAsync">使用当前版本</CgButton>
+                    </div>
+                    <div class="cg-edit-section__comparison">
+                        <div><strong>当前@(state.Preview(Part) ? "待审稿" : "正式版本")</strong><pre>@state.CurrentComparison(Part)</pre></div>
+                        <div><strong>本次输入</strong><pre>@state.InputComparison(Part)</pre></div>
+                    </div>
+                </div>
+            </details>
+        }
+        else if (conflict)
         {
             <div class="cg-edit-section__notice">
-                <CgAlert Variant="@(Locked || conflict ? "warning" : "info")" Role="note"
-                         Icon="@(Locked ? "mdiLockOutline" : conflict ? "mdiAlertOutline" : "mdiFileRestoreOutline")">
+                <CgAlert Variant="warning" Role="note" Icon="mdiAlertOutline">
                     <div class="cg-edit-section__header">
                         <div class="cg-edit-section__message">
-                            @if (Locked)
+                            <strong>服务器上的@Label 已更新，核对前暂停提交此分区。</strong>
+                            @if (state.Preview(Part))
                             {
-                                <strong>@Label · 只读</strong>
-                                <span>其他用户的修改正在审核，本次不会提交此分区。</span>
-                            }
-                            else
-                            {
-                                @if (conflict)
-                                {
-                                    <strong>服务器上的@Label 已更新，核对前暂停提交此分区。</strong>
-                                }
-                                else
-                                {
-                                    <strong>已载入驳回稿 · @Label</strong>
-                                }
-                                @if (state.Preview(Part))
-                                {
-                                    <span>此分区如有修改，提交后会更新现有待审稿。</span>
-                                }
+                                <span>此分区如有修改，提交后会更新现有待审稿。</span>
                             }
                         </div>
                         <div class="cg-edit-section__actions">
-                            @if (Locked)
-                            {
-                                <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="state.RefreshAsync">
-                                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                                    刷新状态
-                                </CgButton>
-                            }
-                            else
-                            {
-                                @if (conflict)
-                                {
-                                    <CgButton Size="sm" Disabled="state.Busy" OnClick="KeepInputAsync">已核对，保留我的输入</CgButton>
-                                }
-                                <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="UseCurrentAsync">使用当前版本</CgButton>
-                            }
+                            <CgButton Size="sm" Disabled="state.Busy" OnClick="KeepInputAsync">已核对，保留我的输入</CgButton>
+                            <CgButton Variant="secondary" Size="sm" Disabled="state.Busy" OnClick="UseCurrentAsync">使用当前版本</CgButton>
                         </div>
                     </div>
                     <details class="cg-edit-section__details">
-                        @if (Locked)
-                        {
-                            <summary>查看并复制正式内容</summary>
-                            <pre>@state.CurrentComparison(Part)</pre>
-                        }
-                        else
-                        {
-                            <summary>对照当前@(state.Preview(Part) ? "待审稿" : "正式版本")</summary>
-                            <div class="cg-edit-section__comparison">
-                                <div><strong>当前版本</strong><pre>@state.CurrentComparison(Part)</pre></div>
-                                <div><strong>本次输入</strong><pre>@state.InputComparison(Part)</pre></div>
-                            </div>
-                        }
+                        <summary>对照当前@(state.Preview(Part) ? "待审稿" : "正式版本")</summary>
+                        <div class="cg-edit-section__comparison">
+                            <div><strong>当前版本</strong><pre>@state.CurrentComparison(Part)</pre></div>
+                            <div><strong>本次输入</strong><pre>@state.InputComparison(Part)</pre></div>
+                        </div>
                     </details>
                 </CgAlert>
             </div>

@@ -33,7 +33,8 @@ else if (Session.Model != null)
     <article @key="Session" class="space-edit-page" @ref="_editRoot" data-cg-edit-root>
         <CgEditLayout>
             <Sidebar>
-                <SpaceEditorSidebar IsSubmitting="Session.IsSubmitting"
+                <SpaceEditorSidebar Recovery="Session.Recovery"
+                                    IsSubmitting="Session.IsSubmitting"
                                     HasDraftRecovered="Session.HasDraftRecovered"
                                     OnDiscardDraft="Session.DiscardDraft"
                                     OnContinueDraft="@(Session.PreviousDraft == null ? default : EventCallback.Factory.Create(this, Session.ContinueDraft))"
@@ -41,7 +42,6 @@ else if (Session.Model != null)
                                     OnCancel="Session.Cancel" />
             </Sidebar>
             <ChildContent>
-                <CgRecoveryNote Recovery="Session.Recovery" />
                 <SpaceProfileEditor Model="Session.Model.UserData" />
                 <SpaceAccountEditor Model="Session.Model.UserData" />
                 <SpacePrivacyEditor Model="Session.Model.UserData" />

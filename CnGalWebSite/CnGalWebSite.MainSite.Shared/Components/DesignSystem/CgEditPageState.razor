@@ -1,14 +1,16 @@
 @inject NavigationManager Navigation
 
-<section class="cg-edit-page-state">
-    @if (ErrorMessage == null)
-    {
-        <CgProgressRing Size="lg" Color="var(--cg-color-primary)" />
-        <p role="status">正在获取数据…</p>
-    }
-    else
-    {
-        <h1><CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />加载失败</h1>
+@if (ErrorMessage == null)
+{
+    <section class="cg-edit-page-state" aria-label="加载中">
+        <div class="cg-edit-page-state__spinner"></div>
+        <p role="status">正在获取数据...</p>
+    </section>
+}
+else
+{
+    <section class="cg-edit-page-state">
+        <h1>加载失败</h1>
         <p role="alert">@ErrorMessage</p>
         <div class="cg-edit-page-state__actions">
             @if (ReEditId.HasValue)
@@ -18,15 +20,15 @@
             }
             @if (OnRetry.HasDelegate)
             {
-                <CgButton OnClick="OnRetry" Async>重试</CgButton>
+                <CgButton Variant="primary" OnClick="OnRetry" Async>重试</CgButton>
             }
             else
             {
-                <CgButton Href="/">返回首页</CgButton>
+                <CgButton Variant="primary" Href="/">返回首页</CgButton>
             }
         </div>
-    }
-</section>
+    </section>
+}
 
 @code {
     [Parameter] public string? ErrorMessage { get; set; }

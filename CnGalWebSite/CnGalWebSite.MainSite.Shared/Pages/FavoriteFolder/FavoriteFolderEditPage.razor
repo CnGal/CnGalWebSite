@@ -39,31 +39,28 @@ else
         <CgEditLayout>
             <Sidebar>
                 <CgEditSidebar Class="cg-ff-edit-sidebar" Items="GetNavItems()"
+                               Recovery="Session.Recovery"
+                               ReadOnly="Session.Locked"
                                DisableSubmit="Session.Locked" IsCreate="Session.IsCreateMode" IsSubmitting="Session.IsSaving"
                                HeaderIcon="mdiHeartMultiple" Hint="完成后点击保存" BusyText="保存中..."
                                SubmitText="@(Id == 0 ? "创建" : "保存")"
                                ShowSpinner="false" DisableCancelWhileSubmitting="false"
+                               OnRefresh="@(() => NavigationManager.Refresh(true))"
                                OnSubmit="Session.SubmitAsync" OnCancel="Session.Cancel" />
             </Sidebar>
             <ChildContent>
-                <CgRecoveryNote Recovery="Session.Recovery" Locked="Session.Locked" />
-                @if (Session.Locked)
-                {
-                    <CgAlert Variant="warning" Icon="mdiLockOutline" Role="note">
-                        <div class="cg-ff-edit-lock">
-                            <span>收藏夹只读。其他用户的修改正在审核，本次未恢复收藏夹。</span>
-                            <CgButton Variant="secondary" Size="sm" OnClick="@(() => NavigationManager.Refresh(true))">
-                                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                                刷新状态
-                            </CgButton>
-                        </div>
-                    </CgAlert>
-                }
                 <fieldset class="cg-ff-edit-fields" aria-label="收藏夹内容" disabled="@Session.Locked" data-readonly="@(Session.Locked ? "true" : "false")">
                     <section id="basic-info" class="cg-editor-section">
                         <h2>
                             <CgMdiIcon Name="mdiTextBoxOutline" aria-hidden="true" />
-                            基本信息
+                            <span>基本信息</span>
+                            @if (Session.Locked)
+                            {
+                                <span class="cg-ff-edit-readonly-badge" title="其他用户的修改正在审核，本次未恢复收藏夹。">
+                                    <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                                    <span>只读</span>
+                                </span>
+                            }
                         </h2>
 
                         <CgFormGroup Label="名称">
@@ -93,7 +90,14 @@ else
                         <section id="manage-objects" class="cg-editor-section">
                             <h2>
                                 <CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" />
-                                管理收藏
+                                <span>管理收藏</span>
+                                @if (Session.Locked)
+                                {
+                                    <span class="cg-ff-edit-readonly-badge" title="其他用户的修改正在审核，当前只读。">
+                                        <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                                        <span>只读</span>
+                                    </span>
+                                }
                             </h2>
                             <FavoriteFolderObjectManager FolderId="Id" />
                         </section>

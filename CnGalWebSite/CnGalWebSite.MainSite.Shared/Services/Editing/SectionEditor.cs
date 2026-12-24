@@ -326,7 +326,23 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
             form.Warnings = fresh.Warnings;
         }
         _pendingReview |= _conflicts.Count > 0;
-        Feedback = _pendingReview ? "分区状态已更新，请核对变更。未提交的输入可在对应分区查看。" : "分区状态已刷新。";
+        if (!submitting)
+        {
+            if (_pendingReview)
+            {
+                Feedback = "分区状态已更新，请核对变更。未提交的输入可在对应分区查看。";
+                toast.Show("分区状态已更新", "请核对变更，未提交的输入可在对应分区查看。", "warning");
+            }
+            else
+            {
+                Feedback = null;
+                toast.Show("分区状态已刷新", null, "info");
+            }
+        }
+        else if (_pendingReview)
+        {
+            Feedback = "分区状态已更新，请核对变更。未提交的输入可在对应分区查看。";
+        }
         return allowed;
     }
 

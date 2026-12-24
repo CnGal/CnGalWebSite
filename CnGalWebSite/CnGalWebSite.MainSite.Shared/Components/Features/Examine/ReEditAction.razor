@@ -2,12 +2,36 @@
 
 @if (_link == "#game-record")
 {
-    <button type="button" class="record-object__action" @onclick="OpenGameAsync">重新编辑</button>
+    @if (IconOnly)
+    {
+        <button type="button" class="record-object__icon-action" title="重新编辑" aria-label="重新编辑" @onclick="OpenGameAsync">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+        </button>
+    }
+    else
+    {
+        <CgButton Variant="primary" Size="sm" OnClick="OpenGameAsync">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <span>重新编辑</span>
+        </CgButton>
+    }
     <SpaceGameRecordEditModal @ref="_modal" UserId="@Author" />
 }
 else if (_link != null)
 {
-    <a class="record-object__action" href="@_link">重新编辑</a>
+    @if (IconOnly)
+    {
+        <a class="record-object__icon-action" href="@_link" title="重新编辑" aria-label="重新编辑">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+        </a>
+    }
+    else
+    {
+        <CgButton Variant="primary" Size="sm" Href="@_link">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <span>重新编辑</span>
+        </CgButton>
+    }
 }
 
 @code {
@@ -16,6 +40,7 @@ else if (_link != null)
     [Parameter] public Operation Operation { get; set; }
     [Parameter] public string? Author { get; set; }
     [Parameter] public bool? Passed { get; set; }
+    [Parameter] public bool IconOnly { get; set; }
     private SpaceGameRecordEditModal? _modal;
     private string? _link;
     private long _version;

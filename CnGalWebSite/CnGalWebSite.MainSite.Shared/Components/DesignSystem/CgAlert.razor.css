@@ -34,7 +34,7 @@
     background-color: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
     border-left-color: var(--cg-color-primary);
-    color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-text));
+    color: #1e40af;
 }
 
 /* ── success ── */
@@ -42,7 +42,7 @@
     background-color: color-mix(in oklab, var(--cg-color-success) 8%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-success) 25%, transparent);
     border-left-color: var(--cg-color-success);
-    color: color-mix(in oklab, var(--cg-color-success) 45%, var(--cg-color-text));
+    color: #166534;
 }
 
 /* ── warning ── */
