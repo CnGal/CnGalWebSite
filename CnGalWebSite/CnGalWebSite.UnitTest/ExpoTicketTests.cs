@@ -1,6 +1,7 @@
 ﻿#nullable enable
 using CnGalWebSite.DataModel.ViewModel.Expo;
 using CnGalWebSite.MainSite.Shared.Components.Features.Admin.Expo;
+using CnGalWebSite.MainSite.Shared.Pages.Admin;
 using CnGalWebSite.MainSite.Shared.Pages.Expo;
 using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.SDK.MainSite.Abstractions;
@@ -372,10 +373,55 @@ public class ExpoTicketTests
         }
     }
 
-    // ─── Component: AdminExpoTicketShareCard ───
+    [Test]
+    public async Task AdminExpoPage_EditOnlyLoadsTheTicketForm()
+    {
+        var query = DispatchProxy.Create<IAdminQueryService, ServiceProxy>();
+        ((ServiceProxy)(object)query).Handler = (method, _) => method.Name switch
+        {
+            nameof(IAdminQueryService.GetExpoTicketEditAsync) =>
+                Task.FromResult(SdkResult<ExpoTicketEditModel>.Ok(new() { Id = 5 })),
+            _ => throw new NotSupportedException(method.Name)
+        };
+        using var services = AdminServices(query);
+        await using var renderer = new ComponentRenderer(services, prerender: true);
+        var (page, rootId) = await renderer.MountAsync<AdminExpoPage>();
+        await InvokeAdminAsync(renderer, page, "OnEditTicketAsync", new ExpoTicketOverviewModel { Id = 5 });
+
+        Assert.That(renderer.Text(rootId), Does.Contain("活动ID").And.Not.Contain("刷新链接").And.Not.Contain("加密 ID"));
+    }
 
     [Test]
-    public async Task AdminExpoTicketShareCard_RendersAbsoluteShareUrlEncryptedIdCopyCommandsAndHiddenHint()
+    public async Task AdminExpoPage_ShowsShareErrorThenRevealsLinkOnRetry()
+    {
+        const string error = "分享服务暂时不可用";
+        var result = SdkResult<ExpoTicketShareLinkModel>.Fail("UNAVAILABLE", error);
+        var query = DispatchProxy.Create<IAdminQueryService, ServiceProxy>();
+        ((ServiceProxy)(object)query).Handler = (method, _) => method.Name switch
+        {
+            nameof(IAdminQueryService.GenerateExpoTicketShareLinkAsync) => Task.FromResult(result),
+            _ => throw new NotSupportedException(method.Name)
+        };
+        using var services = AdminServices(query);
+        await using var renderer = new ComponentRenderer(services, prerender: true);
+        var (page, rootId) = await renderer.MountAsync<AdminExpoPage>();
+
+        await InvokeAdminAsync(renderer, page, "OnShowTicketShareLinkAsync", new ExpoTicketOverviewModel { Id = 5 });
+        Assert.That(renderer.Text(rootId), Does.Contain(error).And.Contain("刷新链接"));
+
+        result = SdkResult<ExpoTicketShareLinkModel>.Ok(new() { EncryptedId = "v2.id", ShareUrl = "/ticket/v2.id" });
+        await InvokeAdminAsync(renderer, page, "RefreshShareLinkModalAsync");
+        var text = renderer.Text(rootId);
+        Assert.That(text, Does.Contain("https://www.cngal.org/ticket/v2.id").And.Not.Contain(error));
+        Assert.That(text, Does.Not.Contain("票根分享信息").And.Not.Contain("可直接复制完整链接"));
+    }
+
+    // ─── Component: AdminExpoTicketShareCard ───
+
+    [TestCase("/ticket/v2.abc123?token=v2.tok456", "https://www.cngal.org/ticket/v2.abc123?token=v2.tok456")]
+    [TestCase("ticket/v2.abc123?token=a%2Bb%2Fc%3D", "https://www.cngal.org/ticket/v2.abc123?token=a%2Bb%2Fc%3D")]
+    [TestCase("https://app.cngal.org/ticket/v2.abc123", "https://app.cngal.org/ticket/v2.abc123")]
+    public async Task AdminExpoTicketShareCard_RendersAbsoluteShareUrlEncryptedIdCopyCommandsAndHiddenHint(string shareUrl, string expectedUrl)
     {
         using var services = new ServiceCollection()
             .AddLogging()
@@ -387,7 +433,7 @@ public class ExpoTicketTests
         {
             EncryptedId = "v2.abc123",
             Token = "v2.tok456",
-            ShareUrl = "/ticket/v2.abc123?token=v2.tok456",
+            ShareUrl = shareUrl,
             TicketInfo = new ExpoTicketShareInfo
             {
                 Id = 5,
@@ -401,8 +447,7 @@ public class ExpoTicketTests
         var (_, rootId) = await renderer.MountAsync<AdminExpoTicketShareCard>(new Dictionary<string, object?>
         {
             ["ShareLink"] = shareLink,
-            ["IsHidden"] = true,
-            ["ShowTicketSummary"] = true
+            ["IsHidden"] = true
         });
 
         var text = renderer.Text(rootId);
@@ -412,7 +457,8 @@ public class ExpoTicketTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(text, Does.Contain("https://www.cngal.org/ticket/v2.abc123?token=v2.tok456"));
+            Assert.That(text, Does.Contain(expectedUrl));
+            Assert.That(renderer.Attributes(rootId, "href"), Is.EqualTo(new[] { expectedUrl, expectedUrl }));
             Assert.That(text, Does.Contain("v2.abc123"));
             Assert.That(text, Does.Contain("测试展会"));
             Assert.That(text, Does.Contain("60 分钟内有效"));
@@ -421,6 +467,26 @@ public class ExpoTicketTests
             Assert.That(commandFors, Has.Count.EqualTo(2));
             Assert.That(commandFors.All(elementIds.Contains), Is.True, "Every copy button commandfor must reference a rendered target element id.");
         });
+    }
+
+    [TestCase("")]
+    [TestCase("file:///ticket/v2.abc123")]
+    [TestCase("javascript:void(0)")]
+    public async Task AdminExpoTicketShareCard_InvalidUrlDoesNotOfferOpenOrCopy(string shareUrl)
+    {
+        using var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<NavigationManager, TestNavigation>()
+            .BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, rootId) = await renderer.MountAsync<AdminExpoTicketShareCard>(new()
+        {
+            ["ShareLink"] = new ExpoTicketShareLinkModel { ShareUrl = shareUrl }
+        });
+
+        Assert.That(renderer.Text(rootId), Does.Contain("票根分享链接无效"));
+        Assert.That(renderer.Attributes(rootId, "href"), Is.Empty);
+        Assert.That(renderer.Attributes(rootId, "command"), Is.Empty);
     }
 
     [Test]
@@ -449,6 +515,20 @@ public class ExpoTicketTests
     }
 
     // ─── Helpers ───
+
+    private static ServiceProvider AdminServices(IAdminQueryService query) => new ServiceCollection()
+        .AddLogging()
+        .AddSingleton(query)
+        .AddSingleton(DispatchProxy.Create<IAdminCommandService, ServiceProxy>())
+        .AddSingleton(DispatchProxy.Create<IFileCommandService, ServiceProxy>())
+        .AddSingleton<ICgToastService, CgToastService>()
+        .AddSingleton<NavigationManager, TestNavigation>()
+        .AddSingleton<IJSRuntime, NoOpJSRuntime>()
+        .BuildServiceProvider();
+
+    private static Task InvokeAdminAsync(ComponentRenderer renderer, AdminExpoPage page, string method, params object[] args)
+        => renderer.Dispatcher.InvokeAsync(() =>
+            (Task)typeof(AdminExpoPage).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, args)!);
 
     private static async Task<(ComponentRenderer Renderer, int RootId)> MountTicketPageAsync(
         Func<string, string?, Task<SdkResult<ExpoTicketViewModel>>> ticketHandler,
@@ -538,11 +618,15 @@ public class ExpoTicketTests
         }
     }
 
-    private sealed class ComponentRenderer(IServiceProvider services)
+    private sealed class ComponentRenderer(IServiceProvider services, bool prerender = false)
         : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
-        protected override Task UpdateDisplayAsync(in RenderBatch renderBatch) => Task.CompletedTask;
+        protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode)
+            => activator.CreateInstance(type);
+        // Skip browser-only modal JS and unrelated table queries during static rendering.
+        protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
+            => prerender ? Task.FromCanceled(new CancellationToken(true)) : Task.CompletedTask;
         protected override void HandleException(Exception exception) => throw new InvalidOperationException("Component render failed", exception);
 
         public Task<(T Component, int Id)> MountAsync<T>(Dictionary<string, object?>? parameters = null, Action<T>? configure = null) where T : IComponent => Dispatcher.InvokeAsync(async () =>

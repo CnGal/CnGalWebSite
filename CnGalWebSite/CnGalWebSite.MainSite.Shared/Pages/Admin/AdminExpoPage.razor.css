@@ -30,7 +30,3 @@
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);
 }
-
-.admin-expo-share-block {
-    margin-bottom: var(--cg-spacing-4);
-}

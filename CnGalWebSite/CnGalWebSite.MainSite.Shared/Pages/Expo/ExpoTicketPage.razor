@@ -11,13 +11,14 @@
 
 @if (_ticket is not null)
 {
-    <section class="expo-ticket-stage" aria-label="@GetPageTitle()">
+    var hasImage = !string.IsNullOrWhiteSpace(_ticket.Image);
+    <section class="expo-ticket-stage @(hasImage ? "expo-ticket-stage--image" : null)" aria-label="@GetPageTitle()">
         <nav class="expo-ticket-toolbar" aria-label="票根操作">
             <a class="expo-ticket-pill" href="/">
                 <CgMdiIcon Name="mdiHomeOutline" aria-hidden="true" />
                 <span>返回首页</span>
             </a>
-            @if (!string.IsNullOrWhiteSpace(_ticket.Image))
+            @if (hasImage)
             {
                 <a class="expo-ticket-pill"
                    href="@_ticket.Image"
@@ -29,16 +30,31 @@
             }
         </nav>
 
-        @if (!string.IsNullOrWhiteSpace(_ticket.Image))
+        @if (hasImage)
         {
             <h1 class="visually-hidden">@GetPageTitle()</h1>
-            <figure class="expo-ticket-artboard">
-                <img class="expo-ticket-artboard__image"
-                     src="@_ticket.Image"
-                     alt="@GetImageAlt()"
-                     fetchpriority="high"
-                     decoding="async" />
-            </figure>
+            @* 仅在预览外沿 3px 内修补暗线。按 RGB 均值生成暗部遮罩，避免把正常彩色边缘也扩亮。 *@
+            <svg class="expo-ticket-filter" width="0" height="0" aria-hidden="true" focusable="false">
+                <filter id="expo-ticket-edge" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+                    <feColorMatrix in="SourceGraphic" type="matrix" result="dark"
+                                   values="0 0 0 0 0
+                                           0 0 0 0 0
+                                           0 0 0 0 0
+                                          -5 -5 -5 5.6 0" />
+                    <feMorphology in="dark" operator="dilate" radius="2" result="nearDark" />
+                    <feFlood x="3" y="3" width="calc(100% - 6px)" height="calc(100% - 6px)" result="center" />
+                    <feComposite in="nearDark" in2="center" operator="out" result="edge" />
+                    <feComposite in="SourceGraphic" in2="dark" operator="out" result="colors" />
+                    <feMorphology in="colors" operator="dilate" radius="3" />
+                    <feComposite in2="edge" operator="in" />
+                    <feComposite in2="SourceGraphic" operator="atop" />
+                </filter>
+            </svg>
+            <img class="expo-ticket-image"
+                 src="@_ticket.Image"
+                 alt="@GetImageAlt()"
+                 fetchpriority="high"
+                 decoding="async" />
         }
         else
         {

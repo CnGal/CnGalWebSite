@@ -102,7 +102,7 @@
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="图片" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.Image))
-                            { <img src="@item.Image" alt="票根图片" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                            { <img src="@item.Image" alt="票根图片" style="width: 32px; height: 32px; object-fit: contain;" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="状态" SortField="ExpoTicketSortField.Hidden" Value="item => item.Hidden">
@@ -270,16 +270,6 @@
         <CgFormSection Flat>
             @if (_ticketEditModel != null)
             {
-                @if (!_isNewTicket && _ticketEditModel.Id > 0)
-                {
-                    <div class="admin-expo-share-block">
-                        <AdminExpoTicketShareCard ShareLink="_ticketEditShareLink"
-                                                  IsLoading="_ticketEditShareLinkLoading"
-                                                  ErrorMessage="_ticketEditShareLinkError"
-                                                  IsHidden="_ticketEditModel.Hidden"
-                                                  OnRefresh="RefreshTicketEditShareLinkAsync" />
-                    </div>
-                }
                 <CgFormGroup Label="活动ID" Required="true">
                     <CgInput @bind-Value="_ticketEditModel.ActivityId" Placeholder="活动ID" />
                 </CgFormGroup>
@@ -322,13 +312,15 @@
     <ChildContent>
         <AdminExpoTicketShareCard ShareLink="_shareLinkModel"
                                   IsLoading="_shareLinkLoading"
-                                  ErrorMessage="_shareLinkError"
-                                  IsHidden="_shareLinkTicketHidden"
-                                  ShowTicketSummary="true"
-                                  OnRefresh="RefreshShareLinkModalAsync" />
+                                  ErrorMessage="@_shareLinkError"
+                                  IsHidden="_shareLinkTicketHidden" />
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
+            <CgButton Variant="outline" Disabled="_shareLinkLoading" OnClick="RefreshShareLinkModalAsync">
+                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                刷新链接
+            </CgButton>
             <CgButton Variant="secondary" OnClick="CloseShareLinkModal">关闭</CgButton>
         </div>
     </Footer>
@@ -347,11 +339,7 @@
     private bool _showTicketModal;
     private bool _isNewTicket;
     private ExpoTicketEditModel? _ticketEditModel;
-    private ExpoTicketShareLinkModel? _ticketEditShareLink;
-    private bool _ticketEditShareLinkLoading;
-    private string? _ticketEditShareLinkError;
     private long _ticketModalRequestVersion;
-    private long _ticketEditShareLinkRequestVersion;
 
     private bool _showShareLinkModal;
     private long _shareLinkTicketId;
@@ -484,12 +472,8 @@
     private Task OnCreateTicketAsync()
     {
         _ticketModalRequestVersion++;
-        _ticketEditShareLinkRequestVersion++;
         _isNewTicket = true;
         _ticketEditModel = new ExpoTicketEditModel();
-        _ticketEditShareLink = null;
-        _ticketEditShareLinkLoading = false;
-        _ticketEditShareLinkError = null;
         _showTicketModal = true;
         return Task.CompletedTask;
     }
@@ -497,19 +481,12 @@
     private async Task OnEditTicketAsync(ExpoTicketOverviewModel model)
     {
         var version = ++_ticketModalRequestVersion;
-        var shareVersion = ++_ticketEditShareLinkRequestVersion;
         _isNewTicket = false;
         _ticketEditModel = null;
-        _ticketEditShareLink = null;
-        _ticketEditShareLinkLoading = true;
-        _ticketEditShareLinkError = null;
         _showTicketModal = true;
         StateHasChanged();
 
-        var editTask = AdminQueryService.GetExpoTicketEditAsync(model.Id, _cts.Token);
-        var shareTask = AdminQueryService.GenerateExpoTicketShareLinkAsync(model.Id, _cts.Token);
-
-        var editResult = await editTask;
+        var editResult = await AdminQueryService.GetExpoTicketEditAsync(model.Id, _cts.Token);
         if (version != _ticketModalRequestVersion) return;
 
         if (editResult.Success && editResult.Data != null)
@@ -519,59 +496,14 @@
         }
         else
         {
-            _ticketEditShareLinkLoading = false;
             ToastService.Show(editResult.Error?.Message ?? "获取详情失败", variant: "error");
             _showTicketModal = false;
-            return;
         }
-
-        var shareResult = await shareTask;
-        if (shareVersion != _ticketEditShareLinkRequestVersion) return;
-
-        _ticketEditShareLinkLoading = false;
-        if (shareResult.Success && shareResult.Data != null)
-        {
-            _ticketEditShareLink = shareResult.Data;
-            _ticketEditShareLinkError = null;
-        }
-        else
-        {
-            _ticketEditShareLink = null;
-            _ticketEditShareLinkError = shareResult.Error?.Message ?? "生成票根分享链接失败";
-        }
-        StateHasChanged();
-    }
-
-    private async Task RefreshTicketEditShareLinkAsync()
-    {
-        if (_ticketEditModel == null || _ticketEditModel.Id <= 0) return;
-
-        var shareVersion = ++_ticketEditShareLinkRequestVersion;
-        _ticketEditShareLinkLoading = true;
-        _ticketEditShareLinkError = null;
-        StateHasChanged();
-
-        var result = await AdminQueryService.GenerateExpoTicketShareLinkAsync(_ticketEditModel.Id, _cts.Token);
-        if (shareVersion != _ticketEditShareLinkRequestVersion) return;
-
-        _ticketEditShareLinkLoading = false;
-        if (result.Success && result.Data != null)
-        {
-            _ticketEditShareLink = result.Data;
-            _ticketEditShareLinkError = null;
-            ToastService.Show("票根分享链接已刷新", variant: "success");
-        }
-        else
-        {
-            _ticketEditShareLinkError = result.Error?.Message ?? "刷新票根分享链接失败";
-        }
-        StateHasChanged();
     }
 
     private void CloseTicketModal()
     {
         _ticketModalRequestVersion++;
-        _ticketEditShareLinkRequestVersion++;
         _showTicketModal = false;
     }
 

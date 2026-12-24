@@ -1,34 +1,7 @@
 .ticket-share-card {
     display: flex;
     flex-direction: column;
-    gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-4);
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-section-bg);
-    border: 1px solid var(--cg-color-border);
-}
-
-.ticket-share-card__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--cg-spacing-3);
-    flex-wrap: wrap;
-}
-
-.ticket-share-card__title {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text);
-}
-
-.ticket-share-card__title ::deep .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
-    color: var(--cg-color-primary);
+    gap: var(--cg-spacing-4);
 }
 
 .ticket-share-card__summary {
@@ -36,6 +9,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--cg-spacing-2);
+    overflow-wrap: anywhere;
     font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
 }
@@ -215,7 +189,7 @@
     margin: 0;
     font-size: var(--cg-font-size-xs);
     line-height: 1.5;
-    color: var(--cg-color-text-muted);
+    color: var(--cg-color-editor-warning-text);
 }
 
 .ticket-share-card__hint ::deep .cg-mdi-icon {
@@ -223,10 +197,6 @@
     height: 16px;
     flex-shrink: 0;
     margin-top: 1px;
-}
-
-.ticket-share-card__hint--warning {
-    color: var(--cg-color-editor-warning-text);
 }
 
 @media (max-width: 640px) {
