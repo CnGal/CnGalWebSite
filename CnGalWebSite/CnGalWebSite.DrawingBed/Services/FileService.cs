@@ -4,7 +4,6 @@ using CnGalWebSite.DrawingBed.Models.ViewModels;
 using COSXML;
 using COSXML.Auth;
 using FFmpeg.NET;
-using MediaInfo;
 using Newtonsoft.Json.Linq;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
@@ -387,14 +386,28 @@ namespace CnGalWebSite.DrawingBed.Services
 
             var output = await ffmpeg.ConvertAsync(inputFile, outputFile, options, default);
 
-            var mediaFile = new MediaInfoWrapper(outputFile.FileInfo.FullName, _logger);
+            var duration = TimeSpan.Zero;
+            try
+            {
+                var metaData = await ffmpeg.GetMetaDataAsync(new InputFile(output.FileInfo.FullName), default);
+                duration = metaData?.Duration ?? TimeSpan.Zero;
+                if (duration <= TimeSpan.Zero)
+                {
+                    _logger.LogWarning("读取音频时长失败：{url}", output.FileInfo.FullName);
+                }
+            }
+            catch (Exception ex)
+            {
+                // 时长读取失败不影响上传，也避免调用方拿不到路径而遗留转换后的文件
+                _logger.LogWarning(ex, "读取音频时长失败：{url}", output.FileInfo.FullName);
+            }
 
             _logger.LogInformation("成功裁剪音频：{url}", output.FileInfo.FullName);
 
             return new CutFileResult
             {
                 FileURL = output.FileInfo.FullName,
-                Duration = new TimeSpan(0, 0, 0, 0, mediaFile.Duration)
+                Duration = duration
             };
 
         }

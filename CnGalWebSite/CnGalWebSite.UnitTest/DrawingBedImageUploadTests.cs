@@ -64,6 +64,29 @@ public class DrawingBedImageUploadTests
     public void AudioStillRequiresAllowedExtension() =>
         Assert.ThrowsAsync<InvalidDataException>(() => UploadAsync("audio.exe", [0], UploadFileType.Audio));
 
+    // 大标签用例：xFFmpeg.NET 7.1.3 读取此类文件的信息时会一直卡住
+    [TestCase(0)]
+    [TestCase(200_000)]
+    [Platform("Linux")]
+    public async Task AudioDurationIsReadFromConvertedFile(int commentLength)
+    {
+        if (!File.Exists("/usr/bin/ffmpeg"))
+        {
+            Assert.Ignore("需要安装 ffmpeg");
+        }
+
+        var (result, uploadedPath) = await UploadAsync("audio.wav", SilentWav(15, commentLength), UploadFileType.Audio)
+            .WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Uploaded, Is.True);
+            Assert.That(Path.GetExtension(uploadedPath), Is.EqualTo(".mp3"));
+            Assert.That(result.Duration!.Value.TotalSeconds, Is.EqualTo(15).Within(0.2));
+            Assert.That(Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
+        });
+    }
+
     [TestCase("cover.png")]
     [TestCase("cover.avif")]
     public async Task AvifBecomesWebpAndKeepsTransparency(string fileName)
@@ -267,6 +290,33 @@ public class DrawingBedImageUploadTests
 
     private static byte[] Avif(VipsImage image, int bitdepth = 8) =>
         image.HeifsaveBuffer(q: 90, bitdepth: bitdepth, compression: NetVips.Enums.ForeignHeifCompression.Av1);
+
+    private static byte[] SilentWav(int seconds, int commentLength)
+    {
+        const int sampleRate = 8000;
+        var dataSize = sampleRate * 2 * seconds;
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + 20 + commentLength + dataSize);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * 2);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("LIST"u8);
+        writer.Write(12 + commentLength);
+        writer.Write("INFOICMT"u8);
+        writer.Write(commentLength);
+        writer.Write(Enumerable.Repeat((byte)'x', commentLength).ToArray());
+        writer.Write("data"u8);
+        writer.Write(dataSize);
+        writer.Write(new byte[dataSize]);
+        return stream.ToArray();
+    }
 
     private static byte[] Encode(string format)
     {
