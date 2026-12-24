@@ -67,7 +67,7 @@ Width="800">
                 Dialog = false;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await PopupService.ToastErrorAsync("添加自定义动态失败", "添加自定义动态失败");
             //await ErrorHandler.ProcessError(ex, "保存动态数据失败");

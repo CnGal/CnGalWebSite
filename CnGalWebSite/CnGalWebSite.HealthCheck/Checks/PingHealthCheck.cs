@@ -68,7 +68,7 @@ namespace CnGalWebSite.HealthCheck.Checks
                 };
                 _lastPingResult = new HealthCheckResult(status, null, null, data);
             }
-            catch(Exception ex)
+            catch(Exception)
             {
                 _lastPingResult = HealthCheckResult.Unhealthy();
             }

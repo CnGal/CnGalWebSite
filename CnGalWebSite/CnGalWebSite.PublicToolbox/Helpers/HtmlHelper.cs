@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Text;
+using System.Net.Http;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.PublicToolbox.Helpers
@@ -47,34 +44,33 @@ namespace CnGalWebSite.PublicToolbox.Helpers
          };
 
 
-        public static string GetHtml(string url)
+        private static readonly HttpClient SharedHttpClient = new(new SocketsHttpHandler
         {
-            HttpWebRequest request = null;
-            HttpWebResponse response = null;
-            Stream stream = null;
-            StreamReader reader = null;
-            var str = string.Empty;
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(30)
+        };
 
+        public static string GetHtml(string url) => GetHtmlAsync(url).GetAwaiter().GetResult();
+
+        public static async Task<string> GetHtmlAsync(string url, CancellationToken cancellationToken = default)
+        {
             //请求地址
-            request = (HttpWebRequest)WebRequest.Create(url);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             //随机使用一个useragents
-            var randomNumber = new Random().Next(0, usersagents.Length);
-            request.UserAgent = usersagents[randomNumber];
-            request.Timeout = 30000;
-            request.ServicePoint.Expect100Continue = false;
-            request.KeepAlive = false;
-            response = (HttpWebResponse)request.GetResponse();
-            if (response.StatusCode == HttpStatusCode.OK)
+            request.Headers.TryAddWithoutValidation("User-Agent", usersagents[Random.Shared.Next(usersagents.Length)]);
+            request.Headers.ExpectContinue = false;
+            using var response = await SharedHttpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            var html = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(html))
             {
-                using (stream = response.GetResponseStream())
-                {
-                    reader = new StreamReader(stream);
-                    str = reader.ReadToEnd();
-                    stream.Close();
-                }
+                throw new InvalidDataException("文章页面内容为空");
             }
 
-            return str;
+            return html;
         }
     }
 }

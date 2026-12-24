@@ -123,7 +123,6 @@ else
     public string CurrentUserRank { get; set; }
     bool isReady = false;
     bool isNotFound = false;
-    bool isAsyncReady = false;
     bool isLoading = false;
     bool isFirstLoad = true;
 
@@ -137,8 +136,6 @@ else
     private PeripheryListOverviewsTip appPeripheryOverViewTip;
 
     public bool IsAdmin { get; set; } = false;
-    string LastLookName = "";
-    bool isFrist = true;
 
     [CascadingParameter]
     private Task<AuthenticationState> authenticationStateTask { get; set; }
@@ -193,7 +190,7 @@ else
                 IsAdmin = user.User.IsInRole("Editor");
             }
         }
-        catch (Exception exc)
+        catch (Exception)
         {
             isReady = true;
             isNotFound = true;

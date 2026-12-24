@@ -40,7 +40,7 @@ else
         {
             await JS.InvokeAsync<string>("playAudio", Model.Audio.FirstOrDefault()?.Url);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
 
         }

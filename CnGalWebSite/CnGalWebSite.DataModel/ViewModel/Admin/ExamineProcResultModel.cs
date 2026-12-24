@@ -24,6 +24,6 @@ namespace CnGalWebSite.DataModel.ViewModel.Admin
 
         public long? FavoriteFolderId { get; set; }
 
-        public string? ApplicationUserId { get; set; }
+        public string ApplicationUserId { get; set; }
     }
 }

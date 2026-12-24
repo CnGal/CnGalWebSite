@@ -1339,6 +1339,7 @@ namespace IdentityServerHost.Quickstart.UI
         /// </summary>
         /// <param name="user"></param>
         /// <param name="returnUrl"></param>
+        /// <param name="showCpltToast"></param>
         /// <returns>通过返回null</returns>
         private async Task<IActionResult> CheckRealNameAuthentication(ApplicationUser user, string returnUrl, bool showCpltToast = false)
         {
@@ -1384,6 +1385,7 @@ namespace IdentityServerHost.Quickstart.UI
         /// <param name="user"></param>
         /// <param name="provider"></param>
         /// <param name="providerUserId"></param>
+        /// <param name="returnUrl"></param>
         /// <returns></returns>
         private async Task<IActionResult> LoginFromExternalProvider(AuthenticateResult result, ApplicationUser user, string provider, string providerUserId, string returnUrl)
         {

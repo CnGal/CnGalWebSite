@@ -65,7 +65,7 @@
 </div>
 
 @code {
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<VideoOverviewModel, VideoSortField>? _dataTable;
 
     private async Task<CgDataTableResult<VideoOverviewModel>> OnServerQuery(CgDataTableRequest<VideoSortField> request)
@@ -87,7 +87,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

@@ -71,7 +71,7 @@
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("编辑文章主页成功", "编辑文章主页成功，等待审核通过");
                 NavigationManager.NavigateTo("/articles/index/" + Model.Id);

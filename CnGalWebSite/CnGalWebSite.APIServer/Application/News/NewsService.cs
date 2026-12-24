@@ -753,19 +753,11 @@ namespace CnGalWebSite.APIServer.Application.News
         public async Task<string> GetMicroblogTitle(string title, string description, string author, int maxLength)
         {
             //分割出转发之前的文本
-            var temp = title.Split(":&ensp;");
-            if (true) //(temp.Length <= 1)
+            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            title = Markdown.ToPlainText(await GetMicroblogMainPage(description, author), pipeline);
+            if (title.Split(": ").Length > 1)
             {
-                var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
-                title = Markdown.ToPlainText(await GetMicroblogMainPage(description, author), pipeline);
-                if (title.Split(": ").Length > 1)
-                {
-                    title = title.Split(": ")[1];
-                }
-            }
-            else
-            {
-                title = temp[1];
+                title = title.Split(": ")[1];
             }
 
             //去除 图片

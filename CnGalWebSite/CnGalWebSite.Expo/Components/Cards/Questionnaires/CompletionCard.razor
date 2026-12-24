@@ -77,7 +77,6 @@
     [Parameter]
     public EventCallback OnReturnToList { get; set; }
 
-    private bool _shareDialog = false;
     private string _shareUrl = "";
 
     protected override void OnInitialized()
@@ -88,11 +87,6 @@
     private string GetCompletionTime()
     {
         return DateTime.Now.ToString("HH:mm");
-    }
-
-    private void CloseShareDialog()
-    {
-        _shareDialog = false;
     }
 
     private async Task HandleReturnToList()

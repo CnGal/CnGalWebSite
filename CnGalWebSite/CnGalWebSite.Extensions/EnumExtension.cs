@@ -23,7 +23,7 @@ namespace CnGalWebSite.Extensions
                 var obj = (DisplayAttribute)field.GetCustomAttribute(typeof(DisplayAttribute));
                 return obj?.Name ?? "";
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return string.Empty;
             }

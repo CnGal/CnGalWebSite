@@ -59,7 +59,7 @@ namespace CnGalWebSite.PublicToolbox.PostTools
                 try
                 {
                     OnProgressUpdate(model, OutputLevel.Infor, $"获取文章内容");
-                    await GetArticleContext( model);
+                    await GetArticleContext(model);
                     await _outlinkArticleRepository.InsertAsync(model);
                 }
                 catch (Exception ex)
@@ -145,164 +145,91 @@ namespace CnGalWebSite.PublicToolbox.PostTools
         }
 
 
+        private static string ReadArticleMarkdown(HtmlNode body, string platform)
+        {
+            var html = body?.InnerHtml;
+            var markdown = string.IsNullOrWhiteSpace(html) ? null : new ReverseMarkdown.Converter().Convert(html);
+            if (string.IsNullOrWhiteSpace(markdown))
+            {
+                throw new InvalidDataException($"无法获取{platform}文章正文，请检查链接或页面是否需要登录");
+            }
+
+            return markdown;
+        }
+
         private async Task ProcZhiHuArticleFromHtmlAsync(RepostArticleModel model, string html)
-        { 
-
+        {
             var document = new HtmlDocument();
-            document.LoadHtml(html);
+            document.LoadHtml(html ?? string.Empty);
+            var main = document.GetElementbyId("root")?.Descendants().FirstOrDefault(node => node.HasClass("App-main"));
+            var article = main?.Descendants("article").FirstOrDefault()
+                ?? main?.ChildNodes.FirstOrDefault(node => node.NodeType == HtmlNodeType.Element)?.ChildNodes.MaxBy(node => node.InnerText.Length);
 
-            var node = document.GetElementbyId("root");
-            var htmlStr = "";
-            var name = "";
-            string image = null;
-            string author = null;
-            var mainNode = node.FirstChild.ChildNodes.FirstOrDefault(s => s.HasClass("App-main")).FirstChild;
-            //正文
-            try
+            // 兼容旧版专栏中没有正文类名的嵌套结构。
+            var body = article?.Descendants().FirstOrDefault(node => node.HasClass("Post-RichTextContainer"))
+                ?? article?.ChildNodes
+                    .Where(node => node.Name is "div" or "section" && !node.HasClass("Post-Header"))
+                    .MaxBy(node => node.InnerText.Length)
+                    ?.ChildNodes.LastOrDefault(node => node.NodeType == HtmlNodeType.Element)
+                    ?.ChildNodes.LastOrDefault(node => node.NodeType == HtmlNodeType.Element);
+            var markdown = ReadArticleMarkdown(body, "知乎");
+            var title = article.Descendants("h1").FirstOrDefault()?.InnerText;
+            var author = article.Descendants().FirstOrDefault(node => node.HasClass("AuthorInfo-head"))?.InnerText;
+            foreach (var node in article.ChildNodes)
             {
-                htmlStr = mainNode.ChildNodes.MaxBy(s => s.InnerText.Length).ChildNodes.MaxBy(s => s.InnerText.Length).LastChild.LastChild.InnerHtml;
-            }
-            catch(Exception ex)
-            {
-                throw new Exception("无法获取知乎文章内容，请联系管理员",ex);
-            }
-
-            //检查是否获取到正文
-            if (string.IsNullOrWhiteSpace(htmlStr))
-            {
-                throw new Exception("无法获取知乎文章内容，请联系管理员");
-            }
-            //标题
-            try
-            {
-                name = mainNode.ChildNodes.MaxBy(s => s.InnerText.Length).ChildNodes[0].FirstChild.InnerText;
-            }
-            catch
-            {
-
-            }
-            //作者
-            try
-            {
-                var temp= mainNode.ChildNodes.FirstOrDefault(s => s.Name == "article").ChildNodes.FirstOrDefault(s => s.HasClass("Post-Header")).ChildNodes.FirstOrDefault(s => s.HasClass("Post-Author")).ChildNodes.FirstOrDefault(s => s.HasClass("AuthorInfo")).ChildNodes.FirstOrDefault(s => s.HasClass("AuthorInfo")).ChildNodes.FirstOrDefault(s => s.HasClass("AuthorInfo-content"));
-                author = temp.ChildNodes.FirstOrDefault(s => s.HasClass("AuthorInfo-head")).InnerText;
-
-            }
-            catch
-            {
-
-            }
-            //时间
-            try
-            {
-                var times = mainNode.ChildNodes.MaxBy(s => s.InnerText.Length).ChildNodes.Where(s => s.InnerText.Contains("发布于") || s.InnerText.Contains("编辑于")).Select(s => s.InnerText.Replace("发布于 ", "").Replace("编辑于 ", ""));
-                foreach (var item in times)
+                var text = node.InnerText.Trim();
+                if (!text.StartsWith("发布于 ") && !text.StartsWith("编辑于 ")) continue;
+                var time = text[4..];
+                if (DateTime.TryParseExact(time, "yyyy-MM-dd HH:mm", null, System.Globalization.DateTimeStyles.None, out var published))
                 {
-                    try
-                    {
-                        model.PublishTime = DateTime.ParseExact(item, "yyyy-MM-dd HH:mm", null);
-                        break;
-                    }
-                    catch
-                    {
-
-                    }
-
+                    model.PublishTime = published;
+                    break;
                 }
             }
-            catch
+
+            model.MainPage = await ProgressImage(model, markdown);
+            if (string.IsNullOrWhiteSpace(model.Title))
             {
-
+                model.Title = string.IsNullOrWhiteSpace(title) ? model.MainPage.Abbreviate(10) : title;
             }
-
-            var converter = new ReverseMarkdown.Converter();
-
-
-            if(string.IsNullOrWhiteSpace(htmlStr))
-            {
-                throw new Exception("无法获取知乎文章内容，请联系管理员");
-            }
-
-            model.MainPage = await ProgressImage(model, converter.Convert(htmlStr));
-            model.Title =string.IsNullOrWhiteSpace(model.Title)? name:model.Title;
             model.OriginalAuthor = ToolHelper.MidStrEx(model.MainPage, "原作者：", "\r").Replace("*", "").Split("丨").FirstOrDefault()?.Trim();
-            if (string.IsNullOrWhiteSpace(model.OriginalAuthor) && author != null)
+            if (string.IsNullOrWhiteSpace(model.OriginalAuthor))
             {
                 model.OriginalAuthor = author;
             }
-            model.Image = image ?? model.MainPage.GetImageLinks().FirstOrDefault();
-           
+            model.Image = model.MainPage.GetImageLinks().FirstOrDefault();
         }
 
         private async Task ProcBilibiliArticleFromHtmlAsync(RepostArticleModel model, string html)
         {
-
             var document = new HtmlDocument();
-            document.LoadHtml(html);
-
-            var node = document.GetElementbyId("app");
-            var htmlStr = "";
-            string name = null;
-            string image = null;
-            string author = null;
-            var mainNode = node.ChildNodes.FirstOrDefault(s => s.HasClass("article-detail"));
-            //正文
-            try
+            document.LoadHtml(html ?? string.Empty);
+            var markdown = ReadArticleMarkdown(document.GetElementbyId("read-article-holder"), "哔哩哔哩");
+            var detail = document.GetElementbyId("app")?.Descendants().FirstOrDefault(node => node.HasClass("article-detail"));
+            var title = detail?.Descendants().FirstOrDefault(node => node.HasClass("inner-title"))?.InnerText;
+            var author = detail?.Descendants().FirstOrDefault(node => node.HasClass("up-info"))?.InnerText;
+            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(author))
             {
-                htmlStr = document.GetElementbyId("read-article-holder").InnerHtml;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("无法获取知乎文章内容，请联系管理员", ex);
+                OnProgressUpdate(model, OutputLevel.Warning, "获取标题或作者失败");
             }
 
-            //检查是否获取到正文
-            if (string.IsNullOrWhiteSpace(htmlStr))
+            var time = detail?.Descendants().FirstOrDefault(node => node.HasClass("publish-text"))?.InnerText;
+            if (DateTime.TryParse(time, out var published))
             {
-                throw new Exception("无法获取知乎文章内容，请联系管理员");
+                model.PublishTime = published;
+            }
+            else
+            {
+                OnProgressUpdate(model, OutputLevel.Warning, "获取时间失败");
             }
 
-            //标题
-            try
+            model.MainPage = await ProgressImage(model, markdown);
+            if (string.IsNullOrWhiteSpace(model.Title))
             {
-                var inner = mainNode.ChildNodes.FirstOrDefault(s => s.HasClass("fixed-top-header")).ChildNodes.FirstOrDefault(s => s.HasClass("inner"));
-                //标题
-                name = inner.ChildNodes.FirstOrDefault(s => s.HasClass("inner-title")).InnerText;
-                //作者
-                author = inner.ChildNodes.FirstOrDefault(s => s.HasClass("inner-right")).ChildNodes.FirstOrDefault(s => s.HasClass("up-info")).InnerText;
+                model.Title = string.IsNullOrWhiteSpace(title) ? model.MainPage.Abbreviate(10) : title;
             }
-            catch
-            {
-                OnProgressUpdate(model, OutputLevel.Warning, $"获取标题或作者失败");
-            }
-
-            //时间
-            try
-            {
-                var time = mainNode.ChildNodes.FirstOrDefault(s => s.HasClass("article-container")).ChildNodes.FirstOrDefault(s => s.HasClass("article-container__content")).ChildNodes.FirstOrDefault(s => s.HasClass("title-container")).ChildNodes.FirstOrDefault(s => s.HasClass("article-read-panel")).ChildNodes.FirstOrDefault(s => s.HasClass("article-read-info")).ChildNodes.FirstOrDefault(s => s.HasClass("publish-text")).InnerText;
-
-                model.PublishTime = DateTime.Parse(time);
-            }
-            catch
-            {
-                OnProgressUpdate(model, OutputLevel.Warning, $"获取时间失败");
-            }
-
-            var converter = new ReverseMarkdown.Converter();
-
-
-            if (string.IsNullOrWhiteSpace(htmlStr))
-            {
-                throw new Exception("无法获取知乎文章内容，请联系管理员");
-            }
-
-            model.MainPage = await ProgressImage(model, converter.Convert(htmlStr));
-            model.Title = string.IsNullOrWhiteSpace(model.Title) ? (name ?? model.MainPage.Abbreviate(10) ): model.Title;
-
             model.OriginalAuthor = author;
-
-            model.Image = image ?? model.MainPage.GetImageLinks().FirstOrDefault();
-
+            model.Image = model.MainPage.GetImageLinks().FirstOrDefault();
         }
 
         public async Task<string> ProgressImage(RepostArticleModel model,string text)
@@ -358,14 +285,13 @@ namespace CnGalWebSite.PublicToolbox.PostTools
 
             if (model.Url.Contains("zhuanlan.zhihu.com"))
             {
-                var html = HtmlHelper.GetHtml(model.Url);
-
+                var html = await HtmlHelper.GetHtmlAsync(model.Url);
                 await ProcZhiHuArticleFromHtmlAsync(model, html);
             }
             else if (model.Url.Contains("www.bilibili.com"))
             {
                 model.Url = model.Url.Split('?').FirstOrDefault();
-                var html = HtmlHelper.GetHtml(model.Url);
+                var html = await HtmlHelper.GetHtmlAsync(model.Url);
                 await ProcBilibiliArticleFromHtmlAsync(model, html);
             }
             else

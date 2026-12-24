@@ -14,6 +14,8 @@ namespace CnGalWebSite.DrawingBed.Helper.Services
     {
         Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type, bool gallery);
 
+        Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type, bool gallery, ImageCropRect cropRect);
+
         Task<UploadResult> UploadImagesAsync(byte[] bytes, string fileName, ImageAspectType type, bool gallery);
 
         Task<UploadResult> UploadAudioAsync(IBrowserFile file);

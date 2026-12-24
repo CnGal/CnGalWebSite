@@ -25,7 +25,6 @@ namespace CnGalWebSite.APIServer.Application.Examines
         /// 尝试添加编辑记录到用户审阅列表 内部判断是否监视
         /// </summary>
         /// <param name="examine"></param>
-        /// <param name="user"></param>
         /// <returns></returns>
         Task AddEditRecordToUserReview(Examine examine);
 
@@ -34,7 +33,6 @@ namespace CnGalWebSite.APIServer.Application.Examines
         /// </summary>
         /// <param name="entry"></param>
         /// <param name="user"></param>
-        /// <param name="type"></param>
         /// <param name="allowEditor"></param>
         /// <returns></returns>
         Task<bool> CheckUserExaminePermission(object entry, ApplicationUser user, bool allowEditor = true);

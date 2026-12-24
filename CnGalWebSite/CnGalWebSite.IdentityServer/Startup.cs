@@ -66,7 +66,7 @@ namespace CnGalWebSite.IdentityServer
                         //全局配置查询拆分模式
                         o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
                         // 在查询中使用表达式包装集合
-                        o.TranslateParameterizedCollectionsToConstants();
+                        o.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
                     }));
 
             //依赖注入仓储
@@ -150,7 +150,7 @@ namespace CnGalWebSite.IdentityServer
                     options.ConfigureDbContext = b => b.UseMySql(Configuration["DefaultDBConnection"], ServerVersion.AutoDetect(Configuration["DefaultDBConnection"]), sql =>
                     {
                         sql.MigrationsAssembly(migrationsAssembly);
-                        sql.TranslateParameterizedCollectionsToConstants();
+                        sql.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
                     });
                 })
                 .AddOperationalStore(options =>
@@ -158,7 +158,7 @@ namespace CnGalWebSite.IdentityServer
                     options.ConfigureDbContext = b => b.UseMySql(Configuration["DefaultDBConnection"], ServerVersion.AutoDetect(Configuration["DefaultDBConnection"]), sql =>
                     {
                         sql.MigrationsAssembly(migrationsAssembly);
-                        sql.TranslateParameterizedCollectionsToConstants();
+                        sql.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
                     });
                 })
                 .AddAspNetIdentity<ApplicationUser>();
@@ -171,7 +171,7 @@ namespace CnGalWebSite.IdentityServer
             }
             else
             {
-                builder.AddSigningCredential(new X509Certificate2(Configuration["CertPath"], Configuration["CertPassword"]));
+                builder.AddSigningCredential(X509CertificateLoader.LoadPkcs12FromFile(Configuration["CertPath"], Configuration["CertPassword"]));
             }
 
 

@@ -19,9 +19,6 @@
 <body>
     <Routes @rendermode="InteractiveServer" connectionInfo="connectionInfo" />
 
-    <!--图片裁剪-->
-    <script src="https://res.cngal.org/_content/Chronos.Blazor.Cropper/CropHelper.js"></script>
-
     <!--组件库-->
     <script src="_content/Masa.Blazor/js/masa-blazor.js"></script>
 
@@ -36,7 +33,7 @@
 
 @code {
     [CascadingParameter]
-    public HttpContext? HttpContext { get; set; }
+    public HttpContext HttpContext { get; set; }
 
     bool mobile;
     CnGalWebSite.Core.Models.ConnectionInfo connectionInfo = new Core.Models.ConnectionInfo();

@@ -10,8 +10,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\CnGalWebSite\CnGalWebSite.Shared\CnGalWebSite.Shared.csproj" />
     <ProjectReference Include="..\CnGalWebSite.BlazorWebAuto.Client\CnGalWebSite.BlazorWebAuto.Client.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.0" />
-	<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+	<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+	<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

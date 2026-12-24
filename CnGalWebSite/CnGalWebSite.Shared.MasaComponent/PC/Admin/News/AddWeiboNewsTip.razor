@@ -42,7 +42,6 @@
         try
         {
             //处理数据
-            long temp = 0;
             if (string.IsNullOrWhiteSpace(Model.Link))
             {
                 await PopupService.ToastErrorAsync("添加微博动态失败", "微博Id无效");
@@ -63,7 +62,7 @@
                 Dialog = false;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await PopupService.ToastErrorAsync("添加微博动态失败", "添加微博动态失败");
             //await ErrorHandler.ProcessError(ex, "保存动态数据失败");

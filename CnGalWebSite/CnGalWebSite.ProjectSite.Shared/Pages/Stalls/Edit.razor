@@ -68,7 +68,7 @@
                 Model = await _httpService.GetAsync<StallEditModel>($"api/stall/edit?id={Id ?? "0"}");
                 StateHasChanged();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 //await ErrorHandler.ProcessError(ex, "获取橱窗信息失败");
             }

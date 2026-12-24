@@ -30,7 +30,6 @@ namespace CnGalWebSite.WebAssembly.Services
         private readonly IAccessTokenProvider _accessTokenProvider;
 
         private readonly string _baseUrl = ToolHelper.WebApiPath;
-        private bool _isPreRender = true;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
         {

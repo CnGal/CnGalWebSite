@@ -1,4 +1,5 @@
-﻿using System.Collections.Concurrent;
+﻿#nullable enable
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using CnGalWebSite.Extensions;
 using CnGalWebSite.IdentityServer.Admin.SSR.Models;

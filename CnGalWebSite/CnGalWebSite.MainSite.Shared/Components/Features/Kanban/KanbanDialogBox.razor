@@ -10,7 +10,7 @@
         <div class="kanban-dialogbox__bubble">
             @if (_displayType == KanbanDialogBoxType.Image)
             {
-                <div class="kanban-dialogbox__image" style="@_imageStyle">
+                <div class="kanban-dialogbox__image">
                     <span class="kanban-dialogbox__image-placeholder">图片加载中…</span>
                 </div>
             }
@@ -51,8 +51,6 @@
     private string? _motionGroup;
     private int _motion = -1;
     private System.Threading.Timer? _dismissTimer;
-
-    private string? _imageStyle;
 
     /// <summary>
     /// 已解析标记的标记，避免重复解析。

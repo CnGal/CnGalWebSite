@@ -86,7 +86,7 @@
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("编辑文章关联信息成功", "编辑文章关联信息成功，等待审核通过");
                 NavigationManager.NavigateTo( "/articles/index/" + Model.Id);

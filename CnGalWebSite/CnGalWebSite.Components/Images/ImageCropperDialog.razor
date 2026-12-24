@@ -1,6 +1,7 @@
-﻿@using Blazor.Cropper;
-@using CnGalWebSite.DrawingBed.Helper.Services;
+﻿@using CnGalWebSite.DrawingBed.Helper.Services;
 @using CnGalWebSite.DrawingBed.Models.DataModels;
+@using CnGalWebSite.DrawingBed.Models.ViewModels;
+@implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 @inject IFileUploadService _fileUploadService
 @inject IPopupService PopupService
@@ -18,20 +19,97 @@
         <MCardText Class="pb-0">
             @if (Dialog)
             {
-                <Cropper @bind-Ratio="@ImageRatio" CropperHeight="500" InitCropWidth="200" InitCropHeight="200" MaxCropedHeight="1080" MaxCropedWidth="1920"
-                         @ref="cropper"
-                         PureCSharpProcessing="!OperatingSystem.IsBrowser()"
-                         AspectRatio="AspectRatio"
-                         RequireAspectRatio="@IsAspectRatioEnabled"
-                         ImageFile="File"
-                         IsImageLocked="false"
-                         OnLoad="OnLoad"
-                         AnimeGifEnable></Cropper>
-                <MSlider @bind-Value="ImageRatio" TValue="double" Max="3" Step="0.01" Min="0.5" PrependIcon="mdi-fit-to-screen-outline "  Class="mt-3" OnPrependClick="OnReset"></MSlider>
+                <style>
+                    .cngal-cropper-stage {
+                        position: relative;
+                        height: 500px;
+                        background-color: grey;
+                        overflow: hidden;
+                        -webkit-user-select: none;
+                        user-select: none;
+                        touch-action: none;
+                    }
+
+                    .image-cropper-card .cngal-cropper-stage img.cngal-cropper-img {
+                        position: absolute;
+                        max-width: none !important;
+                        max-height: none !important;
+                        transition: none !important;
+                        border-radius: 0 !important;
+                        pointer-events: none;
+                    }
+
+                    .cngal-cropper-img-bg {
+                        opacity: 0.5;
+                    }
+
+                    .cngal-cropper-box {
+                        border: 1px solid white;
+                        position: absolute;
+                        cursor: move;
+                        box-sizing: border-box;
+                    }
+
+                    .cngal-cropper-box:focus-visible {
+                        outline: 2px solid white;
+                        outline-offset: 2px;
+                    }
+
+                    .cngal-cropper-handle {
+                        position: absolute;
+                        height: 12px;
+                        width: 12px;
+                        background-color: white;
+                        border: 0;
+                        padding: 0;
+                    }
+
+                    .cngal-cropper-handle-left-up { top: -6px; left: -6px; cursor: nw-resize; }
+                    .cngal-cropper-handle-up { left: 50%; margin-left: -6px; top: -6px; cursor: n-resize; }
+                    .cngal-cropper-handle-right-up { right: -6px; top: -6px; cursor: ne-resize; }
+                    .cngal-cropper-handle-left { top: 50%; margin-top: -6px; left: -6px; cursor: w-resize; }
+                    .cngal-cropper-handle-right { top: 50%; margin-top: -6px; right: -6px; cursor: e-resize; }
+                    .cngal-cropper-handle-left-down { bottom: -6px; left: -6px; cursor: sw-resize; }
+                    .cngal-cropper-handle-down { bottom: -6px; left: 50%; margin-left: -6px; cursor: s-resize; }
+                    .cngal-cropper-handle-right-down { bottom: -6px; right: -6px; cursor: se-resize; }
+
+                    @@media screen and (max-width: 1080px) {
+                        .cngal-cropper-handle-right-down,
+                        .cngal-cropper-handle-left-down,
+                        .cngal-cropper-handle-left-up,
+                        .cngal-cropper-handle-right-up {
+                            z-index: 99;
+                        }
+
+                        .cngal-cropper-handle-right,
+                        .cngal-cropper-handle-left,
+                        .cngal-cropper-handle-down,
+                        .cngal-cropper-handle-up {
+                            display: none;
+                        }
+                    }
+                </style>
+
+                <div class="cngal-cropper-stage" @ref="_stageRef">
+                    @if (!string.IsNullOrWhiteSpace(_previewUrl))
+                    {
+                        <img class="cngal-cropper-img cngal-cropper-img-bg" src="@_previewUrl" alt="裁剪原图预览" draggable="false" />
+                        <img class="cngal-cropper-img cngal-cropper-img-fg" src="@_previewUrl" alt="" aria-hidden="true" draggable="false" />
+                        <div class="cngal-cropper-box" tabindex="0" aria-label="裁剪区域，拖动或使用方向键微调位置">
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-left-up" data-handle="left-up" aria-label="调整左上角裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-up" data-handle="up" aria-label="调整上裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-right-up" data-handle="right-up" aria-label="调整右上角裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-left" data-handle="left" aria-label="调整左裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-right" data-handle="right" aria-label="调整右裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-left-down" data-handle="left-down" aria-label="调整左下角裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-down" data-handle="down" aria-label="调整下裁剪边界"></button>
+                            <button type="button" class="cngal-cropper-handle cngal-cropper-handle-right-down" data-handle="right-down" aria-label="调整右下角裁剪边界"></button>
+                        </div>
+                    }
+                </div>
+                <MSlider Value="ImageRatio" ValueChanged="OnRatioChangedAsync" TValue="double" Max="3" Step="0.01" Min="0.5" PrependIcon="mdi-fit-to-screen-outline " Class="mt-3" OnPrependClick="OnResetAsync"></MSlider>
                 <CnGalWebSite.Components.Progressings.ProgressingCard Class="@(isReady?"d-none":"")" Color="white" Style="position: absolute; top: 0; bottom: 0;left: 0;right: 0; display: flex;justify-content: center;flex-direction: column;align-items: center;color:white;" />
             }
-
-
         </MCardText>
         <MCardActions Class="pb-4 pe-6 ps-6 pt-0">
             <MSpacer></MSpacer>
@@ -44,6 +122,8 @@
 </MDialog>
 
 @code {
+    private const long MaxPreviewStreamBytes = 20 * 1024 * 1024;
+
     bool Dialog { get; set; }
 
     [Parameter]
@@ -51,11 +131,20 @@
     [Parameter]
     public bool Gallery { get; set; }
 
-    private Cropper cropper;
+    private ElementReference _stageRef;
+    private IJSObjectReference _jsModule;
+    private IJSObjectReference _cropperController;
+    private DotNetObjectReference<ImageCropperDialog> _dotNetRef;
 
     IBrowserFile File;
 
     ImageAspectType Type;
+
+    private string _inputElementId;
+    private string _previewUrl;
+    private bool _pendingInitialize;
+    private int _sessionId;
+    private bool _disposed;
 
     private string PreviewImagePath { get; set; }
 
@@ -69,91 +158,217 @@
 
     public void OnInputFileChange(IBrowserFile file, ImageAspectType type)
     {
-        PreviewImagePath = null;
+        OnInputFileChange(file, type, null);
+    }
 
+    public void OnInputFileChange(IBrowserFile file, ImageAspectType type, string inputElementId)
+    {
+        PreviewImagePath = null;
         File = file;
-        IsAspectRatioEnabled = true;
         Type = type;
+        _inputElementId = inputElementId;
+        isReady = false;
+        ImageRatio = 1;
+        _sessionId++;
+
+        IsAspectRatioEnabled = true;
         switch (type)
         {
             case ImageAspectType._1_1:
-                AspectRatio = 1 / 1;
+                AspectRatio = 1d;
                 break;
             case ImageAspectType._16_9:
-                AspectRatio = (double)215 / 460;
+                AspectRatio = 460d / 215d;
                 break;
             case ImageAspectType._9_16:
-                AspectRatio = (double)16 / 9;
+                AspectRatio = 9d / 16d;
                 break;
             case ImageAspectType._4_1A2:
-                AspectRatio = (double)12 / 40;
+                AspectRatio = 4d / 1.2d;
                 break;
             case ImageAspectType.None:
                 IsAspectRatioEnabled = false;
+                AspectRatio = 0d;
                 break;
         }
 
+        _previewUrl = null;
+        _pendingInitialize = true;
         Dialog = true;
-
-
         StateHasChanged();
-        
     }
 
-    public void OnLoad()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!_pendingInitialize || !Dialog || File == null || _disposed)
+        {
+            return;
+        }
+
+        var sessionId = _sessionId;
+        _pendingInitialize = false;
+
+        try
+        {
+            await DisposeCropperInstanceAsync();
+
+            var module = await GetJsModuleAsync();
+            if (_disposed || sessionId != _sessionId || !Dialog)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_previewUrl))
+            {
+                var url = await CreatePreviewUrlAsync(module, File, _inputElementId);
+                if (_disposed || sessionId != _sessionId || !Dialog)
+                {
+                    await SafeRevokePreviewUrlAsync(module, url);
+                    return;
+                }
+
+                _previewUrl = url;
+                _pendingInitialize = true;
+                StateHasChanged();
+                return;
+            }
+
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            _cropperController = await module.InvokeAsync<IJSObjectReference>(
+                "createCropper",
+                _stageRef,
+                new
+                {
+                    aspectRatio = IsAspectRatioEnabled ? AspectRatio : (double?)null,
+                    requireAspectRatio = IsAspectRatioEnabled,
+                    initCropWidth = 200,
+                    initCropHeight = 200,
+                    ratio = ImageRatio,
+                    minRatio = 0.5,
+                    maxRatio = 3.0
+                },
+                _dotNetRef);
+
+            if (_disposed || sessionId != _sessionId || !Dialog)
+            {
+                await DisposeCropperInstanceAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (Exception)
+        {
+            await PopupService.ToastErrorAsync("图片加载失败", "无法初始化裁剪预览，请尝试直接上传");
+            isReady = true;
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public void OnCropperReady()
+    {
+        if (_disposed || !Dialog)
+        {
+            return;
+        }
+
         isReady = true;
-        
+        StateHasChanged();
     }
 
-    private void OnReset()
+    [JSInvokable]
+    public void OnRatioChangedFromJs(double ratio)
     {
-        ImageRatio =1;
+        if (_disposed || !Dialog)
+        {
+            return;
+        }
+
+        ImageRatio = ratio;
         StateHasChanged();
-        
+    }
+
+    private async Task OnRatioChangedAsync(double value)
+    {
+        ImageRatio = value;
+        if (_cropperController != null)
+        {
+            try
+            {
+                await _cropperController.InvokeVoidAsync("setRatio", value);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+
+    private async Task OnResetAsync()
+    {
+        ImageRatio = 1;
+        if (_cropperController != null)
+        {
+            try
+            {
+                await _cropperController.InvokeVoidAsync("reset");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+
+        StateHasChanged();
     }
 
     private async Task DoneCrop()
     {
-        //获取结果
-        ImageCroppedResult args = await cropper.GetCropedResult();
-        //转化为字节流
+        if (File == null)
+        {
+            return;
+        }
+
         try
         {
-            //上传
-            var obj = await _fileUploadService.UploadImagesAsync(await args.GetDataAsync(), File.Name, Type, Gallery);
+            ImageCropRect cropRect = null;
+            if (_cropperController != null)
+            {
+                cropRect = await _cropperController.InvokeAsync<ImageCropRect>("getCropRect");
+            }
+
+            var obj = await _fileUploadService.UploadImagesAsync(File, Type, Gallery, cropRect);
             if (obj.Uploaded == true)
             {
-
                 PreviewImagePath = obj.Url;
             }
             else
             {
-                await PopupService.ToastErrorAsync("图片上传失败", $"<{File.Name}> " + obj.Error ?? "无法图床内部传输错误");
+                await PopupService.ToastErrorAsync("图片上传失败", $"<{File.Name}> " + (obj.Error ?? "无法图床内部传输错误"));
                 return;
             }
         }
-        catch (Exception exc)
+        catch (Exception)
         {
             await PopupService.ToastErrorAsync("图片裁剪失败", "图片过于复杂无法处理，请尝试压缩图片或直接上传");
             return;
         }
-        //回调
-        await OnUploadedImage.InvokeAsync(PreviewImagePath);
-        Dialog = false;
-        isReady = false;
-        StateHasChanged();
 
+        await OnUploadedImage.InvokeAsync(PreviewImagePath);
+        await CloseDialogAsync();
     }
 
     private async Task CancelCropAsync()
     {
+        if (File == null)
+        {
+            return;
+        }
+
         try
         {
             var obj = await _fileUploadService.UploadImagesAsync(File, Type, Gallery);
             if (obj.Uploaded == true)
             {
-
                 PreviewImagePath = obj.Url;
                 StateHasChanged();
             }
@@ -163,32 +378,128 @@
                 return;
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            await PopupService.ToastErrorAsync("图片上传失败", "超过1MB的图片请上传到相册");            
+            await PopupService.ToastErrorAsync("图片上传失败", "超过1MB的图片请上传到相册");
             return;
         }
-        //回调
+
         if (string.IsNullOrWhiteSpace(PreviewImagePath) == false)
         {
             await OnUploadedImage.InvokeAsync(PreviewImagePath);
-
         }
 
-        isReady = false;
-        Dialog = false;
-        StateHasChanged();
-
+        await CloseDialogAsync();
     }
 
-    public void DialogChanged(bool value)
+    public async Task DialogChanged(bool value)
     {
-        Dialog=value;
-        if(value==false)
+        Dialog = value;
+        if (value == false)
         {
-            isReady = false;
+            await CloseDialogAsync();
+        }
+    }
+
+    private async Task CloseDialogAsync()
+    {
+        _sessionId++;
+        _pendingInitialize = false;
+        isReady = false;
+        Dialog = false;
+        await DisposeCropperInstanceAsync();
+        await RevokeCurrentPreviewUrlAsync();
+        StateHasChanged();
+    }
+
+    private async Task<string> CreatePreviewUrlAsync(IJSObjectReference module, IBrowserFile file, string inputElementId)
+    {
+        if (!string.IsNullOrWhiteSpace(inputElementId))
+        {
+            var url = await module.InvokeAsync<string>("createPreviewUrlFromInput", inputElementId);
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                return url;
+            }
         }
 
-        
+        var maxBytes = Math.Min(Math.Max(file.Size, 1), MaxPreviewStreamBytes);
+        await using var stream = file.OpenReadStream(maxBytes);
+        using var streamRef = new DotNetStreamReference(stream);
+        return await module.InvokeAsync<string>("createPreviewUrlFromStream", streamRef, file.ContentType);
+    }
+
+    private async ValueTask<IJSObjectReference> GetJsModuleAsync()
+    {
+        _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
+            "import",
+            "./_content/CnGalWebSite.Components/Images/ImageCropperDialog.razor.js");
+        return _jsModule;
+    }
+
+    private async Task DisposeCropperInstanceAsync()
+    {
+        if (_cropperController != null)
+        {
+            var controller = _cropperController;
+            _cropperController = null;
+            try
+            {
+                await controller.InvokeVoidAsync("dispose");
+                await controller.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+
+    private async Task RevokeCurrentPreviewUrlAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(_previewUrl) && _jsModule != null)
+        {
+            var url = _previewUrl;
+            _previewUrl = null;
+            await SafeRevokePreviewUrlAsync(_jsModule, url);
+        }
+        else
+        {
+            _previewUrl = null;
+        }
+    }
+
+    private static async Task SafeRevokePreviewUrlAsync(IJSObjectReference module, string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        try
+        {
+            await module.InvokeVoidAsync("revokePreviewUrl", url);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        _sessionId++;
+        await DisposeCropperInstanceAsync();
+        await RevokeCurrentPreviewUrlAsync();
+        _dotNetRef?.Dispose();
+        if (_jsModule != null)
+        {
+            try
+            {
+                await _jsModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
     }
 }

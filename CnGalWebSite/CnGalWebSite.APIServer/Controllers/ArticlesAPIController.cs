@@ -782,7 +782,10 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 s.Id,
                 s.BriefIntroduction,
+                // 兼容历史组织词条中按 Modifier == "相关网站" 存储的外链信息
+#pragma warning disable CS0618
                 Informations = s.Information.Where(s => s.Modifier == "相关网站" && (s.DisplayName == "微博" || s.DisplayName == "Bilibili"))
+#pragma warning restore CS0618
             }).ToListAsync();
 
 

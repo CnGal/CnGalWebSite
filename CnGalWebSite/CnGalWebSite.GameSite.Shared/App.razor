@@ -15,7 +15,7 @@
             <CnGalWebSite.Components.Errors.ErrorHandler ShowDetailedErrorInfor>
                 <CnGalWebSite.Components.Images.ImagesLargeViewDialog/>
                 <audio id="bgMusic"></audio>
-                <Router AppAssembly="@typeof(App).Assembly" PreferExactMatches="@true">
+                <Router AppAssembly="@typeof(App).Assembly">
                     <Found Context="routeData">
                         @if (!OperatingSystem.IsBrowser())
                         {
@@ -48,12 +48,11 @@
 
  @code {
     [Parameter]
-    public ConnectionInfo? connectionInfo { get; set; }
+    public ConnectionInfo connectionInfo { get; set; }
     [Parameter]
     public bool? Mobile { get; set; }
 
 
-    private System.Threading.Timer mytimer;
     public Type LayoutType
     {
         get

@@ -61,7 +61,7 @@
 </div>
 
 @code {
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<LotteryOverviewModel, LotterySortField>? _dataTable;
 
     private async Task<CgDataTableResult<LotteryOverviewModel>> OnServerQuery(CgDataTableRequest<LotterySortField> request)
@@ -83,7 +83,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

@@ -520,6 +520,7 @@ namespace CnGalWebSite.APIServer.Application.Videos
         /// </summary>
         /// <param name="currentVideo"></param>
         /// <param name="newVideo"></param>
+        /// <param name="isCreating"></param>
         /// <returns></returns>
         public List<KeyValuePair<object, Operation>> ExaminesCompletion(Video currentVideo, Video newVideo, bool isCreating = false)
         {

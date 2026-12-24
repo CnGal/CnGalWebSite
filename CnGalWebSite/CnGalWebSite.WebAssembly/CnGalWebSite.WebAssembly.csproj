@@ -12,7 +12,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="10.0.16" />
-    <PackageReference Include="System.Net.Http.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

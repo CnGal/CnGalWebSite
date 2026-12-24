@@ -34,7 +34,7 @@
             Model = await _httpService.GetAsync<ExpoUserTaskModel>("api/expo/GetUserTask");
             StateHasChanged();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             // await _popupService.EnqueueSnackbarAsync("获取用户任务失败", ex.Message, AlertTypes.Error);
         }

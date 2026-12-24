@@ -361,10 +361,7 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 裁剪音频并转换格式
         /// </summary>
-        /// <param name="oldPath"></param>
-        /// <param name="newPath"></param>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
+        /// <param name="path"></param>
         private async Task<CutFileResult> CutAudioAsync(string path)
         {
             if (File.Exists(path) == false)
@@ -432,10 +429,10 @@ namespace CnGalWebSite.DrawingBed.Services
 
             var newPath = Path.Combine(_imageTempPath, Guid.NewGuid() + Path.GetExtension(path));
             using var image = Image.Load(path);
-            var sx = Math.Max(0, (int)(cropX * image.Width));
-            var sy = Math.Max(0, (int)(cropY * image.Height));
-            var sw = Math.Max(1, Math.Min((int)(cropW * image.Width), image.Width - sx));
-            var sh = Math.Max(1, Math.Min((int)(cropH * image.Height), image.Height - sy));
+            var sx = Math.Clamp((int)Math.Round(cropX * image.Width), 0, image.Width - 1);
+            var sy = Math.Clamp((int)Math.Round(cropY * image.Height), 0, image.Height - 1);
+            var sw = Math.Clamp((int)Math.Round(cropW * image.Width), 1, image.Width - sx);
+            var sh = Math.Clamp((int)Math.Round(cropH * image.Height), 1, image.Height - sy);
 
             image.Mutate(ctx => ctx.Crop(new Rectangle(sx, sy, sw, sh)));
             image.Save(newPath);
@@ -451,8 +448,7 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 按比例缩小图片
         /// </summary>
-        /// <param name="oldPath"></param>
-        /// <param name="newPath"></param>
+        /// <param name="path"></param>
         /// <param name="proportion"></param>
         private string GetPicThumbnail(string path, double proportion)
         {
@@ -469,8 +465,7 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 裁剪图片
         /// </summary>
-        /// <param name="oldPath"></param>
-        /// <param name="newPath"></param>
+        /// <param name="path"></param>
         /// <param name="x"></param>
         /// <param name="y"></param>
         private string CutImage(string path, double x = 0, double y = 0)

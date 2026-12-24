@@ -48,14 +48,6 @@ namespace CnGalWebSite.APIServer.Application.Helper
         Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context, bool createIfMissing = true);
 
         /// <summary>
-        /// 删除文件 这个文件必须是传入的用户创建的
-        /// </summary>
-        /// <param name="user">用户</param>
-        /// <param name="fileName">文件名</param>
-        /// <returns>是否成功</returns>
-        Task<bool> DeleteFieAsync(ApplicationUser user, string fileName);
-
-        /// <summary>
         /// 获取在词条编辑页面的简单表示 仅显示层级 例如 游戏->按时长分->短篇
         /// </summary>
         /// <param name="tag"></param>
@@ -139,11 +131,6 @@ namespace CnGalWebSite.APIServer.Application.Helper
         /// </summary>
         /// <returns></returns>
         Task GetAllSteamImageToGame();
-        /// <summary>
-        /// 修改所有图片链接
-        /// </summary>
-        /// <returns></returns>
-        Task ChangeAllImagesPath();
         /// <summary>
         /// 更新收藏夹数目缓存
         /// </summary>

@@ -153,10 +153,10 @@ else
 
 @code {
     [CascadingParameter] public ErrorHandler ErrorHandler { get; set; }
-    [SupplyParameterFromQuery, Parameter] public string? encryptedId { get; set; }
-    [SupplyParameterFromQuery, Parameter] public string? token { get; set; }
+    [SupplyParameterFromQuery, Parameter] public string encryptedId { get; set; }
+    [SupplyParameterFromQuery, Parameter] public string token { get; set; }
 
-    private ExpoTicketViewModel? _ticketInfo;
+    private ExpoTicketViewModel _ticketInfo;
     private ElementReference _artboardRef;
 
 

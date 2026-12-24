@@ -51,18 +51,25 @@ namespace CnGalWebSite.APIServer.Infrastructure
         public DbSet<Carousel> Carousels { get; set; }
         public DbSet<FriendLink> FriendLinks { get; set; }
         public DbSet<TokenCustom> TokenCustoms { get; set; }
+        // 保留历史表 DbSet 映射以维持 EF Core 模型与既有迁移一致
+#pragma warning disable CS0618
         public DbSet<FileManager> FileManagers { get; set; }
         public DbSet<UserFile> UserFiles { get; set; }
+#pragma warning restore CS0618
         public DbSet<ThumbsUp> ThumbsUps { get; set; }
         public DbSet<Message> Messages { get; set; }
+#pragma warning disable CS0618
         public DbSet<SteamInfor> SteamInfors { get; set; }
+#pragma warning restore CS0618
         public DbSet<Tag> Tags { get; set; }
         public DbSet<AiTagRule> AiTagRules { get; set; }
         public DbSet<Comment> Comments { get; set; }
         public DbSet<HistoryUser> HistoryUsers { get; set; }
         public DbSet<UserSpaceCommentManager> UserSpaceCommentManagers { get; set; }
         public DbSet<PlayedGame> PlayedGames { get; set; }
+#pragma warning disable CS0618
         public DbSet<ErrorCount> ErrorCounts { get; set; }
+#pragma warning restore CS0618
         public DbSet<UserOnlineInfor> UserOnlineInfors { get; set; }
         public DbSet<Disambig> Disambigs { get; set; }
         public DbSet<TimedTask_Deleted> TimedTasks { get; set; }
@@ -77,7 +84,10 @@ namespace CnGalWebSite.APIServer.Infrastructure
         public DbSet<MakerInforTableModel> MakerInforTableModels { get; set; }
         public DbSet<RoleInforTableModel> RoleInforTableModels { get; set; }
         public DbSet<StaffInforTableModel> StaffInforTableModels { get; set; }
+        // 保留历史表 DbSet 映射以维持 EF Core 模型与既有迁移一致
+#pragma warning disable CS0618
         public DbSet<SteamInforTableModel> SteamInforTableModels { get; set; }
+#pragma warning restore CS0618
         public DbSet<ThirdPartyLoginInfor> ThirdPartyLoginInfors { get; set; }
         public DbSet<Rank> Ranks { get; set; }
         public DbSet<RankUser> RankUsers { get; set; }
@@ -104,10 +114,13 @@ namespace CnGalWebSite.APIServer.Infrastructure
         public DbSet<UserAddress> UserAddresses { get; set; }
         public DbSet<SteamUserInfor> SteamUserInfors { get; set; }
         public DbSet<SearchCache> SearchCaches { get; set; }
+        // 保留已拆分历史表的 DbSet 映射以维持 EF Core 模型与既有迁移一致
+#pragma warning disable CS0618
         public DbSet<RobotEvent> RobotEvents { get; set; }
         public DbSet<RobotReply> RobotReplies { get; set; }
         public DbSet<RobotGroup> RobotGroups { get; set; }
         public DbSet<RobotFace> RobotFaces { get; set; }
+#pragma warning restore CS0618
         public DbSet<GameScoreTableModel> GameScores { get; set; }
         public DbSet<OperationRecord> OperationRecords { get; set; }
         public DbSet<EntryStaff> EntryStaffs { get; set; }
@@ -205,8 +218,11 @@ namespace CnGalWebSite.APIServer.Infrastructure
             //限定外键唯一
             modelBuilder.Entity<RoleBirthday>().HasIndex(g => g.RoleId).IsUnique();
             modelBuilder.Entity<GameScoreTableModel>().HasIndex(g => g.GameId).IsUnique();
+            // 保留历史表唯一索引定义以维持 EF Core 迁移快照一致
+#pragma warning disable CS0618
             modelBuilder.Entity<SteamInfor>().HasIndex(g => g.SteamId).IsUnique();
             modelBuilder.Entity<SteamInforTableModel>().HasIndex(g => g.SteamId).IsUnique();
+#pragma warning restore CS0618
             modelBuilder.Entity<Recommend>().HasIndex(g => g.EntryId).IsUnique();
             modelBuilder.Entity<SteamAppRreview>().HasIndex(g => g.recommendationid).IsUnique();
 

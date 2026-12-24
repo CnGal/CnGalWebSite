@@ -26,7 +26,7 @@ namespace CnGalWebSite.Kanban.Services.Configs
         public RemoteConfigService(IConfiguration configuration)
         {
             _configuration = configuration;
-            if (ToolHelper.IsSSR)
+            if (ToolHelper.IsSSR && !OperatingSystem.IsBrowser())
             {
                 var handler = new HttpClientHandler
                 {

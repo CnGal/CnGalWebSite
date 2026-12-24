@@ -60,7 +60,7 @@
                 Model = await _httpService.GetAsync<ProjectEditModel>($"api/project/edit?id={Id??"0"}");
                 StateHasChanged();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 //await ErrorHandler.ProcessError(ex, "获取企划信息失败");
             }

@@ -48,11 +48,9 @@ namespace CnGalWebSite.APIServer.Application.Helper
         private readonly IRepository<Article, long> _articleRepository;
         private readonly IRepository<Tag, int> _tagRepository;
         private readonly IRepository<TokenCustom, int> _tokenCustomRepository;
-        private readonly IRepository<FileManager, int> _fileManagerRepository;
         private readonly IRepository<Comment, long> _commentRepository;
         private readonly IRepository<ApplicationUser, string> _userRepository;
         private readonly IRepository<HistoryUser, int> _historyUserRepository;
-        private readonly IRepository<UserFile, int> _userFileRepository;
         private readonly IRepository<BackUpArchive, long> _backUpArchiveRepository;
         private readonly IRepository<BackUpArchiveDetail, long> _backUpArchiveDetailRepository;
         private readonly IRepository<SignInDay, long> _signInDayRepository;
@@ -69,12 +67,11 @@ namespace CnGalWebSite.APIServer.Application.Helper
         public AppHelper(IRepository<BackUpArchive, long> backUpArchiveRepository,
             IRepository<SignInDay, long> signInDayRepository,
             IRepository<BackUpArchiveDetail, long> backUpArchiveDetailRepository,
-            IRepository<UserFile, int> userFileRepository,
             IRepository<FavoriteFolder, long> favoriteFolderRepository,
             IRepository<HistoryUser, int> historyUserRepository, IRepository<ApplicationUser, string> userRepository,
             IRepository<Comment, long> commentRepository, IOptions<GeetestOptions> geetestOptions,
             IRepository<Loginkey, long> loginkeyRepository,
-            IHttpClientFactory clientFactory, IRepository<FileManager, int> fileManagerRepository,
+            IHttpClientFactory clientFactory,
             IRepository<TokenCustom, int> tokenCustomRepository,
             IRepository<Article, long> aricleRepository, IRepository<Entry, int> entryRepository,
             IRepository<SendCount, long> sendCountRepository, HttpClient httpClient,
@@ -87,17 +84,14 @@ namespace CnGalWebSite.APIServer.Application.Helper
             _tagRepository = tagRepository;
             _articleRepository = aricleRepository;
             _webHostEnvironment = webHostEnvironment;
-            _fileManagerRepository = fileManagerRepository;
             _tokenCustomRepository = tokenCustomRepository;
             _clientFactory = clientFactory;
             _geetestOptions = geetestOptions;
             _userRepository = userRepository;
             _commentRepository = commentRepository;
-            _examineRepository = examineRepository;
             _historyUserRepository = historyUserRepository;
             _backUpArchiveDetailRepository = backUpArchiveDetailRepository;
             _backUpArchiveRepository = backUpArchiveRepository;
-            _userFileRepository = userFileRepository;
             _signInDayRepository = signInDayRepository;
             _favoriteFolderRepository = favoriteFolderRepository;
             _sendCountRepository = sendCountRepository;
@@ -199,33 +193,6 @@ namespace CnGalWebSite.APIServer.Application.Helper
             }
 
             return user;
-        }
-
-        public async Task<bool> DeleteFieAsync(ApplicationUser user, string fileName)
-        {
-            //获取文件管理
-            var fileManager = await _fileManagerRepository.GetAll().Include(s => s.UserFiles)
-                .FirstOrDefaultAsync(s => s.ApplicationUserId == user.Id);
-            if (fileManager == null)
-            {
-                return false;
-            }
-            else
-            {
-                var userFile = fileManager.UserFiles.FirstOrDefault(s => s.FileName == fileName);
-                if (userFile != null)
-                {
-                    _ = DeleteFile(fileName);
-                    _ = fileManager.UserFiles.Remove(userFile);
-                    fileManager.UsedSize -= (long)userFile.FileSize;
-                    _ = _fileManagerRepository.Update(fileManager);
-                    return true;
-                }
-                else
-                {
-                    return false;
-                }
-            }
         }
 
         public bool DeleteFile(string name)
@@ -804,104 +771,6 @@ namespace CnGalWebSite.APIServer.Application.Helper
                     item.MainPicture = "https://media.st.dl.eccdnx.com/steam/apps/" + steamId + "/header.jpg";
                     _ = await _entryRepository.UpdateAsync(item);
                 }
-            }
-        }
-
-        public async Task ChangeAllImagesPath()
-        {
-            var oldName = "pic.sliots.top";
-            var newName = "pic.cngal.top";
-
-            //查找词条
-            var entries = await _entryRepository.GetAll().Include(s => s.Pictures).ToListAsync();
-            foreach (var item in entries)
-            {
-                if (string.IsNullOrWhiteSpace(item.SmallBackgroundPicture) == false)
-                {
-                    item.SmallBackgroundPicture = item.SmallBackgroundPicture.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.BackgroundPicture) == false)
-                {
-                    item.BackgroundPicture = item.BackgroundPicture.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.MainPage) == false)
-                {
-                    item.MainPage = item.MainPage.Replace(oldName, newName);
-                }
-
-                foreach (var infor in item.Pictures)
-                {
-                    if (string.IsNullOrWhiteSpace(infor.Url) == false)
-                    {
-                        infor.Url = infor.Url.Replace(oldName, newName);
-                    }
-                }
-
-                _ = await _entryRepository.UpdateAsync(item);
-            }
-
-            //查找文章
-            var articles = await _articleRepository.GetAll().ToListAsync();
-            foreach (var item in articles)
-            {
-                if (string.IsNullOrWhiteSpace(item.SmallBackgroundPicture) == false)
-                {
-                    item.SmallBackgroundPicture = item.SmallBackgroundPicture.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.BackgroundPicture) == false)
-                {
-                    item.BackgroundPicture = item.BackgroundPicture.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.MainPage) == false)
-                {
-                    item.MainPage = item.MainPage.Replace(oldName, newName);
-                }
-
-                _ = await _articleRepository.UpdateAsync(item);
-            }
-
-            //查找用户
-            var users = await _userRepository.GetAll().ToListAsync();
-            foreach (var item in users)
-            {
-                if (string.IsNullOrWhiteSpace(item.SBgImage) == false)
-                {
-                    item.SBgImage = item.SBgImage.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.MBgImage) == false)
-                {
-                    item.MBgImage = item.MBgImage.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.BackgroundImage) == false)
-                {
-                    item.BackgroundImage = item.BackgroundImage.Replace(oldName, newName);
-                }
-
-                if (string.IsNullOrWhiteSpace(item.MainPageContext) == false)
-                {
-                    item.MainPageContext = item.MainPageContext.Replace(oldName, newName);
-                }
-
-                _ = await _userRepository.UpdateAsync(item);
-            }
-
-            //查找所有文件
-            var files = await _userFileRepository.GetAll().ToListAsync();
-            foreach (var item in files)
-            {
-                if (string.IsNullOrWhiteSpace(item.FileName) == false)
-                {
-                    item.FileName = item.FileName.Replace(oldName, newName);
-                }
-
-
-                _ = await _userFileRepository.UpdateAsync(item);
             }
         }
 

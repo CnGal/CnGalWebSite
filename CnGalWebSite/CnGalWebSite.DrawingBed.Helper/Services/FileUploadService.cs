@@ -35,54 +35,35 @@ namespace CnGalWebSite.DrawingBed.Helper.Services
             _options = options;
         }
 
-        public async Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type,bool gallery)
+        public async Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type, bool gallery)
+        {
+            return await UploadImagesAsync(file, type, gallery, null);
+        }
+
+        public async Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type, bool gallery, ImageCropRect cropRect)
         {
             using var fileContent = new StreamContent(file.OpenReadStream(file.Size));
-            return await UploadImagesAsync(fileContent, file.Name, type,  gallery);
+            return await UploadImagesAsync(fileContent, file.Name, type, gallery, cropRect);
         }
 
         public async Task<UploadResult> UploadImagesAsync(byte[] bytes, string fileName, ImageAspectType type, bool gallery)
         {
             //复制数据
             using var fileContent = new StreamContent(new MemoryStream(bytes));
-            return await UploadImagesAsync(fileContent, fileName, type, gallery);
+            return await UploadImagesAsync(fileContent, fileName, type, gallery, null);
         }
 
-        public async Task<UploadResult> UploadImagesAsync(StreamContent steam, string fileName, ImageAspectType type, bool gallery)
+        public async Task<UploadResult> UploadImagesAsync(StreamContent steam, string fileName, ImageAspectType type, bool gallery, ImageCropRect cropRect = null)
         {
             using var content = new MultipartFormDataContent();
 
-            double x, y;
             content.Add(
                 content: steam,
                 name: "\"files\"",
                 fileName: fileName);
 
-            switch (type)
-            {
-                case ImageAspectType._1_1:
-                    x = y = 1;
-                    break;
-                case ImageAspectType._16_9:
-                    x = 460;
-                    y = 215;
-
-                    break;
-                case ImageAspectType._9_16:
-                    x = 9;
-                    y = 16;
-                    break;
-                case ImageAspectType._4_1A2:
-                    x = 4;
-                    y = 1.2;
-
-                    break;
-                default:
-                    x = y = 0;
-                    break;
-            }
             var client = await _httpService.GetClientAsync();
-            var response = await client.PostAsync($"{_baseUrl}api/files/Upload?x={x}&y={y}&gallery={gallery}", content);
+            var response = await client.PostAsync(BuildUploadUri(_baseUrl, type, gallery, cropRect), content);
 
             var newUploadResults = await response.Content
                 .ReadFromJsonAsync<List<UploadResult>>();
@@ -92,6 +73,40 @@ namespace CnGalWebSite.DrawingBed.Helper.Services
             _logger.LogInformation("上传图片 {result}，url：{url}", result.Uploaded ? "成功" : "失败", result.Url);
 
             return result;
+        }
+
+        public static string BuildUploadUri(string baseUrl, ImageAspectType type, bool gallery, ImageCropRect cropRect = null)
+        {
+            double x, y;
+            switch (type)
+            {
+                case ImageAspectType._1_1:
+                    x = y = 1;
+                    break;
+                case ImageAspectType._16_9:
+                    x = 460;
+                    y = 215;
+                    break;
+                case ImageAspectType._9_16:
+                    x = 9;
+                    y = 16;
+                    break;
+                case ImageAspectType._4_1A2:
+                    x = 4;
+                    y = 1.2;
+                    break;
+                default:
+                    x = y = 0;
+                    break;
+            }
+
+            var uri = FormattableString.Invariant($"{baseUrl}api/files/Upload?x={x}&y={y}&gallery={gallery}");
+            if (cropRect != null && cropRect.Width > 0 && cropRect.Height > 0)
+            {
+                uri += FormattableString.Invariant($"&cropX={cropRect.X}&cropY={cropRect.Y}&cropW={cropRect.Width}&cropH={cropRect.Height}");
+            }
+
+            return uri;
         }
 
         public async Task<UploadResult> UploadAudioAsync(IBrowserFile file)

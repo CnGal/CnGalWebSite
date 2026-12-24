@@ -37,7 +37,6 @@ namespace CnGalWebSite.RobotClientX.Services.QQClients
 
 
         public Bot _unifyBot { get; set; }
-        private string _miraiSession;
 
         System.Timers.Timer t = new(1000 * 60);
         System.Timers.Timer t2 = new(1000 * 60);
@@ -344,6 +343,7 @@ namespace CnGalWebSite.RobotClientX.Services.QQClients
         /// <summary>
         /// 检查是否超过限制
         /// </summary>
+        /// <param name="range"></param>
         /// <param name="sendto"></param>
         /// <param name="memberId"></param>
         /// <param name="memberName"></param>
@@ -447,7 +447,7 @@ namespace CnGalWebSite.RobotClientX.Services.QQClients
 
         public string GetMiraiSession()
         {
-            return _miraiSession;
+            return null;
         }
     }
 }

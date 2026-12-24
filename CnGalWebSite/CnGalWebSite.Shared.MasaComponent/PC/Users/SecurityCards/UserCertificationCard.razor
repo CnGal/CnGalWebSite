@@ -106,8 +106,6 @@
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    bool isReady;
-
     protected override async Task OnInitializedAsync()
     {
         try
@@ -118,7 +116,6 @@
             GroupItems = await _httpService.GetAsync<List<string>>("api/space/GetAllNotCertificatedEntries?type=" + EntryType.ProductionGroup);
             //RoleItems = await _httpService.GetAsync<List<string>>("api/space/GetAllNotCertificatedEntries?type=" + EntryType.Role);
 
-            isReady = true;
             StateHasChanged();
         }
         catch (Exception ex)

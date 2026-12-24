@@ -96,7 +96,7 @@ else
             }
             else
             {
-                autoSave.Clean();
+                await autoSave.Clean();
 
                 await PopupService.ToastSuccessAsync("保存成功", "保存词条图片成功，等待审核通过");
                 NavigationManager.NavigateTo( "/entries/index/" + Model.Id);

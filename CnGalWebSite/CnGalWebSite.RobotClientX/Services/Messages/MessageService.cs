@@ -95,11 +95,13 @@ namespace CnGalWebSite.RobotClientX.Services.Messages
         /// <summary>
         /// 处理消息回复
         /// </summary>
+        /// <param name="range"></param>
         /// <param name="reply"></param>
         /// <param name="message"></param>
         /// <param name="regex"></param>
         /// <param name="qq"></param>
         /// <param name="name"></param>
+        /// <param name="sendto"></param>
         /// <returns></returns>
         /// <exception cref="ArgError"></exception>
         public async Task<SendMessageModel> ProcMessageAsync(RobotReplyRange range, string reply, string message, string regex, long qq, string name, long sendto)
@@ -275,9 +277,11 @@ namespace CnGalWebSite.RobotClientX.Services.Messages
         /// </summary>
         /// <param name="reply"></param>
         /// <param name="message"></param>
+        /// <param name="regex"></param>
         /// <param name="qq"></param>
         /// <param name="name"></param>
         /// <param name="args"></param>
+        /// <param name="sendto"></param>
         /// <returns></returns>
         public async Task ProcMessageArgument(string reply, string message, string regex, long qq, string name, List<KeyValuePair<string, string>> args, long sendto)
         {

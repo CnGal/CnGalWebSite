@@ -32,7 +32,8 @@
                 ExaminedNormalListModelType.Entry => "api/entries/HiddenEntry",
                 ExaminedNormalListModelType.Periphery => "api/peripheries/HiddenPeriphery",
                 ExaminedNormalListModelType.Tag => "api/tags/HiddenTag",
-                ExaminedNormalListModelType.Video => "api/videos/Hide"
+                ExaminedNormalListModelType.Video => "api/videos/Hide",
+                _ => throw new ArgumentOutOfRangeException(nameof(Type), Type, $"不支持隐藏类型：{Type}")
             };
 
 

@@ -106,7 +106,10 @@ namespace CnGalWebSite.DataModel.Model
         /// <summary>
         /// 管理用户创建的文件
         /// </summary>
+        // 保留 EF Core 历史表关系，避免迁移删除旧表外键
+#pragma warning disable CS0618
         public FileManager FileManager { get; set; }
+#pragma warning restore CS0618
 
         /// <summary>
         /// 管理用户空间的留言

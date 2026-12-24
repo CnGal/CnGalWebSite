@@ -23,7 +23,6 @@ namespace CnGalWebSite.APIServer.Controllers
 
         private readonly IRepository<Entry, int> _entryRepository;
         private readonly IUserService _userService;
-        private readonly IEntryService _entryService;
         private readonly IAppHelper _appHelper;
         private readonly IRepository<PlayedGame, long> _playedGameRepository;
 

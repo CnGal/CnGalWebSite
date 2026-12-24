@@ -195,7 +195,7 @@
     [Parameter]
     public long Id { get; set; }
 
-    private CancellationTokenSource? _cts = new();
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<LotteryUserOverviewModel, LotteryUserSortField>? _participantTable;
 
     private List<WinnerOverviewModel> _winners = [];
@@ -343,7 +343,7 @@ var parameter = request.ToQueryParameter();
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

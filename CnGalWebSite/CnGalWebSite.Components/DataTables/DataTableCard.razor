@@ -89,7 +89,6 @@
     private bool _loading = true;
     public string _search;
     private QueryResultModel<TModel, TSort> Data = new QueryResultModel<TModel, TSort>();
-    MDataTable<TModel> _dataTable;
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }

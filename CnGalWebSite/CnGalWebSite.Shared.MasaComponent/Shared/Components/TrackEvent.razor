@@ -29,7 +29,7 @@
             dataType = DataType;
             eventType = EventType;
 
-            SendTrackEvent(eventType, dataType, objectId, objectName, note);
+            await SendTrackEvent(eventType, dataType, objectId, objectName, note);
         }
     }
 
@@ -39,7 +39,7 @@
         {
             await JS.InvokeAsync<string>("trackEvent", eventType.GetDisplayName(), dataType.GetDisplayName(), objectName, objectId, _dataCacheService.UserInfor.Id, note);
         }
-        catch (Exception exc)
+        catch (Exception)
         {
 
         }

@@ -58,19 +58,19 @@
 </div>
 
 @code {
-    private CancellationTokenSource? _cts;
+    private readonly CancellationTokenSource _cts = new();
     private CgDataTable<VoteOverviewModel, VoteSortField>? _dataTable;
 
     private async Task<CgDataTableResult<VoteOverviewModel>> OnServerQuery(CgDataTableRequest<VoteSortField> request)
     {
         var parameter = request.ToQueryParameter();
-        var result = await AdminQueryService.GetVotesAsync(parameter, _cts?.Token ?? CancellationToken.None);
+        var result = await AdminQueryService.GetVotesAsync(parameter, _cts.Token);
         return result.Success && result.Data is not null ? new CgDataTableResult<VoteOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<VoteOverviewModel>([], 0);
     }
 
-    private async Task EditPriority(VoteOverviewModel item, bool up) { var r = await AdminCommandService.EditVotePriorityAsync(new[] { item.Id }, up ? 1 : -1, _cts?.Token ?? CancellationToken.None); await HandleResult(r, up ? "已增加权重" : "已降低权重"); }
-    private async Task ToggleHidden(VoteOverviewModel item, bool hide) { var r = await AdminCommandService.HideVoteAsync(new[] { item.Id }, hide, _cts?.Token ?? CancellationToken.None); await HandleResult(r, hide ? "已隐藏" : "已显示"); }
-    private async Task ToggleCanComment(VoteOverviewModel item, bool canComment) { var r = await AdminCommandService.EditVoteCanCommentAsync(new[] { item.Id }, canComment, _cts?.Token ?? CancellationToken.None); await HandleResult(r, canComment ? "已开启留言板" : "已关闭留言板"); }
+    private async Task EditPriority(VoteOverviewModel item, bool up) { var r = await AdminCommandService.EditVotePriorityAsync(new[] { item.Id }, up ? 1 : -1, _cts.Token); await HandleResult(r, up ? "已增加权重" : "已降低权重"); }
+    private async Task ToggleHidden(VoteOverviewModel item, bool hide) { var r = await AdminCommandService.HideVoteAsync(new[] { item.Id }, hide, _cts.Token); await HandleResult(r, hide ? "已隐藏" : "已显示"); }
+    private async Task ToggleCanComment(VoteOverviewModel item, bool canComment) { var r = await AdminCommandService.EditVoteCanCommentAsync(new[] { item.Id }, canComment, _cts.Token); await HandleResult(r, canComment ? "已开启留言板" : "已关闭留言板"); }
 
     private async Task HandleResult(SdkResult<bool> result, string successMessage)
     {
@@ -80,7 +80,7 @@
 
     public void Dispose()
     {
-        _cts?.Cancel();
-        _cts?.Dispose();
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }

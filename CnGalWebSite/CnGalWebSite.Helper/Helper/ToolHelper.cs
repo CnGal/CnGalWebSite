@@ -381,8 +381,7 @@ namespace CnGalWebSite.DataModel.Helper
         /// <returns>C#格式时间</returns>
         public static DateTime GetDateTimeFrom1970Ticks(long curSeconds)
         {
-            var dtStart = TimeZone.CurrentTimeZone.ToLocalTime(new DateTime(1970, 1, 1));
-            return dtStart.AddSeconds(curSeconds);
+            return DateTimeOffset.FromUnixTimeSeconds(curSeconds).LocalDateTime;
         }
 
         /// <summary>
@@ -743,9 +742,12 @@ namespace CnGalWebSite.DataModel.Helper
             var list = informations.ToList();
             foreach (var item in list)
             {
+                // 兼容历史 BasicEntryInformation 数据去重时仍需比对 Modifier
+#pragma warning disable CS0618
                 if (informations.Count(s => item.DisplayName == s.DisplayName && item.DisplayValue == s.DisplayValue && item.Modifier == s.Modifier) > 1)
                 {
                     var temp = informations.FirstOrDefault(s => item.DisplayName == s.DisplayName && s.DisplayValue == s.DisplayValue && item.Modifier == s.Modifier);
+#pragma warning restore CS0618
                     if (temp != null)
                     {
                         informations.Remove(temp);

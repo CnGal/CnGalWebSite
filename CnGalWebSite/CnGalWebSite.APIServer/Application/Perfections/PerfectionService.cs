@@ -330,7 +330,7 @@ namespace CnGalWebSite.APIServer.Application.Perfections
             {
                 //查找词条
                 var entry = await _entryRepository.GetAll().AsNoTracking()
-                    .Include(s => s.Information).ThenInclude(s => s.Additional)
+                    .Include(s => s.Information)
                     .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                     .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                     .Include(s => s.Articles)
@@ -589,7 +589,10 @@ namespace CnGalWebSite.APIServer.Application.Perfections
 
         public PerfectionCheck CheckEntryQQgroup(Entry entry)
         {
+            // 历史数据库记录仍通过 BasicEntryInformation.Modifier 区分基本信息分组
+#pragma warning disable CS0618
             var QQgroup = entry.Information.FirstOrDefault(s => s.Modifier == "基本信息" && s.DisplayName == "QQ群");
+#pragma warning restore CS0618
             if (QQgroup != null && string.IsNullOrWhiteSpace(QQgroup.DisplayValue) == false)
             {
                 return new PerfectionCheck

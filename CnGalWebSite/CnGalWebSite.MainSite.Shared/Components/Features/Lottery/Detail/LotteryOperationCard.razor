@@ -68,7 +68,7 @@
                         欸欸欸，中奖了欸！你的奖品是：<strong>@_state.Award.Name</strong>
                     </CgAlert>
                     <div class="lottery-op-card__action">
-                        <CgButton Variant="primary" OnClick="() => _prizeDialog?.OpenAsync()">
+                        <CgButton Variant="primary" OnClick="() => _prizeDialog?.OpenAsync() ?? Task.CompletedTask">
                             <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
                             <span>查看激活码</span>
                         </CgButton>
@@ -87,7 +87,7 @@
                     中奖啦，快点填写收货地址吧！你的奖品是：<strong>@_state.Award.Name</strong>
                 </CgAlert>
                 <div class="lottery-op-card__action">
-                    <CgButton Variant="primary" OnClick="() => _addressDialog?.OpenAsync()">
+                    <CgButton Variant="primary" OnClick="() => _addressDialog?.OpenAsync() ?? Task.CompletedTask">
                         <CgMdiIcon Name="mdiMapMarkerOutline" aria-hidden="true" />
                         <span>填写收货地址</span>
                     </CgButton>
@@ -99,7 +99,7 @@
                     看板娘正在努力发货中，还可以修改地址哦。你的奖品是：<strong>@_state.Award.Name</strong>
                 </CgAlert>
                 <div class="lottery-op-card__action">
-                    <CgButton Variant="outline" OnClick="() => _addressDialog?.OpenAsync()">
+                    <CgButton Variant="outline" OnClick="() => _addressDialog?.OpenAsync() ?? Task.CompletedTask">
                         <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                         <span>修改地址</span>
                     </CgButton>
@@ -111,7 +111,7 @@
                     发货啦，记得给五星好评哦~ 快递单号在这里呢！你的奖品是：<strong>@_state.Award.Name</strong>
                 </CgAlert>
                 <div class="lottery-op-card__action">
-                    <CgButton Variant="primary" OnClick="() => _prizeDialog?.OpenAsync()">
+                    <CgButton Variant="primary" OnClick="() => _prizeDialog?.OpenAsync() ?? Task.CompletedTask">
                         <CgMdiIcon Name="mdiTruckFastOutline" aria-hidden="true" />
                         <span>查看快递单号</span>
                     </CgButton>

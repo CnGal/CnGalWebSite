@@ -43,7 +43,7 @@ namespace CnGalWebSite.DataModel.Model
 
         public string Content { get; set; }
 
-        public string? ApplicationUserId { get; set; }
+        public string ApplicationUserId { get; set; }
         public ApplicationUser ApplicationUser { get; set; }
 
         public long AwardId { get; set; }

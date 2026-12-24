@@ -156,7 +156,6 @@ else
 
     public bool IsAdmin { get; set; } = false;
     public bool CanDeleted { get; set; }
-    string LastLookName = "";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -204,7 +203,7 @@ else
             //StateHasChanged();
 
         }
-        catch (Exception exc)
+        catch (Exception)
         {
             isNotFound = true;
             isReady = true;

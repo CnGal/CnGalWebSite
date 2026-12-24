@@ -23,7 +23,7 @@ builder.Services.AddDbContextPool<AppDbContext>(options =>
             //全局配置查询拆分模式
             o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
             // 在查询中使用表达式包装集合
-            o.TranslateParameterizedCollectionsToConstants();
+            o.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
         }));
 
 builder.Services.AddControllers().AddJsonOptions(options =>

@@ -281,7 +281,10 @@ namespace CnGalWebSite.APIServer.Controllers
                 case Operation.EstablishAddInfor:
                     entry = await _entryRepository.GetAll()
                         .Include(s=>s.Booking).ThenInclude(s => s.Goals)
+                        // 审核回放需要加载历史 Additional 子集合
+#pragma warning disable CS0618
                         .Include(s => s.Information).ThenInclude(s => s.Additional)
+#pragma warning restore CS0618
                         .Include(s => s.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                         .Include(s=>s.Releases)
                         .FirstOrDefaultAsync(s => s.Id == examine.EntryId);

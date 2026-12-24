@@ -1,7 +1,9 @@
 ﻿using System.Buffers.Binary;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.Loader;
 using CnGalWebSite.DrawingBed.Configuration;
+using CnGalWebSite.DrawingBed.Helper.Services;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.ViewModels;
 using CnGalWebSite.DrawingBed.Services;
@@ -264,6 +266,102 @@ public class DrawingBedImageUploadTests
         Assert.ThrowsAsync<UnknownImageFormatException>(() =>
             UploadAsync("cover.png", [0, 0, 0, 24, .. "ftypheic"u8, 0, 0, 0, 0, .. "mif1heic"u8]));
 
+    [Test]
+    public async Task CropImageByRectCropsExpectedQuadrant()
+    {
+        using var source = new Image<Rgba32>(40, 20);
+        for (var y = 0; y < 20; y++)
+        {
+            for (var x = 0; x < 40; x++)
+            {
+                source[x, y] = (x < 20, y < 10) switch
+                {
+                    (true, true) => new Rgba32(255, 0, 0, 255),
+                    (false, true) => new Rgba32(0, 255, 0, 255),
+                    (true, false) => new Rgba32(0, 0, 255, 255),
+                    (false, false) => new Rgba32(255, 255, 0, 255)
+                };
+            }
+        }
+
+        using var ms = new MemoryStream();
+        source.Save(ms, new PngEncoder());
+
+        var (result, _, uploaded) = await UploadWithContentAsync(
+            "quadrants.png", ms.ToArray(), cropX: 0.5, cropY: 0.5, cropW: 0.5, cropH: 0.5);
+
+        using var cropped = Image.Load<Rgba32>(uploaded);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Uploaded, Is.True);
+            Assert.That((cropped.Width, cropped.Height), Is.EqualTo((20, 10)));
+            Assert.That(cropped[10, 5], Is.EqualTo(new Rgba32(255, 255, 0, 255)));
+        });
+    }
+
+    [Test]
+    public async Task CropImageByRectClampsBoundaryCoordinates()
+    {
+        var (result, _, uploaded) = await UploadWithContentAsync(
+            "edge.png", Encode("PNG"), cropX: 0.9999, cropY: 0.9999, cropW: 0.5, cropH: 0.5);
+
+        using var cropped = Image.Load<Rgba32>(uploaded);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Uploaded, Is.True);
+            Assert.That(cropped.Width, Is.GreaterThanOrEqualTo(1));
+            Assert.That(cropped.Height, Is.GreaterThanOrEqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task CropImageByRectPreservesAnimatedGifFrames()
+    {
+        using var gif = new Image<Rgba32>(20, 20, new Rgba32(255, 0, 0, 255));
+        using var frame2 = new Image<Rgba32>(20, 20, new Rgba32(0, 255, 0, 255));
+        using var frame3 = new Image<Rgba32>(20, 20, new Rgba32(0, 0, 255, 255));
+        gif.Frames.AddFrame(frame2.Frames.RootFrame);
+        gif.Frames.AddFrame(frame3.Frames.RootFrame);
+        using var ms = new MemoryStream();
+        gif.Save(ms, new GifEncoder());
+
+        var (result, uploadedPath, uploaded) = await UploadWithContentAsync(
+            "anim.gif", ms.ToArray(), cropX: 0.25, cropY: 0.25, cropW: 0.5, cropH: 0.5);
+
+        using var cropped = Image.Load<Rgba32>(uploaded);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Uploaded, Is.True);
+            Assert.That(Path.GetExtension(uploadedPath), Is.EqualTo(".gif"));
+            Assert.That(cropped.Frames.Count, Is.EqualTo(3));
+            Assert.That((cropped.Width, cropped.Height), Is.EqualTo((10, 10)));
+        });
+    }
+
+    [Test]
+    public void FileUploadServiceBuildUploadUriUsesInvariantCulture()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("fr-FR");
+            var uriWithoutCrop = FileUploadService.BuildUploadUri("https://img.example/", ImageAspectType._4_1A2, gallery: true);
+            var uriWithCrop = FileUploadService.BuildUploadUri(
+                "https://img.example/", ImageAspectType._16_9, gallery: false,
+                new ImageCropRect(0.125, 0.25, 0.5, 0.75));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(uriWithoutCrop, Is.EqualTo("https://img.example/api/files/Upload?x=4&y=1.2&gallery=True"));
+                Assert.That(uriWithCrop, Is.EqualTo("https://img.example/api/files/Upload?x=460&y=215&gallery=False&cropX=0.125&cropY=0.25&cropW=0.5&cropH=0.75"));
+            });
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     private static Type ConverterType =>
         typeof(UploadFilePolicy).Assembly.GetType("CnGalWebSite.DrawingBed.Services.AvifImageConverter")!;
 
@@ -342,7 +440,8 @@ public class DrawingBedImageUploadTests
     }
 
     private async Task<(UploadResult Result, string UploadedPath, byte[] Uploaded)> UploadWithContentAsync(string fileName,
-        byte[] content, UploadFileType type = UploadFileType.Image)
+        byte[] content, UploadFileType type = UploadFileType.Image,
+        double x = 0, double y = 0, double cropX = 0, double cropY = 0, double cropW = 0, double cropH = 0)
     {
         var uploadedPath = "";
         byte[] uploaded = [];
@@ -358,7 +457,7 @@ public class DrawingBedImageUploadTests
             Options.Create(new FFmpegOptions()), NullLogger<FileService>.Instance, upload, record);
         using var stream = new MemoryStream(content);
         var file = new FormFile(stream, 0, content.Length, "files", fileName);
-        return (await service.UploadFormFile(file, false, type: type), uploadedPath, uploaded);
+        return (await service.UploadFormFile(file, false, x: x, y: y, type: type, cropX: cropX, cropY: cropY, cropW: cropW, cropH: cropH), uploadedPath, uploaded);
     }
 
     private static T Stub<T>(Func<string, object?[]?, object?> handler) where T : class

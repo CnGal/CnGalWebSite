@@ -62,14 +62,11 @@
     public ErrorHandler ErrorHandler { get; set; }
     bool Dialog { get; set; }
 
-    bool isReady = false;
-
     protected override async Task OnInitializedAsync()
     {
         try
         {
             Model = await _httpService.GetAsync<EditUserDataViewModel>("api/space/EditUserData");
-            isReady = true;
         }
         catch (Exception ex)
         {

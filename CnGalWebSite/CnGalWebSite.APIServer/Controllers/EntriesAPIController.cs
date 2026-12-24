@@ -122,6 +122,7 @@ namespace CnGalWebSite.APIServer.Controllers
         /// </summary>
         /// <param name="id"></param>
         /// <param name="renderMarkdown">渲染Markdown</param>
+        /// <param name="aiMode">AI内容模式</param>
         /// <returns></returns>
         [HttpGet("{id}")]
         [AllowAnonymous]
@@ -253,7 +254,10 @@ namespace CnGalWebSite.APIServer.Controllers
             if (part is null or Operation.EstablishAddInfor)
                 query = query
                     .Include(s=>s.Booking).ThenInclude(s=>s.Goals)
+                    // 附加信息编辑与历史审核回放需要加载既有 Additional 子集合
+#pragma warning disable CS0618
                     .Include(s => s.Information).ThenInclude(s => s.Additional)
+#pragma warning restore CS0618
                     .Include(s=>s.EntryStaffFromEntryNavigation).ThenInclude(s=>s.ToEntryNavigation)
                     .Include(s=>s.Releases)
                     .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation);
@@ -1066,6 +1070,8 @@ namespace CnGalWebSite.APIServer.Controllers
         /// </summary>
         /// <param name="year"></param>
         /// <param name="month"></param>
+        /// <param name="mode"></param>
+        /// <param name="aiMode">AI内容模式</param>
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
@@ -1168,6 +1174,8 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <param name="groupId"></param>
         /// <param name="afterTime"></param>
         /// <param name="beforeTime"></param>
+        /// <param name="mode"></param>
+        /// <param name="aiMode">AI内容模式</param>
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]

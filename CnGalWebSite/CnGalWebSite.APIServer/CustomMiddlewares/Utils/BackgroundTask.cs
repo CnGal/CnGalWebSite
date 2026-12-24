@@ -20,7 +20,6 @@ namespace CnGalWebSite.APIServer.Application.BackgroundTasks
     {
 
         private readonly IServiceProvider _serviceProvider;
-        private int _counter = 0;
 
         public BackgroundTask(IServiceProvider serviceProvider)
         {

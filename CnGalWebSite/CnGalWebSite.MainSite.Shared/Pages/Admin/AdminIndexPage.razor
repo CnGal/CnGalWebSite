@@ -192,7 +192,7 @@
     {
         try
         {
-            var ct = _cts?.Token ?? CancellationToken.None;
+            var ct = _cts.Token;
             var apiStaticTask = AdminQueryService.GetServerOverviewAsync(ct);
             var userTask = AdminQueryService.GetUserDataOverviewAsync(ct);
 
@@ -221,7 +221,7 @@
         try
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var apiRtTask = AdminQueryService.GetServerRealTimeOverviewAsync(_cts?.Token ?? CancellationToken.None);
+            var apiRtTask = AdminQueryService.GetServerRealTimeOverviewAsync(_cts.Token);
             await apiRtTask;
             _cts.Token.ThrowIfCancellationRequested();
             sw.Stop();

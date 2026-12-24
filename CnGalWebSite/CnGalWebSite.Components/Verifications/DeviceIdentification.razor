@@ -9,7 +9,7 @@
     private DeviceIdentificationModel Model { get; set; } = new DeviceIdentificationModel();
 
     [CascadingParameter]
-    private ConnectionInfo? connectionInfo { get; set; }
+    private ConnectionInfo connectionInfo { get; set; }
 
     public async Task<DeviceIdentificationModel> GetDeviceIdentificationModel()
     {

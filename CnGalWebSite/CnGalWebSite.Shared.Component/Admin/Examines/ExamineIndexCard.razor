@@ -53,7 +53,6 @@
     private string Title { get; set; }
 
     private bool isReady = false;
-    private bool isFirst = true;
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
@@ -81,7 +80,6 @@
     private async Task ExaminePrepositionExamine()
     {
         isReady = false;
-        isFirst = true;
         Id = Model.PrepositionExamineId;
         StateHasChanged();
         await OnInitializedAsync();

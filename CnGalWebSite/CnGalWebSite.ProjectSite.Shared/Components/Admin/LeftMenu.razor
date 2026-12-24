@@ -4,7 +4,7 @@
      <MListItemGroup Value="selectedItem" ValueChanged="ValueChanged">
          @foreach (var item in items)
         {
-            <MBorder Value="@(selectedItem == item.Text)" Offset="false" Width="4">
+            <MBorder Value="@(selectedItem == item.Text)" Offset="false" Size="4">
                 <MListItem Value="@item.Text">
                     <MListItemIcon>
                         <MIcon Color="primary">@item.Icon.ToIconString()</MIcon>
