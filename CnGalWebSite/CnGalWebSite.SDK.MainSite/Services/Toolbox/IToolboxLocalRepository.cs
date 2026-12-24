@@ -8,3 +8,6 @@ public interface IToolboxLocalRepository<TEntity>
     Task SaveAsync(CancellationToken cancellationToken = default);
     Task DeleteAsync(TEntity entity, CancellationToken cancellationToken = default);
 }
+
+public sealed class ToolboxStorageException(string message, Exception innerException)
+    : IOException(message, innerException);

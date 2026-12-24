@@ -109,7 +109,6 @@
     public void OnEdited()
     {
         _editDialog = false;
-        StateHasChanged();
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
@@ -121,13 +120,11 @@
         _editedItemId = 0;
         _editDialog = true;
         _editedItem = new StaffModel();
-        StateHasChanged();
     }
 
     public void BatchItems()
     {
         _batchDialog = true;
-        StateHasChanged();
     }
 
 
@@ -155,7 +152,6 @@
             }
         }
         _batchDialog = false;
-        StateHasChanged();
         dataTableCard.GetDataFromApi();
     }
 

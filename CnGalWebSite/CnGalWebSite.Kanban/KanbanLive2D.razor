@@ -1,10 +1,8 @@
-﻿@inject IJSRuntime JS
-@inject ISettingService _settingService
-@inject IDialogBoxService _dialogBoxService
+﻿@inject ISettingService _settingService
 @inject ILive2DService _live2DService
 @inject IEventService _eventService
 @inject IRemoteConfigService _remoteConfigService
-@implements IDisposable
+@implements IAsyncDisposable
 
 <div class="@($"kanban-live2d {(isReady ? "" : "kanban-live2d--hidden")}")" id="kanban-live2d" style="@_settingService.Setting.Kanban.GetStyles()">
     <CnGalWebSite.Kanban.Components.MainCard />
@@ -18,57 +16,54 @@
     public RenderFragment ChildContent { get; set; }
 
 
-    Task _task;
-    CancellationTokenSource tokenSource;
-
-    bool isReady;
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool isReady;
 
     protected override void OnInitialized()
     {
-        _settingService.OnSettingChanged -= OnSettingChanged;
         _settingService.OnSettingChanged += OnSettingChanged;
-
-        _live2DService.Live2DInitialized -=OnLive2DInitialized;
-        _live2DService.Live2DInitialized +=OnLive2DInitialized;
+        _live2DService.Live2DInitialized += OnLive2DInitialized;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender) return;
+        var token = _lifetime.Token;
+        await _remoteConfigService.InitializeAsync();
+        if (token.IsCancellationRequested || !await _live2DService.TryInitAsync() || token.IsCancellationRequested) return;
+
+        StateHasChanged();
+        _ = RunEventsAsync(token);
+    }
+
+    private async Task RunEventsAsync(CancellationToken token)
+    {
+        try
         {
-            await _remoteConfigService.InitializeAsync();
-            await _live2DService.InitAsync();
-            StateHasChanged();
-
-            tokenSource = new CancellationTokenSource();
-            _task = Task.Factory.StartNew(async (obj) =>
-            {
-                CancellationToken ct = (CancellationToken)obj;
-                await _eventService.RunAsync(ct);
-
-            }, tokenSource.Token);
-
+            await _eventService.RunAsync(token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex)
+        {
+            await DispatchExceptionAsync(ex);
         }
     }
 
-    public void OnSettingChanged()
-    {
-        StateHasChanged();
-    }
+    private void OnSettingChanged() => _ = InvokeAsync(StateHasChanged);
 
-    public void OnLive2DInitialized()
+    private void OnLive2DInitialized()
     {
         isReady = true;
-        StateHasChanged();
+        _ = InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        tokenSource?.Cancel();
-        tokenSource?.Dispose();
+        _lifetime.Cancel();
+        _lifetime.Dispose();
         _settingService.OnSettingChanged -= OnSettingChanged;
-        _live2DService.ReleaseLive2D();
         _live2DService.Live2DInitialized -= OnLive2DInitialized;
-        GC.SuppressFinalize(this);
+        await _live2DService.ReleaseLive2DAsync();
     }
 }

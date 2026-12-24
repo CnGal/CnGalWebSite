@@ -1,6 +1,7 @@
 ﻿@typeparam TItem where TItem : class,new()
 
 @inject IJSRuntime JS
+@inject IPopupService PopupService
 
 
 <CnGalWebSite.Shared.MasaComponent.Shared.Components.MasaMenu Text="导出数据" Icon="mdi-database-export " Rounded Class="@Class">
@@ -92,6 +93,13 @@
 
         using var streamRef = new DotNetStreamReference(stream: fileStream);
 
-        await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+        try
+        {
+            await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            await PopupService.ToastAsync("文件下载失败，请稍后重试", AlertTypes.Error);
+        }
     }
 }

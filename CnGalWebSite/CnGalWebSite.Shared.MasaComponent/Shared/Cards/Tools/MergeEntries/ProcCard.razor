@@ -1,6 +1,5 @@
 ﻿@inject IEntryService _entryService
 @implements IDisposable
-@inject IDataCacheService _dataCacheService
 
 <div>
     <div>@($"{item.SubName} -> {item.HostName} ({index}/{Model.Count})")</div>
@@ -13,6 +12,12 @@
 
 @code {
     [Parameter]
+    public EventCallback<ProcCard> OnReady { get; set; }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+        => firstRender ? OnReady.InvokeAsync(this) : Task.CompletedTask;
+
+    [Parameter]
     public List<MergeEntryModel> Model { get; set; }
     [Parameter]
     public string Class { get; set; }
@@ -21,42 +26,36 @@
     string infor = "";
     MergeEntryModel item = new MergeEntryModel();
 
-    public async void OnProgressUpdate(KeyValuePair<OutputLevel, string> model)
+    private void OnProgressUpdate(KeyValuePair<OutputLevel, string> model)
     {
-
-        try
+        _ = InvokeAsync(() =>
         {
-            await InvokeAsync(() =>
-            {
-                infor = model.Value;
-                StateHasChanged();
-            });
-        }
-        catch
-        {
-
-        }
+            infor = model.Value;
+            StateHasChanged();
+        });
     }
 
     public async Task Proc()
     {
         _entryService.ProgressUpdate += OnProgressUpdate;
 
-        for (index = 0; index < Model.Count; index++)
+        try
         {
-            item = Model[index];
-            await _entryService.ProcMergeEntry(item);
+            for (index = 0; index < Model.Count; index++)
+            {
+                item = Model[index];
+                await _entryService.ProcMergeEntry(item);
+            }
         }
-
-        _entryService.ProgressUpdate -= OnProgressUpdate;
+        finally
+        {
+            _entryService.ProgressUpdate -= OnProgressUpdate;
+        }
     }
 
-    #region 释放实例
     public void Dispose()
     {
         _entryService.ProgressUpdate -= OnProgressUpdate;
-        GC.SuppressFinalize(this);
     }
-    #endregion
 
 }

@@ -17,7 +17,6 @@
 @inject NavigationManager NavigationManager
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
-@inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IAsyncDisposable
 
 <CgPageMeta Title="@(Id is null or <= 0 ? "发表文章" : "编辑文章")" />
@@ -43,10 +42,10 @@ else if (Session.Model != null)
                                       OnCancel="Session.Cancel" />
             </Sidebar>
             <ChildContent>
-                <ArticleMainEditor @key="(Session.Model.Data.Main, Session.Model.Data.MainPage)" Model="Session.Model.Data.Main" MainPageModel="Session.Model.Data.MainPage" IsAdmin="Session.IsAdmin"
+                <ArticleMainEditor @key="(Session.Model.Data.Main, Session.Model.Data.MainPage)" Model="Session.Model.Data.Main" MainPageModel="Session.Model.Data.MainPage" IsAdmin="_isAdmin"
                                    OnTypeChangedCallback="StateHasChanged" />
                 <CgEditSection Part="Operation.EditArticleMain" @key="Session.Model.Data.Main">
-                    <ArticleSupplementaryEditor Model="Session.Model.Data.Main" IsAdmin="Session.IsAdmin" />
+                    <ArticleSupplementaryEditor Model="Session.Model.Data.Main" IsAdmin="_isAdmin" />
                 </CgEditSection>
                 <CgEditSection Part="Operation.EditArticleRelevanes" @key="Session.Model.Data.Relevances">
                     <ArticleRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
@@ -57,6 +56,8 @@ else if (Session.Model != null)
 }
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private bool _isAdmin;
     [Parameter] public long? Id { get; set; }
 
     [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
@@ -68,11 +69,13 @@ else if (Session.Model != null)
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
         var version = ++_routeVersion;
+        var auth = AuthenticationStateTask is null ? null : await AuthenticationStateTask;
         var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
         if (version != _routeVersion) return;
+        _isAdmin = auth?.User.IsInRole("Admin") == true;
         await _sessions.SetAsync($"{userId}:{ReEditId}:{Id}", () =>
         {
-            var session = new ArticleEditSession(ArticleCommandService, NavigationManager, LocalStorage, ToastService, AuthenticationStateProvider) { UserId = userId, ReEditId = ReEditId, Id = Id };
+            var session = new ArticleEditSession(ArticleCommandService, NavigationManager, LocalStorage, ToastService) { UserId = userId, ReEditId = ReEditId, Id = Id };
             session.Draft.Dispatch = work => InvokeAsync(work);
             session.Draft.FlushInputs = () => CgMarkdownEditor.FlushAllAsync(JS, _editRoot);
             return session;

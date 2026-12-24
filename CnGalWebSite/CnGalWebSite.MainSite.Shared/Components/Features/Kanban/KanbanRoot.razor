@@ -116,7 +116,14 @@
             _live2DInitializationPending = false;
             _live2DInitializationStarted = true;
             try { await Live2DService.InitAsync("cngal形象", 0, _root); }
-            catch (JSException ex) { _loadError = "看板娘加载失败"; Logger.LogWarning(ex, "Kanban module initialization failed"); StateHasChanged(); return; }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+            {
+                if (_disposed) return;
+                _loadError = "看板娘加载失败";
+                Logger.LogWarning(ex, "Kanban module initialization failed");
+                StateHasChanged();
+                return;
+            }
 
             if (_disposed) return;
             await LoadSettingsDataAsync();
@@ -242,13 +249,14 @@
     /// <summary>
     /// 用户关闭对话框时清除当前对话框。
     /// </summary>
-    private async Task HandleDialogClose()
-    {
-        _currentDialog = null;
-        await InvokeAsync(StateHasChanged);
-    }
+    private void HandleDialogClose() => _currentDialog = null;
 
-    private Task RetryLive2D() { _loadError = null; _live2DInitializationPending = true; _live2DInitializationStarted = false; StateHasChanged(); return Task.CompletedTask; }
+    private void RetryLive2D()
+    {
+        _loadError = null;
+        _live2DInitializationPending = true;
+        _live2DInitializationStarted = false;
+    }
 
     public async ValueTask DisposeAsync()
     {

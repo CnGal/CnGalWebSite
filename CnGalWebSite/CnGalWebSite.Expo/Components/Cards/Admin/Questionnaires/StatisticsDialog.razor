@@ -179,7 +179,6 @@
     private async Task OnRefresh()
     {
         Statistics = null;
-        StateHasChanged();
         await LoadStatistics();
     }
 

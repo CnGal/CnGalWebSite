@@ -89,13 +89,11 @@
     {
         await _settingService.SaveAsync();
         Dialog = false;
-        StateHasChanged();
     }
     public async Task ResetAsync()
     {
         await _settingService.ResetAsync();
         Dialog = false;
-        StateHasChanged();
     }
 
     public void Show()

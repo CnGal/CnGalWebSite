@@ -10,7 +10,7 @@ namespace CnGalWebSite.Kanban.Services.Core
     {
         event Action Live2DInitialized;
 
-        Task InitAsync();
+        Task<bool> TryInitAsync();
 
         Task SetModelAsync(int index);
 
@@ -31,7 +31,7 @@ namespace CnGalWebSite.Kanban.Services.Core
 
         Task CleanMotion();
 
-        void ReleaseLive2D();
+        Task ReleaseLive2DAsync();
 
         Task StartKanbanImageGeneration();
 

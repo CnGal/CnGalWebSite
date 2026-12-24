@@ -84,7 +84,6 @@
         }
 
         _isSaving = true;
-        StateHasChanged();
 
         var result = await SpaceCommandService.EditUserAddressAsync(_model);
         if (result.Success)
@@ -100,12 +99,10 @@
         }
 
         _isSaving = false;
-        StateHasChanged();
     }
 
     private void Close()
     {
         _isOpen = false;
-        StateHasChanged();
     }
 }

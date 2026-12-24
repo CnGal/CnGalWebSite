@@ -14,6 +14,11 @@
         </div>
     }
 
+    @if (_flushFailed)
+    {
+        <CgAlert Variant="warning">编辑器内容同步失败，请保留当前输入并重试。</CgAlert>
+    }
+
     @if (_loadError is not null)
     {
         <CgAlert Variant="warning">
@@ -38,6 +43,7 @@
     private string? _loadError;
     private DotNetObjectReference<CgMarkdownEditor>? _dotNetRef;
     private bool _initialized;
+    private bool _flushFailed;
     private bool _loading;
     private bool _lastDisabled;
     private string? _lastKnownValue;
@@ -130,17 +136,45 @@
     }
 
     /// <summary>Synchronize pending browser input before submitting or replacing the editor.</summary>
-    public async Task FlushAsync()
+    public async Task<bool> TryFlushAsync()
     {
-        if (!_disposed && _controller is not null)
+        if (_disposed) return false;
+        if (_controller is null) return true;
+        try
+        {
             await _controller.InvokeVoidAsync("flush");
+            if (_flushFailed && !_disposed)
+            {
+                _flushFailed = false;
+                StateHasChanged();
+            }
+            return !_disposed;
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Markdown editor input synchronization failed");
+            if (!_disposed)
+            {
+                _flushFailed = true;
+                StateHasChanged();
+            }
+            return false;
+        }
     }
 
     public static async Task FlushAllAsync(IJSRuntime js, ElementReference root)
     {
-        await using var module = await js.InvokeAsync<IJSObjectReference>("import",
-            "./_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgMarkdownEditor.razor.js");
-        await module.InvokeVoidAsync("flushEditors", root);
+        try
+        {
+            await using var module = await js.InvokeAsync<IJSObjectReference>("import",
+                "./_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgMarkdownEditor.razor.js");
+            await module.InvokeVoidAsync("flushEditors", root);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            // 草稿控制器会提示用户并中止本次提交或覆盖。
+            throw new InvalidOperationException("编辑器内容同步失败，请保留当前输入并重试。", ex);
+        }
     }
 
     public async ValueTask DisposeAsync()

@@ -38,8 +38,6 @@
                 if (string.IsNullOrWhiteSpace(userId) == false)
                 {
                     Model = await _httpService.GetAsync<UserInforViewModel>("api/space/GetUserData/" + userId);
-
-                    StateHasChanged();
                 }
             }
             catch

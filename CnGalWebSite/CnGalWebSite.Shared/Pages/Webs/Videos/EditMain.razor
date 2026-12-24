@@ -19,7 +19,7 @@
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Video.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Video.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Videos.MainCard Model="Model" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
@@ -86,12 +86,8 @@
 
     private void DataLoaded(EditVideoMainViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 
 

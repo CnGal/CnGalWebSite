@@ -78,21 +78,18 @@
     public void OnMoveLeft()
     {
         _index = (_index - 1) < 0 ? (Model.Count - 1) : (_index - 1);
-        StateHasChanged();
 
     }
 
     public void OnMoveRight()
     {
         _index = (_index + 1) >= Model.Count ? 0 : (_index + 1);
-        StateHasChanged();
 
     }
 
     public void OnClose()
     {
         isOpen = false;
-        StateHasChanged();
 
     }
 

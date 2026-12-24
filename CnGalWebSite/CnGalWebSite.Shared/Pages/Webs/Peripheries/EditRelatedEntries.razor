@@ -21,7 +21,7 @@
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Periphery.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Periphery.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Peripheries.RelatedEntriesCard Model="Model" Class="mb-4" EntryGameItems="EntryGameItems" EntryRoleItems="EntryRoleItems" EntryGroupItems="EntryGroupItems" EntryStaffItems="EntryStaffItems" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
@@ -100,12 +100,8 @@
 
     private void DataLoaded(EditPeripheryRelatedEntriesViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 
 }

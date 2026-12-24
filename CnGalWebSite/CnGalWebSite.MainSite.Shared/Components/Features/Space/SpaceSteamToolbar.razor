@@ -58,7 +58,6 @@
     private async Task HandleRefreshAsync()
     {
         _isRefreshing = true;
-        StateHasChanged();
 
         try
         {
@@ -81,7 +80,6 @@
         finally
         {
             _isRefreshing = false;
-            StateHasChanged();
         }
     }
 

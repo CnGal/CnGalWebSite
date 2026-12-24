@@ -18,7 +18,7 @@
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="创建周边" Icon="@IconType.Periphery.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="创建周边" Icon="@IconType.Periphery.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Peripheries.MainCard Model="Model.Main" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Peripheries.ImagesCard Model="Model.Images" Class="mb-4" />
 
@@ -100,12 +100,8 @@
 
     private void DataLoaded(CreatePeripheryViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 
 }

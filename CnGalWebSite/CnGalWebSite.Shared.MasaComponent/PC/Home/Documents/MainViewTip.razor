@@ -49,13 +49,11 @@ else
             Model = await _dataCatcheService.ArticleIndexPageCatche.GetCache(Id.ToString());
 
             isReady = true;
-            StateHasChanged();
 
         }
         catch (Exception)
         {
             isReady = false;
-            StateHasChanged();
         }
 
     }

@@ -36,11 +36,11 @@ else
         }
         @if (Model.Type == EntryType.Game)
         {
-            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.SynchronousSteamInforCard MainPageModel="Model" OnSynchronized="OnSynchronized" />
+            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.SynchronousSteamInforCard MainPageModel="Model" @bind-Dialog="_showSteamImport" />
         }
 
 
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Entry.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Entry.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.MainPageCard Model="Model" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
@@ -81,10 +81,7 @@ else
             }
         }
     }
-    public void OnSynchronized()
-    {
-        StateHasChanged();
-    }
+    private bool _showSteamImport;
 
     private async Task OnSubmit()
     {
@@ -112,12 +109,8 @@ else
 
     private void DataLoaded(EditMainPageViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-
     }
 
 }

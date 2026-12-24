@@ -32,7 +32,7 @@ public class KanbanLive2DService : IKanbanLive2DService, IAsyncDisposable
     public async Task ConfigureHoverAsync(IReadOnlyList<KanbanHoverTarget> targets)
     {
         if (_controller is not null && _objRef is not null)
-            await _controller.InvokeVoidAsync("initMouseOverEvent", _objRef, targets);
+            await InvokeControllerAsync("initMouseOverEvent", _objRef, targets);
     }
 
     [JSInvokable] public void TriggerMouseOverEventAsync(int index) => MouseOverTriggered?.Invoke(index);
@@ -48,171 +48,106 @@ public class KanbanLive2DService : IKanbanLive2DService, IAsyncDisposable
 
     public async Task InitAsync(string modelDir, int modelIndex, ElementReference root)
     {
-        await ReleaseLive2D();
         var generation = ++_generation;
         _owner = root;
-        var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
-        if (generation != _generation) { await module.DisposeAsync(); return; }
-        IJSObjectReference controller;
-        try { controller = await module.InvokeAsync<IJSObjectReference>("create", root); }
-        catch { await module.DisposeAsync(); throw; }
-        if (generation != _generation)
+        await DisposeCurrentAsync();
+        if (generation != _generation) return;
+
+        IJSObjectReference? module = null;
+        IJSObjectReference? controller = null;
+        try
         {
-            await controller.InvokeVoidAsync("dispose"); await controller.DisposeAsync(); await module.DisposeAsync(); return;
+            module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
+            if (generation != _generation) return;
+            controller = await module.InvokeAsync<IJSObjectReference>("create", root);
+            if (generation != _generation) return;
+
+            // 初始化过程中 JS 可能立即回调 .NET，需要先移交控制器的所有权。
+            _module = module;
+            _controller = controller;
+            module = controller = null;
+            _objRef = DotNetObjectReference.Create(this);
+            var resourcesPath = _configuration["Live2D_ResourcesPath"] ?? string.Empty;
+            await _controller.InvokeVoidAsync("initKanbanLive2D", _objRef, modelDir, modelIndex, resourcesPath);
         }
-        _module = module; _controller = controller;
-        _objRef = DotNetObjectReference.Create(this);
-        var resourcesPath = _configuration["Live2D_ResourcesPath"] ?? string.Empty;
-        await controller.InvokeVoidAsync("initKanbanLive2D", _objRef, modelDir, modelIndex, resourcesPath);
+        catch (Exception ex) when (generation != _generation && ex is JSException or JSDisconnectedException or ObjectDisposedException or OperationCanceledException)
+        {
+            // 页面已被替换，旧实例的异步初始化不再影响当前页面。
+        }
+        catch
+        {
+            if (generation == _generation) await ReleaseLive2D();
+            throw;
+        }
+        finally
+        {
+            await DisposeReferencesAsync(controller, module);
+        }
     }
 
-    public async Task InitResizeAsync()
+    private async Task<bool> InvokeControllerAsync(string method, params object?[] args)
     {
-        if (_module is null || _objRef is null)
+        var controller = _controller;
+        if (controller is null) return false;
+        try
         {
-            return;
+            await controller.InvokeVoidAsync(method, args);
+            return true;
         }
-
-        await _controller!.InvokeVoidAsync("initKanbanResizeAction", _objRef);
+        catch (JSDisconnectedException) { return false; }
+        catch (ObjectDisposedException) when (controller != _controller) { return false; }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"Live2D {method}: {ex.Message}");
+            return false;
+        }
     }
 
-    public async Task SetModelAsync(int index)
-    {
-        if (_module is null)
-        {
-            return;
-        }
+    public Task InitResizeAsync() => _objRef is null
+        ? Task.CompletedTask
+        : InvokeControllerAsync("initKanbanResizeAction", _objRef);
 
-        await _controller!.InvokeVoidAsync("switchLiv2DModel", index);
-    }
-
-    public async Task SetExpression(string name)
-    {
-        if (_module is null)
-        {
-            return;
-        }
-
-        await _controller!.InvokeVoidAsync("switchLiv2DExpression", name);
-    }
-
-    public async Task CleanExpression()
-    {
-        if (_module is null)
-        {
-            return;
-        }
-
-        await _controller!.InvokeVoidAsync("switchLiv2DExpression");
-    }
+    public Task SetModelAsync(int index) => InvokeControllerAsync("switchLiv2DModel", index);
+    public Task SetExpression(string name) => InvokeControllerAsync("switchLiv2DExpression", name);
+    public Task CleanExpression() => InvokeControllerAsync("switchLiv2DExpression");
 
     public async Task SetClothes(string name)
     {
-        if (name is null)
-        {
-            return;
-        }
-
-        if (_module is null)
-        {
-            return;
-        }
-
+        if (name is null || _controller is null) return;
         UserData.ClothesName = name;
-
-        if (name.EndsWith('0'))
-        {
-            await _controller!.InvokeVoidAsync("switchLiv2DClothes");
-        }
-        else
-        {
-            await _controller!.InvokeVoidAsync("switchLiv2DClothes", name);
-        }
+        await InvokeControllerAsync("switchLiv2DClothes", name.EndsWith('0') ? [] : [name]);
     }
 
     public async Task SetStockings(string name)
     {
-        if (name is null)
-        {
-            return;
-        }
-
-        if (_module is null)
-        {
-            return;
-        }
-
+        if (name is null || _controller is null) return;
         UserData.StockingsName = name;
-
-        if (name.EndsWith('0'))
-        {
-            await _controller!.InvokeVoidAsync("switchLiv2DStockings");
-        }
-        else
-        {
-            await _controller!.InvokeVoidAsync("switchLiv2DStockings", name);
-        }
+        await InvokeControllerAsync("switchLiv2DStockings", name.EndsWith('0') ? [] : [name]);
     }
 
     public async Task SetShoes(string name)
     {
-        if (name is null)
-        {
-            return;
-        }
-
-        if (_module is null)
-        {
-            return;
-        }
-
+        if (name is null || _controller is null) return;
         UserData.ShoesName = name;
-
-        if (name.EndsWith('0'))
-        {
-            await _controller!.InvokeVoidAsync("switchLiv2DShoes");
-        }
-        else
-        {
-            await _controller!.InvokeVoidAsync("switchLiv2DShoes", name);
-        }
+        await InvokeControllerAsync("switchLiv2DShoes", name.EndsWith('0') ? [] : [name]);
     }
 
-    public async Task SetMotion(string group, int index)
+    public Task SetMotion(string group, int index) => InvokeControllerAsync("switchLiv2DMotion", group, index);
+    public Task CleanMotion() => InvokeControllerAsync("switchLiv2DMotion", "Idle");
+
+    public Task StartKanbanImageGeneration() => TryStartImageGenerationAsync();
+
+    private Task<bool> TryStartImageGenerationAsync()
     {
-        if (_module is null)
-        {
-            return;
-        }
-
-        await _controller!.InvokeVoidAsync("switchLiv2DMotion", group, index);
-    }
-
-    public async Task CleanMotion()
-    {
-        if (_module is null)
-        {
-            return;
-        }
-
-        await _controller!.InvokeVoidAsync("switchLiv2DMotion", "Idle");
-    }
-
-    public async Task StartKanbanImageGeneration()
-    {
-        if (_module is null || _objRef is null)
-        {
-            return;
-        }
-
+        if (_objRef is null) return Task.FromResult(false);
         var (x, y, width, height) = Kanban.GetCircleKanbanImageSize();
-        await _controller!.InvokeVoidAsync("startKanbanImageGeneration", _objRef, x, y, height, width);
+        return InvokeControllerAsync("startKanbanImageGeneration", _objRef, x, y, height, width);
     }
 
     public async Task<string?> GetKanbanImageGeneration()
     {
         _kanbanImage = null;
-        await StartKanbanImageGeneration();
+        if (!await TryStartImageGenerationAsync()) return null;
 
         for (var i = 0; i < 100; i++)
         {
@@ -229,34 +164,60 @@ public class KanbanLive2DService : IKanbanLive2DService, IAsyncDisposable
 
     public async Task CommitDialogBoxPositionAsync()
     {
-        if (_module is null)
-        {
-            return;
-        }
-
-        var position = await _controller!.InvokeAsync<DialogBoxPositionResult?>("getCurrentDialogBoxPosition");
-        if (position is null)
-        {
-            return;
-        }
-
-        await SetDialogBoxPosition(position.Left, position.Bottom, position.Top);
-    }
-
-    public async Task ReleaseLive2D(ElementReference? owner = null)
-    {
-        if (owner.HasValue && owner.Value.Id != _owner.Id) return;
-        ++_generation;
-        var controller = _controller; var module = _module;
-        _controller = null; _module = null;
+        var controller = _controller;
+        if (controller is null) return;
+        DialogBoxPositionResult? position;
         try
         {
-            if (controller is not null) { await controller.InvokeVoidAsync("dispose"); await controller.DisposeAsync(); }
-            if (module is not null) await module.DisposeAsync();
+            position = await controller.InvokeAsync<DialogBoxPositionResult?>("getCurrentDialogBoxPosition");
+        }
+        catch (ObjectDisposedException) when (controller != _controller) { return; }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"无法读取对话框位置：{ex.Message}");
+            return;
+        }
+
+        if (position is not null && controller == _controller)
+            await SetDialogBoxPosition(position.Left, position.Bottom, position.Top);
+    }
+
+    public Task ReleaseLive2D(ElementReference? owner = null)
+    {
+        if (owner.HasValue && owner.Value.Id != _owner.Id) return Task.CompletedTask;
+        ++_generation;
+        return DisposeCurrentAsync();
+    }
+
+    private async Task DisposeCurrentAsync()
+    {
+        var controller = _controller;
+        var module = _module;
+        var objRef = _objRef;
+        _controller = null;
+        _module = null;
+        _objRef = null;
+        try
+        {
+            await DisposeReferencesAsync(controller, module);
+        }
+        finally
+        {
+            objRef?.Dispose();
+        }
+    }
+
+    private static async Task DisposeReferencesAsync(IJSObjectReference? controller, IJSObjectReference? module)
+    {
+        try
+        {
+            await using var moduleRef = module;
+            await using var controllerRef = controller;
+            if (controller is not null) await controller.InvokeVoidAsync("dispose");
         }
         catch (JSDisconnectedException) { }
-        catch (TaskCanceledException) { }
-        finally { _objRef?.Dispose(); _objRef = null; }
+        catch (OperationCanceledException) { }
+        catch (JSException ex) { Console.Error.WriteLine($"Live2D dispose: {ex.Message}"); }
     }
 
     [JSInvokable]
@@ -319,7 +280,14 @@ public class KanbanLive2DService : IKanbanLive2DService, IAsyncDisposable
     {
         if (_kanbanImage is not null)
         {
-            await _jsRuntime.InvokeVoidAsync("URL.revokeObjectURL", _kanbanImage);
+            try
+            {
+                await _jsRuntime.InvokeVoidAsync("URL.revokeObjectURL", _kanbanImage);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+            {
+                Console.Error.WriteLine($"释放看板娘图像失败：{ex.Message}");
+            }
         }
 
         _kanbanImage = url;

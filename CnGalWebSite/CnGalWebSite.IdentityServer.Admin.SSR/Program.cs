@@ -23,6 +23,7 @@ builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor();
 
 // 自定义服务
+builder.Services.AddScoped<CnGalWebSite.Components.Services.CircuitAuthenticationState>();
 builder.Services.AddScoped<IHttpService, HttpService>();
 // 令牌储存
 builder.Services.AddSingleton<ITokenStoreService, TokenStoreService>();

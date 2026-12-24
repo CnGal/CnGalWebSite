@@ -59,7 +59,6 @@
         }
         Id = items.First();
         ChangeOpen(Id);
-        StateHasChanged();
         await IdChanged.InvokeAsync(Id);
     }
 

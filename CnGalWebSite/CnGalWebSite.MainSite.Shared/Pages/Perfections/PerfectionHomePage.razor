@@ -222,8 +222,6 @@ else
             {
                 (_statisticalChartLabels, _statisticalChartSeries) = ConvertLineChart(result.Data);
             }
-
-            StateHasChanged();
         }
         catch (OperationCanceledException)
         {
@@ -250,8 +248,6 @@ else
             {
                 (_perfectionLevelLabels, _perfectionLevelSeries) = ConvertLineChart(result.Data);
             }
-
-            StateHasChanged();
         }
         catch (OperationCanceledException)
         {

@@ -493,7 +493,7 @@
     /// </summary>
     private async Task OnSubmitCertAsync()
     {
-        if (_certNoteEditor is not null) await _certNoteEditor.FlushAsync();
+        if (_certNoteEditor is not null && !await _certNoteEditor.TryFlushAsync()) return;
         if (string.IsNullOrWhiteSpace(_certEntryName))
         {
             ToastService.Show("请填写需要认证的词条", null, "error");

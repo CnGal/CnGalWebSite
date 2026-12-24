@@ -514,15 +514,12 @@
 
         // 答案改变时重新计算题目可见性
         UpdateQuestionVisibility();
-
-        StateHasChanged();
     }
 
     private void OnOtherTextsChanged(string newOtherTexts)
     {
         _currentOtherTexts = newOtherTexts;
         SaveCurrentAnswer();
-        StateHasChanged();
     }
 
     private void SaveCurrentAnswer()
@@ -641,7 +638,6 @@
             _currentQuestionIndex = _questionnaire.Questions.IndexOf(nextVisibleQuestion);
             LoadCurrentAnswer();
             StartCurrentQuestionTiming();
-            StateHasChanged();
         }
     }
 
@@ -659,7 +655,6 @@
             _currentQuestionIndex = _questionnaire.Questions.IndexOf(previousVisibleQuestion);
             LoadCurrentAnswer();
             StartCurrentQuestionTiming();
-            StateHasChanged();
         }
     }
 

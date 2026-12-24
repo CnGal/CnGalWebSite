@@ -41,12 +41,11 @@
     [Parameter]
     public StallEditModel Model { get; set; }
     [Parameter]
-    public EventCallback OnTypeChanged { get; set; }
+    public EventCallback<ProjectPositionType> OnTypeChanged { get; set; }
 
     public async Task ValueChanged(ProjectPositionType type)
     {
-        Model.PositionType = type;
-        await OnTypeChanged.InvokeAsync();
+        await OnTypeChanged.InvokeAsync(type);
     }
 
     public void OnChanged()

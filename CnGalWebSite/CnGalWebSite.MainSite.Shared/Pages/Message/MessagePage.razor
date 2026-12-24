@@ -89,7 +89,6 @@
         _isLoading = true;
         _isError = false;
         _model = null;
-        StateHasChanged();
 
         var result = await SpaceQueryService.GetUserMessagesAsync(_cts?.Token ?? CancellationToken.None);
 

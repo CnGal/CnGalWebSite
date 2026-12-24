@@ -168,7 +168,6 @@
         if (_model == null || _isSubmitting) return;
 
         _isSubmitting = true;
-        StateHasChanged();
 
         try
         {
@@ -191,7 +190,6 @@
         finally
         {
             _isSubmitting = false;
-            StateHasChanged();
         }
     }
 

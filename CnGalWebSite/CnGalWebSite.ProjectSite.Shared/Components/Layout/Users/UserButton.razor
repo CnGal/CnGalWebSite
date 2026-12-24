@@ -109,7 +109,7 @@ else
 
 <CnGalWebSite.ProjectSite.Shared.Components.Layout.SettingDialog @ref="settingDialog" />
 
-<EditDialog @ref="editDialog" OnEdited="OnUserInfoChanged"/>
+<EditDialog @ref="editDialog" OnEdited="RefreshUserInfor"/>
 
 @code {
     [Parameter]
@@ -135,10 +135,7 @@ else
 
     }
 
-    public void OnUserInfoChanged()
-    {
-        StateHasChanged();
-    }
+    private void OnUserInfoChanged() => _ = InvokeAsync(StateHasChanged);
 
     public async Task RefreshUserInfor()
     {

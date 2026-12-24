@@ -427,7 +427,8 @@
             if (!pageLifetime.IsCancellationRequested)
             {
                 _importProgress = $"正在导入 {i + 1}/{codes.Length}...";
-                StateHasChanged();
+                // 事件只会自动渲染首个等待点和结束状态，中间进度需要主动通知。
+                if (i > 0) await InvokeAsync(StateHasChanged);
             }
 
             var model = new CommodityCodeEditModel

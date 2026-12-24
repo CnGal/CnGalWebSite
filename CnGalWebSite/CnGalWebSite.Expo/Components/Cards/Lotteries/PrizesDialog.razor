@@ -59,8 +59,11 @@
     public async Task Refresh()
     {
         _editDialog = true;
+        // 由父级通过 @ref 打开时，当前组件没有自己的点击事件。
+        var loading = LoadPrizes();
+        if (!loading.IsCompleted) StateHasChanged();
+        await loading;
         StateHasChanged();
-        await LoadPrizes();
     }
 
     private async Task LoadPrizes()
@@ -68,18 +71,15 @@
         try
         {
             _loading = true;
-            StateHasChanged();
 
             var prizes = await _httpService.GetAsync<List<ExpoPrizeOverviewModel>>("api/expo/GetUserPrizes");
             _prizes = prizes.Where(s => s.AwardType != ExpoAwardType.NoEntry).ToList();
             _loading = false;
-            StateHasChanged();
         }
         catch (Exception ex)
         {
             _loading = false;
             await _popupService.EnqueueSnackbarAsync("获取奖品失败", ex.Message, AlertTypes.Error);
-            StateHasChanged();
         }
     }
 }

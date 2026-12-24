@@ -5,7 +5,7 @@
 <CnGalWebSite.Shared.MasaComponent.Shared.Components.MasaAlert Type="AlertTypes.Info" Class="mb-3" Color="secondary">
     游戏在Steam上发布？尝试 <a class="tertiary--text fw-bold" @onclick="OnClick">导入Steam信息</a>
 </CnGalWebSite.Shared.MasaComponent.Shared.Components.MasaAlert>
-<MDialog @bind-Value="Dialog"
+<MDialog Value="Dialog" ValueChanged="DialogChanged"
          Width="600">
     <MDCard>
         <MCardTitle Class="text-h5">
@@ -36,19 +36,15 @@
     [Parameter]
     public EditImagesViewModel ImagesModel { get; set; }
     [Parameter]
-    public EventCallback OnSynchronized { get; set; }
-
-    bool Dialog { get; set; }
+    public bool Dialog { get; set; }
+    [Parameter]
+    public EventCallback<bool> DialogChanged { get; set; }
     string SteamId { get; set; }
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    public void OnClick()
-    {
-        Dialog = true;
-        StateHasChanged();
-    }
+    private Task OnClick() => DialogChanged.InvokeAsync(true);
 
     public string ClearString(string str)
     {
@@ -247,9 +243,7 @@
                 }
             }
 
-            await OnSynchronized.InvokeAsync();
-            Dialog = false;
-            StateHasChanged();
+            await DialogChanged.InvokeAsync(false);
         }
         catch (Exception ex)
         {

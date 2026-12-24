@@ -32,9 +32,12 @@
     </ItemColContent>
 </DataTableCard>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1200">
-    <CnGalWebSite.IdentityServer.Admin.Shared.Components.ApiScopes.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.IdentityServer.Admin.Shared.Components.ApiScopes.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 
 @code {
@@ -48,13 +51,11 @@
         [nameof(ApiScopeOverviewModel.Name)] = IdentityApiScopeSortField.Name,
     };
 
-    private bool _editDialog;
-    private int _editedItemId;
+    private readonly EditDialogState<int> _editor = new();
 
     private string _baseUrl = "api/apiscopes/";
     private string _name = "ApiScope";
 
-    CnGalWebSite.IdentityServer.Admin.Shared.Components.ApiScopes.EditCard editCard;
 
     private List<DataTableHeader<ApiScopeOverviewModel>> _headers = new List<DataTableHeader<ApiScopeOverviewModel>>
 {
@@ -83,36 +84,17 @@
 
     }
 
-    public async void EditItem(ApiScopeOverviewModel item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(ApiScopeOverviewModel item) => _editor.Open(item.Id);
 
     public void OnEdited()
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 
 }

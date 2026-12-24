@@ -18,7 +18,7 @@
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="编辑个人主页" Icon="@IconType.MainPage.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="编辑个人主页" Icon="@IconType.MainPage.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Users.MainPageCard Model="Model" Class="mb-4"/>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
@@ -84,12 +84,8 @@
 
     private void DataLoaded(EditUserMainPageViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 
 }

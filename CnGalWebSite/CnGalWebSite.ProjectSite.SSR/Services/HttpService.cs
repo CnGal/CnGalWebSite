@@ -1,14 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Components.Authorization;
-using IdentityModel.Client;
+using CnGalWebSite.Components.Services;
 using CnGalWebSite.Core.Services;
 using System.Text.Json.Serialization;
 using IdentityModel.AspNetCore.AccessTokenManagement;
@@ -19,8 +15,8 @@ namespace CnGalWebSite.Server.Services
     public class HttpService : IHttpService
     {
 
-        private readonly HttpClient _client;
-        private readonly AuthenticationStateProvider _authenticationStateProvider;
+        private readonly IHttpClientFactory _clientFactory;
+        private readonly CircuitAuthenticationState _authenticationState;
         private readonly IUserAccessTokenManagementService _tokenManagementService;
 
         public bool IsAuth { get; set; }
@@ -31,12 +27,12 @@ namespace CnGalWebSite.Server.Services
         };
 
         public HttpService(
-               HttpClient client,
-               AuthenticationStateProvider authenticationStateProvider,
+               IHttpClientFactory clientFactory,
+               CircuitAuthenticationState authenticationState,
                IUserAccessTokenManagementService tokenManagementService)
         {
-            _client = client;
-            _authenticationStateProvider = authenticationStateProvider;
+            _clientFactory = clientFactory;
+            _authenticationState = authenticationState;
             _tokenManagementService = tokenManagementService;
 
             _jsonOptions.Converters.Add(new DateTimeConverterUsingDateTimeParse());
@@ -46,23 +42,27 @@ namespace CnGalWebSite.Server.Services
         }
         public async Task<TValue> GetAsync<TValue>(string url)
         {
-            var client = await GetClientAsync();
+            using var client = await GetClientAsync();
             return await client.GetFromJsonAsync<TValue>(url, _jsonOptions);
         }
 
         public async Task<TValue> PostAsync<TModel, TValue>(string url, TModel model)
         {
-            var client = await GetClientAsync();
+            using var client = await GetClientAsync();
             return await client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
         }
 
         public async Task<HttpClient> GetClientAsync()
         {
-            var state = await _authenticationStateProvider.GetAuthenticationStateAsync();
-            var token = await _tokenManagementService.GetUserAccessTokenAsync(state.User);
-
-            _client.SetBearerToken(token);
-            return _client;
+            var authorization = await _authenticationState.GetAuthorizationAsync(async user =>
+            {
+                var token = await _tokenManagementService.GetUserAccessTokenAsync(user);
+                return string.IsNullOrWhiteSpace(token) ? null : new AuthenticationHeaderValue("Bearer", token);
+            });
+            // 工厂复用底层连接。每次单独设置请求身份，避免并发请求修改同一组默认头。
+            var client = _clientFactory.CreateClient(nameof(IHttpService));
+            client.DefaultRequestHeaders.Authorization = authorization;
+            return client;
         }
     }
 }

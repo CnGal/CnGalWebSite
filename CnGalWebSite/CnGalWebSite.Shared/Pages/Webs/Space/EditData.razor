@@ -19,7 +19,7 @@
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="编辑个人资料" Icon="@IconType.User.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="编辑个人资料" Icon="@IconType.User.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Users.ImageCard Model="Model"/>
 
          <CnGalWebSite.Components.Containers.MasaTitleContainer Title="相关信息" Icon="@IconType.Link.ToIconString()" Outline Collapable>
@@ -28,7 +28,7 @@
                         <CnGalWebSite.Shared.MasaComponent.PC.Users.SecurityCards.BindCard/>
                     </div>
                     <div class=" col-12 col-md-6  col-lg-4 mb-4">
-                        <CnGalWebSite.Shared.MasaComponent.PC.Users.SecurityCards.QQGroupCard Model="Model" OnChanged="OnChanged" />
+                        <CnGalWebSite.Shared.MasaComponent.PC.Users.SecurityCards.QQGroupCard Model="Model" GroupQQChanged="value => Model.GroupQQ = value" />
                     </div>
                     <div class=" col-12 col-md-6  col-lg-4  mb-4">
                         <CnGalWebSite.Shared.MasaComponent.PC.Users.SecurityCards.UserCertificationCard Model="Model" />
@@ -81,12 +81,6 @@
         }
     }
 
-    public void OnChanged()
-    {
-        StateHasChanged();
-        
-    }
-
     private async Task OnSubmit()
     {
         //上传
@@ -114,11 +108,7 @@
 
     private void DataLoaded(EditUserDataViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 }

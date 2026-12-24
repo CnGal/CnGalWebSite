@@ -89,6 +89,5 @@
     public void OnChanged()
     {
         Model.Goals.RemoveAll(s => string.IsNullOrWhiteSpace(s.Name));
-        StateHasChanged();
     }
 }

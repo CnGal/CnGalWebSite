@@ -212,11 +212,19 @@
         {
             await DisposeCropperInstanceAsync();
 
-            var module = await GetJsModuleAsync();
-            if (_disposed || sessionId != _sessionId || !Dialog)
+            if (_disposed || sessionId != _sessionId || !Dialog) return;
+            if (_jsModule == null)
             {
-                return;
+                var imported = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                    "import", "./_content/CnGalWebSite.Components/Images/ImageCropperDialog.razor.js");
+                if (_disposed || sessionId != _sessionId || !Dialog)
+                {
+                    await imported.DisposeAsync();
+                    return;
+                }
+                _jsModule = imported;
             }
+            var module = _jsModule;
 
             if (string.IsNullOrWhiteSpace(_previewUrl))
             {
@@ -234,7 +242,7 @@
             }
 
             _dotNetRef ??= DotNetObjectReference.Create(this);
-            _cropperController = await module.InvokeAsync<IJSObjectReference>(
+            var controller = await module.InvokeAsync<IJSObjectReference>(
                 "createCropper",
                 _stageRef,
                 new
@@ -251,14 +259,17 @@
 
             if (_disposed || sessionId != _sessionId || !Dialog)
             {
-                await DisposeCropperInstanceAsync();
+                await DisposeControllerAsync(controller);
+                return;
             }
+            _cropperController = controller;
         }
         catch (JSDisconnectedException)
         {
         }
         catch (Exception)
         {
+            if (_disposed || sessionId != _sessionId || !Dialog) return;
             await PopupService.ToastErrorAsync("图片加载失败", "无法初始化裁剪预览，请尝试直接上传");
             isReady = true;
             StateHasChanged();
@@ -317,8 +328,6 @@
             {
             }
         }
-
-        StateHasChanged();
     }
 
     private async Task DoneCrop()
@@ -416,42 +425,51 @@
     {
         if (!string.IsNullOrWhiteSpace(inputElementId))
         {
-            var url = await module.InvokeAsync<string>("createPreviewUrlFromInput", inputElementId);
-            if (!string.IsNullOrWhiteSpace(url))
+            try
             {
-                return url;
+                var url = await module.InvokeAsync<string>("createPreviewUrlFromInput", inputElementId);
+                if (!string.IsNullOrWhiteSpace(url))
+                {
+                    return url;
+                }
+            }
+            catch (JSException ex)
+            {
+                // 文件输入框可能已被重新渲染，继续用原始文件流生成预览。
+                Console.Error.WriteLine($"裁剪预览将改用文件流：{ex.Message}");
             }
         }
 
         var maxBytes = Math.Min(Math.Max(file.Size, 1), MaxPreviewStreamBytes);
         await using var stream = file.OpenReadStream(maxBytes);
         using var streamRef = new DotNetStreamReference(stream);
-        return await module.InvokeAsync<string>("createPreviewUrlFromStream", streamRef, file.ContentType);
-    }
-
-    private async ValueTask<IJSObjectReference> GetJsModuleAsync()
-    {
-        _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
-            "import",
-            "./_content/CnGalWebSite.Components/Images/ImageCropperDialog.razor.js");
-        return _jsModule;
-    }
-
-    private async Task DisposeCropperInstanceAsync()
-    {
-        if (_cropperController != null)
+        try
         {
-            var controller = _cropperController;
-            _cropperController = null;
-            try
-            {
-                await controller.InvokeVoidAsync("dispose");
-                await controller.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-            }
+            return await module.InvokeAsync<string>("createPreviewUrlFromStream", streamRef, file.ContentType);
         }
+        catch (JSException ex)
+        {
+            throw new IOException("无法从文件流生成裁剪预览。", ex);
+        }
+    }
+
+    private Task DisposeCropperInstanceAsync()
+    {
+        var controller = _cropperController;
+        _cropperController = null;
+        return controller == null ? Task.CompletedTask : DisposeControllerAsync(controller);
+    }
+
+    private static async Task DisposeControllerAsync(IJSObjectReference controller)
+    {
+        try
+        {
+            await using var reference = controller;
+            await controller.InvokeVoidAsync("dispose");
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (JSException ex) { Console.Error.WriteLine($"释放裁剪器失败：{ex.Message}"); }
     }
 
     private async Task RevokeCurrentPreviewUrlAsync()

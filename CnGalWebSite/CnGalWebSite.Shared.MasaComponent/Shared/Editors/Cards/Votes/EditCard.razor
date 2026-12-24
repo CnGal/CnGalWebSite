@@ -37,19 +37,14 @@
     [Parameter]
     public EventCallback OnEdited { get; set; }
 
-    EditVoteOptionModel Model = new EditVoteOptionModel();
+    [Parameter]
+    public EditVoteOptionModel Model { get; set; } = new();
 
     private string _name = "选项";
 
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
-
-    public void Refresh(EditVoteOptionModel model)
-    {
-        Model = model;
-        StateHasChanged();
-    }
 
     public async Task SaveEdit()
     {

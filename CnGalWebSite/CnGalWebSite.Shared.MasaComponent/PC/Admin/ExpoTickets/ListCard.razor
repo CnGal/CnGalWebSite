@@ -54,9 +54,12 @@
     </DataTableCard>
 
 </MDCard>
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="800">
-    <EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 @code {
     private static readonly IReadOnlyDictionary<string, ExpoTicketSortField> _sortFields = new Dictionary<string, ExpoTicketSortField>
@@ -92,43 +95,22 @@
 
     DataTableCard<ExpoTicketOverviewModel, ExpoTicketSortField> dataTableCard;
 
-    EditCard editCard;
-    private bool _editDialog;
-    private long _editedItemId;
+    private readonly EditDialogState<long> _editor = new();
 
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    public async void EditItem(ExpoTicketOverviewModel item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(ExpoTicketOverviewModel item) => _editor.Open(item.Id);
 
     public void OnEdited()
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 }

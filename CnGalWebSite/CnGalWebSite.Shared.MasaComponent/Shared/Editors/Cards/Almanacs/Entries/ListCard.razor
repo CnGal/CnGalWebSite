@@ -120,7 +120,6 @@
     public void OnEdited()
     {
         _editDialog = false;
-        StateHasChanged();
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
@@ -132,7 +131,6 @@
         _editedItemId = 0;
         _editDialog = true;
         _editedItem = new AlmanacEntryEditModel();
-        StateHasChanged();
     }
 
     public void DeleteItem(AlmanacEntryEditModel model)

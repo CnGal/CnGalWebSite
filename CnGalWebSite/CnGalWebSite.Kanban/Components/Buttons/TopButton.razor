@@ -5,6 +5,14 @@
 @code {
     public async Task OnClick()
     {
-        await JS.InvokeVoidAsync("scrollToTop");
+        try
+        {
+            await JS.InvokeVoidAsync("scrollToTop");
+        }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"页面定位失败：{ex.Message}");
+        }
     }
 }

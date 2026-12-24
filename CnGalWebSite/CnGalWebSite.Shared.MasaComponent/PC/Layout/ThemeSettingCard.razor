@@ -111,6 +111,7 @@
 </MDialog>
 
 @code {
+    [Parameter] public bool InitiallyOpen { get; set; }
     bool Dialog { get; set; }
     bool Kanban { get; set; }
     string searchText { get; set; } = "";
@@ -180,6 +181,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Dialog = InitiallyOpen;
         try
         {
             //获取词条信息

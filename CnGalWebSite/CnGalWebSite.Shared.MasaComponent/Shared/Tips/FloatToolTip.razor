@@ -49,7 +49,15 @@
 
     public async Task OnClickFly()
     {
-        await JS.InvokeVoidAsync("window.scrollTo", new { top = 0, behavior = "smooth" });
+        try
+        {
+            await JS.InvokeVoidAsync("window.scrollTo", new { top = 0, behavior = "smooth" });
+        }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"页面定位失败：{ex.Message}");
+        }
     }
 
     public async Task OnNav(string url)

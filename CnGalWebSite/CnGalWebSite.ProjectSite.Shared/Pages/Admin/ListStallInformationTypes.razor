@@ -47,9 +47,12 @@
 
 </MDCard>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1200">
-    <CnGalWebSite.ProjectSite.Shared.Components.Admin.Stalls.Informations.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.ProjectSite.Shared.Components.Admin.Stalls.Informations.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 
 @code {
@@ -64,13 +67,11 @@
         [nameof(StallInformationTypeOverviewModel.Priority)] = ProjectStallInformationTypeSortField.Priority,
     };
 
-    private bool _editDialog;
-    private long _editedItemId;
+    private readonly EditDialogState<long> _editor = new();
 
     private string _baseUrl = "api/stall/ListEntryInformationTypes";
     private string _name = "附加信息类型";
 
-    CnGalWebSite.ProjectSite.Shared.Components.Admin.Stalls.Informations.EditCard editCard;
 
     private List<DataTableHeader<StallInformationTypeOverviewModel>> _headers = new List<DataTableHeader<StallInformationTypeOverviewModel>>
 {
@@ -95,37 +96,18 @@
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    public async void EditItem(StallInformationTypeOverviewModel item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(StallInformationTypeOverviewModel item) => _editor.Open(item.Id);
 
     public void OnEdited()
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 
     public async Task EditItemPriority(StallInformationTypeOverviewModel model, bool up)
     {

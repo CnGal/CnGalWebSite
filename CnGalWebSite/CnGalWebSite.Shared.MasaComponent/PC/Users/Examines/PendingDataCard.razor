@@ -55,8 +55,6 @@
         _dataCacheService.UserPendingDataCatche.CurrentPage = pageIndex;
         Model = _dataCacheService.UserPendingDataCatche.Items.OrderByDescending(s => s.DisplayMode).Skip((_dataCacheService.UserPendingDataCatche.CurrentPage - 1) * _dataCacheService.UserPendingDataCatche.MaxCount).Take(_dataCacheService.UserPendingDataCatche.MaxCount).ToList();
 
-        StateHasChanged();
-
     }
 
 }

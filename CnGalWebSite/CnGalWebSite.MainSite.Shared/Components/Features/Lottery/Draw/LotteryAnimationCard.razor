@@ -11,6 +11,10 @@
             <img src="@(IsDrawNumberMode ? "https://res.cngal.org/images/expo/raffle-btn.png" : "https://res.cngal.org/_content/CnGalWebSite.Shared/images/raffle-btn.png")" alt="button">
         </a>
     </div>
+    @if (_fallbackNumber.HasValue)
+    {
+        <output aria-live="polite">号码：@_fallbackNumber</output>
+    }
     <div id="prize" class="prizeTips"></div>
     <div id="luckyOne" class="prizeTips"></div>
 </cg-owned>
@@ -25,17 +29,45 @@
     [Parameter]
     public bool IsDrawNumberMode { get; set; }
 
+    private int? _fallbackNumber;
     private ElementReference _root;
     private IJSObjectReference? _module, _controller;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/Components/Features/Lottery/Draw/LotteryAnimationCard.razor.js");
-        _controller = await _module.InvokeAsync<IJSObjectReference>("create", _root);
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/Components/Features/Lottery/Draw/LotteryAnimationCard.razor.js");
+            _controller = await _module.InvokeAsync<IJSObjectReference>("create", _root);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"抽奖动画加载失败，将直接显示号码：{ex.Message}");
+        }
     }
     public async Task Roll(int index)
     {
-        if (_controller is not null) await _controller.InvokeVoidAsync("roll", index);
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("roll", index);
+                if (_fallbackNumber.HasValue)
+                {
+                    _fallbackNumber = null;
+                    StateHasChanged();
+                }
+                return;
+            }
+        }
+        catch (JSDisconnectedException) { return; }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"抽奖动画播放失败：{ex.Message}");
+        }
+
+        _fallbackNumber = index;
+        StateHasChanged();
     }
     public async ValueTask DisposeAsync()
     {

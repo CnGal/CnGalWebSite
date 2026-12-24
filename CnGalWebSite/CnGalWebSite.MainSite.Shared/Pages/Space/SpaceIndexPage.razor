@@ -17,7 +17,6 @@
 @inject IFavoriteFolderQueryService FavoriteFolderQueryService
 @inject IPeripheryQueryService PeripheryQueryService
 @inject IMainSiteAuthRequestService AuthRequestService
-@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
 @inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
@@ -169,6 +168,9 @@ else
 <CgBottomNav ActiveTab="space" />
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
     [Parameter]
     public string? Id { get; set; }
 
@@ -234,38 +236,29 @@ else
 
     private int _prevArticlesPage;
 
-    protected override async Task OnInitializedAsync()
-    {
-        _prevArticlesPage = ArticlesPage;
-        _cts = new CancellationTokenSource();
-        try
-        {
-            await LoadDataAsync();
-        }
-        catch (OperationCanceledException) { }
-    }
+    private string? _previousId;
+    private string? _previousTab;
+    private Task<AuthenticationState>? _previousAuth;
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_model != null && !string.IsNullOrWhiteSpace(Id) && _model.Id != Id)
-        {
-            _cts?.Cancel();
-            _cts = new CancellationTokenSource();
-            _prevArticlesPage = ArticlesPage;
-            try
-            {
-                await LoadDataAsync();
-            }
-            catch (OperationCanceledException) { }
-            return;
-        }
+        var reload = _cts is null || _previousId != Id || _previousTab != _activeTab || _previousAuth != AuthenticationStateTask;
+        if (!reload && _prevArticlesPage == ArticlesPage) return;
 
-        // 仅分页参数变化时，只重载对应数据
-        if (_model != null && ArticlesPage != _prevArticlesPage)
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _previousId = Id;
+        _previousTab = _activeTab;
+        _previousAuth = AuthenticationStateTask;
+        _prevArticlesPage = ArticlesPage;
+        try
         {
-            _prevArticlesPage = ArticlesPage;
-            await LoadArticlesAsync();
+            if (reload || _model is null) await LoadDataAsync(token);
+            else await LoadArticlesAsync(token);
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
     public void Dispose()
@@ -274,7 +267,7 @@ else
         _cts?.Dispose();
     }
 
-    private async Task LoadDataAsync()
+    private async Task LoadDataAsync(CancellationToken token)
     {
         PageResponse.Begin();
         _isLoginRequired = false;
@@ -282,6 +275,7 @@ else
         _isError = false;
         _model = null;
         _gameRecords = null;
+        _steamUsers = [];
         _favoriteFolders = null;
         _articles = null;
         _videos = null;
@@ -291,7 +285,8 @@ else
 
         if (string.IsNullOrWhiteSpace(Id))
         {
-            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var authState = await AuthenticationStateTask;
+            token.ThrowIfCancellationRequested();
             var userId = authState.User.Claims.GetUserId();
 
             if (!string.IsNullOrEmpty(userId))
@@ -304,7 +299,8 @@ else
             return;
         }
 
-        var result = await SpaceQueryService.GetSpaceDetailAsync(Id, _cts!.Token);
+        var result = await SpaceQueryService.GetSpaceDetailAsync(Id, token);
+        token.ThrowIfCancellationRequested();
 
         if (result.Success && result.Data != null)
         {
@@ -316,30 +312,31 @@ else
             switch (_activeTab)
             {
                 case "home":
-                    tasks.Add(LoadHeatMapsAsync());
+                    tasks.Add(LoadHeatMapsAsync(token));
                     break;
                 case "articles":
                     if (_model.ArticleCount > 0)
-                        tasks.Add(LoadArticlesAsync());
+                        tasks.Add(LoadArticlesAsync(token));
                     break;
                 case "videos":
                     if (_model.VideoCount > 0)
-                        tasks.Add(LoadVideosAsync());
+                        tasks.Add(LoadVideosAsync(token));
                     break;
                 case "records":
                     if (!_model.IsCurrentUser && _model.IsShowGameRecord)
-                        tasks.Add(LoadGameRecordsAsync());
+                        tasks.Add(LoadGameRecordsAsync(token));
                     break;
                 case "favorites":
                     if (_model.IsCurrentUser || _model.IsShowFavorites)
-                        tasks.Add(LoadFavoriteFoldersAsync());
+                        tasks.Add(LoadFavoriteFoldersAsync(token));
                     break;
                 case "peripheries":
-                    tasks.Add(LoadPeripheriesAsync());
+                    tasks.Add(LoadPeripheriesAsync(token));
                     break;
             }
 
             await Task.WhenAll(tasks);
+            token.ThrowIfCancellationRequested();
             PageResponse.Succeeded();
         }
         else if (result.Error?.StatusCode == 404)
@@ -355,12 +352,13 @@ else
         }
     }
 
-    private async Task LoadGameRecordsAsync()
+    private async Task LoadGameRecordsAsync(CancellationToken token)
     {
-        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(_model!.Id, _cts!.Token, AiContentPreference.Mode);
-        var steamInfoTask = PlayedGameQueryService.GetUserSteamInfoAsync(_model.Id, _cts!.Token);
+        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(_model!.Id, token, AiContentPreference.Mode);
+        var steamInfoTask = PlayedGameQueryService.GetUserSteamInfoAsync(_model.Id, token);
 
         await Task.WhenAll(recordsTask, steamInfoTask);
+        token.ThrowIfCancellationRequested();
 
         var recordsResult = recordsTask.Result;
         _gameRecords = recordsResult.Success ? recordsResult.Data : null;
@@ -371,26 +369,29 @@ else
             : [];
     }
 
-    private async Task LoadFavoriteFoldersAsync()
+    private async Task LoadFavoriteFoldersAsync(CancellationToken token)
     {
         var foldersResult = _model!.IsCurrentUser
-            ? await FavoriteFolderQueryService.GetAllUserFavoriteFoldersAsync(_model.Id, _cts!.Token)
-            : await FavoriteFolderQueryService.GetUserFavoriteFoldersAsync(_model.Id, _cts!.Token);
+            ? await FavoriteFolderQueryService.GetAllUserFavoriteFoldersAsync(_model.Id, token)
+            : await FavoriteFolderQueryService.GetUserFavoriteFoldersAsync(_model.Id, token);
+        token.ThrowIfCancellationRequested();
         _favoriteFolders = foldersResult.Success && foldersResult.Data is not null
             ? foldersResult.Data
             : [];
     }
 
-    private async Task LoadArticlesAsync()
+    private async Task LoadArticlesAsync(CancellationToken token)
     {
         var page = Math.Max(1, ArticlesPage);
-        var result = await SpaceQueryService.GetUserArticlesAsync(_model!.Id, currentPage: page, cancellationToken: _cts!.Token);
+        var result = await SpaceQueryService.GetUserArticlesAsync(_model!.Id, currentPage: page, cancellationToken: token);
+        token.ThrowIfCancellationRequested();
         _articles = result.Success ? result.Data : null;
     }
 
-    private async Task LoadVideosAsync()
+    private async Task LoadVideosAsync(CancellationToken token)
     {
-        var result = await SpaceQueryService.GetUserVideosAsync(_model!.Id, _cts!.Token);
+        var result = await SpaceQueryService.GetUserVideosAsync(_model!.Id, token);
+        token.ThrowIfCancellationRequested();
         _videos = result.Success ? result.Data : null;
     }
 
@@ -412,18 +413,20 @@ else
         return $"{_basePath}?tab={_activeTab}&{pageParamName}={{0}}";
     }
 
-    private async Task LoadPeripheriesAsync()
+    private async Task LoadPeripheriesAsync(CancellationToken token)
     {
-        var result = await PeripheryQueryService.GetUserOverviewPeripheriesAsync(_model!.Id, _cts!.Token);
+        var result = await PeripheryQueryService.GetUserOverviewPeripheriesAsync(_model!.Id, token);
+        token.ThrowIfCancellationRequested();
         _peripheries = result.Success ? result.Data : null;
     }
 
-    private async Task LoadHeatMapsAsync()
+    private async Task LoadHeatMapsAsync(CancellationToken token)
     {
-        var signInTask = SpaceQueryService.GetUserHeatMapAsync(_model!.Id, UserHeatMapType.SignInDays, cancellationToken: _cts!.Token);
-        var editTask = SpaceQueryService.GetUserHeatMapAsync(_model.Id, UserHeatMapType.EditRecords, cancellationToken: _cts!.Token);
+        var signInTask = SpaceQueryService.GetUserHeatMapAsync(_model!.Id, UserHeatMapType.SignInDays, cancellationToken: token);
+        var editTask = SpaceQueryService.GetUserHeatMapAsync(_model.Id, UserHeatMapType.EditRecords, cancellationToken: token);
 
         await Task.WhenAll(signInTask, editTask);
+        token.ThrowIfCancellationRequested();
 
         _signInHeatMap = signInTask.Result.Success ? signInTask.Result.Data : null;
         _editHeatMap = editTask.Result.Success ? editTask.Result.Data : null;

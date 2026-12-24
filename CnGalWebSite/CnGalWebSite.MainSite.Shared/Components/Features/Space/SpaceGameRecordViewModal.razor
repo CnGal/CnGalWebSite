@@ -101,14 +101,12 @@
     private Task CloseAsync()
     {
         _isOpen = false;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
     private async Task OnEditClick()
     {
         _isOpen = false;
-        StateHasChanged();
         // 通知外部打开编辑弹窗
         await OnEditRequest.InvokeAsync();
     }

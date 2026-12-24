@@ -510,7 +510,7 @@
 
     private async Task SaveGameNews(MouseEventArgs _)
     {
-        if (_gameNewsEditor is not null) await _gameNewsEditor.FlushAsync();
+        if (_gameNewsEditor is not null && !await _gameNewsEditor.TryFlushAsync()) return;
         if (_editingGameNews == null) return;
 
         if (_gameNewsPublishTime.HasValue)
@@ -594,7 +594,7 @@
 
     private async Task SaveWeeklyNews(MouseEventArgs _)
     {
-        if (_weeklyNewsEditor is not null) await _weeklyNewsEditor.FlushAsync();
+        if (_weeklyNewsEditor is not null && !await _weeklyNewsEditor.TryFlushAsync()) return;
         if (_editingWeeklyNews == null) return;
 
         if (_weeklyNewsPublishTime.HasValue)

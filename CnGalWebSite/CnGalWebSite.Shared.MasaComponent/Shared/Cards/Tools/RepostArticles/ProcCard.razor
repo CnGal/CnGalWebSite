@@ -1,6 +1,5 @@
 ﻿@inject IArticleService _articleService
 @implements IDisposable
-@inject IDataCacheService _dataCacheService
 @inject IHttpService _httpService
 
 <div>
@@ -14,13 +13,15 @@
 
 @code {
     [Parameter]
+    public EventCallback<ProcCard> OnReady { get; set; }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+        => firstRender ? OnReady.InvokeAsync(this) : Task.CompletedTask;
+
+    [Parameter]
     public List<RepostArticleModel> Model { get; set; }
     [Parameter]
     public string Class { get; set; }
-    [Parameter]
-    public IEnumerable<string> ArticleItems { get; set; }
-    [Parameter]
-    public IEnumerable<string> EntryGameItems { get; set; }
 
     int index = 0;
     string infor = "";
@@ -30,54 +31,45 @@
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    public async void OnProgressUpdate(KeyValuePair<OutputLevel, string> model)
+    private void OnProgressUpdate(KeyValuePair<OutputLevel, string> model)
     {
-
-        try
+        _ = InvokeAsync(() =>
         {
-            await InvokeAsync(() =>
-            {
-                infor = model.Value;
-                StateHasChanged();
-            });
-        }
-        catch
-        {
-
-        }
+            infor = model.Value;
+            StateHasChanged();
+        });
     }
-
 
     public async Task Proc()
     {
         try
         {
             //获取所有词条
-            EntryGameItems = await _httpService.GetAsync<List<string>>("api/entries/GetAllEntries/0");
-            ArticleItems = await _httpService.GetAsync<List<string>>("api/articles/GetAllArticles");
+            var entryGameItems = await _httpService.GetAsync<List<string>>("api/entries/GetAllEntries/0");
+            var articleItems = await _httpService.GetAsync<List<string>>("api/articles/GetAllArticles");
 
             _articleService.ProgressUpdate += OnProgressUpdate;
 
             for (index = 0; index < Model.Count; index++)
             {
                 item = Model[index];
-                await _articleService.ProcArticle(item, ArticleItems, EntryGameItems);
+                await _articleService.ProcArticle(item, articleItems, entryGameItems);
             }
 
         }
         catch (Exception ex)
         {
             await ErrorHandler.ProcessError(ex, "获取所有词条文章名称失败");
-            return;
+        }
+        finally
+        {
+            _articleService.ProgressUpdate -= OnProgressUpdate;
         }
     }
 
-    #region 释放实例
     public void Dispose()
     {
         _articleService.ProgressUpdate -= OnProgressUpdate;
-        GC.SuppressFinalize(this);
     }
-    #endregion
 
 }

@@ -1,7 +1,7 @@
 ﻿@using CnGalWebSite.DrawingBed.Models.DataModels;
 @using CnGalWebSite.DrawingBed.Models.ViewModels;
 
-<MDialog Value="Dialog" ValueChanged="ValueChanged"
+<MDialog Value="true" ValueChanged="ValueChanged"
          Width="600">
     <MDCard>
         <MCardTitle Class="text-h5">
@@ -36,38 +36,17 @@
  </MDialog>
  @code {
 
-    private EditAudioAloneModel Model { get; set; }
+    [Parameter]
+    public EditAudioAloneModel Model { get; set; }
     [Parameter]
     public EventCallback OnChanged { get; set; }
-
-    [CascadingParameter]
-    public ErrorHandler ErrorHandler { get; set; }
-
-    bool Dialog { get; set; }
 
     public void OnUploaded(UploadResult result)
     {
         Model.Url = result.Url;
         Model.Duration = result.Duration ?? new TimeSpan(0);
-
-
-        StateHasChanged();
-
-    }
-    public void Refresh(EditAudioAloneModel model)
-    {
-        Model = model;
-        Dialog = true;
-
-        StateHasChanged();
-
     }
 
-    public async Task ValueChanged(bool dialog)
-    {
-        Dialog = dialog;
-        StateHasChanged();
-        await OnChanged.InvokeAsync();
-    }
+    private Task ValueChanged(bool dialog) => dialog ? Task.CompletedTask : OnChanged.InvokeAsync();
 
 }

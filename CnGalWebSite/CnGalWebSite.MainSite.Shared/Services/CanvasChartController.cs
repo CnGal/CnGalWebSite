@@ -55,6 +55,9 @@ public sealed class CanvasChartController(IJSRuntime js, string modulePath) : IA
         _controller = null;
         if (controller is null) return;
         try { await controller.InvokeVoidAsync("dispose"); }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) when (_disposed) { }
+        catch (JSException ex) { Console.Error.WriteLine($"{modulePath} dispose: {ex.Message}"); }
         finally { await controller.DisposeAsync(); }
     }
 

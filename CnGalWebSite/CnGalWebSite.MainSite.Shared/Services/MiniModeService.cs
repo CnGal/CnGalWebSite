@@ -177,9 +177,16 @@ public class MiniModeService : IMiniModeService
 
     private async Task PersistMiniModeOnClientAsync(bool isMiniMode)
     {
-        await _localStorage.SetItemAsync("IsMiniMode", isMiniMode);
-        await using var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
-        await module.InvokeVoidAsync("setMiniMode", isMiniMode);
+        try
+        {
+            await _localStorage.SetItemAsync("IsMiniMode", isMiniMode);
+            await using var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            await module.InvokeVoidAsync("setMiniMode", isMiniMode);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException or InvalidOperationException)
+        {
+            Console.Error.WriteLine($"迷你模式已应用，未能写入浏览器：{ex.Message}");
+        }
     }
 
     private static CookieOptions CreateCookieOptions(HttpContext httpContext)

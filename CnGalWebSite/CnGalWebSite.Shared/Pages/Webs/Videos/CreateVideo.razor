@@ -16,7 +16,7 @@
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="发布视频" Icon="@IconType.Video.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="发布视频" Icon="@IconType.Video.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Videos.MainCard Model="Model.Main" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Videos.ImagesCard Model="Model.Images" Class="mb-4"/>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Videos.RelevancesCard Model="Model.Relevances" Class="mb-4" EntryGameItems="EntryGameItems" EntryRoleItems="EntryRoleItems" EntryGroupItems="EntryGroupItems" VideoItems="VideoItems" EntryStaffItems="EntryStaffItems" ArticleItems="ArticleItems" />
@@ -103,11 +103,7 @@
 
     private void DataLoaded(CreateVideoViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 }

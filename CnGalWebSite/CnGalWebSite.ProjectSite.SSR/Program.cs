@@ -17,7 +17,9 @@ builder.Services.AddServerSideBlazor().AddHubOptions(options =>
 });
 builder.Services.AddProjectSite();
 // Http
-builder.Services.AddHttpClient<IHttpService, HttpService>(client =>
+builder.Services.AddScoped<CnGalWebSite.Components.Services.CircuitAuthenticationState>();
+builder.Services.AddTransient<IHttpService, HttpService>();
+builder.Services.AddHttpClient(nameof(IHttpService), client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["WebApiPath"]);
 });

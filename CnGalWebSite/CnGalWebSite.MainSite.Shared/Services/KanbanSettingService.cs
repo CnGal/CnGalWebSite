@@ -83,63 +83,51 @@ public class KanbanSettingService : IKanbanSettingService
         _dialogBox = new DialogBoxSettingModel();
         _chat = new ChatCardSettingModel();
 
-        try
+        var size = await GetWindowSizeAsync();
+        if (size is null) return;
+        if (size.Width < 768)
         {
-            var size = await GetWindowSizeAsync();
-            if (size.Width < 768)
-            {
-                _kanban.ApplyMobileDefaults();
-            }
+            _kanban.ApplyMobileDefaults();
+        }
 
-            // 动态计算右下角初始位置
-            // 右侧与底部留出与浮动工具栏一致的间距：桌面端 32px，移动端 16px + 底部导航栏高度
-            var rightGap = size.Width < 768 ? 16 : 32;
-            var bottomGap = size.Width < 768 ? 72 : 32;
-            _kanban.Position.Left = Math.Max(0, size.Width - _kanban.Size.Width - rightGap);
-            _kanban.Position.Top = Math.Max(0, size.Height - _kanban.Size.Height - bottomGap);
-        }
-        catch
-        {
-            // SSR or JS not available — use desktop defaults
-        }
+        // 动态计算右下角初始位置
+        // 右侧与底部留出与浮动工具栏一致的间距：桌面端 32px，移动端 16px + 底部导航栏高度
+        var rightGap = size.Width < 768 ? 16 : 32;
+        var bottomGap = size.Width < 768 ? 72 : 32;
+        _kanban.Position.Left = Math.Max(0, size.Width - _kanban.Size.Width - rightGap);
+        _kanban.Position.Top = Math.Max(0, size.Height - _kanban.Size.Height - bottomGap);
     }
 
     private async Task ClampPositionsAsync()
     {
-        try
-        {
-            var size = await GetWindowSizeAsync();
+        var size = await GetWindowSizeAsync();
+        if (size is null) return;
 
-            // Kanban 尺寸：最小 150px，宽高分别最大为对应屏幕方向的 90%
-            var maxWidth = (int)(size.Width * 0.9);
-            var maxHeight = (int)(size.Height * 0.9);
-            if (_kanban.Size.Width < 150) _kanban.Size.Width = 150;
-            if (_kanban.Size.Height < 150) _kanban.Size.Height = 150;
-            if (_kanban.Size.Width > maxWidth) _kanban.Size.Width = maxWidth;
-            if (_kanban.Size.Height > maxHeight) _kanban.Size.Height = maxHeight;
+        // Kanban 尺寸：最小 150px，宽高分别最大为对应屏幕方向的 90%
+        var maxWidth = (int)(size.Width * 0.9);
+        var maxHeight = (int)(size.Height * 0.9);
+        if (_kanban.Size.Width < 150) _kanban.Size.Width = 150;
+        if (_kanban.Size.Height < 150) _kanban.Size.Height = 150;
+        if (_kanban.Size.Width > maxWidth) _kanban.Size.Width = maxWidth;
+        if (_kanban.Size.Height > maxHeight) _kanban.Size.Height = maxHeight;
 
-            // 看板娘主体必须完整位于屏幕内，任意边被遮挡都推回可视区域。
-            var kanbanWidth = _kanban.Size.Width;
-            var kanbanHeight = _kanban.Size.Height;
-            ClampRelative(_kanban.Position.Left, 0, Math.Max(0, size.Width - kanbanWidth), v => _kanban.Position.Left = v);
-            ClampRelative(_kanban.Position.Top, 0, Math.Max(0, size.Height - kanbanHeight), v => _kanban.Position.Top = v);
+        // 看板娘主体必须完整位于屏幕内，任意边被遮挡都推回可视区域。
+        var kanbanWidth = _kanban.Size.Width;
+        var kanbanHeight = _kanban.Size.Height;
+        ClampRelative(_kanban.Position.Left, 0, Math.Max(0, size.Width - kanbanWidth), v => _kanban.Position.Left = v);
+        ClampRelative(_kanban.Position.Top, 0, Math.Max(0, size.Height - kanbanHeight), v => _kanban.Position.Top = v);
 
-            // Button group
-            ClampRelative(_button.Position.Left, -kanbanWidth, kanbanWidth * 2, v => _button.Position.Left = v);
-            ClampRelative(_button.Position.Bottom, -kanbanHeight, kanbanHeight * 2, v => _button.Position.Bottom = v);
+        // Button group
+        ClampRelative(_button.Position.Left, -kanbanWidth, kanbanWidth * 2, v => _button.Position.Left = v);
+        ClampRelative(_button.Position.Bottom, -kanbanHeight, kanbanHeight * 2, v => _button.Position.Bottom = v);
 
-            // Dialog box
-            ClampRelative(_dialogBox.Position.Left, -kanbanWidth, kanbanWidth * 4, v => _dialogBox.Position.Left = v);
-            ClampRelative(_dialogBox.Position.Bottom, -kanbanHeight, kanbanHeight * 4, v => _dialogBox.Position.Bottom = v);
+        // Dialog box
+        ClampRelative(_dialogBox.Position.Left, -kanbanWidth, kanbanWidth * 4, v => _dialogBox.Position.Left = v);
+        ClampRelative(_dialogBox.Position.Bottom, -kanbanHeight, kanbanHeight * 4, v => _dialogBox.Position.Bottom = v);
 
-            // Chat card
-            ClampRelative(_chat.Position.Left, -kanbanWidth, kanbanWidth * 4, v => _chat.Position.Left = v);
-            ClampRelative(_chat.Position.Bottom, -kanbanHeight, kanbanHeight * 4, v => _chat.Position.Bottom = v);
-        }
-        catch
-        {
-            // SSR or JS not available — skip clamping
-        }
+        // Chat card
+        ClampRelative(_chat.Position.Left, -kanbanWidth, kanbanWidth * 4, v => _chat.Position.Left = v);
+        ClampRelative(_chat.Position.Bottom, -kanbanHeight, kanbanHeight * 4, v => _chat.Position.Bottom = v);
     }
 
     private static void ClampRelative(int value, int min, int max, Action<int> setter)
@@ -150,10 +138,17 @@ public class KanbanSettingService : IKanbanSettingService
             setter(max);
     }
 
-    private async Task<WindowSize> GetWindowSizeAsync()
+    private async Task<WindowSize?> GetWindowSizeAsync()
     {
-        await using var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
-        return await module.InvokeAsync<WindowSize>("getWindowSize");
+        try
+        {
+            await using var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            return await module.InvokeAsync<WindowSize>("getWindowSize");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or InvalidOperationException or OperationCanceledException)
+        {
+            return null; // 无法获取视口时保留现有位置和大小。
+        }
     }
 
     private sealed class SettingStorageModel

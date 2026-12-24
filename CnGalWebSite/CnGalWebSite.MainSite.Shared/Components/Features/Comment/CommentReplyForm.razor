@@ -81,7 +81,7 @@
 
     private async Task OnSubmitAsync(MouseEventArgs _)
     {
-        if (UseMarkdown && _markdownEditor is not null) await _markdownEditor.FlushAsync();
+        if (UseMarkdown && _markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
         if (string.IsNullOrWhiteSpace(_text))
         {
             ToastService.Show("你还什么都没说呢，不能发表空的评论哦", null, "error");
@@ -114,13 +114,13 @@
 
     private async Task OnToggleEditor()
     {
-        if (UseMarkdown && _markdownEditor is not null) await _markdownEditor.FlushAsync();
+        if (UseMarkdown && _markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
         UseMarkdown = !UseMarkdown;
     }
 
     private async Task OnImageUploaded(string path)
     {
-        if (UseMarkdown && _markdownEditor is not null) await _markdownEditor.FlushAsync();
+        if (UseMarkdown && _markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
         _text += $"![]({path})";
     }
 

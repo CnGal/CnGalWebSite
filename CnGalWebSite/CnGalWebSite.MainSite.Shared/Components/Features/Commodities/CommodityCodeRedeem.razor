@@ -78,7 +78,6 @@
         }
 
         _isProcessing = true;
-        StateHasChanged();
 
         try
         {
@@ -91,7 +90,6 @@
         finally
         {
             _isProcessing = false;
-            StateHasChanged();
         }
     }
 

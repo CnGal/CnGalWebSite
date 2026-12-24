@@ -11,6 +11,7 @@
 @using CnGalWebSite.Core.Models
 @using System.Text.Json
 @using Microsoft.JSInterop
+@inject ICgToastService ToastService
 @using CnGalWebSite.SDK.MainSite.Infrastructure
 
 @inject ITableQueryService TableService
@@ -540,6 +541,11 @@
             using var streamRef = new DotNetStreamReference(stream);
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
             await module.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+        }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            ToastService.Show("下载失败", "请稍后重试", "error");
         }
         finally
         {
