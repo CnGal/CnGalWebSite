@@ -74,6 +74,75 @@ public class SectionEditBrowserTests
         Assert.That((await badge.BoundingBoxAsync())!.Y, Is.GreaterThanOrEqualTo((await page.Locator(".fixture-header").BoundingBoxAsync())!.Height));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OnlineSubmissionSurvivesStorageFailureAndPreservesUnownedDraft(bool blockReads)
+    {
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new("http://127.0.0.1:5361") };
+        Assert.That(await http.GetStringAsync("/__fixture"), Does.Contain("cngal-examine-local"));
+        await http.PostAsJsonAsync("/__reset", new { });
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 1440, 900);
+        await page.AddInitScriptAsync($$$"""
+            if (location.pathname === '/entries/edit/42') {
+                localStorage.setItem('EntryDraft_Edit_42', '{"id":42,"main":{"id":42,"name":"unowned"}}');
+                const blocked = {{{(blockReads ? "true" : "false")}}};
+                for (const method of blocked ? ['getItem', 'setItem', 'removeItem'] : ['setItem']) {
+                    const original = Storage.prototype[method];
+                    Storage.prototype[method] = function (key, ...args) {
+                        if (key === 'EntryDraft_Edit_42_editor-test')
+                            throw new DOMException('storage failure', blocked ? 'SecurityError' : 'QuotaExceededError');
+                        return original.call(this, key, ...args);
+                    };
+                }
+            }
+            """);
+        await page.GotoAsync(Url);
+        var title = page.Locator("#section-main input:not([type=file],[type=checkbox],[type=hidden])").First;
+        await Expect(title).ToHaveValueAsync("待审稿");
+        await title.FillAsync("本次输入");
+        await title.BlurAsync();
+        await page.Locator("cg-edit-nav").GetByRole(AriaRole.Button, new() { Name = "提交审核", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("**/entries/index/42");
+        var writes = await http.GetFromJsonAsync<JsonElement[]>("/__section_writes");
+        Assert.That(writes, Has.Length.EqualTo(7));
+        var main = writes!.Single(w => w.GetProperty("path").GetString()!.EndsWith("/editmain"));
+        Assert.That(main.GetProperty("body").GetProperty("name").GetString(), Is.EqualTo("本次输入"));
+        Assert.That(await page.EvaluateAsync<string>("localStorage.getItem('EntryDraft_Edit_42')"),
+            Is.EqualTo("""{"id":42,"main":{"id":42,"name":"unowned"}}"""));
+    }
+
+    [Test]
+    public async Task StaleDraftKeepsInputAndOldVersionUntilConfirmed()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 1440, 900);
+        await page.GotoAsync(Url);
+        var title = page.Locator("#section-main input:not([type=file],[type=checkbox],[type=hidden])").First;
+        var sidebar = page.Locator("cg-edit-nav");
+        var refresh = sidebar.GetByRole(AriaRole.Button, new() { Name = "刷新状态", Exact = true });
+        await Expect(title).ToHaveValueAsync("待审稿");
+        await title.FillAsync("Unsent title");
+        await title.BlurAsync();
+        await refresh.ClickAsync();
+        await page.WaitForFunctionAsync("() => localStorage.getItem('EntryDraft_Edit_42_editor-test')?.includes('Unsent title')");
+        await page.EvaluateAsync("() => { const key = 'EntryDraft_Edit_42_editor-test'; localStorage.setItem(key, localStorage.getItem(key).replaceAll('v1', 'v0')); }");
+        await page.ReloadAsync();
+        await Expect(title).ToHaveValueAsync("Unsent title");
+        await Expect(sidebar).ToContainTextAsync("版本冲突");
+        await refresh.ClickAsync();
+        await Expect(page.Locator(".cg-toast-container")).ToContainTextAsync("分区状态已更新");
+        Assert.That(await page.EvaluateAsync<string>("localStorage.getItem('EntryDraft_Edit_42_editor-test')"), Does.Contain("v0"));
+        page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+        await sidebar.GetByRole(AriaRole.Button, new() { Name = "保留我的输入" }).ClickAsync();
+        await Expect(sidebar).Not.ToContainTextAsync("版本冲突");
+        await Expect(title).ToHaveValueAsync("Unsent title");
+        Assert.That(await page.EvaluateAsync<string>("localStorage.getItem('EntryDraft_Edit_42_editor-test')"),
+            Does.Contain("Unsent title").And.Contain("v1").And.Not.Contain("v0"));
+    }
+
     [TestCase(375)]
     [TestCase(1440)]
     public async Task RecoveryAndLockedSectionRequests(int width)

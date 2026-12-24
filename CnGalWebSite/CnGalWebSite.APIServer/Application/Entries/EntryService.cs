@@ -1642,16 +1642,14 @@ namespace CnGalWebSite.APIServer.Application.Entries
             //预约
             if (newEntry.Booking != null)
             {
-                if (currentEntry.Booking == null)
-                {
-                    currentEntry.Booking = new Booking();
-                }
+                // 比较时不能给被跟踪的正式词条添加空预约，否则无变化提交也会写库并改变版本。
+                var currentBooking = currentEntry.Booking ?? new Booking();
 
                 //主要信息
-                entryAddInfor.Booking.MainInfor = ToolHelper.GetEditingRecordFromContrastData(currentEntry.Booking, newEntry.Booking);
+                entryAddInfor.Booking.MainInfor = ToolHelper.GetEditingRecordFromContrastData(currentBooking, newEntry.Booking);
                 //目标
                 //先把 当前预约中的目标 都 打上删除标签
-                foreach (var item in currentEntry.Booking.Goals)
+                foreach (var item in currentBooking.Goals)
                 {
                     entryAddInfor.Booking.Goals.Add(new EditBookingGoal
                     {
@@ -2169,13 +2167,10 @@ namespace CnGalWebSite.APIServer.Application.Entries
             var entryWebsite = new EntryWebsiteExamineModel();
             if (newEntry.WebsiteAddInfor != null)
             {
-                if (currentEntry.WebsiteAddInfor == null)
-                {
-                    currentEntry.WebsiteAddInfor = new EntryWebsite();
-                }
+                var currentWebsite = currentEntry.WebsiteAddInfor ?? new EntryWebsite();
 
                 //背景图
-                foreach (var item in currentEntry.WebsiteAddInfor.Images)
+                foreach (var item in currentWebsite.Images)
                 {
                     entryWebsite.Images.Add(new EditWebsiteImage
                     {
@@ -2226,7 +2221,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
                 }
 
                 //主要信息
-                entryWebsite.MainInfor = ToolHelper.GetEditingRecordFromContrastData(currentEntry.WebsiteAddInfor, newEntry.WebsiteAddInfor);
+                entryWebsite.MainInfor = ToolHelper.GetEditingRecordFromContrastData(currentWebsite, newEntry.WebsiteAddInfor);
             }
             if (entryWebsite.Images.Any() || entryWebsite.MainInfor.Any())
             {

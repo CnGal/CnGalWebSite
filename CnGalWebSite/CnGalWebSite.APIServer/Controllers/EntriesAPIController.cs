@@ -274,6 +274,32 @@ namespace CnGalWebSite.APIServer.Controllers
             return query;
         }
 
+        protected override object RevisionFields(EditSection part, Entry original, BaseEditModel published)
+        {
+            if (published is not EditAddInforViewModel info) return base.RevisionFields(part, original, published);
+
+            // 表单模板、CV 和制作人员的展示方式取决于主要信息中的类型。
+            // 按实际附加信息校验，避免同批类型修改产生冲突，同时覆盖切换类型后隐藏的旧值。
+            return new
+            {
+                original.Id,
+                Information = original.Information.OrderBy(i => i.Id),
+                Staffs = original.EntryStaffFromEntryNavigation.OrderBy(s => s.EntryStaffId).Select(s => new
+                {
+                    s.EntryStaffId, s.ToEntry, s.Name, s.CustomName, s.Modifier, s.SubordinateOrganization,
+                    s.PositionGeneral, s.PositionOfficial, LinkedName = s.ToEntryNavigation?.Name,
+                    DisplayName = s.ToEntryNavigation?.DisplayName
+                }),
+                Releases = original.Releases.OrderBy(r => r.Id).Select(r => new
+                {
+                    r.Id, r.Name, r.Engine, r.Link, r.GamePlatformTypes, r.PublishPlatformName,
+                    r.PublishPlatformType, r.Time, r.TimeNote, r.Type
+                }),
+                info.Booking,
+                LotteryId = original.Booking?.LotteryId ?? 0
+            };
+        }
+
         protected override async Task<BaseEditModel> ProjectAsync(Entry entry, Operation part) =>
             part switch
             {

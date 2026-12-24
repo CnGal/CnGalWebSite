@@ -96,7 +96,20 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
         }
         else
         {
-            submission.Results = await Task.WhenAll(parts.Select(p => SendAsync(p, p.Get(data), states[p.Operation].Revision, token)));
+            // 附加信息生效时可能补写词条关联，避免它抢先改变本批关联请求的版本。
+            Task<SectionOutcome> SendPartAsync(EditSection p) =>
+                SendAsync(p, p.Get(data), states[p.Operation].Revision, token);
+            var links = parts.FirstOrDefault(p => p.Operation == Operation.EstablishRelevances);
+            var linkWrite = links == null ? null : SendPartAsync(links);
+            submission.Results = await Task.WhenAll(parts.Select(async p =>
+            {
+                if (linkWrite != null)
+                {
+                    if (p == links) return await linkWrite;
+                    if (p.Operation == Operation.EstablishAddInfor) await linkWrite;
+                }
+                return await SendPartAsync(p);
+            }));
         }
         var errors = submission.Results.Where(r => !r.Successful)
             .Select(r => $"{layout[r.Operation].Label} {r.Error ?? "未能确认提交结果，请刷新状态。"}").Distinct().ToArray();

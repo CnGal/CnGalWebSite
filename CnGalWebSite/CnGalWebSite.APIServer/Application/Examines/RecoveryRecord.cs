@@ -14,11 +14,13 @@ internal static class RecoveryRecord
 {
     public static async Task<Examine> ReadAsync(AppDbContext db, EditSection part, Examine record)
     {
-        if (record.Context == null || !Enum.IsDefined(record.Version)) throw new InvalidDataException();
+        if (!Enum.IsDefined(record.Version)) throw new InvalidDataException();
         var op = record.Operation;
+        // 正文直接保存 Markdown 原文，清空正文时可以是 null。其余操作必须有结构化差异。
         if (op is Operation.EstablishMainPage or Operation.EditArticleMainPage or Operation.EditVideoMainPage)
             return record;
 
+        if (record.Context == null) throw new InvalidDataException();
         var json = JObject.Parse(record.Context);
         JToken Field(string name) => json.GetValue(name, StringComparison.OrdinalIgnoreCase);
         var entries = new HashSet<int>();

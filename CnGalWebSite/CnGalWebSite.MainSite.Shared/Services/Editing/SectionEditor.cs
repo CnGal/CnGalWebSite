@@ -94,7 +94,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         SyncEntryType();
         _initial = Clone(_working);
         draft.RestoreSections = RestoreAsync;
-        draft.SaveSections = SaveAsync;
+        draft.CaptureSections = CaptureDraft;
         draft.ResetSections = Reset;
         return draft.RestoreAsync(_working);
     }
@@ -130,29 +130,44 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         token.ThrowIfCancellationRequested();
         if (saved == null) return false;
         if (saved.Owner != owner || saved.Parts == null || saved.Revisions == null) throw new InvalidDataException("草稿身份或格式不匹配");
-        if (saved.Revisions.Keys.Any(op => !_states.ContainsKey(op) || layout[op].Read(saved.Parts)?.Id != form.Data.Id))
+        if (saved.Revisions.Any(pair => string.IsNullOrWhiteSpace(pair.Value) || !_states.ContainsKey(pair.Key) ||
+            layout[pair.Key].Read(saved.Parts)?.Id != form.Data.Id))
             throw new InvalidDataException("草稿分区与当前对象不匹配");
-        _local = saved;
         if (saved.Mode != null && (saved.Mode != form.Mode || saved.GroupRevision != form.GroupRevision))
+        {
+            draft.PreserveStoredDraft();
             toast.Show("草稿未自动恢复", "草稿对应的创建组已变化。", "warning");
+            return true;
+        }
+        _local = saved;
         return form.Recovery == null && MergeDraft();
+    }
+
+    private bool RestorePart(EditSection part)
+    {
+        var op = part.Operation;
+        if (Locked(op) || Conflict(op) || !_local.Revisions.TryGetValue(op, out var revision) ||
+            part.Read(_local.Parts) is not { } value || value.Id != form.Data.Id) return false;
+        var current = _states[op];
+        if (current.Revision != revision)
+        {
+            // 重编仍以驳回稿为准。普通编辑保留作者输入及原版本，核对前禁止提交这一分区。
+            if (form.Recovery != null) return false;
+            _conflicts[op] = current;
+            _states[op] = current with { Revision = revision };
+        }
+        part.Set(_working, Copy(value));
+        _changed.Add(op);
+        _recovered.Remove(op);
+        return true;
     }
 
     private bool MergeDraft()
     {
-        if (_local.Mode != null && (_local.Mode != form.Mode || _local.GroupRevision != form.GroupRevision)) return false;
-        // 只填写提交说明时没有分区版本。若草稿包含分区，仍需至少一个版本匹配才能带入说明。
+        // 只有提交说明或至少恢复了一个分区时才带入说明。
         var merged = _local.Revisions.Count == 0 && !string.IsNullOrEmpty(_local.Note);
         foreach (var part in layout.Sections)
-        {
-            var op = part.Operation;
-            if (Locked(op) || Conflict(op) || _local.Revisions.GetValueOrDefault(op) != _states[op].Revision ||
-                part.Read(_local.Parts) is not { } value || value.Id != form.Data.Id) continue;
-            part.Set(_working, Copy(value));
-            _changed.Add(op);
-            _recovered.Remove(op);
-            merged = true;
-        }
+            merged |= RestorePart(part);
         if (merged) _working.Note = _local.Note;
         SyncEntryType();
         return merged;
@@ -191,7 +206,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         toast.Show("已使用当前版本", $"{part.Label}已切换为当前版本。", "info");
     });
 
-    private async Task SaveAsync(EditDraftStore store, string key, CancellationToken token)
+    private SectionDraft? CaptureDraft()
     {
         foreach (var part in layout.Sections)
         {
@@ -209,8 +224,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
             _local.Mode = form.Mode;
             _local.GroupRevision = form.GroupRevision;
         }
-        if (HasLocal) await store.WriteAsync(key, _local, token);
-        else await store.RemoveAsync(key, token);
+        return HasLocal ? _local : null;
     }
 
     public Task RefreshAsync() => draft.ExclusiveAsync(async () =>
@@ -241,7 +255,8 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
                 var transition = (state.State == EditState.Locked) != Locked(op);
                 var confirmed = _confirmed.Remove(op);
                 var recheck = _recheck.Remove(op);
-                if (!transition && !confirmed && !recheck && (submitting || state.Revision == _states[op].Revision)) continue;
+                var lastSeen = _conflicts.GetValueOrDefault(op) ?? _states[op];
+                if (!transition && !confirmed && !recheck && (submitting || state.Revision == lastSeen.Revision)) continue;
                 allowed.Remove(op);
                 part.Set(form.Data, Copy(part.Get(fresh.Data)));
                 if (form.Recovery != null && fresh.Recovery != null)
@@ -254,13 +269,20 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
                     else part.Set(_working, Copy(part.Get(form.Data)));
                     part.Set(_initial, Copy(part.Get(_working)));
                     _changed.Remove(op);
+                    if (transition && !confirmed && !Locked(op) && form.Recovery == null)
+                        RestorePart(part);
                     if (transition) _pendingReview = true;
                     continue;
                 }
                 // 网络结果未知或其他窗口更新了内容。保留输入和原版本，直到作者看过新版本。
-                if (state.Revision != _states[op].Revision)
+                if (state.Revision != _states[op].Revision || Conflict(op))
                 {
-                    _conflicts[op] = state;
+                    if (state.Revision == _states[op].Revision)
+                    {
+                        _conflicts.Remove(op);
+                        _states[op] = state;
+                    }
+                    else _conflicts[op] = state;
                     var restored = fresh.Recovery == null ? null : part.Read(fresh.Recovery.Parts);
                     part.Set(_initial, Copy(restored ?? part.Get(fresh.Data)));
                 }
@@ -296,6 +318,15 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         _pendingReview = false;
         await draft.SaveSectionsNowAsync();
         var allowed = await RefreshCoreAsync(true);
+        // 类型决定附加信息及关联的字段。冲突未解决时不能按本地类型改写这些分区。
+        if (_working is EstablishEntryViewModel entry && form.Data is EstablishEntryViewModel current &&
+            entry.Main.Type != current.Main.Type &&
+            (Conflict(Operation.EstablishMain) || Conflict(Operation.EstablishAddInfor) || Conflict(Operation.EstablishRelevances)))
+        {
+            allowed.Remove(Operation.EstablishMain);
+            allowed.Remove(Operation.EstablishAddInfor);
+            allowed.Remove(Operation.EstablishRelevances);
+        }
         if (allowed.Count == 0 || !CanSubmit)
         {
             toast.Show("本次未提交", Feedback ?? "请等待分区解锁。", "warning");

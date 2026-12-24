@@ -467,7 +467,7 @@ namespace CnGalWebSite.APIServer.Controllers
             user = await _userRepository.GetAll().AsNoTracking()
                 .Include(s => s.ThirdPartyLoginInfors)
                 .Include(s => s.Certification).ThenInclude(s => s.Entry)
-                .FirstOrDefaultAsync(s => s.Id == user.Id);
+                .FirstOrDefaultAsync(s => s.Id == user.Id) ?? user;
 
             //判断用户是否有待审核的主页编辑记录
             var examine = await _examineService.GetUserInforActiveExamineAsync(user.Id, Operation.EditUserMain);
@@ -487,10 +487,9 @@ namespace CnGalWebSite.APIServer.Controllers
             model.Id = user.Id;
             model.IsShowFavorites = user.IsShowFavotites;
             model.IsShowGameRecord = user.IsShowGameRecord;
-            model.QQAccountName = user.ThirdPartyLoginInfors.FirstOrDefault(s => s.Type == ThirdPartyLoginType.QQ)?.Name;
+            model.QQAccountName = user.ThirdPartyLoginInfors?.FirstOrDefault(s => s.Type == ThirdPartyLoginType.QQ)?.Name;
             model.GroupQQ = user.GroupQQ == 0 ? "" : ToolHelper.GetxxxString(user.GroupQQ.ToString());
             model.LastChangePasswordTime = user.LastChangePasswordTime;
-            var temp = user.ThirdPartyLoginInfors.FirstOrDefault(s => s.Type == ThirdPartyLoginType.QQ);
             model.Ranks = await _rankService.GetUserRankListForEdit(user);
 
 

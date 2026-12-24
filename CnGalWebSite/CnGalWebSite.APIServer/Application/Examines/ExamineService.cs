@@ -4157,6 +4157,25 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 resulte = text.ToString();
             }
 
+            // 作者提交待审稿后可能获得直接编辑权限。沿用原记录及其前置关系，避免旧稿继续待审。
+            if (isAdmin && !isCreating)
+            {
+                var pending = entry switch
+                {
+                    Entry e => await GetUserEntryActiveExamineAsync(e.Id, user.Id, operation),
+                    Article a => await GetUserArticleActiveExamineAsync(a.Id, user.Id, operation),
+                    Video v => await GetUserVideoActiveExamineAsync(v.Id, user.Id, operation),
+                    Tag t => await GetUserTagActiveExamineAsync(t.Id, user.Id, operation),
+                    Periphery p => await GetUserPeripheryActiveExamineAsync(p.Id, user.Id, operation),
+                    ApplicationUser u when u.Id == user.Id => await GetUserInforActiveExamineAsync(user.Id, operation),
+                    FavoriteFolder f => await GetUserFavoriteFolderActiveExamineAsync(f.Id, user.Id, operation),
+                    PlayedGame g => await GetUserPlayedGameActiveExamineAsync(g.Id, user.Id, operation),
+                    _ => null
+                };
+                if (pending != null)
+                    return await UpdatePendingRecordAsync(pending, resulte, note, user);
+            }
+
             //添加到数据库
             if (entry is Entry)
             {
@@ -4250,7 +4269,8 @@ namespace CnGalWebSite.APIServer.Application.Examines
             }
         }
 
-        private async Task<Examine> UpdatePendingRecordAsync(Examine examine, string context, string note = null)
+        private async Task<Examine> UpdatePendingRecordAsync(Examine examine, string context, string note = null,
+            ApplicationUser approvedBy = null)
         {
             if (_dbContext.RecordReadDepth > 0)
                 throw new InvalidOperationException("审核预览和历史回放不能保存数据。");
@@ -4260,26 +4280,44 @@ namespace CnGalWebSite.APIServer.Application.Examines
             note ??= examine.Note;
             var count = await _dbContext.Examines.Where(e => e.Id == examine.Id && e.IsPassed == null &&
                 e.ApplicationUserId == examine.ApplicationUserId && e.Operation == examine.Operation)
-                .ExecuteUpdateAsync(update => update
-                    .SetProperty(e => e.Note, note)
-                    .SetProperty(e => e.Context, context)
-                    .SetProperty(e => e.ApplyTime, applyTime));
+                .ExecuteUpdateAsync(update =>
+                {
+                    update.SetProperty(e => e.Note, note)
+                        .SetProperty(e => e.Context, context)
+                        .SetProperty(e => e.ApplyTime, applyTime);
+                    if (approvedBy != null)
+                        update.SetProperty(e => e.IsPassed, true)
+                            .SetProperty(e => e.PassedTime, applyTime)
+                            .SetProperty(e => e.PassedAdminName, approvedBy.UserName);
+                });
             if (count == 0)
                 throw new InvalidOperationException("该记录已经被审核，不能修改审核状态") { Data = { ["SECTION_CHANGED"] = true } };
 
             examine.Context = context;
             examine.Note = note;
             examine.ApplyTime = applyTime;
+            if (approvedBy != null)
+            {
+                examine.IsPassed = true;
+                examine.PassedTime = applyTime;
+                examine.PassedAdminName = approvedBy.UserName;
+            }
             var tracked = _dbContext.Entry(examine);
             if (tracked.State != EntityState.Detached)
             {
-                // ExecuteUpdate 不同步跟踪器，后续 SaveChanges 不能再次无条件写入这两列。
+                // ExecuteUpdate 不同步跟踪器，后续 SaveChanges 不能再次无条件写入这些列。
                 tracked.Property(e => e.Note).OriginalValue = note;
                 tracked.Property(e => e.Note).IsModified = false;
                 tracked.Property(e => e.Context).OriginalValue = context;
                 tracked.Property(e => e.Context).IsModified = false;
                 tracked.Property(e => e.ApplyTime).OriginalValue = applyTime;
                 tracked.Property(e => e.ApplyTime).IsModified = false;
+                if (approvedBy != null)
+                {
+                    tracked.Property(e => e.IsPassed).OriginalValue = true;
+                    tracked.Property(e => e.PassedTime).OriginalValue = applyTime;
+                    tracked.Property(e => e.PassedAdminName).OriginalValue = approvedBy.UserName;
+                }
             }
             return examine;
         }

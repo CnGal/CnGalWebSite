@@ -154,6 +154,32 @@ public class EntryEditFailureTests
     }
 
     [Test]
+    public async Task AutomaticStaffLinksWaitForExplicitLinksWithoutDelayingOtherSections()
+    {
+        var form = Form();
+        var calls = new System.Collections.Concurrent.ConcurrentQueue<Operation>();
+        var releaseLinks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var fixture = new Fixture(async (request, token) =>
+        {
+            var part = EditLayout.Entry.Sections.Single(p => request.RequestUri!.AbsolutePath == "/api/entries/" + p.Action);
+            calls.Enqueue(part.Operation);
+            if (part.Operation == Operation.EstablishRelevances) await releaseLinks.Task.WaitAsync(token);
+            return Json(HttpStatusCode.OK, """{"successful":true,"outcome":"Applied"}""");
+        });
+        var operations = form.Sections.Select(s => s.Operation).ToArray();
+        var batch = new EditSubmission(form.Mode, null, form.Sections, operations.ToHashSet());
+        var submit = fixture.Command.SubmitEditAsync(new() { Data = form.Data, Submission = batch });
+        try
+        {
+            Assert.That(calls, Is.EquivalentTo(operations.Where(op => op != Operation.EstablishAddInfor)));
+        }
+        finally { releaseLinks.SetResult(); }
+        Assert.That((await submit).Success, Is.True);
+        Assert.That(calls, Is.EquivalentTo(operations));
+        Assert.That(batch.Results.Select(r => r.Operation), Is.EqualTo(operations));
+    }
+
+    [Test]
     public async Task CreationResubmissionOmitsLockedPartsAndSource()
     {
         var form = Form();
@@ -201,12 +227,19 @@ public class EntryEditFailureTests
     {
         public SectionDraft? Saved;
         public bool Fail;
+        public bool FailRead;
+        public int Writes;
         public ILocalStorageService Create()
         {
             var service = DispatchProxy.Create<ILocalStorageService, MainSiteEditorStateTests.ServiceProxy>();
             ((MainSiteEditorStateTests.ServiceProxy)service).Handler = (method, args) =>
             {
-                if (method.Name == "GetItemAsync") return ValueTask.FromResult(Saved);
+                if (method.Name == "GetItemAsync")
+                {
+                    if (FailRead) throw new InvalidOperationException("Storage blocked");
+                    return ValueTask.FromResult(Saved);
+                }
+                Writes++;
                 if (Fail) throw new InvalidOperationException("Storage quota");
                 Saved = method.Name switch
                 {
@@ -218,6 +251,152 @@ public class EntryEditFailureTests
             };
             return service;
         }
+    }
+
+    [Test]
+    public async Task StaleDraftKeepsItsRevisionUntilExplicitResolution()
+    {
+        var storage = new BrowserStorage { Saved = new() { Owner = "author", Mode = EditMode.Existing,
+            Revisions = { [Operation.EstablishMain] = "v0" },
+            Parts = new() { EstablishMain = new() { Id = 7536, Name = "local" } } } };
+        var toast = new CgToastService();
+        EstablishEntryViewModel? working = null;
+        await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
+            () => working, data => working = data);
+        var server = Form();
+        server.Data.Main.Name = "newer";
+        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, server, "author", draft, toast,
+            _ => Task.FromResult(server), (_, _) => throw new AssertionException("No automatic post"));
+        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
+        Assert.That(working!.Main.Name, Is.EqualTo("local"));
+        Assert.That(editor.Conflict(Operation.EstablishMain), Is.True);
+        await editor.RefreshAsync();
+        Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo("v0"));
+        Assert.That(server.Data.Main.Name, Is.EqualTo("newer"));
+        await editor.UseCurrentAsync(Operation.EstablishMain);
+        Assert.That(working.Main.Name, Is.EqualTo("newer"));
+        Assert.That(editor.Conflict(Operation.EstablishMain), Is.False);
+        Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo("v1"));
+    }
+
+    [Test]
+    public async Task ConflictingTypeDoesNotSubmitTypeDependentSections()
+    {
+        var storage = new BrowserStorage { Saved = new() { Owner = "author", Mode = EditMode.Existing,
+            Revisions = { [Operation.EstablishMain] = "v0" },
+            Parts = new() { EstablishMain = new() { Id = 7536, Name = "local", Type = EntryType.Role } } } };
+        var toast = new CgToastService();
+        EstablishEntryViewModel? working = null;
+        await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
+            () => working, data => working = data);
+        var server = Form();
+        server.Data.Main.Type = EntryType.Game;
+        EditSubmission? sent = null;
+        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, server, "author", draft, toast,
+            _ => Task.FromResult(server), (_, batch) =>
+            {
+                sent = batch;
+                return Task.FromResult(SdkResult<long>.Fail("TEST", "Observed"));
+            });
+        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
+        working!.MainPage.Context = "independent edit";
+        await draft.SubmitAsync(async () => await editor.SubmitAsync());
+        Assert.That(sent!.Allowed, Does.Contain(Operation.EstablishMainPage)
+            .And.Not.Contain(Operation.EstablishMain).And.Not.Contain(Operation.EstablishAddInfor)
+            .And.Not.Contain(Operation.EstablishRelevances));
+        Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo("v0"));
+    }
+
+    [TestCase("other")]
+    [TestCase(null)]
+    [TestCase("author")]
+    public async Task SuccessfulOnlineSubmitPreservesDraftWithDifferentOwnerOrGroup(string? owner)
+    {
+        var storage = new BrowserStorage { Saved = new() { Owner = owner,
+            Mode = owner == "author" ? EditMode.ResumeCreation : EditMode.Existing,
+            Revisions = { [Operation.EstablishMain] = "v1" },
+            Parts = new() { EstablishMain = new() { Id = 7536, Name = "unrelated" } } } };
+        var toast = new CgToastService();
+        EstablishEntryViewModel? working = null;
+        await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
+            () => working, data => working = data);
+        var server = Form();
+        server.Data.Main.Name = server.Data.Main.DisplayName = "Game";
+        using var fixture = new Fixture((_, _) => Task.FromResult(Json(HttpStatusCode.OK, """{"successful":true,"outcome":"Pending"}""")));
+        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, server, "author", draft, toast,
+            _ => Task.FromResult(server), (data, batch) => fixture.Command.SubmitEditAsync(new() { Data = data, Submission = batch }));
+        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
+        Assert.That(working!.Main.Name, Is.EqualTo("Game"));
+        working.MainPage.Context = "new text";
+        long? submitted = null;
+        await draft.SubmitAsync(async () => submitted = await editor.SubmitAsync());
+        Assert.That(submitted, Is.EqualTo(7536));
+        Assert.That(storage.Writes, Is.Zero);
+        Assert.That(storage.Saved!.Parts.EstablishMain.Name, Is.EqualTo("unrelated"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task StorageFailureAllowsOnlineRefreshAndSubmitWithoutDeletingUnreadableData(bool readBlocked)
+    {
+        var storage = new BrowserStorage { FailRead = readBlocked, Fail = !readBlocked };
+        var toast = new CgToastService();
+        EstablishEntryViewModel? working = null;
+        await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
+            () => working, data => working = data);
+        using var fixture = new Fixture((_, _) => Task.FromResult(Json(HttpStatusCode.OK, """{"successful":true,"outcome":"Pending"}""")));
+        var server = Form();
+        server.Data.Main.Name = server.Data.Main.DisplayName = "Game";
+        var reads = 0;
+        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, server, "author", draft, toast,
+            _ => { reads++; return Task.FromResult(server); },
+            (data, batch) => fixture.Command.SubmitEditAsync(new() { Data = data, Submission = batch }));
+        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
+        working!.MainPage.Context = "unsaved";
+        await editor.RefreshAsync();
+        Assert.That(reads, Is.EqualTo(2));
+        Assert.That(working.MainPage.Context, Is.EqualTo("unsaved"));
+        long? submitted = null;
+        await draft.SubmitAsync(async () => submitted = await editor.SubmitAsync());
+        Assert.That(submitted, Is.EqualTo(7536));
+        if (readBlocked) Assert.That(storage.Writes, Is.Zero);
+        else Assert.That(storage.Writes, Is.Positive);
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task OrdinaryEditRecoversLocalInputWhenSectionUnlocks(bool changed, bool readBlocked)
+    {
+        var storage = new BrowserStorage { FailRead = readBlocked };
+        var toast = new CgToastService();
+        EstablishEntryViewModel? working = null;
+        var locked = false;
+        var revision = "v1";
+        EditFormResponse<EstablishEntryViewModel> Server()
+        {
+            var form = Form();
+            form.Data.Main.Name = revision == "v1" ? "published" : "updated";
+            form.Sections[0] = new(Operation.EstablishMain, locked ? EditState.Locked : EditState.Normal, revision);
+            return form;
+        }
+        await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
+            () => working, data => working = data);
+        var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, Server(), "author", draft, toast,
+            _ => Task.FromResult(Server()), (_, _) => throw new AssertionException("No writes on refresh"));
+        await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
+        working!.Main.Name = "unsaved";
+        locked = true;
+        await editor.RefreshAsync();
+        Assert.That(working.Main.Name, Is.EqualTo("published"));
+        locked = false;
+        if (changed) revision = "v2";
+        await editor.RefreshAsync();
+        Assert.That(working.Main.Name, Is.EqualTo("unsaved"));
+        Assert.That(editor.Conflict(Operation.EstablishMain), Is.EqualTo(changed));
+        if (changed) await editor.KeepInputAsync(Operation.EstablishMain);
+        Assert.That(editor.Conflict(Operation.EstablishMain), Is.False);
+        if (!readBlocked) Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo(revision));
     }
 
     [Test]

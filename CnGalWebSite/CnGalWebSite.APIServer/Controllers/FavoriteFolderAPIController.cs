@@ -868,9 +868,9 @@ namespace CnGalWebSite.APIServer.Controllers
                     return new Result { Code = "EDIT_FORBIDDEN", Error = "收藏夹不可用" };
                 const Operation op = Operation.EditFavoriteFolderMain;
                 if (await SectionQuery.LockedAsync(_editWork.Db.Examines, model.Id, user.Id, op)) return FolderLocked();
-                var pending = await _editWork.Db.Examines.AsNoTracking()
-                    .Where(e => e.FavoriteFolderId == model.Id && e.ApplicationUserId == user.Id && e.IsPassed == null && e.Operation == op)
-                    .OrderByDescending(e => e.ApplyTime).ThenByDescending(e => e.Id).FirstOrDefaultAsync();
+                var pendingRecords = _editWork.Db.Examines.AsNoTracking()
+                    .Where(e => e.FavoriteFolderId == model.Id && e.ApplicationUserId == user.Id && e.IsPassed == null && e.Operation == op);
+                var pending = await pendingRecords.OrderByDescending(e => e.ApplyTime).ThenByDescending(e => e.Id).FirstOrDefaultAsync();
                 var current = folder;
                 if (pending != null)
                 {
@@ -897,6 +897,8 @@ namespace CnGalWebSite.APIServer.Controllers
                     folder.BriefIntroduction = model.BriefIntroduction;
                     folder.MainImage = model.MainImage;
                     folder.ShowPublicly = false;
+                    // 保存新的私密内容后，旧的公开申请不能再覆盖它。仅撤下本人同一收藏夹的待审稿。
+                    if (pending != null) await pendingRecords.ExecuteDeleteAsync();
                 }
                 if (direct || changed && !model.ShowPublicly)
                 {

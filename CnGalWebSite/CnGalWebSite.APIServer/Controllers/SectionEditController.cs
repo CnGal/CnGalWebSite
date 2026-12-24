@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.DataModel.Helper;
@@ -145,7 +144,7 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             var published = await ProjectAsync(official, op);
             var value = states[op] == EditState.Locked || current == official ? published : await ProjectAsync(current, op);
             part.Set(form, value);
-            response.Sections.Add(new(op, states[op], Revision(part, published, states.Pending(op))));
+            response.Sections.Add(new(op, states[op], Revision(part, official, published, states.Pending(op))));
             if (states[op] == EditState.Locked && states.Pending(op) != null)
                 response.Warnings.Add($"{part.Label}存在多人待审记录，暂时只读。");
         }
@@ -222,24 +221,22 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
     private static string Hash(object value) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));
 
-    private string Revision(EditSection part, BaseEditModel published, Examine pending)
+    private string Revision(EditSection part, TEntity original, BaseEditModel published, Examine pending)
+    {
+        var fields = RevisionFields(part, original, published);
+        return Hash(new { part.Operation, fields, pending?.Id, pending?.Context, pending?.Version });
+    }
+
+    protected virtual object RevisionFields(EditSection part, TEntity original, BaseEditModel published)
     {
         var fields = JsonSerializer.SerializeToNode(published, part.ModelType).AsObject();
-        if (published is EditAddInforViewModel && fields["Informations"] is JsonArray items)
-        {
-            foreach (var item in items.OfType<JsonObject>())
-            {
-                item.Remove("Icon");
-                item.Remove("Description");
-            }
-        }
         fields.Remove(nameof(BaseEditModel.Note));
         if (part.Operation != layout.Main)
         {
             fields.Remove(nameof(BaseEditModel.Name));
             fields.Remove("Type");
         }
-        return Hash(new { part.Operation, fields, pending?.Id, pending?.Context, pending?.Version });
+        return fields;
     }
 
     private static Result Fail(string code, string error) => new() { Code = code, Error = error };
@@ -277,7 +274,8 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             if (access.States.Pending(layout.Main) == null && layout[layout.Main].Read(request.Parts) == null)
                 return Fail("MAIN_REQUIRED", "请等待主要信息解锁后再提交创建申请。");
             var outcomes = new Dictionary<Operation, string>();
-            foreach (var part in layout.Sections)
+            // 应用制作人员或 CV 可能自动建立双向关联。先保存显式关联，再补上自动关联。
+            foreach (var part in layout.Sections.OrderBy(p => p.Operation == Operation.EstablishAddInfor))
             {
                 var value = part.Read(request.Parts);
                 if (value == null) continue;
@@ -339,7 +337,7 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             await ReplayAsync(current, pending);
         }
         async Task<bool> HasConflictAsync() =>
-            version != null && version != Revision(part, await ProjectAsync(original, op), pending);
+            version != null && version != Revision(part, original, await ProjectAsync(original, op), pending);
         Result Unchanged() => new() { Successful = true, Outcome = "Unchanged", Error = input.Id.ToString() };
         // 主要信息是标量表单。先按可编辑字段判等，避免原样回传的旧数据被新增的必填规则阻断。
         if (op == layout.Main && SameMainFields(input, await ProjectAsync(current, op)))

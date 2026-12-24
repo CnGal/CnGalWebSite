@@ -1,9 +1,11 @@
 using System.Reflection;
+using System.Security.Claims;
 using CnGalWebSite.APIServer.Application.Favorites;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.PlayedGames;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.Application.Ranks;
+using CnGalWebSite.APIServer.Configuration;
 using CnGalWebSite.APIServer.Controllers;
 using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.DataModel.Model;
@@ -179,6 +181,199 @@ public class SectionEditTests
             case "peripheries": await Verify(services.Get<PeripheriesAPIController>()); break;
             default: Assert.Fail(); break;
         }
+    }
+
+    [Test]
+    public async Task FirstAuthenticatedReadUsesClaimsWithoutCreatingAProfile()
+    {
+        var resolver = new RealRecordServices(db, new Dictionary<Type, object>
+        {
+            [typeof(IAppHelper)] = services.Get<AppHelper>(),
+            [typeof(IPlayedGameService)] = services.Get<PlayedGameService>(),
+            [typeof(IRankService)] = services.Get<RankService>()
+        });
+        var context = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim("sub", "new"), new Claim("name", "New author"), new Claim("email", "author@example.test")], "Test"))
+            }
+        };
+        var entries = resolver.Get<EntriesAPIController>();
+        entries.ControllerContext = context;
+        Assert.That((await entries.EditMainPageAsync(42)).Value?.Context, Is.EqualTo("Published"));
+        Assert.That((await entries.GetEditFormAsync(42)).Value?.Data.Main.Name, Is.EqualTo("Game"));
+        var games = resolver.Get<PlayedGamesAPIController>();
+        games.ControllerContext = context;
+        Assert.That((await games.EditGameRecordAsync(42)).Value?.GameId, Is.EqualTo(42));
+        var space = resolver.Get<SpaceAPIController>();
+        space.ControllerContext = context;
+        Assert.That((await space.GetEditFormAsync()).Value?.Data.EditUserMain.UserName, Is.EqualTo("New author"));
+        Assert.That(await db.Users.AnyAsync(u => u.Id == "new"), Is.False);
+        context.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "new")]));
+        Assert.That((await entries.GetEditFormAsync(42)).Result, Is.TypeOf<UnauthorizedResult>());
+    }
+
+    [Test]
+    public async Task ParallelFirstWritesUseTheStoredProfileAndDoNotRetryAFailedInsert()
+    {
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("sub", "new"), new Claim("name", "New author"), new Claim("email", "author@example.test")], "Test"))
+        };
+        // 另一个分区在当前请求查完账号后、写入前抢先完成初始化。
+        db.SavingChanges += (_, _) =>
+        {
+            if (!db.ChangeTracker.Entries<ApplicationUser>().Any(e => e.State == EntityState.Added && e.Entity.Id == "new")) return;
+            using var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite(db.Database.GetDbConnection()).Options);
+            other.Add(new ApplicationUser { Id = "new", UserName = "Stored name" });
+            other.SaveChanges();
+        };
+        var profile = await services.Get<AppHelper>().GetAPICurrentUserAsync(http);
+        Assert.That(profile.UserName, Is.EqualTo("Stored name"));
+        Assert.That(db.ChangeTracker.HasChanges(), Is.False);
+        Assert.That(await db.SaveChangesAsync(), Is.Zero);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ChangingTypeAndInformationIsIndependentOfRequestOrder(bool mainFirst)
+    {
+        db.Add(new EntryInformationType { Name = "Role only", Types = [EntryType.Role] });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = Services(db, user, true).Get<EntriesAPIController>();
+        api.ControllerContext = new() { HttpContext = new DefaultHttpContext() };
+        var form = (await api.GetEditFormAsync(42)).Value!;
+        var main = form.Data.Main;
+        var info = form.Data.AddInfor;
+        main.Type = info.Type = EntryType.Role;
+        info.Informations = [new() { Name = "Role only", Value = "new data" }];
+        foreach (var saveMain in new[] { mainFirst, !mainFirst })
+        {
+            db.ChangeTracker.Clear();
+            var op = saveMain ? Operation.EstablishMain : Operation.EstablishAddInfor;
+            api.Request.Headers.IfMatch = $"\"{form.Sections.Single(s => s.Operation == op).Revision}\"";
+            var result = saveMain ? await api.EditMainAsync(main) : await api.EditAddInforAsync(info);
+            Assert.That(result.Value?.Outcome, Is.EqualTo("Applied"), result.Value?.Code);
+        }
+        var saved = await db.Entries.AsNoTracking().Include(e => e.Information).SingleAsync(e => e.Id == 42);
+        Assert.That(saved.Type, Is.EqualTo(EntryType.Role));
+        Assert.That(saved.Information.Single().DisplayValue, Is.EqualTo("new data"));
+
+        // 同一版附加信息不能覆盖已落库的新值。
+        db.ChangeTracker.Clear();
+        api.Request.Headers.IfMatch = form.Sections.Single(s => s.Operation == Operation.EstablishAddInfor).Revision;
+        info.Informations.Single().Value = "stale";
+        Assert.That((await api.EditAddInforAsync(info)).Value?.Code, Is.EqualTo("SECTION_CHANGED"));
+    }
+
+    [Test]
+    public async Task UnchangedSectionsDoNotCreateEmptyBookingOrWebsite()
+    {
+        var api = services.Get<EntriesAPIController>();
+        var form = (await api.GetEditFormAsync(42)).Value!;
+        Assert.That((await api.EditAddInforAsync(form.Data.AddInfor)).Value?.Outcome, Is.EqualTo("Unchanged"));
+        Assert.That((await api.EditWebsiteAsync(form.Data.Website)).Value?.Outcome, Is.EqualTo("Unchanged"));
+        Assert.That(await db.Set<Booking>().AnyAsync(), Is.False);
+        Assert.That(await db.Set<EntryWebsite>().AnyAsync(), Is.False);
+    }
+
+    [Test]
+    public async Task DirectEditorResumesRejectedRoleWithVoiceActor()
+    {
+        var main = Record(EditLayout.Entry, Operation.EstablishMain);
+        main.EntryId = 50;
+        main.Context = """{"Name":"First","DisplayName":"Title","Type":1}""";
+        db.AddRange(new Entry { Id = 50 }, main,
+            new ApplicationUser { Id = new AutomationUsersOptions().ExamineAdminId, UserName = "Automation" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = Services(db, user, true).Get<EntriesAPIController>();
+        var form = (await api.GetEditFormAsync(50, main.Id)).Value!;
+        var parts = form.Recovery.Parts;
+        foreach (var part in EditLayout.Entry.Sections)
+            if (part.Read(parts) == null) part.Write(parts, part.Get(form.Data));
+        parts.EstablishAddInfor.CV = "OtherEntry";
+        var result = (await api.ResumeCreationAsync(50, new ResumeCreationRequest
+        {
+            GroupRevision = form.GroupRevision, Parts = parts,
+            Revisions = form.Sections.ToDictionary(s => s.Operation, s => s.Revision)
+        })).Value!;
+        Assert.That(result.Successful, Is.True, result.Code);
+        var saved = await db.Entries.AsNoTracking().Include(e => e.EntryStaffFromEntryNavigation)
+            .Include(e => e.EntryRelationFromEntryNavigation).SingleAsync(e => e.Id == 50);
+        Assert.That(saved.Type, Is.EqualTo(EntryType.Role));
+        Assert.That(saved.EntryStaffFromEntryNavigation.Single().PositionGeneral, Is.EqualTo(PositionGeneralType.CV));
+        Assert.That(saved.EntryRelationFromEntryNavigation.Single().ToEntry, Is.EqualTo(43));
+    }
+
+    [Test]
+    public async Task DirectSaveSupersedesOnlyTheAuthorsPendingSection()
+    {
+        var pending = Record(EditLayout.Entry, Operation.EstablishMainPage);
+        pending.IsPassed = null;
+        var other = Record(EditLayout.Entry, Operation.EstablishMain, false);
+        other.ApplicationUserId = Author;
+        other.Context = Context(other.Operation);
+        db.AddRange(pending, other);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = Services(db, user, true).Get<EntriesAPIController>();
+        var result = await api.EditMainPageAsync(new EditMainPageViewModel { Id = 42, Context = "Applied", Note = "updated note" });
+        Assert.That(result.Value?.Outcome, Is.EqualTo("Applied"));
+        db.ChangeTracker.Clear();
+        Assert.That((await api.EditMainPageAsync(42)).Value?.Context, Is.EqualTo("Applied"));
+        var form = (await api.GetEditFormAsync(42)).Value!;
+        Assert.That(form.Data.MainPage.Context, Is.EqualTo("Applied"));
+        Assert.That(form.Data.Main.Name, Is.EqualTo("Rejected"));
+        var record = await db.Examines.SingleAsync(e => e.EntryId == 42 && e.Operation == Operation.EstablishMainPage);
+        Assert.That(record.Id, Is.EqualTo(pending.Id));
+        Assert.That(record.IsPassed, Is.True);
+        Assert.That(record.PassedTime, Is.Not.Null);
+        Assert.That(record.PassedAdminName, Is.EqualTo(user.UserName));
+        Assert.That(record.Context, Is.EqualTo("Applied"));
+        Assert.That(record.Note, Is.EqualTo("updated note"));
+    }
+
+    [Test]
+    public async Task RejectedClearOfMarkdownRestoresAnEmptyBody()
+    {
+        var api = services.Get<EntriesAPIController>();
+        var result = await api.EditMainPageAsync(new EditMainPageViewModel { Id = 42, Context = null });
+        Assert.That(result.Value?.Outcome, Is.EqualTo("Pending"));
+        var row = await db.Examines.SingleAsync(e => e.EntryId == 42);
+        Assert.That(row.Context, Is.Null);
+        row.IsPassed = false;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var form = (await api.GetEditFormAsync(42, row.Id)).Value!;
+        Assert.That(form.Data.MainPage.Context, Is.EqualTo("Published"));
+        Assert.That(form.Warnings, Is.Empty);
+        Assert.That(form.Recovery.Parts.EstablishMainPage, Is.Not.Null);
+        Assert.That(form.Recovery.Parts.EstablishMainPage.Context, Is.Null.Or.Empty);
+    }
+
+    [Test]
+    public async Task PrivateImpressionOnlyUpdatesEditTimeOnActualChanges()
+    {
+        db.Add(new PlayedGame { Id = 75, EntryId = 42, ApplicationUserId = Author, LastEditTime = Time,
+            PlayImpressions = "old", ShowPublicly = false, ScoreTime = Time });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<PlayedGamesAPIController>();
+        var model = (await api.EditGameRecordAsync(42)).Value!;
+        Assert.That((await api.EditGameRecordAsync(model)).Value?.Outcome, Is.EqualTo("Unchanged"));
+        Assert.That((await db.Set<PlayedGame>().AsNoTracking().SingleAsync()).LastEditTime, Is.EqualTo(Time));
+        model.PlayImpressions = "new";
+        Assert.That((await api.EditGameRecordAsync(model)).Value?.Successful, Is.True);
+        var saved = await db.Set<PlayedGame>().AsNoTracking().SingleAsync();
+        Assert.That(saved.PlayImpressions, Is.EqualTo("new"));
+        Assert.That(saved.LastEditTime, Is.GreaterThan(Time));
+        Assert.That(saved.ScoreTime, Is.EqualTo(Time));
     }
 
     [Test]
@@ -482,6 +677,51 @@ public class SectionEditTests
         Assert.That(locked.Recovery.Parts.EditFavoriteFolderMain, Is.Null);
         Assert.That((await api.EditFavoriteFolderAsync(restored)).Value?.Code, Is.EqualTo("SECTION_LOCKED"));
         Assert.That((await db.Examines.AsNoTracking().SingleAsync(e => e.Id == Source + 1)).ApplyTime, Is.EqualTo(Time));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ReturningToPublishedImpressionsDoesNotReportSuccessWithAnotherVersionPending(bool publiclyVisible)
+    {
+        db.AddRange(new PlayedGame { Id = 75, EntryId = 42, ApplicationUserId = Author, LastEditTime = Time,
+                PlayImpressions = "original", ShowPublicly = publiclyVisible },
+            new Examine { Id = Source, ApplicationUserId = Author, PlayedGameId = 75, ApplyTime = Time,
+                Operation = Operation.EditPlayedGameMain, Context = """{"PlayImpressions":"pending","ShowPublicly":true}""" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<PlayedGamesAPIController>();
+        var model = (await api.EditGameRecordAsync(42)).Value!;
+        Assert.That(model.PlayImpressions, Is.EqualTo("pending"));
+        model.PlayImpressions = "original";
+        model.ShowPublicly = publiclyVisible;
+        var result = (await api.EditGameRecordAsync(model)).Value!;
+        Assert.That(result.Successful, Is.False);
+        Assert.That(result.Code, Is.EqualTo("PENDING_UNCHANGED"));
+        Assert.That((await api.EditGameRecordAsync(42)).Value?.PlayImpressions, Is.EqualTo("pending"));
+        Assert.That((await db.Set<PlayedGame>().AsNoTracking().SingleAsync()).LastEditTime, Is.EqualTo(Time));
+    }
+
+    [Test]
+    public async Task DirectPrivateFolderEditDoesNotLeaveAnOlderPublicDraftForApproval()
+    {
+        db.AddRange(new FavoriteFolder { Id = 99, Name = "Original", ApplicationUserId = Author, ShowPublicly = false },
+            new Examine { Id = Source, ApplicationUserId = Author, FavoriteFolderId = 99, IsPassed = false,
+                Operation = Operation.EditFavoriteFolderMain, Context = """{"Name":"rejected","ShowPublicly":true}""" },
+            new Examine { Id = Source + 1, ApplicationUserId = Author, FavoriteFolderId = 99, ApplyTime = Time,
+                Operation = Operation.EditFavoriteFolderMain, Context = """{"Name":"pending","ShowPublicly":true}""" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<FavoriteFolderAPIController>();
+        var model = (await api.GetEditFormAsync(99)).Value!.Data;
+        Assert.That(model.ShowPublicly, Is.True);
+        model.ShowPublicly = false;
+        model.Name = "private";
+        Assert.That((await api.EditFavoriteFolderAsync(model)).Value?.Outcome, Is.EqualTo("Applied"));
+        var current = (await api.GetEditFormAsync(99)).Value!.Data;
+        Assert.That(current.ShowPublicly, Is.False);
+        Assert.That(current.Name, Is.EqualTo("private"));
+        Assert.That(await db.Examines.AnyAsync(e => e.FavoriteFolderId == 99 && e.IsPassed == null), Is.False);
+        Assert.That(await db.Examines.AnyAsync(e => e.Id == Source && e.IsPassed == false), Is.True);
     }
 
     [Test]

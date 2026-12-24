@@ -73,7 +73,19 @@ public class SectionEditMySqlTests
             }
             Assert.That(results.Count(r => r.Outcome == "Pending"), Is.EqualTo(1));
             Assert.That(results.Count(r => r.Code == "SECTION_LOCKED"), Is.EqualTo(1));
-            Assert.That(await setup.Examines.CountAsync(), Is.EqualTo(1));
+            var pending = await setup.Examines.AsNoTracking().SingleAsync();
+
+            // 当获胜者随后获得直接编辑权限，保存应复用待审记录并释放该分区的锁。
+            await using var direct = new AppDbContext(options);
+            var owner = await direct.Users.SingleAsync(u => u.Id == pending.ApplicationUserId);
+            var editor = SectionEditTests.Services(direct, owner, true).Get<EntriesAPIController>();
+            var applied = await editor.EditMainPageAsync(new EditMainPageViewModel { Id = 42, Context = "applied" });
+            Assert.That(applied.Value?.Outcome, Is.EqualTo("Applied"));
+            var approved = await setup.Examines.AsNoTracking().SingleAsync();
+            Assert.That(approved.Id, Is.EqualTo(pending.Id));
+            Assert.That(approved.IsPassed, Is.True);
+            Assert.That(approved.Context, Is.EqualTo("applied"));
+            Assert.That((await Save(owner.Id == "one" ? "two" : "one")).Outcome, Is.EqualTo("Pending"));
         }
         finally { await setup.Database.EnsureDeletedAsync(); }
     }

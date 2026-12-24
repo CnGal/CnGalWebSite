@@ -237,9 +237,13 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
                 impressionsChanged = current.ShowPublicly != model.ShowPublicly ||
                     (current.PlayImpressions ?? "") != (model.PlayImpressions ?? "");
+                if (pending != null && impressionsChanged && game.ShowPublicly == model.ShowPublicly &&
+                    (game.PlayImpressions ?? "") == (model.PlayImpressions ?? ""))
+                    return new Result { Code = "PENDING_UNCHANGED", Error = "提交值与正式版本相同，原待审稿仍有效。" };
                 if (!impressionsChanged && !scoreChanged && game.Type == model.Type && game.IsHidden == model.IsHidden)
                     return new Result { Successful = true, Outcome = "Unchanged" };
             }
+            var editedAt = DateTime.Now.ToCstTime();
             if (game == null)
             {
                 game = await _playedGameRepository.InsertAsync(new PlayedGame
@@ -249,8 +253,8 @@ namespace CnGalWebSite.APIServer.Controllers
                     EntryId = model.GameId,
                     IsHidden = model.IsHidden,
 
-                    ScoreTime = DateTime.Now.ToCstTime(),
-                    LastEditTime = DateTime.Now.ToCstTime(),
+                    ScoreTime = editedAt,
+                    LastEditTime = editedAt,
 
                     ScriptSocre = model.ScriptSocre,
                     ShowSocre = model.ShowSocre,
@@ -273,7 +277,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 game.SystemSocre = model.SystemSocre;
                 game.CVSocre = model.CVSocre;
                 game.TotalSocre = model.TotalSocre;
-                game.LastEditTime = DateTime.Now.ToCstTime();
+                game.LastEditTime = editedAt;
 
                 game = await _playedGameRepository.UpdateAsync(game);
 
@@ -313,7 +317,7 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否需要参与抽奖
             if (string.IsNullOrWhiteSpace(game.PlayImpressions) == false)
             {
-                var lotteries = await _lotteryRepository.GetAll().AsNoTracking().Where(s => s.BeginTime < game.LastEditTime && s.IsEnd == false && s.ConditionType == LotteryConditionType.NewGameRecord && s.IsHidden == false).ToListAsync();
+                var lotteries = await _lotteryRepository.GetAll().AsNoTracking().Where(s => s.BeginTime < editedAt && s.IsEnd == false && s.ConditionType == LotteryConditionType.NewGameRecord && s.IsHidden == false).ToListAsync();
                 foreach (var item in lotteries)
                 {
                     try
@@ -338,6 +342,7 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 game.ShowPublicly = model.ShowPublicly;
                 game.PlayImpressions = model.PlayImpressions;
+                game.LastEditTime = editedAt;
 
                 game = await _playedGameRepository.UpdateAsync(game);
 
