@@ -1,0 +1,54 @@
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    # 只列维护中的可部署项目和测试项目，它们引用的公共库会一并检查。
+    # 不用根目录：解决方案里包含无维护项目，而 NuGet 目前不支持 exclude-paths。
+    directories:
+      - /CnGalWebSite/CnGalWebSite.APIServer
+      - /CnGalWebSite/CnGalWebSite.DrawingBed
+      - /CnGalWebSite/CnGalWebSite.ExamineService
+      - /CnGalWebSite/CnGalWebSite.Expo
+      - /CnGalWebSite/CnGalWebSite.IdentityServer
+      - /CnGalWebSite/CnGalWebSite.IdentityServer.Admin.SSR
+      - /CnGalWebSite/CnGalWebSite.Kanban.ChatGPT
+      - /CnGalWebSite/CnGalWebSite.MainSite
+      - /CnGalWebSite/CnGalWebSite.TimedTask
+      - /CnGalWebSite/CnGalWebSite.UnitTest
+      - /CnGalWebSite/CnGalWebSite.WebAssembly
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      nuget:
+        patterns:
+          - "*"
+    ignore:
+      # 大版本需人工评估；不影响安全更新
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+      # 修复版 15.x 更换了许可证，且由 Cnblogs.IdentityServer4 间接引入
+      - dependency-name: AutoMapper
+      # 0.x 小版本常有不兼容改动，升级时需一并确认服务端版本
+      - dependency-name: Meilisearch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"
+    # 已停用的旧工作流
+    exclude-paths:
+      - .github/workflows/build-push-projectapi.yml
+      - .github/workflows/build-push-projectserver.yml
+      - .github/workflows/build-push-server.yml
+      - .github/workflows/docker-image.yml
