@@ -33,13 +33,19 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
       - name: Build solution
-        run: dotnet build CnGalWebSite.sln -c Release -clp:ErrorsOnly
+        run: dotnet build CnGalWebSite.sln -c Release -warnaserror
 
       - name: Build editor test host
-        run: dotnet build ./CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/EditorHost -c Release -clp:ErrorsOnly
+        run: dotnet build ./CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/EditorHost -c Release -warnaserror
 
       - name: Run tests
-        run: dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest -c Release --no-build --filter 'TestCategory!=Browser&FullyQualifiedName!~ExamineBrowserTests'
+        run: dotnet test ./CnGalWebSite/CnGalWebSite.UnitTest -c Release --no-build -warnaserror --filter 'TestCategory!=Browser&FullyQualifiedName!~ExamineBrowserTests'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.x
 
       - name: Test JavaScript interop
-        run: node --experimental-vm-modules --test CnGalWebSite/CnGalWebSite.UnitTest/JavaScript/*.test.mjs
+        working-directory: CnGalWebSite/CnGalWebSite.UnitTest/JavaScript
+        run: node --import ./fail-on-warning.mjs --test *.test.mjs

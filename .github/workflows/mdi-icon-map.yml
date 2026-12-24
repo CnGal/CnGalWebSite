@@ -33,7 +33,7 @@ jobs:
           enable-cache: false
 
       - name: Generate MDI icon map
-        run: uv run mdi_extract.py
+        run: uv run python -W error mdi_extract.py
 
       - name: Check MDI icon map
         run: git diff --exit-code -- CnGalWebSite/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgMdiIconMap.g.cs
