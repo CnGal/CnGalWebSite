@@ -39,7 +39,7 @@ namespace CnGalWebSite.APIServer.Configuration
                 options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
                 options.CircuitBreaker.MinimumThroughput = 4;
-            });
+            }).SelectPipelineByAuthority();
 
             services.AddHttpClient(Llm, client =>
             {

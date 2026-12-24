@@ -7,7 +7,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
-using System.Threading.Channels;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.APIServer.Application.BackgroundTasks
@@ -26,87 +25,52 @@ namespace CnGalWebSite.APIServer.Application.BackgroundTasks
             using var scope = _serviceProvider.CreateScope();
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<BackgroundTask>>();
             var backgroundTaskService = scope.ServiceProvider.GetRequiredService<IBackgroundTaskService>();
-            var channel = Channel.CreateUnbounded<RunTimedTaskModel>(new UnboundedChannelOptions
-            {
-                SingleReader = true
-            });
+            var eventBus = scope.ServiceProvider.GetRequiredService<IEventBusService>();
 
+            async Task HandleTaskAsync(RunTimedTaskModel model)
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                await using var taskScope = _serviceProvider.CreateAsyncScope();
+                var taskService = taskScope.ServiceProvider.GetRequiredService<ITimedTaskService>();
+                // RabbitMQ 预取数为 1，执行完成后才返回并确认消息。
+                await taskService.RunTimedTask(model);
+            }
+
+            // RPC 客户端由 CallRpcAsync 按需初始化，不应阻塞消费或导致重复订阅。
+            var delaySeconds = 5;
             try
             {
-                logger.LogInformation("启动后台任务");
-
-                var eventBusService = scope.ServiceProvider.GetRequiredService<IEventBusService>();
-                await InitializeEventBusWithRetryAsync(eventBusService, channel, logger, stoppingToken);
-
-                backgroundTaskService.Runing();
-
-                await foreach (var model in channel.Reader.ReadAllAsync(stoppingToken))
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    backgroundTaskService.Runing();
                     try
                     {
-                        await using var taskScope = _serviceProvider.CreateAsyncScope();
-                        var taskService = taskScope.ServiceProvider.GetRequiredService<ITimedTaskService>();
-                        await taskService.RunTimedTask(model);
+                        await eventBus.RecieveRunTimedTaskAsync(HandleTaskAsync, stoppingToken);
+                        break;
                     }
                     catch (ConfigurationException ex)
                     {
-                        logger.LogWarning("Skipping task due to configuration: {Section}", ex.Section);
+                        logger.LogWarning(ex, "定时任务未启用，请检查配置 {Section}", ex.Section);
+                        return;
                     }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                     {
-                        logger.LogError(ex, "执行后台定时任务失败：{Type}", model?.Type);
+                        logger.LogWarning(ex, "订阅定时任务失败，将在 {DelaySeconds} 秒后重试", delaySeconds);
+                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
+                        delaySeconds = Math.Min(delaySeconds * 2, 30);
                     }
                 }
+
+                stoppingToken.ThrowIfCancellationRequested();
+                backgroundTaskService.Runing();
+                logger.LogInformation("定时任务订阅成功");
+                await Task.Delay(Timeout.Infinite, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
             }
-            catch (Exception ex) when (ex is not ConfigurationException)
+            finally
             {
-                logger.LogError(ex, "后台任务异常");
                 backgroundTaskService.Fail();
-            }
-        }
-
-        private static async Task InitializeEventBusWithRetryAsync(
-            IEventBusService eventBusService,
-            Channel<RunTimedTaskModel> channel,
-            ILogger logger,
-            CancellationToken stoppingToken)
-        {
-            var delaySeconds = 5;
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                try
-                {
-                    // 定时任务消费（写入 Channel 成功后再由 EventBus ACK）
-                    await eventBusService.RecieveRunTimedTaskAsync(
-                        async model => await channel.Writer.WriteAsync(model, stoppingToken),
-                        stoppingToken);
-
-                    // RPC 远程过程调用客户端
-                    await eventBusService.InitRpcClientAsync(stoppingToken);
-                    logger.LogInformation("Event bus enabled for background tasks");
-                    return;
-                }
-                catch (ConfigurationException ex)
-                {
-                    logger.LogWarning(ex,
-                        "Event bus disabled due to configuration error in section {Section}; timed-task consumer and RPC client were not initialized",
-                        ex.Section);
-                    return;
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "初始化 RabbitMQ 事件总线失败，将在 {DelaySeconds} 秒后重试", delaySeconds);
-                    await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
-                    delaySeconds = Math.Min(delaySeconds * 2, 30);
-                }
             }
         }
     }

@@ -73,20 +73,18 @@ namespace CnGalWebSite.EamineService.Services.SensitiveWords
 
         public List<string> Check(string text)
         {
-            List<string> words;
-            if (string.IsNullOrEmpty(text) || SensitiveWords.Count == 0)
+            if (string.IsNullOrEmpty(text))
             {
-                words = new List<string>();
+                return [];
             }
-            else if (_searchValues != null && text.AsSpan().IndexOfAny(_searchValues) < 0)
+            if (_searchValues == null)
             {
-                words = new List<string>();
-            }
-            else
-            {
-                words = text.FindStringListInText(SensitiveWords);
+                throw new InvalidOperationException("敏感词库尚未加载，无法完成检查");
             }
 
+            List<string> words = text.AsSpan().IndexOfAny(_searchValues) < 0
+                ? []
+                : text.FindStringListInText(SensitiveWords);
             if (words.Count == 0)
             {
                 _logger.LogInformation("未发现敏感词：{}", text.Length >= 30 ? ($"{text[..30].Replace("\n", "\n      ")}......") : text);

@@ -54,9 +54,9 @@ namespace CnGalWebSite.DataModel.ViewModel.Lotteries
 
     public class ExportLotteryDataModel
     {
-        public List<ExportLotteryWinnerModel> winners = new List<ExportLotteryWinnerModel>();
-        public List<ExportLotteryPrizeModel> prizes = new List<ExportLotteryPrizeModel>();
-        public List<ExportLotteryTicketModel> tickets = new List<ExportLotteryTicketModel>();
+        public List<ExportLotteryWinnerModel> winners { get; set; } = new();
+        public List<ExportLotteryPrizeModel> prizes { get; set; } = new();
+        public List<ExportLotteryTicketModel> tickets { get; set; } = new();
     }
 
     public class ExportLotteryWinnerModel

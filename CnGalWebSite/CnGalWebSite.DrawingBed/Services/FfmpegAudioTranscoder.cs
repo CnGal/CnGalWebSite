@@ -107,19 +107,10 @@ namespace CnGalWebSite.DrawingBed.Services
                 return "ffprobe";
             }
 
-            var isPosixStyle = ffmpegPath.Contains('/') && !ffmpegPath.Contains('\\');
-            var fileName = Path.GetFileName(ffmpegPath);
-            var isExe = fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
-            var probeName = isExe ? "ffprobe.exe" : "ffprobe";
-            var directory = Path.GetDirectoryName(ffmpegPath);
-            if (!string.IsNullOrWhiteSpace(directory))
-            {
-                return isPosixStyle
-                    ? $"{directory.Replace('\\', '/').TrimEnd('/')}/{probeName}"
-                    : Path.Combine(directory, probeName);
-            }
-
-            return probeName;
+            // 配置可能来自另一种操作系统，保留原路径的目录和分隔符。
+            var start = ffmpegPath.AsSpan().LastIndexOfAny('/', '\\') + 1;
+            var probeName = ffmpegPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? "ffprobe.exe" : "ffprobe";
+            return ffmpegPath[..start] + probeName;
         }
 
         internal static IReadOnlyList<string> BuildTranscodeArguments(string inputPath, string outputPath) =>

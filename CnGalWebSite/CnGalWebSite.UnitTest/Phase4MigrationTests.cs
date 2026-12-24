@@ -4,6 +4,7 @@ using CnGalWebSite.APIServer.Configuration;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DrawingBed.Services;
+using CnGalWebSite.EventBus.Configuration;
 using CnGalWebSite.EventBus.Models;
 using CnGalWebSite.EventBus.Services;
 using CnGalWebSite.Expo.Oidc;
@@ -194,6 +195,30 @@ namespace CnGalWebSite.UnitTest
             Assert.That((await store.GetTokenAsync(user)).Succeeded, Is.False);
         }
 
+        [Test]
+        public async Task AdminTokenStore_RefreshAndLogoutAreScopedToEachLogin()
+        {
+            var store = new ServerSideTokenStore(new InMemoryTokenStoreService(new()), new ConfigurationBuilder().Build());
+            var first = CreatePrincipal("admin-1", null);
+            var second = CreatePrincipal("admin-1", null);
+            await store.StoreTokenAsync(first, CreateSampleUserToken("one", "refresh-1"));
+            await store.StoreTokenAsync(second, CreateSampleUserToken("two", "refresh-2"));
+
+            // 模拟 Cookie 反序列化后用新的 ClaimsPrincipal 刷新令牌。
+            var restored = new ClaimsPrincipal(new ClaimsIdentity(first.Claims, "cookies"));
+            var firstResult = await store.GetTokenAsync(restored);
+            Assert.That(firstResult.WasSuccessful(out var original), Is.True);
+            Assert.That(original?.TokenForSpecifiedParameters?.AccessToken.ToString(), Is.EqualTo("one"));
+            await store.StoreTokenAsync(restored, CreateSampleUserToken("updated", "refresh-3"));
+            Assert.That((await store.GetTokenAsync(first)).WasSuccessful(out var updated), Is.True);
+            Assert.That(updated?.TokenForSpecifiedParameters?.AccessToken.ToString(), Is.EqualTo("updated"));
+            await store.ClearTokenAsync(restored);
+            Assert.That((await store.GetTokenAsync(first)).Succeeded, Is.False);
+            Assert.That((await store.GetTokenAsync(second)).WasSuccessful(out var remaining), Is.True);
+            Assert.That(remaining?.TokenForSpecifiedParameters?.AccessToken.ToString(), Is.EqualTo("two"));
+            Assert.That((await store.GetTokenAsync(CreatePrincipal("admin-1", null))).Succeeded, Is.False);
+        }
+
         // ===================== M2: RabbitMQ 7.3.1 EventBus =====================
 
         [Test]
@@ -246,6 +271,24 @@ namespace CnGalWebSite.UnitTest
                 Assert.That(created[1].DisposeCount, Is.EqualTo(1));
                 Assert.That(created[2].DisposeCount, Is.EqualTo(1));
             });
+        }
+
+        [Test]
+        public async Task EventBusRabbitMQ_RpcDuringRecoveryPreservesTheSubscriptionConnection()
+        {
+            var state = new FakeChannelState { IsOpen = false };
+            var connection = DispatchProxy.Create<IConnection, FakeChannelProxy>();
+            ((FakeChannelProxy)(object)connection).State = state;
+            await using var bus = new EventBusRabbitMQ(Options.Create(new RabbitMqOptions()), NullLogger<EventBusRabbitMQ>.Instance);
+            var field = typeof(EventBusRabbitMQ).GetField("_connection", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            field.SetValue(bus, connection);
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => bus.InitRpcClientAsync());
+            Assert.ThrowsAsync<InvalidOperationException>(() => bus.CallRpcAsync<string, string>("echo", "ping"));
+            Assert.That(field.GetValue(bus), Is.SameAs(connection));
+            Assert.That(state.DisposeCount, Is.Zero);
+            await bus.DisposeAsync();
+            Assert.That(state.DisposeCount, Is.EqualTo(1));
         }
 
         [Test]
@@ -391,6 +434,57 @@ namespace CnGalWebSite.UnitTest
         }
 
         [Test]
+        public async Task KanbanChatGPTService_ToolFailureStopsRequestsAndIsNeverCached()
+        {
+            var tool = AIFunctionFactory.Create((Func<string>)(() => throw new InvalidOperationException("offline")), "lookup");
+            var client = new ScriptedChatClient([CreateToolCallResponse("c1", "lookup", new Dictionary<string, object?>())]);
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+            using var service = CreateKanbanChatGptService(client, cache, [tool], 5);
+            var input = new List<ChatCompletionMessage> { new() { Role = "user", Content = "lookup" } };
+            var result = await service.SendMessages(input);
+
+            Assert.That(result.Success, Is.False);
+            Assert.That(client.Calls, Is.EqualTo(1));
+            Assert.That(service.TryGetCache(input), Is.Null);
+        }
+
+        [TestCase(false, 33, "66.0%（33）")]
+        [TestCase(true, 36, "60.0%（36）")]
+        public async Task KanbanChatClient_MapsVendorUsageOnEachSdkResponse(bool useTool, long hits, string summary)
+        {
+            var calls = 0;
+            var http = new SingleHandlerHttpClientFactory(new DelegateHttpHandler(async request =>
+            {
+                await Task.Yield();
+                calls++;
+                var body = useTool && calls == 1 ? """
+                    {"id":"first","model":"deepseek-flash","object":"chat.completion","created":1890000000,
+                     "choices":[{"index":0,"message":{"role":"assistant","tool_calls":[
+                       {"id":"c1","type":"function","function":{"name":"lookup","arguments":"{}"}}]},"finish_reason":"tool_calls"}],
+                     "usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15,"prompt_cache_hit_tokens":3}}
+                    """ : """
+                    {"id":"demo","model":"deepseek-flash","object":"chat.completion","created":1890000000,
+                     "choices":[{"index":0,"message":{"role":"assistant","content":"OK"},"finish_reason":"stop"}],
+                     "usage":{"prompt_tokens":50,"completion_tokens":5,"total_tokens":55,"prompt_cache_hit_tokens":33}}
+                    """;
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            }));
+            var options = Options.Create(new CnGalWebSite.Kanban.ChatGPT.Configuration.ChatGptOptions
+            {
+                BaseAddress = "https://mock.invalid", ApiKey = "test"
+            });
+            var raw = new KanbanChatClientFactory(http, options).CreateChatClient();
+            using var client = new ChatClientBuilder(raw).UseFunctionInvocation().Build();
+            var response = await client.GetResponseAsync("hello", new ChatOptions
+            {
+                Tools = [AIFunctionFactory.Create(() => "result", "lookup")]
+            });
+            Assert.That(calls, Is.EqualTo(useTool ? 2 : 1));
+            Assert.That(response.Usage?.CachedInputTokenCount, Is.EqualTo(hits));
+            Assert.That(ChatGPTService.FormatUsageSummary(response.Usage), Does.Contain(summary));
+        }
+
+        [Test]
         public async Task KanbanChatGPTService_DetectsDuplicateToolCallsWithoutMutatingInput()
         {
             var tool = AIFunctionFactory.Create((string q) => $"result:{q}", "echo_tool", "echo");
@@ -454,7 +548,7 @@ namespace CnGalWebSite.UnitTest
                 OutputTokenCount = 0,
                 TotalTokenCount = 0,
             };
-            var zeroSummary = ChatGPTService.FormatUsageSummary(zeroUsage, deepSeekCacheHitTokens: 0);
+            var zeroSummary = ChatGPTService.FormatUsageSummary(zeroUsage);
             Assert.That(zeroSummary, Does.Contain("回复占比 0.0%"));
             Assert.That(zeroSummary, Does.Contain("命中缓存 0.0%"));
             Assert.That(zeroSummary, Does.Not.Contain("NaN"));
@@ -462,10 +556,11 @@ namespace CnGalWebSite.UnitTest
             var normalUsage = new UsageDetails
             {
                 InputTokenCount = 200,
+                CachedInputTokenCount = 150,
                 OutputTokenCount = 50,
                 TotalTokenCount = 250,
             };
-            var normalSummary = ChatGPTService.FormatUsageSummary(normalUsage, deepSeekCacheHitTokens: 150);
+            var normalSummary = ChatGPTService.FormatUsageSummary(normalUsage);
             Assert.That(normalSummary, Does.Contain("消耗 250 Token"));
             Assert.That(normalSummary, Does.Contain("回复占比 20.0%（50）"));
             Assert.That(normalSummary, Does.Contain("命中缓存 75.0%（150）"));
@@ -542,6 +637,79 @@ namespace CnGalWebSite.UnitTest
             }
         }
 
+        [Test]
+        public async Task JsonFileStorage_KeepsCollidingAndReservedKeysSeparate()
+        {
+            var dir = Directory.CreateTempSubdirectory("cngal-keys-");
+            try
+            {
+                var options = Options.Create(new PersistentStorageOptions { Directory = dir.FullName });
+                await using (var storage = new JsonFileStorage(options, NullLogger<JsonFileStorage>.Instance))
+                {
+                    await storage.SaveAsync("a/b", "one");
+                    await storage.SaveAsync("a_b", "two");
+                    await storage.SaveAsync("_metadata", "data");
+                    await storage.SaveAsync("a/b", "updated");
+                    await storage.DeleteAsync("a_b");
+                }
+
+                await using var reopened = new JsonFileStorage(options, NullLogger<JsonFileStorage>.Instance);
+                Assert.That(await reopened.LoadAsync<string>("a/b"), Is.EqualTo("updated"));
+                Assert.That(await reopened.LoadAsync<string>("_metadata"), Is.EqualTo("data"));
+                Assert.That(await reopened.ExistsAsync("a_b"), Is.False);
+                Assert.That(dir.GetFiles(), Has.Length.EqualTo(3));
+            }
+            finally
+            {
+                dir.Delete(recursive: true);
+            }
+        }
+
+        [Test]
+        public async Task JsonFileStorage_BrokenIndexBlocksWritesAndIsRetriedAfterRecovery()
+        {
+            var dir = Directory.CreateTempSubdirectory("cngal-index-");
+            try
+            {
+                var options = Options.Create(new PersistentStorageOptions { Directory = dir.FullName });
+                JsonFileStorage Open() => new(options, NullLogger<JsonFileStorage>.Instance);
+                await using (var initial = Open())
+                {
+                    await initial.SaveAsync("first", "original");
+                }
+
+                var path = Path.Combine(dir.FullName, "_metadata.json");
+                var index = await File.ReadAllTextAsync(path);
+                await File.WriteAllTextAsync(path, "{");
+                await using (var storage = Open())
+                {
+                    Assert.That(await storage.LoadAsync<string>("first"), Is.Null);
+                    Assert.ThrowsAsync<JsonException>(() => storage.SaveAsync("second", "another"));
+                    Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo("{"));
+                    await File.WriteAllTextAsync(path, index);
+                    Assert.That(await storage.LoadAsync<string>("first"), Is.EqualTo("original"));
+                    await storage.SaveAsync("second", "another");
+
+                    // 索引无法原子替换时，更新必须失败，且旧值仍然可读。
+                    File.Move(path, path + ".bak");
+                    Directory.CreateDirectory(path);
+                    Assert.ThrowsAsync(Is.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>(),
+                        () => storage.SaveAsync("first", "uncommitted"));
+                    Directory.Delete(path);
+                    File.Move(path + ".bak", path);
+                    Assert.That(await storage.LoadAsync<string>("first"), Is.EqualTo("original"));
+                }
+
+                await using var reopened = Open();
+                Assert.That(await reopened.ListKeysAsync(), Is.EquivalentTo(new[] { "first", "second" }));
+                Assert.That(await reopened.LoadAsync<string>("first"), Is.EqualTo("original"));
+            }
+            finally
+            {
+                dir.Delete(recursive: true);
+            }
+        }
+
         // ===================== M5: FFmpeg Process Transcoder & RSSHelper =====================
 
         [Test]
@@ -553,6 +721,9 @@ namespace CnGalWebSite.UnitTest
                 Assert.That(FfmpegAudioTranscoder.ResolveFfmpegPath("", isLinuxOverride: false), Is.EqualTo("ffmpeg"));
 
                 Assert.That(FfmpegAudioTranscoder.ResolveFfprobePath(@"E:\Tools\ffmpeg\bin\ffmpeg.exe"), Is.EqualTo(@"E:\Tools\ffmpeg\bin\ffprobe.exe"));
+                Assert.That(FfmpegAudioTranscoder.ResolveFfprobePath(@"\\server\media tools\ffmpeg.EXE"), Is.EqualTo(@"\\server\media tools\ffprobe.exe"));
+                Assert.That(FfmpegAudioTranscoder.ResolveFfprobePath("C:/Media/ffmpeg.exe"), Is.EqualTo("C:/Media/ffprobe.exe"));
+                Assert.That(FfmpegAudioTranscoder.ResolveFfprobePath("/ffmpeg"), Is.EqualTo("/ffprobe"));
                 Assert.That(FfmpegAudioTranscoder.ResolveFfprobePath("/usr/bin/ffmpeg"), Is.EqualTo("/usr/bin/ffprobe"));
                 Assert.That(FfmpegAudioTranscoder.ResolveFfprobePath("ffmpeg"), Is.EqualTo("ffprobe"));
             });
@@ -822,12 +993,14 @@ namespace CnGalWebSite.UnitTest
         private sealed class ScriptedChatClient(IEnumerable<ChatResponse> responses) : IChatClient
         {
             private readonly Queue<ChatResponse> _queue = new(responses);
+            public int Calls { get; private set; }
 
             public Task<ChatResponse> GetResponseAsync(
                 IEnumerable<ChatMessage> messages,
                 ChatOptions? options = null,
                 CancellationToken cancellationToken = default)
             {
+                Calls++;
                 return Task.FromResult(_queue.Count > 0 ? _queue.Dequeue() : new ChatResponse(new ChatMessage(ChatRole.Assistant, "done")));
             }
 

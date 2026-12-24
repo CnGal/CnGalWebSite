@@ -29,16 +29,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SensitiveWords
             {
                 Texts = texts
             });
-            return result?.Words ?? new List<string>();
+            return result?.Words ?? throw new InvalidOperationException("敏感词服务未返回有效检查结果");
         }
 
-        public async Task<List<string>> Check(string text)
-        {
-            var result = await _eventBusService.CallSensitiveWordsCheck(new EventBus.Models.SensitiveWordsCheckModel
-            {
-                Texts = [text]
-            });
-            return result?.Words ?? new List<string>();
-        }
+        public Task<List<string>> Check(string text) => Check([text]);
     }
 }

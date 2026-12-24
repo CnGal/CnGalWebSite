@@ -231,7 +231,6 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             var chatOptions = DeepSeekCompatibilityPolicy.CreateChatOptions(_chatGptOptions.Model, 1.3f, tools);
 
             var maxDepth = Math.Max(1, _chatGptOptions.MaxRecursionDepth);
-            DeepSeekUsageTracker.LastCacheHitTokens = null;
 
             using var rawClient = _chatClientFactory.CreateChatClient();
             using var guardedClient = new ToolLoopGuardChatClient(rawClient, maxDepth, _logger);
@@ -241,6 +240,8 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
                     .UseFunctionInvocation(configure: fi =>
                     {
                         fi.MaximumIterationsPerRequest = maxDepth;
+                        // 工具失败由本服务处理，禁止将错误回送模型后继续计费并缓存回复。
+                        fi.MaximumConsecutiveErrorsPerRequest = 0;
                         fi.AllowConcurrentInvocation = false;
                         fi.IncludeDetailedErrors = false;
                         fi.FunctionInvoker = async (context, ct) =>
@@ -301,7 +302,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }
 
             var reply = response.Text;
-            LogUsage(reply, response.Usage, DeepSeekUsageTracker.LastCacheHitTokens);
+            LogUsage(reply, response.Usage);
 
             if (string.IsNullOrWhiteSpace(reply))
             {
@@ -329,7 +330,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             };
         }
 
-        internal static string FormatUsageSummary(UsageDetails? usage, long? deepSeekCacheHitTokens)
+        internal static string FormatUsageSummary(UsageDetails? usage)
         {
             if (usage == null)
             {
@@ -339,7 +340,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             var totalTokens = usage.TotalTokenCount ?? 0;
             var outputTokens = usage.OutputTokenCount ?? 0;
             var inputTokens = usage.InputTokenCount ?? 0;
-            var cacheHitTokens = usage.CachedInputTokenCount ?? deepSeekCacheHitTokens ?? 0;
+            var cacheHitTokens = usage.CachedInputTokenCount ?? 0;
 
             var outputPercent = totalTokens > 0
                 ? (outputTokens * 100.0 / totalTokens).ToString("0.0", CultureInfo.InvariantCulture)
@@ -351,11 +352,11 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             return $"消耗 {totalTokens} Token，回复占比 {outputPercent}%（{outputTokens}），命中缓存 {cachePercent}%（{cacheHitTokens}）";
         }
 
-        private void LogUsage(string? reply, UsageDetails? usage, long? deepSeekCacheHitTokens)
+        private void LogUsage(string? reply, UsageDetails? usage)
         {
             if (usage != null)
             {
-                _logger.LogInformation("收到ChatGPT的回复：{Reply}\n      {UsageSummary}", reply, FormatUsageSummary(usage, deepSeekCacheHitTokens));
+                _logger.LogInformation("收到ChatGPT的回复：{Reply}\n      {UsageSummary}", reply, FormatUsageSummary(usage));
             }
             else
             {

@@ -13,6 +13,7 @@ namespace CnGalWebSite.EventBus.Models
 
     public class SensitiveWordsResultModel
     {
+        [System.Text.Json.Serialization.JsonRequired]
         public List<string> Words { get; set; } = [];
     }
 }

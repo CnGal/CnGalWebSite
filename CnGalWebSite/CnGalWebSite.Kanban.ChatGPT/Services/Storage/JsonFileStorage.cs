@@ -2,7 +2,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -22,7 +21,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.Storage
         private readonly ILogger<JsonFileStorage> _logger;
         private readonly string _storageDirectory;
         private readonly JsonSerializerOptions _jsonOptions;
-        private readonly ConcurrentDictionary<string, StorageMetadata> _metadata = new();
+        private Dictionary<string, StorageMetadata> _metadata = new();
         private readonly SemaphoreSlim _fileLock = new(1, 1);
         private readonly CancellationTokenSource _cleanupCts = new();
         private readonly Task _cleanupLoopTask;
@@ -75,11 +74,14 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.Storage
                 await EnsureInitializedLockedAsync().ConfigureAwait(false);
 
                 var fileName = $"{GetSafeFileName(key)}.json";
+                // 在索引提交之前，旧文件必须仍然可读。也不能覆盖同名的其他键或索引本身。
+                if (fileName.Equals("_metadata.json", StringComparison.OrdinalIgnoreCase)
+                    || File.Exists(Path.Combine(_storageDirectory, fileName)))
+                {
+                    fileName = $"{Guid.NewGuid():N}.json";
+                }
+
                 var filePath = Path.Combine(_storageDirectory, fileName);
-
-                var json = JsonSerializer.Serialize(data, _jsonOptions);
-                await WriteFileAtomicAsync(filePath, json).ConfigureAwait(false);
-
                 var now = DateTime.UtcNow;
                 var metadata = new StorageMetadata
                 {
@@ -89,8 +91,23 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.Storage
                     FilePath = fileName,
                 };
 
-                _metadata.AddOrUpdate(key, metadata, (_, _) => metadata);
-                await SaveMetadataLockedAsync().ConfigureAwait(false);
+                _metadata.TryGetValue(key, out var previous);
+                var json = JsonSerializer.Serialize(data, _jsonOptions);
+                await WriteFileAtomicAsync(filePath, json).ConfigureAwait(false);
+                try
+                {
+                    await CommitMetadataLockedAsync(new(_metadata) { [key] = metadata }).ConfigureAwait(false);
+                }
+                catch
+                {
+                    TryDeleteUnusedFile(metadata);
+                    throw;
+                }
+
+                if (previous != null)
+                {
+                    TryDeleteUnusedFile(previous);
+                }
 
                 _logger.LogDebug("数据已保存，键：{Key}，文件：{FileName}", key, fileName);
             }
@@ -133,8 +150,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.Storage
                 var filePath = ResolveFilePath(metadata);
                 if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
                 {
-                    _metadata.TryRemove(key, out _);
-                    await SaveMetadataLockedAsync().ConfigureAwait(false);
+                    await DeleteInternalLockedAsync(key).ConfigureAwait(false);
                     return default;
                 }
 
@@ -315,69 +331,63 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.Storage
                 return;
             }
 
-            _initialized = true;
             var metadataPath = Path.Combine(_storageDirectory, "_metadata.json");
-            if (!File.Exists(metadataPath))
-            {
-                return;
-            }
-
             try
             {
                 var json = await File.ReadAllTextAsync(metadataPath).ConfigureAwait(false);
                 var metadata = JsonSerializer.Deserialize<Dictionary<string, StorageMetadata>>(json, _jsonOptions);
-                if (metadata != null)
+                if (metadata == null || metadata.Values.Any(value => value == null))
                 {
-                    foreach (var kvp in metadata)
-                    {
-                        _metadata.TryAdd(kvp.Key, kvp.Value);
-                    }
+                    throw new JsonException("存储索引无效");
                 }
 
-                _logger.LogDebug("加载了 {Count} 条元数据", _metadata.Count);
+                _metadata = metadata;
             }
-            catch (Exception ex)
+            catch (FileNotFoundException)
             {
-                _logger.LogError(ex, "加载元数据失败");
+                // 只有首次使用时允许从空索引开始，读写冲突或格式损坏应阻止写入。
             }
+
+            _initialized = true;
+            _logger.LogDebug("加载了 {Count} 条元数据", _metadata.Count);
         }
 
         private async Task DeleteInternalLockedAsync(string key)
         {
-            if (!_metadata.TryRemove(key, out var metadata))
+            if (!_metadata.TryGetValue(key, out var metadata))
             {
                 return;
             }
 
-            try
-            {
-                var filePath = ResolveFilePath(metadata);
-                if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-
-                await SaveMetadataLockedAsync().ConfigureAwait(false);
-                _logger.LogDebug("数据已删除，键：{Key}", key);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "删除数据失败，键：{Key}", key);
-            }
+            var next = new Dictionary<string, StorageMetadata>(_metadata);
+            next.Remove(key);
+            await CommitMetadataLockedAsync(next).ConfigureAwait(false);
+            TryDeleteUnusedFile(metadata);
         }
 
-        private async Task SaveMetadataLockedAsync()
+        private async Task CommitMetadataLockedAsync(Dictionary<string, StorageMetadata> next)
         {
-            var metadataPath = Path.Combine(_storageDirectory, "_metadata.json");
+            var json = JsonSerializer.Serialize(next, _jsonOptions);
+            await WriteFileAtomicAsync(Path.Combine(_storageDirectory, "_metadata.json"), json).ConfigureAwait(false);
+            _metadata = next;
+        }
+
+        private void TryDeleteUnusedFile(StorageMetadata metadata)
+        {
             try
             {
-                var snapshot = _metadata.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-                var json = JsonSerializer.Serialize(snapshot, _jsonOptions);
-                await WriteFileAtomicAsync(metadataPath, json).ConfigureAwait(false);
+                var fileName = Path.GetFileName(metadata.FileName ?? metadata.FilePath);
+                if (string.IsNullOrEmpty(fileName) || fileName.Equals("_metadata.json", StringComparison.OrdinalIgnoreCase)
+                    || _metadata.Values.Any(m => string.Equals(Path.GetFileName(m.FileName ?? m.FilePath), fileName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return;
+                }
+
+                File.Delete(Path.Combine(_storageDirectory, fileName));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                _logger.LogError(ex, "保存元数据失败");
+                _logger.LogWarning(ex, "清理未引用的存储文件失败");
             }
         }
 

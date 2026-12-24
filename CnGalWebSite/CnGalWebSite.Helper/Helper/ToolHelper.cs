@@ -707,14 +707,17 @@ namespace CnGalWebSite.DataModel.Helper
             return model;
         }
 
-        private static List<T> PurgeInPlace<T, TKey>(List<T> items, Func<T, TKey> keySelector)
+        private static List<T> PurgeInPlace<T, TKey>(List<T> items, Func<T, TKey> keySelector, bool keepFirst = false)
         {
             if (items == null || items.Count <= 1)
             {
                 return items;
             }
 
-            var distinct = items.DistinctBy(keySelector).ToList();
+            // 兼容历史审核差异，保留最后一次提交的值及其在原列表中的顺序。
+            var distinct = keepFirst
+                ? items.DistinctBy(keySelector).ToList()
+                : items.AsEnumerable().Reverse().DistinctBy(keySelector).Reverse().ToList();
             if (distinct.Count != items.Count)
             {
                 items.Clear();
@@ -756,7 +759,7 @@ namespace CnGalWebSite.DataModel.Helper
         /// 词条 附加信息 的 额外信息列表 清理相同项目
         /// </summary>
         public static List<BasicEntryInformationAdditional> Purge(this List<BasicEntryInformationAdditional> informations) =>
-            PurgeInPlace(informations, s => s.DisplayName);
+            PurgeInPlace(informations, s => s.DisplayName, keepFirst: true);
 
         /// <summary>
         /// 词条 相册 的 列表 清理相同项目

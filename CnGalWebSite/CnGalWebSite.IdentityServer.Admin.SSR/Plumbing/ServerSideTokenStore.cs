@@ -17,6 +17,7 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Plumbing;
 /// </summary>
 public class ServerSideTokenStore : IUserTokenStore
 {
+    private const string SessionClaimType = "urn:cngal:ids-admin:session";
     private readonly ITokenStoreService _tokenStoreService;
     private readonly IConfiguration _configuration;
 
@@ -31,13 +32,13 @@ public class ServerSideTokenStore : IUserTokenStore
         UserTokenRequestParameters? parameters = null,
         CancellationToken ct = default)
     {
-        var sub = user?.Claims?.GetUserId();
-        if (string.IsNullOrWhiteSpace(sub))
+        var key = GetSessionKey(user);
+        if (key == null)
         {
             return;
         }
 
-        await _tokenStoreService.DeleteAsync(sub, ct);
+        await _tokenStoreService.DeleteAsync(key, ct);
     }
 
     public async Task<TokenResult<TokenForParameters>> GetTokenAsync(
@@ -50,13 +51,13 @@ public class ServerSideTokenStore : IUserTokenStore
             return TokenResult.Failure("User is not authenticated.");
         }
 
-        var sub = user.Claims?.GetUserId();
-        if (string.IsNullOrWhiteSpace(sub))
+        var key = GetSessionKey(user);
+        if (key == null)
         {
-            return TokenResult.Failure("No subject claim found for user.");
+            return TokenResult.Failure("No token store session found.");
         }
 
-        var value = await _tokenStoreService.GetAsync(sub, ct);
+        var value = await _tokenStoreService.GetAsync(key, ct);
         if (value == null || string.IsNullOrWhiteSpace(value.AccessToken))
         {
             return TokenResult.Failure("No stored token found for user.");
@@ -98,18 +99,43 @@ public class ServerSideTokenStore : IUserTokenStore
         UserTokenRequestParameters? parameters = null,
         CancellationToken ct = default)
     {
-        var sub = user?.Claims?.GetUserId();
-        if (string.IsNullOrWhiteSpace(sub))
+        var key = GetSessionKey(user, create: true);
+        if (key == null)
         {
             return;
         }
 
         await _tokenStoreService.SetAsync(new AppUserAccessToken
         {
-            UserId = sub,
+            UserId = key,
             AccessToken = token.AccessToken.ToString(),
             RefreshToken = token.RefreshToken?.ToString(),
             Expiration = token.Expiration,
         }, ct);
+    }
+
+    // 首次存储发生在 TokenValidated 中，会话标识随本地 Cookie 保存。
+    // 使用 TokenAPI 的字符串键隔离登录，旧 Cookie 需重新登录。
+    private static string? GetSessionKey(ClaimsPrincipal? user, bool create = false)
+    {
+        var sub = user?.Claims.GetUserId();
+        if (user?.Identity is not ClaimsIdentity { IsAuthenticated: true } identity || string.IsNullOrWhiteSpace(sub))
+        {
+            return null;
+        }
+
+        var session = identity.FindFirst(SessionClaimType)?.Value;
+        if (string.IsNullOrWhiteSpace(session))
+        {
+            if (!create)
+            {
+                return null;
+            }
+
+            session = Guid.NewGuid().ToString("N");
+            identity.AddClaim(new Claim(SessionClaimType, session));
+        }
+
+        return $"admin:{session}:{sub}";
     }
 }

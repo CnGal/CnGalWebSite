@@ -6,7 +6,7 @@ using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Steam;
 using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 using Newtonsoft.Json.Linq;
@@ -29,10 +29,13 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
         private readonly IOptions<SteamOptions> _steamOptions;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<SteamInforService> _logger;
+        private readonly IMemoryCache _cache;
+
+        private sealed record BatchCursor(DateTime LastUpdate, string UserId);
 
         public SteamInforService(IRepository<StoreInfo, long> storeInfoRepository, IRepository<ApplicationUser, string> userRepository, IRepository<Entry, int> entryRepository,
         IOptions<SteamOptions> steamOptions, IRepository<PlayedGame, long> playedGameRepository, IRepository<SteamUserInfor, long> steamUserInforRepository, ILogger<SteamInforService> logger,
-        IHttpClientFactory httpClientFactory)
+        IHttpClientFactory httpClientFactory, IMemoryCache cache)
         {
             _storeInfoRepository = storeInfoRepository;
             _userRepository = userRepository;
@@ -42,18 +45,30 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
             _steamUserInforRepository = steamUserInforRepository;
             _entryRepository = entryRepository;
             _logger = logger;
+            _cache = cache;
         }
 
         private HttpClient CreateExternalReadClient() => _httpClientFactory.CreateClient(ApiHttpClients.ExternalRead);
 
         public async Task BatchUpdateUserSteamInfo(int max)
         {
+            if (max <= 0)
+            {
+                return;
+            }
+
             var now = DateTime.Now.ToCstTime();
-            var users = await _userRepository.GetAll()
-                .Where(s => string.IsNullOrWhiteSpace(s.SteamId) == false)
-                .Where(s => now > s.LastUpdateSteamInfoTime.AddDays(7))
-                .OrderBy(s => s.LastUpdateSteamInfoTime)
-                .Take(max).ToListAsync();
+            var pending = _userRepository.GetAll()
+                .Where(s => !string.IsNullOrWhiteSpace(s.SteamId) && now > s.LastUpdateSteamInfoTime.AddDays(7));
+            // 失败用户保留原成功时间。按稳定顺序轮转，避免私密库存一直占满下一批。
+            if (_cache.Get<BatchCursor>(typeof(BatchCursor)) is { } cursor)
+            {
+                pending = pending.Where(s => s.LastUpdateSteamInfoTime > cursor.LastUpdate ||
+                    (s.LastUpdateSteamInfoTime == cursor.LastUpdate && string.Compare(s.Id, cursor.UserId) > 0));
+            }
+
+            var users = await pending.OrderBy(s => s.LastUpdateSteamInfoTime).ThenBy(s => s.Id).Take(max).ToListAsync();
+            var next = users.Count == max ? new BatchCursor(users[^1].LastUpdateSteamInfoTime, users[^1].Id) : null;
 
             foreach (var item in users)
             {
@@ -67,6 +82,15 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
                     _logger.LogError("更新用户 - {name}({id}) 的Steam信息失败", item.UserName, item.Id);
                 }
             }
+
+            if (next == null)
+            {
+                _cache.Remove(typeof(BatchCursor));
+            }
+            else
+            {
+                _cache.Set(typeof(BatchCursor), next);
+            }
         }
 
         /// <summary>
@@ -77,61 +101,80 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
         public async Task<bool> UpdateUserSteam(ApplicationUser user)
         {
             var now = DateTime.Now.ToCstTime();
-            var steamIds = new string[0];
-            if (string.IsNullOrWhiteSpace(user.SteamId) == false)
+            var steamIds = (user.SteamId ?? string.Empty)
+                .Split([',', '，', '、'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Distinct().ToArray();
+            if (steamIds.Length == 0)
             {
-                steamIds = user.SteamId.Replace("，", ",").Replace("、", ",").Split(',');
+                return false;
             }
-            //更新Steam缓存
-            foreach (var item in steamIds)
-            {
-                await UpdateSteamUserInfor(item);
-            }
-            //获取最新列表
-            //获取信息
-            var steamGames = new UserSteamResponseJson();
 
-            var isError = false;
+            // 只有全部账号都返回完整库存时，才可以根据差集移除游戏归属。
+            var playTimes = new Dictionary<string, int>();
+            var steam = _steamOptions.GetOptional(SteamOptions.SectionName);
+            using var client = CreateExternalReadClient();
             foreach (var item in steamIds)
             {
                 try
                 {
-                    var steam = _steamOptions.GetOptional(SteamOptions.SectionName);
-                    var jsonContent = await CreateExternalReadClient().GetStringAsync(steam.BaseAddress + "IPlayerService/GetOwnedGames/v1/?key=" + steam.ApiToken + "&steamid=" + Uri.EscapeDataString(item) + "&skip_unvetted_apps=0&include_played_free_games=1");
-                    var obj = JObject.Parse(jsonContent);
-                    var temp = obj["response"].ToObject<UserSteamResponseJson>();
-                    steamGames.games.AddRange(temp.games);
-                    steamGames.game_count += temp.game_count;
+                    var jsonContent = await client.GetStringAsync(steam.BaseAddress + "IPlayerService/GetOwnedGames/v1/?key=" + steam.ApiToken + "&steamid=" + Uri.EscapeDataString(item) + "&skip_unvetted_apps=0&include_played_free_games=1");
+                    var response = JObject.Parse(jsonContent)["response"];
+                    if (response?["game_count"]?.Type != JTokenType.Integer)
+                    {
+                        _logger.LogWarning("Steam 未返回可用的游戏库存，保留原有归属");
+                        return false;
+                    }
+                    var inventory = response.ToObject<UserSteamResponseJson>();
+                    if (inventory.games == null || inventory.game_count != inventory.games.Count)
+                    {
+                        _logger.LogWarning("Steam 游戏库存不完整，保留原有归属");
+                        return false;
+                    }
+                    var seen = new HashSet<int>();
+                    foreach (var game in inventory.games)
+                    {
+                        if (game == null || game.appid <= 0 || !seen.Add(game.appid))
+                        {
+                            _logger.LogWarning("Steam 游戏库存包含无效或重复的应用，保留原有归属");
+                            return false;
+                        }
+                        // 多个账号拥有同一游戏时，沿用第一个账号的时长。
+                        playTimes.TryAdd(game.appid.ToString(), game.playtime_forever);
+                    }
                 }
                 catch (Exception ex) when (ex is not ConfigurationException)
                 {
                     _logger.LogError(ex, "获取用户Steam游戏列表失败");
-                    isError = true;
+                    return false;
                 }
             }
 
+            foreach (var item in steamIds)
+            {
+                await UpdateSteamUserInfor(item);
+            }
 
-            //查找
-            var userGames = await _playedGameRepository.GetAll().Where(s => s.ApplicationUserId == user.Id).ToListAsync();
-            var appids = steamGames.games.Select(s => s.appid.ToString()).Distinct();
-            var steams = await _entryRepository.GetAll().AsNoTracking()
-                .Include(s => s.Releases)
-                .Where(s => string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false && s.Releases.Any(s => s.PublishPlatformType == PublishPlatformType.Steam && appids.Contains(s.Link) && s.Type == GameReleaseType.Official))
-                .Select(s => new
+            var appids = playTimes.Keys.ToArray();
+            var owned = await _entryRepository.GetAll().AsNoTracking()
+                .Where(e => !string.IsNullOrWhiteSpace(e.Name) && !e.IsHidden)
+                .Select(e => new
                 {
-                    EntryId = s.Id,
-                    SteamId = s.Releases.Where(s => s.PublishPlatformType == PublishPlatformType.Steam && appids.Contains(s.Link) && s.Type == GameReleaseType.Official).First().Link
+                    EntryId = e.Id,
+                    SteamId = e.Releases.Where(r => r.PublishPlatformType == PublishPlatformType.Steam
+                            && r.Type == GameReleaseType.Official && appids.Contains(r.Link))
+                        .Select(r => r.Link).FirstOrDefault()
                 })
-                .ToListAsync();
+                .Where(e => e.SteamId != null)
+                .ToDictionaryAsync(e => e.EntryId, e => e.SteamId);
 
-            //遍历列表更新已玩游戏信息
+            // 仓储共用当前请求的跟踪上下文，归属、时长和同步时间一起保存。
+            var userGames = await _playedGameRepository.GetAll().Where(g => g.ApplicationUserId == user.Id).ToListAsync();
             foreach (var item in userGames)
             {
-                var steamTemp = steams.FirstOrDefault(s => s.EntryId == item.EntryId);
-                if (steamTemp != null)
+                if (item.EntryId is int entryId && owned.TryGetValue(entryId, out var steamId))
                 {
                     item.IsInSteam = true;
-                    item.PlayDuration = steamGames.games.FirstOrDefault(s => s.appid.ToString() == steamTemp.SteamId)?.playtime_forever ?? 0;
+                    item.PlayDuration = playTimes[steamId];
                     if (item.Type == PlayedGameType.UnPlayed && item.PlayDuration > 0)
                     {
                         item.Type = PlayedGameType.Played;
@@ -141,25 +184,24 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
                 {
                     item.IsInSteam = false;
                 }
-
-                _ = await _playedGameRepository.UpdateAsync(item);
             }
 
-            //添加新游戏
-            foreach (var item in steams.Where(s => userGames.Select(s => s.EntryId).Contains(s.EntryId) == false))
+            var existing = userGames.Select(g => g.EntryId).ToHashSet();
+            foreach (var (entryId, steamId) in owned)
             {
-                //检查是否已经存在
-                if (await _playedGameRepository.AnyAsync(s => s.ApplicationUserId == user.Id && s.EntryId == item.EntryId))
+                if (existing.Contains(entryId))
                 {
                     continue;
                 }
 
-                _ = await _playedGameRepository.InsertAsync(new PlayedGame
+                var duration = playTimes[steamId];
+                user.PlayedGames ??= new List<PlayedGame>();
+                user.PlayedGames.Add(new PlayedGame
                 {
                     IsInSteam = true,
-                    PlayDuration = steamGames.games.FirstOrDefault(s => s.appid.ToString() == item.SteamId)?.playtime_forever ?? 0,
-                    EntryId = item.EntryId,
-                    Type = ((steamGames.games.FirstOrDefault(s => s.appid.ToString() == item.SteamId)?.playtime_forever ?? 0) > 0) ? PlayedGameType.Played : PlayedGameType.UnPlayed,
+                    PlayDuration = duration,
+                    EntryId = entryId,
+                    Type = duration > 0 ? PlayedGameType.Played : PlayedGameType.UnPlayed,
                     ApplicationUserId = user.Id,
                     ShowPublicly = true,
                     LastEditTime = now,
@@ -169,7 +211,7 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
 
             user.LastUpdateSteamInfoTime = DateTime.Now.ToCstTime();
             await _userRepository.UpdateAsync(user);
-            return !isError;
+            return true;
         }
 
         public async Task<List<SteamUserInforModel>> GetSteamUserInfors(List<string> steamids, ApplicationUser user)
@@ -217,7 +259,8 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
             try
             {
                 var steam = _steamOptions.GetOptional(SteamOptions.SectionName);
-                var jsonContent = await CreateExternalReadClient().GetStringAsync(steam.BaseAddress + "ISteamUser/GetPlayerSummaries/v2/?key=" + steam.ApiToken + "&steamids=" + Uri.EscapeDataString(SteamId));
+                using var client = CreateExternalReadClient();
+                var jsonContent = await client.GetStringAsync(steam.BaseAddress + "ISteamUser/GetPlayerSummaries/v2/?key=" + steam.ApiToken + "&steamids=" + Uri.EscapeDataString(SteamId));
                 var obj = JObject.Parse(jsonContent);
                 steamUser = obj.ToObject<SteamUserInforJson>();
             }
@@ -225,7 +268,7 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
             {
                 return null;
             }
-            if (steamUser.response.players.Count == 0)
+            if (steamUser?.response?.players is not { Count: > 0 } || steamUser.response.players[0] == null)
             {
                 return null;
             }
@@ -236,7 +279,7 @@ namespace CnGalWebSite.APIServer.Application.SteamInfors
 
             user.SteamId = SteamId;
             user.Name = player.personaname;
-            user.Image = player.avatarfull.Replace("steamcdn-a.akamaihd.net", "cdn.cloudflare.steamstatic.com");
+            user.Image = player.avatarfull?.Replace("steamcdn-a.akamaihd.net", "cdn.cloudflare.steamstatic.com");
 
             _ = user.Id == 0 ? await _steamUserInforRepository.InsertAsync(user) : await _steamUserInforRepository.UpdateAsync(user);
             return user;

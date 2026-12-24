@@ -1558,8 +1558,8 @@ namespace CnGalWebSite.APIServer.Controllers
         public async Task<ActionResult<ExpoActivityViewModel>> GetActivityAsync([FromQuery] long id)
         {
             var item = await _expoActivityRepository.GetAll().AsNoTracking()
-                .Include(s => s.Tickets)
-                .FirstOrDefaultAsync(s => s.Id == id);
+                .Include(s => s.Tickets.Where(t => !t.Hidden))
+                .FirstOrDefaultAsync(s => s.Id == id && !s.Hidden);
 
             if (item == null)
             {
@@ -1611,12 +1611,13 @@ namespace CnGalWebSite.APIServer.Controllers
                      Priority = s.Priority,
                      Hidden = s.Hidden,
                      CreateTime = s.CreateTime,
-                     TicketCount = s.Tickets.Count
+                     TicketCount = s.Tickets.Count(t => !t.Hidden)
                  })
                  .OrderBy(s => s.Priority)
                  .AsAsyncEnumerable();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<ExpoActivityEditModel>> EditActivityAsync([FromQuery] long id)
         {
@@ -1750,6 +1751,7 @@ namespace CnGalWebSite.APIServer.Controllers
             return new Result { Successful = true };
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<QueryResultModel<ExpoActivityOverviewModel, ExpoActivitySortField>> ListActivity(QueryParameterModel<ExpoActivitySortField> model)
         {
@@ -1782,9 +1784,10 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<ExpoTicketViewModel>> GetTicketAsync([FromQuery] long id)
         {
+            var isAdmin = User.IsInRole("Admin");
             var item = await _expoTicketRepository.GetAll().AsNoTracking()
                 .Include(s => s.Activity)
-                .FirstOrDefaultAsync(s => s.Id == id);
+                .FirstOrDefaultAsync(s => s.Id == id && (isAdmin || (!s.Hidden && !s.Activity.Hidden)));
 
             if (item == null)
             {
@@ -1846,8 +1849,8 @@ namespace CnGalWebSite.APIServer.Controllers
                 return NotFound("无法找到该票根");
             }
 
-            // 如果票根被隐藏，需要验证访问令牌
-            if (item.Hidden)
+            // 隐藏活动内的票根与单独隐藏的票根使用相同的分享权限。
+            if (item.Hidden || item.Activity.Hidden)
             {
                 if (string.IsNullOrWhiteSpace(token) || !encryption.ValidateTicketToken(token, ticketId, item.ActivityId))
                 {
@@ -1888,7 +1891,7 @@ namespace CnGalWebSite.APIServer.Controllers
         {
             return _expoTicketRepository.GetAll().AsNoTracking()
                  .Include(s => s.Activity)
-                 .Where(s => s.ActivityId == activityId && !s.Hidden) // 只返回未隐藏的票根
+                 .Where(s => s.ActivityId == activityId && !s.Hidden && !s.Activity.Hidden)
                  .Select(s => new ExpoTicketOverviewModel
                  {
                      Id = s.Id,
@@ -1911,6 +1914,7 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <param name="encryption">票根加密服务</param>
         /// <param name="ticketId">票根ID</param>
         /// <returns>分享链接信息</returns>
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<ExpoTicketShareLinkModel>> GenerateTicketShareLinkAsync(
             [FromServices] TicketIdEncryption encryption, [FromQuery] long ticketId)
@@ -1946,6 +1950,7 @@ namespace CnGalWebSite.APIServer.Controllers
             return shareLink;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<ExpoTicketEditModel>> EditTicketAsync([FromQuery] long id)
         {
@@ -2036,6 +2041,7 @@ namespace CnGalWebSite.APIServer.Controllers
             return new Result { Successful = true };
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<QueryResultModel<ExpoTicketOverviewModel, ExpoTicketSortField>> ListTicket(QueryParameterModel<ExpoTicketSortField> model)
         {

@@ -6,11 +6,8 @@ using System;
 using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Collections.Generic;
-using System.IO;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,71 +18,26 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
         IChatClient CreateChatClient(string? modelOverride = null);
     }
 
-    internal static class DeepSeekUsageTracker
+    /// <summary>在每次模型响应上补全用量，工具调用中间件负责汇总各轮统计。</summary>
+    internal sealed class DeepSeekCompatibilityPolicy(IChatClient inner) : DelegatingChatClient(inner)
     {
-        private static readonly AsyncLocal<long?> LastCacheHit = new();
-
-        public static long? LastCacheHitTokens
+        public override async Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
-            get => LastCacheHit.Value;
-            set => LastCacheHit.Value = value;
-        }
-    }
-
-    /// <summary>
-    /// 封装 OpenAI SDK 兼容层：统一 Endpoint 拼接、DeepSeek 扩展参数控制以及自定义缓存命中字段提取。
-    /// </summary>
-    internal sealed class DeepSeekCompatibilityPolicy : PipelinePolicy
-    {
-        public override void Process(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
-        {
-            ProcessNext(message, pipeline, currentIndex);
-            CaptureCacheHitTokens(message.Response);
-        }
-
-        public override async ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
-        {
-            await ProcessNextAsync(message, pipeline, currentIndex).ConfigureAwait(false);
-            CaptureCacheHitTokens(message.Response);
-        }
-
-        internal static void CaptureCacheHitTokens(PipelineResponse? response)
-        {
-            if (response == null || response.Status is < 200 or >= 300)
+            var response = await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+            if (response.Usage is { CachedInputTokenCount: null } usage
+                && response.RawRepresentation is OpenAI.Chat.ChatCompletion { Usage: { } rawUsage })
             {
-                return;
-            }
-
-            try
-            {
-                var content = response.Content;
-                if (content == null || content.ToMemory().IsEmpty)
+                // SDK 保留供应商的扩展字段，只读取 usage，避免重复解析整份回复。
+                using var json = JsonDocument.Parse(ModelReaderWriter.Write(rawUsage).ToMemory());
+                if (json.RootElement.TryGetProperty("prompt_cache_hit_tokens", out var hits)
+                    && hits.ValueKind == JsonValueKind.Number && hits.TryGetInt64(out var count) && count >= 0)
                 {
-                    return;
-                }
-
-                using var doc = JsonDocument.Parse(content.ToMemory());
-                if (doc.RootElement.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
-                {
-                    if (usage.TryGetProperty("prompt_cache_hit_tokens", out var hit) && hit.TryGetInt64(out var hitValue))
-                    {
-                        DeepSeekUsageTracker.LastCacheHitTokens = hitValue;
-                        return;
-                    }
-
-                    if (usage.TryGetProperty("prompt_tokens_details", out var details)
-                        && details.ValueKind == JsonValueKind.Object
-                        && details.TryGetProperty("cached_tokens", out var cached)
-                        && cached.TryGetInt64(out var cachedValue))
-                    {
-                        DeepSeekUsageTracker.LastCacheHitTokens = cachedValue;
-                    }
+                    usage.CachedInputTokenCount = count;
                 }
             }
-            catch
-            {
-                // 响应体解析失败不影响主流程
-            }
+
+            return response;
         }
 
         internal static Uri BuildV1Endpoint(string baseAddress)
@@ -146,11 +98,10 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
                 RetryPolicy = new ClientRetryPolicy(0),
                 NetworkTimeout = Timeout.InfiniteTimeSpan,
             };
-            clientOptions.AddPolicy(new DeepSeekCompatibilityPolicy(), PipelinePosition.PerCall);
 
             var apiKey = string.IsNullOrWhiteSpace(_options.ApiKey) ? "unused" : _options.ApiKey;
             var openAiClient = new OpenAIClient(new ApiKeyCredential(apiKey), clientOptions);
-            return openAiClient.GetChatClient(model).AsIChatClient();
+            return new DeepSeekCompatibilityPolicy(openAiClient.GetChatClient(model).AsIChatClient());
         }
     }
 }

@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Using Include="CnGalWebSite.Extensions" />
+    <None Include="../CnGalWebSite.DrawingBed/appsettings.json" Link="Fixtures/DrawingBed/appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="Fixtures/EditorHost/**" />
     <None Remove="Fixtures/EditorHost/bin/**;Fixtures/EditorHost/obj/**" />
   </ItemGroup>

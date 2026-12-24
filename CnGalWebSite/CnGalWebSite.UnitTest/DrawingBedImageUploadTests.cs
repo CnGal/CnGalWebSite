@@ -9,6 +9,7 @@ using CnGalWebSite.DrawingBed.Models.ViewModels;
 using CnGalWebSite.DrawingBed.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
@@ -28,6 +29,17 @@ namespace CnGalWebSite.UnitTest;
 public class DrawingBedImageUploadTests
 {
     private string _root = null!;
+
+    private static readonly FFmpegOptions DefaultFfmpegOptions = new ConfigurationBuilder()
+        .AddJsonFile("Fixtures/DrawingBed/appsettings.json").Build()
+        .GetRequiredSection(FFmpegOptions.SectionName).Get<FFmpegOptions>()!;
+
+    [Test]
+    public void DefaultAudioConfigurationUsesSystemFfmpeg()
+    {
+        var path = FfmpegAudioTranscoder.ResolveFfmpegPath(DefaultFfmpegOptions.Path, isLinuxOverride: true);
+        Assert.That(path, Is.EqualTo(File.Exists("/usr/bin/ffmpeg") ? "/usr/bin/ffmpeg" : "ffmpeg"));
+    }
 
     [SetUp]
     public void SetUp() => _root = Directory.CreateTempSubdirectory("drawingbed-").FullName;
@@ -72,7 +84,8 @@ public class DrawingBedImageUploadTests
     [Platform("Linux")]
     public async Task AudioDurationIsReadFromConvertedFile(int commentLength)
     {
-        if (!File.Exists("/usr/bin/ffmpeg"))
+        if (!File.Exists("/usr/bin/ffmpeg") && !(Environment.GetEnvironmentVariable("PATH") ?? "")
+            .Split(Path.PathSeparator).Any(dir => File.Exists(Path.Combine(dir, "ffmpeg"))))
         {
             Assert.Ignore("需要安装 ffmpeg");
         }
@@ -453,7 +466,7 @@ public class DrawingBedImageUploadTests
             return Task.FromResult("https://image.example/" + Path.GetFileName(uploadedPath));
         });
         var record = Stub<IRecordService>((method, _) => method == "Get" ? Task.FromResult<string>(null!) : Task.CompletedTask);
-        var transcoder = new FfmpegAudioTranscoder(Options.Create(new FFmpegOptions()), NullLogger<FfmpegAudioTranscoder>.Instance);
+        var transcoder = new FfmpegAudioTranscoder(Options.Create(DefaultFfmpegOptions), NullLogger<FfmpegAudioTranscoder>.Instance);
         var service = new FileService(Stub<IHttpClientFactory>((_, _) => null), environment,
             transcoder, NullLogger<FileService>.Instance, upload, record);
         using var stream = new MemoryStream(content);
