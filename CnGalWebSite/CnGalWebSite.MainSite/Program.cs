@@ -119,6 +119,21 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapMainSiteAuthenticationEndpoints();
+
+// 兼容旧版站内链接和书签，仅匹配这些固定路径，不拦截详情页。
+foreach (var (path, destination) in new[]
+{
+    ("/about", "/articles/index/767"),
+    ("/structure", "/articles/index/150"),
+    ("/privacy", "/articles/index/225"),
+    ("/updatelog", "/articles/index/766"),
+    ("/entries", "/search?Types=Entry"),
+    ("/articles", "/search?Types=Article")
+})
+{
+    app.MapMethods(path, [HttpMethods.Get, HttpMethods.Head], () => Results.LocalRedirect(destination, permanent: true));
+}
+
 app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(AssemblyMarker).Assembly)
     .AddInteractiveServerRenderMode()

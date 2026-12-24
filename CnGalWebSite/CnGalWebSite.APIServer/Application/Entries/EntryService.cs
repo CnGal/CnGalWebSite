@@ -1099,17 +1099,17 @@ namespace CnGalWebSite.APIServer.Application.Entries
                 }
             }
 
-            // 添加Staff
-            var relstionsAndStaffs = new List<Entry>();
-            relstionsAndStaffs.AddRange(entry.EntryRelationFromEntryNavigation.Select(s => s.ToEntryNavigation));
-            relstionsAndStaffs.AddRange(entry.EntryStaffFromEntryNavigation.Where(s => s.ToEntryNavigation != null).Select(s => s.ToEntryNavigation));
-            relstionsAndStaffs = relstionsAndStaffs.GroupBy(s => s.Id).Select(s => s.First()).ToList();
-            //添加制作组发行商QQ群
+            // 只从公开的制作组和发行商继承信息，同一组织兼任多个职位时只添加一次。
+            var publishers = entry.EntryStaffFromEntryNavigation
+                .Where(s => s.PositionGeneral is PositionGeneralType.Publisher or PositionGeneralType.ProductionGroup)
+                .Select(s => s.ToEntryNavigation)
+                .Where(s => s != null && !s.IsHidden && !string.IsNullOrWhiteSpace(s.Name))
+                .DistinctBy(s => s.Id)
+                .ToList();
             if (entry.Type == EntryType.Game)
             {
                 var qqIcon = informationTypes.FirstOrDefault(s => s.Name == "QQ群")?.Icon ?? "mdi-vector-point";
-                var publisherIds = entry.EntryStaffFromEntryNavigation.Where(s => s.PositionGeneral == PositionGeneralType.Publisher || s.PositionGeneral == PositionGeneralType.ProductionGroup).Select(s => s.ToEntry);
-                foreach (var item in relstionsAndStaffs.Where(s => publisherIds.Contains(s.Id) && s.Information.Any(s => s.DisplayName == "QQ群" && string.IsNullOrWhiteSpace(s.DisplayValue) == false)))
+                foreach (var item in publishers.Where(s => s.Information.Any(s => s.DisplayName == "QQ群" && string.IsNullOrWhiteSpace(s.DisplayValue) == false)))
                 {
                     var temp = new EntryInformationModel
                     {
@@ -1476,9 +1476,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             //查找发行商制作组的信息
             if (entry.Type == EntryType.Game)
             {
-                var publisherIds = entry.EntryStaffFromEntryNavigation.Where(s => s.PositionGeneral == PositionGeneralType.Publisher || s.PositionGeneral == PositionGeneralType.ProductionGroup).Select(s => s.ToEntry);
-
-                foreach (var item in relstionsAndStaffs.Where(s => publisherIds.Contains(s.Id)))
+                foreach (var item in publishers.Where(s => !s.IsHideOutlink))
                 {
                     relevanceOther.AddRange(item.Outlinks.Select(s => new RelevancesKeyValueModel
                     {

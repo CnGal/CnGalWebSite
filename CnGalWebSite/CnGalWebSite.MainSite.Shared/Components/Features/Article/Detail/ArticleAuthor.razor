@@ -28,10 +28,10 @@
                 <span>·</span>
                 <CgMdiIcon Name="mdiPencilOutline" />
                 <span>原作者：@OriginalAuthor</span>
-                @if (!string.IsNullOrWhiteSpace(OriginalLink))
+                @if (UrlSafety.GetSafeHref(OriginalLink) is { } originalUrl)
                 {
                     <span>·</span>
-                    <a href="@OriginalLink" target="_blank" rel="noopener noreferrer">原文链接</a>
+                    <a href="@originalUrl" target="_blank" rel="noopener noreferrer">原文链接</a>
                 }
             </div>
         }

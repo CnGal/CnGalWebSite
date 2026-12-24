@@ -41,7 +41,7 @@
     </CascadingValue>
 
     @* ── 表格主体 ── *@
-    <div class="cg-datatable__body" aria-busy="@(_loading ? "true" : "false")">
+    <div class="cg-datatable__body" aria-busy="@(IsLoading ? "true" : "false")">
         @* Keep server-side sort controls mounted across loading, empty results and failures. *@
         @if ((OnServerQuery != null && _columns.Count > 0) || _displayItems.Count > 0)
         {
@@ -89,7 +89,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var item in _loading ? Enumerable.Empty<TItem>() : _displayItems)
+                        @foreach (var item in IsLoading ? Enumerable.Empty<TItem>() : _displayItems)
                         {
                             <tr>
                                 @foreach (var col in _columns)
@@ -111,10 +111,18 @@
                 </table>
             </div>
         }
-        @if (_loading)
+        @if (IsLoading)
         {
-            <div class="cg-datatable__loading">
+            <div class="cg-datatable__loading" role="status">
                 <CgProgressRing />
+                <span>正在加载数据…</span>
+            </div>
+        }
+        else if (OnServerQuery is not null && _serverQueryFailed)
+        {
+            <div class="cg-datatable__empty">
+                <span role="alert">数据加载失败</span>
+                <CgButton Size="sm" OnClick="RefreshAsync">重试</CgButton>
             </div>
         }
         else if (_displayItems.Count == 0)
@@ -127,7 +135,7 @@
     </div>
 
     @* ── 底部工具栏 ── *@
-    @if (_totalCount > 0 || _loading)
+    @if (_totalCount > 0)
     {
         <div class="cg-datatable__footer">
             <span class="cg-datatable__info">共 @_totalCount 条</span>
@@ -160,6 +168,7 @@
     private string? _sortAnnouncement;
     private bool _loading;
     private bool _rendered;
+    private bool _serverQueryFailed;
     private bool _clientModeRefreshPending;
     private bool _disposed;
     private long _queryVersion;
@@ -169,6 +178,7 @@
         _currentPage, _pageSize, _sortField, _sortDesc, _search);
 
     // ── 计算值 ──
+    private bool IsLoading => _loading || (OnServerQuery is not null && !_rendered);
     private List<TItem> _displayItems = new();
     private int _totalCount;
     private int _totalPages => _pageSize > 0 ? Math.Max(1, (int)Math.Ceiling((double)_totalCount / _pageSize)) : 1;
@@ -401,8 +411,7 @@
         {
             var result = await OnServerQuery(request);
             if (_disposed || version != _queryVersion) return;
-            _displayItems = result.Items.ToList();
-            _totalCount = result.TotalCount;
+            _totalCount = result.Success ? result.TotalCount : 0;
 
             // 确保当前页在有效范围内；查询失败时不能把失败结果当成空数据来修正页码。
             if (result.Success && _currentPage > _totalPages)
@@ -414,14 +423,16 @@
                 // 页码修正后重新查询
                 result = await OnServerQuery(request);
                 if (_disposed || version != _queryVersion) return;
-                _displayItems = result.Items.ToList();
-                _totalCount = result.TotalCount;
+                _totalCount = result.Success ? result.TotalCount : 0;
             }
+            _displayItems = result.Success ? result.Items.ToList() : [];
+            _serverQueryFailed = !result.Success;
         }
         catch (Exception ex)
         {
             if (_disposed || version != _queryVersion) return;
             Logger.LogError(ex, "CgDataTable 加载服务端数据失败");
+            _serverQueryFailed = true;
             _displayItems = new List<TItem>();
             _totalCount = 0;
         }

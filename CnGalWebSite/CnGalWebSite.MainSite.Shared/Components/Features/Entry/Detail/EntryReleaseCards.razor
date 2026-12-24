@@ -103,11 +103,12 @@
                             <span>平均游玩：@((release.StoreInfor.PlayTime / 60.0)?.ToString("0.0")) 小时</span>
                         </li>
                     }
-                    @if (!string.IsNullOrWhiteSpace(release.Link))
+                    @if (ShowStoreLinks && !string.IsNullOrWhiteSpace(release.Link)
+                        && UrlSafety.GetSafeHref(release.GetLink()) is { } storeUrl)
                     {
                         <li>
                             <CgMdiIcon Name="mdiLinkVariant" />
-                            <a href="@release.GetLink()" target="_blank" rel="noopener noreferrer">前往平台商店查看</a>
+                            <a href="@storeUrl" target="_blank" rel="noopener noreferrer">前往平台商店查看</a>
                         </li>
                     }
                 </ul>
@@ -119,6 +120,9 @@
 @code {
     [Parameter]
     public IReadOnlyList<GameReleaseViewModel> Releases { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public bool ShowStoreLinks { get; set; }
 
     private IReadOnlyList<GameReleaseViewModel> SortedReleases = [];
 

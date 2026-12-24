@@ -234,6 +234,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: var(--cg-spacing-2);
     padding: var(--cg-spacing-10) var(--cg-spacing-4);
 }
 

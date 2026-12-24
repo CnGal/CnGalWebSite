@@ -33,6 +33,7 @@
 }
 else if (Model is not null)
 {
+    var outlinks = ExternalLinkHelper.GetOutlinks(Model.RelatedOutlinks).Take(8).ToArray();
     <article class="video-page">
         @if (HasAtmosphere())
         {
@@ -46,7 +47,7 @@ else if (Model is not null)
                        TypeText="@GetTypeText()"
                        Duration="@Model.Duration"
                        VideoId="@Id"
-                       WatchUrl="@(Model.RelatedOutlinks.FirstOrDefault()?.Link ?? Model.RelatedOutlinks.FirstOrDefault()?.DisplayValue)"
+                       WatchUrl="@(outlinks.FirstOrDefault()?.Href ?? string.Empty)"
                        IsHidden="Model.IsHidden" />
 
             <div class="video-info-bar">
@@ -126,13 +127,8 @@ else if (Model is not null)
                 </EntryCardList>
             </EntrySection>
 
-            <EntrySection Title="外部链接" Icon="mdiLinkVariant" Show="Model.RelatedOutlinks.Count > 0">
-                <EntryOutlinkList Links="Model.RelatedOutlinks"
-                                  MaxCount="8"
-                                  GetExternalLinkIcon="ExternalLinkHelper.GetExternalLinkIcon"
-                                  GetExternalLinkImage="ExternalLinkHelper.GetExternalLinkImage"
-                                  GetExternalLinkDescription="ExternalLinkHelper.GetExternalLinkDescription"
-                                  DisplayTextOrFallback="ExternalLinkHelper.DisplayTextOrFallback" />
+            <EntrySection Title="外部链接" Icon="mdiLinkVariant" Show="outlinks.Length > 0">
+                <EntryOutlinkList Links="outlinks" />
             </EntrySection>
 
             <CgMiniModeContainer>
