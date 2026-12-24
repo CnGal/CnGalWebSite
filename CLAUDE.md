@@ -32,7 +32,7 @@ docker build -f ./CnGalWebSite/CnGalWebSite.APIServer/Dockerfile .
 ```
 
 - Browser tests are separate: `CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/Examine.md` gives the local fixture, host settings and Edge test command.
-- The legacy `.github/workflows/dotnet.yml` is manually disabled on GitHub. It requests .NET 7, builds APIServer and the old Server host, and targets the hosts instead of the NUnit test project. Use the .NET 10 build and test commands above to verify MainSite changes.
+- `.github/workflows/dotnet-tests.yml` runs these non-browser tests on every pull request except documentation-only ones, and builds the maintained services that the test project does not reference.
 - **No dedicated linter** — code style is enforced by `.editorconfig` at the solution level
 
 ## Architecture
