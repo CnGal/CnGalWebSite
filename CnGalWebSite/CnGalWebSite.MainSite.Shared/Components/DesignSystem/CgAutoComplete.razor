@@ -16,19 +16,19 @@
 
     @if (_isOpen && _filtered.Any())
     {
-        <ul class="cg-autocomplete__menu" role="listbox">
+        <cg-autocomplete-menu class="cg-autocomplete__menu" role="listbox">
             @foreach (var item in _filtered)
             {
-                <li role="option">
+                <div role="option">
                     <button type="button"
                             class="cg-autocomplete__option"
                             @onpointerdown:preventDefault="true"
                             @onclick="() => SelectOption(item)">
                         @item
                     </button>
-                </li>
+                </div>
             }
-        </ul>
+        </cg-autocomplete-menu>
     }
 </div>
 
