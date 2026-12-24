@@ -33,6 +33,7 @@ builder.Services.AddScoped<IQueryService, QueryService>();
 builder.Services.AddScoped<ITimedTaskService, TimedTaskService>();
 builder.Services.AddEventBus();
 //添加后台定时任务
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<BackgroundTask>();
 //注入HttpContext
 builder.Services.AddHttpContextAccessor();

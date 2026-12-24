@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CnGalWebSite.UnitTest" />
     <Content Remove="bundleconfig.json" />
   </ItemGroup>
 

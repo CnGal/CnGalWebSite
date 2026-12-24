@@ -13,18 +13,18 @@ namespace CnGalWebSite.TimedTask.Services
     {
         public IServiceProvider Services { get; }
         private readonly ILogger<BackgroundTask> _logger;
+        private readonly TimeProvider _timeProvider;
 
-        public BackgroundTask(IServiceProvider services, ILogger<BackgroundTask> logger)
+        public BackgroundTask(IServiceProvider services, ILogger<BackgroundTask> logger, TimeProvider timeProvider)
         {
             Services = services;
             _logger = logger;
+            _timeProvider = timeProvider;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
-
-            do
+            while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
@@ -34,14 +34,15 @@ namespace CnGalWebSite.TimedTask.Services
                     var timedTaskService = scope.ServiceProvider.GetRequiredService<ITimedTaskService>();
 
                     var taskList = await timedTaskRepository.GetAllListAsync(s => s.IsRuning == false && s.IsPause == false);
-                    var now = DateTime.UtcNow;
+                    var now = _timeProvider.GetUtcNow().UtcDateTime;
 
                     foreach (var item in taskList)
                     {
+                        stoppingToken.ThrowIfCancellationRequested();
                         switch (item.ExecuteType)
                         {
                             case TimedTaskExecuteType.IntervalTime:
-                                if (item.LastExecutedTime != null && item.LastExecutedTime.Value.AddMinutes(item.IntervalTime) >= now)
+                                if (item.LastExecutedTime != null && item.LastExecutedTime.Value.AddMinutes(item.IntervalTime) > now)
                                 {
                                     continue;
                                 }
@@ -51,7 +52,7 @@ namespace CnGalWebSite.TimedTask.Services
                                 {
                                     continue;
                                 }
-                                else if (item.EveryTime != null && item.EveryTime.Value.TimeOfDay >= now.TimeOfDay)
+                                else if (item.EveryTime != null && item.EveryTime.Value.TimeOfDay > now.TimeOfDay)
                                 {
                                     continue;
                                 }
@@ -69,8 +70,10 @@ namespace CnGalWebSite.TimedTask.Services
                 {
                     _logger.LogError(ex, "定时任务轮询调度异常");
                 }
+
+                // LastExecutedTime 在发送完成后记录，固定时钟的下一次跳动可能早于到期时间。
+                await Task.Delay(TimeSpan.FromMinutes(1), _timeProvider, stoppingToken);
             }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
     }
 }

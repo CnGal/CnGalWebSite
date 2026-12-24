@@ -28,6 +28,11 @@ services:
       Geetest__Key: ${Geetest__Key:-}
       ClientIp__TrustedProxyHosts: ${ClientIp__TrustedProxyHosts:-}
 
+      # 票根分享需要独立的随机密钥（建议 32 字节随机值的 Base64，所有实例保持一致）。
+      # 未配置时禁止签发新链接。兼容开关仅用于读取历史 CBC 链接。
+      ExpoTicket__EncryptionKey: ${ExpoTicket__EncryptionKey:-}
+      ExpoTicket__AllowLegacyFallback: ${ExpoTicket__AllowLegacyFallback:-true}
+
       # 邮件服务
       Mail__Server: ${Mail__Server:-smtp.exmail.qq.com}
       Mail__Port: ${Mail__Port:-465}

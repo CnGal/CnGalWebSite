@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http.Headers;
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -72,40 +72,25 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             });
         }
 
-        private async Task<double> CheckBalance()
+        private async Task<decimal?> CheckBalance(HttpClient client)
         {
-            var client = _httpClientFactory.CreateClient();
-            using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.deepseek.com/user/balance");
-            if (!string.IsNullOrWhiteSpace(_chatGptOptions.ApiKey))
-            {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _chatGptOptions.ApiKey);
-            }
-
-            using var httpResponse = await client.SendAsync(request);
+            using var httpResponse = await client.GetAsync("/user/balance");
             if (!httpResponse.IsSuccessStatusCode)
             {
-                _logger.LogError("获取 DeepSeek 余额失败：HTTP {statusCode}", (int)httpResponse.StatusCode);
-                return 0.0;
+                _logger.LogWarning("获取 DeepSeek 余额失败：HTTP {statusCode}", (int)httpResponse.StatusCode);
+                return null;
             }
 
             var response = await httpResponse.Content.ReadFromJsonAsync<DeepSeekBalanceResponse>(_jsonOptions);
-
-            if (response == null)
+            var cnyBalance = response?.Balance_infos?.FirstOrDefault(b => b?.Currency == "CNY");
+            if (decimal.TryParse(cnyBalance?.Total_balance, NumberStyles.Float, CultureInfo.InvariantCulture, out var totalBalance))
             {
-                _logger.LogError("获取 DeepSeek 余额失败：API 返回空");
-                return 0.0;
-            }
-
-            var cnyBalance = response.Balance_infos?.FirstOrDefault(b => b.Currency == "CNY");
-            if (cnyBalance != null && double.TryParse(cnyBalance.Total_balance, out var totalBalance))
-            {
-                _logger.LogInformation("获取 DeepSeek 余额：{}", totalBalance);
+                _logger.LogInformation("获取 DeepSeek 余额：{balance}", totalBalance);
                 return totalBalance;
             }
 
-            _logger.LogError("获取 DeepSeek 余额失败：找不到人民币账单");
-
-            return 0.0;
+            _logger.LogWarning("获取 DeepSeek 余额失败：人民币余额缺失或无效");
+            return null;
         }
 
         public string? TryGetCache(List<ChatCompletionMessage> messages)
@@ -231,13 +216,13 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             string? reply = null;
 
             // 检查余额（仅 DeepSeek 官方 API 时）
-            var apiUrl = _chatGptOptions.BaseAddress;
-            if (apiUrl.Contains("api.deepseek.com"))
+            using var httpClient = _httpClientFactory.CreateClient(ChatGptOptions.SectionName);
+            if (httpClient.BaseAddress is { Scheme: "https", Host: "api.deepseek.com", IsDefaultPort: true })
             {
                 try
                 {
-                    var balance = await CheckBalance();
-                    if (balance <= 1)
+                    var balance = await CheckBalance(httpClient);
+                    if (balance is <= 1)
                     {
                         return new ChatGPTSendMessageResult
                         {
@@ -271,9 +256,6 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
                 //日志
                 _logger.LogInformation("向ChatGPT发送消息：{question}\n", messages.Last().Content!.Length >= 30 ? ($"{messages.Last().Content![..30].Replace("\n", "\n      ")}......") : messages.Last().Content!);
 
-                // api
-                var url = _chatGptOptions.BaseAddress;
-
                 var model = new ChatCompletionModel
                 {
                     Model = _chatGptOptions.Model,
@@ -292,13 +274,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
                     }
                 }
 
-                var httpClient = _httpClientFactory.CreateClient();
-                using var request = model.CreateRequest(url!);
-                if (!string.IsNullOrWhiteSpace(_chatGptOptions.ApiKey))
-                {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _chatGptOptions.ApiKey);
-                }
-
+                using var request = model.CreateRequest();
                 using var response = await httpClient.SendAsync(request);
 
                 if (!response.IsSuccessStatusCode)

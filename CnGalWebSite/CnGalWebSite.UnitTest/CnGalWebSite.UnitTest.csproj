@@ -21,6 +21,9 @@
     <ProjectReference Include="..\CnGalWebSite.Shared\CnGalWebSite.Shared.csproj" />
     <ProjectReference Include="..\CnGalWebSite.Helper\CnGalWebSite.Helper.csproj" />
     <ProjectReference Include="..\CnGalWebSite.APIServer\CnGalWebSite.APIServer.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.Expo\CnGalWebSite.Expo.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.Kanban.ChatGPT\CnGalWebSite.Kanban.ChatGPT.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.TimedTask\CnGalWebSite.TimedTask.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed\CnGalWebSite.DrawingBed.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed.Helper\CnGalWebSite.DrawingBed.Helper.csproj" />
     <ProjectReference Include="..\CnGalWebSite.IdentityServer\CnGalWebSite.IdentityServer.csproj" />

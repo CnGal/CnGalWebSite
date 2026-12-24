@@ -1821,15 +1821,17 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <summary>
         /// 通过加密ID获取票根（公开访问，但需要验证）
         /// </summary>
+        /// <param name="encryption">票根加密服务</param>
         /// <param name="encryptedId">加密的票根ID</param>
         /// <param name="token">访问令牌（可选）</param>
         /// <returns>票根信息</returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<ExpoTicketViewModel>> GetTicketByEncryptedIdAsync([FromQuery] string encryptedId, [FromQuery] string token = null)
+        public async Task<ActionResult<ExpoTicketViewModel>> GetTicketByEncryptedIdAsync(
+            [FromServices] TicketIdEncryption encryption, [FromQuery] string encryptedId, [FromQuery] string token = null)
         {
             // 解密票根ID
-            var ticketId = TicketIdEncryption.DecryptTicketId(encryptedId);
+            var ticketId = encryption.DecryptTicketId(encryptedId);
             if (ticketId <= 0)
             {
                 return BadRequest("无效的票根ID");
@@ -1847,7 +1849,7 @@ namespace CnGalWebSite.APIServer.Controllers
             // 如果票根被隐藏，需要验证访问令牌
             if (item.Hidden)
             {
-                if (string.IsNullOrWhiteSpace(token) || !TicketIdEncryption.ValidateTicketToken(token, ticketId, item.ActivityId))
+                if (string.IsNullOrWhiteSpace(token) || !encryption.ValidateTicketToken(token, ticketId, item.ActivityId))
                 {
                     return NotFound("票根不存在或已隐藏");
                 }
@@ -1906,10 +1908,12 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <summary>
         /// 生成票根分享链接
         /// </summary>
+        /// <param name="encryption">票根加密服务</param>
         /// <param name="ticketId">票根ID</param>
         /// <returns>分享链接信息</returns>
         [HttpGet]
-        public async Task<ActionResult<ExpoTicketShareLinkModel>> GenerateTicketShareLinkAsync([FromQuery] long ticketId)
+        public async Task<ActionResult<ExpoTicketShareLinkModel>> GenerateTicketShareLinkAsync(
+            [FromServices] TicketIdEncryption encryption, [FromQuery] long ticketId)
         {
             var ticket = await _expoTicketRepository.GetAll().AsNoTracking()
                 .Include(s => s.Activity)
@@ -1920,8 +1924,8 @@ namespace CnGalWebSite.APIServer.Controllers
                 return NotFound("票根不存在");
             }
 
-            var encryptedId = TicketIdEncryption.EncryptTicketId(ticketId);
-            var token = TicketIdEncryption.GenerateTicketToken(ticketId, ticket.ActivityId);
+            var encryptedId = encryption.EncryptTicketId(ticketId);
+            var token = encryption.GenerateTicketToken(ticketId, ticket.ActivityId);
 
             var shareLink = new ExpoTicketShareLinkModel
             {

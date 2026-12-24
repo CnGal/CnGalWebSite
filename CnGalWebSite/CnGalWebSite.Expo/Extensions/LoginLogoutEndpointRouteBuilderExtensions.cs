@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CnGalWebSite.Expo.Extensions;
@@ -24,24 +25,24 @@ internal static class LoginLogoutEndpointRouteBuilderExtensions
         return group;
     }
 
-    private static AuthenticationProperties GetAuthProperties(string? returnUrl)
+    internal static AuthenticationProperties GetAuthProperties(string? returnUrl)
     {
-        const string pathBase = "/";
+        var properties = new AuthenticationProperties { RedirectUri = "/" };
+        if (string.IsNullOrWhiteSpace(returnUrl) || returnUrl.Contains('\\') || returnUrl.Any(char.IsControl))
+            return properties;
 
-        // 防止开放重定向（含 //evil.com、/\evil.com 等协议相对地址）
-        if (string.IsNullOrWhiteSpace(returnUrl))
+        // 客户端也会传入完整页面地址。先提取路径，再验证最终交给认证中间件的值。
+        if (!returnUrl.StartsWith('/'))
         {
-            returnUrl = pathBase;
-        }
-        else if (Uri.TryCreate(returnUrl, UriKind.Absolute, out var absoluteUri))
-        {
-            returnUrl = absoluteUri.PathAndQuery;
-        }
-        else if (!returnUrl.StartsWith('/') || returnUrl.StartsWith("//", StringComparison.Ordinal) || returnUrl.StartsWith("/\\", StringComparison.Ordinal))
-        {
-            returnUrl = pathBase;
+            if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+                return properties;
+
+            returnUrl = uri.PathAndQuery;
         }
 
-        return new AuthenticationProperties { RedirectUri = returnUrl };
+        if (RedirectHttpResult.IsLocalUrl(returnUrl))
+            properties.RedirectUri = returnUrl;
+
+        return properties;
     }
 }

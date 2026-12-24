@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Buffers.Text;
+using CnGalWebSite.Core.Configuration;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -10,7 +11,7 @@ namespace CnGalWebSite.Core.Helpers
     /// 新版本使用 AES-256-GCM 认证加密票根 ID、HMAC-SHA256 签名访问令牌；
     /// 为兼容线上历史已发出的票根链接，解密路径支持受开关控制的旧版 AES-CBC 回退。
     /// </summary>
-    public static class TicketIdEncryption
+    public sealed class TicketIdEncryption
     {
         private const string Version2Prefix = "v2.";
         private const int NonceSize = 12;
@@ -19,19 +20,23 @@ namespace CnGalWebSite.Core.Helpers
         // 历史版本硬编码密钥，仅用于兼容解密线上既有链接（当 AllowLegacyFallback = true 时）
         private static readonly byte[] LegacyEncryptionKeyBytes = DeriveKeyBytes("CnGalExpoTicket2024SecretKey!@#");
 
-        private static byte[] _encryptionKeyBytes = LegacyEncryptionKeyBytes;
-        private static byte[] _tokenSigningKeyBytes = DeriveSubKey(LegacyEncryptionKeyBytes, "ticket-token-signing-v2");
-        private static bool _allowLegacyFallback = true;
+        private readonly byte[] _encryptionKeyBytes;
+        private readonly byte[] _tokenSigningKeyBytes;
+        private readonly bool _allowLegacyFallback;
 
         /// <summary>
-        /// 在应用启动阶段注入外部配置的加密密钥与旧版链接回退开关。
+        /// 旧密钥只允许读取历史链接，未配置独立密钥时禁用 v2。
         /// </summary>
-        public static void Configure(string encryptionKey, bool allowLegacyFallback = true)
+        public TicketIdEncryption(string encryptionKey, bool allowLegacyFallback = true)
         {
             _allowLegacyFallback = allowLegacyFallback;
-            var key = string.IsNullOrWhiteSpace(encryptionKey)
-                ? LegacyEncryptionKeyBytes
-                : DeriveKeyBytes(encryptionKey);
+            if (string.IsNullOrWhiteSpace(encryptionKey))
+                return;
+
+            var key = DeriveKeyBytes(encryptionKey);
+            if (CryptographicOperations.FixedTimeEquals(key, LegacyEncryptionKeyBytes))
+                return;
+
             _encryptionKeyBytes = key;
             _tokenSigningKeyBytes = DeriveSubKey(key, "ticket-token-signing-v2");
         }
@@ -62,8 +67,11 @@ namespace CnGalWebSite.Core.Helpers
         /// <summary>
         /// 使用 AES-256-GCM 认证加密票根ID（v2 格式）
         /// </summary>
-        public static string EncryptTicketId(long ticketId)
+        public string EncryptTicketId(long ticketId)
         {
+            if (_encryptionKeyBytes is null)
+                throw new ConfigurationException("ExpoTicket:EncryptionKey");
+
             var plainTextBytes = Encoding.UTF8.GetBytes(ticketId.ToString());
             var nonce = RandomNumberGenerator.GetBytes(NonceSize);
             var cipherBytes = new byte[plainTextBytes.Length];
@@ -85,7 +93,7 @@ namespace CnGalWebSite.Core.Helpers
         /// <summary>
         /// 解密票根ID；优先按 v2 AES-GCM 认证解密，若开启兼容开关则回退支持历史 AES-CBC 链接。
         /// </summary>
-        public static long DecryptTicketId(string encryptedTicketId)
+        public long DecryptTicketId(string encryptedTicketId)
         {
             if (string.IsNullOrWhiteSpace(encryptedTicketId))
             {
@@ -94,13 +102,13 @@ namespace CnGalWebSite.Core.Helpers
 
             if (encryptedTicketId.StartsWith(Version2Prefix, StringComparison.Ordinal))
             {
-                return TryDecryptV2(encryptedTicketId.AsSpan(Version2Prefix.Length));
+                return _encryptionKeyBytes is null ? 0 : TryDecryptV2(encryptedTicketId.AsSpan(Version2Prefix.Length));
             }
 
             return _allowLegacyFallback ? TryDecryptLegacy(encryptedTicketId) : 0;
         }
 
-        private static long TryDecryptV2(ReadOnlySpan<char> encodedPayload)
+        private long TryDecryptV2(ReadOnlySpan<char> encodedPayload)
         {
             try
             {
@@ -165,8 +173,11 @@ namespace CnGalWebSite.Core.Helpers
         /// <summary>
         /// 生成带 HMAC-SHA256 签名的票根访问令牌（防伪造、限时有效）
         /// </summary>
-        public static string GenerateTicketToken(long ticketId, long activityId)
+        public string GenerateTicketToken(long ticketId, long activityId)
         {
+            if (_tokenSigningKeyBytes is null)
+                throw new ConfigurationException("ExpoTicket:EncryptionKey");
+
             var combined = $"{ticketId}:{activityId}:{DateTime.UtcNow.Ticks}";
             var payloadBytes = Encoding.UTF8.GetBytes(combined);
             var signatureBytes = HMACSHA256.HashData(_tokenSigningKeyBytes, payloadBytes);
@@ -176,9 +187,9 @@ namespace CnGalWebSite.Core.Helpers
         /// <summary>
         /// 验证带 HMAC-SHA256 签名的票根访问令牌
         /// </summary>
-        public static bool ValidateTicketToken(string token, long ticketId, long activityId, int maxAgeMinutes = 60)
+        public bool ValidateTicketToken(string token, long ticketId, long activityId, int maxAgeMinutes = 60)
         {
-            if (string.IsNullOrWhiteSpace(token) || !token.StartsWith(Version2Prefix, StringComparison.Ordinal))
+            if (_tokenSigningKeyBytes is null || string.IsNullOrWhiteSpace(token) || !token.StartsWith(Version2Prefix, StringComparison.Ordinal))
             {
                 return false;
             }

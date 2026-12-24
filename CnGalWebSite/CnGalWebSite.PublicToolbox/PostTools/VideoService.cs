@@ -121,7 +121,7 @@ namespace CnGalWebSite.PublicToolbox.PostTools
             model.Main.PubishTime = ToolHelper.GetDateTimeFrom1970Ticks(view["pubdate"].GetValue<long>());
             model.MainPage.Context = model.Main.BriefIntroduction = (view["desc"]?.ToString() ?? "").Replace(model.Main.Name, "");
             model.Main.Duration = new TimeSpan(0, 0, view["duration"].GetValue<int>());
-            model.Main.IsInteractive = view["rights"]["is_stein_gate"].GetValue<bool>();
+            model.Main.IsInteractive = (view["rights"]?["is_stein_gate"]).ReadBoolCompatible();
             model.Main.IsCreatedByCurrentUser = item.IsCreatedByCurrentUser;
             model.Main.OriginalAuthor = view["owner"]["name"]?.ToString();
 

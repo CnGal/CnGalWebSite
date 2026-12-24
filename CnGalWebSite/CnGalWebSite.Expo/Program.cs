@@ -237,15 +237,15 @@ builder.Services.AddBlazoredLocalStorage();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+// HSTS 需要先获取反向代理转发的请求协议。
+app.UseCnGalProxyHeaders(forceHttps: !app.Environment.IsDevelopment());
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
-
-//设置请求来源与转发Ip
-app.UseCnGalProxyHeaders(forceHttps: !app.Environment.IsDevelopment());
 
 app.UseHttpsRedirection();
 

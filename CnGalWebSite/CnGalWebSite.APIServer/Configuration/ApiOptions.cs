@@ -20,6 +20,13 @@ public sealed class InternalApiAccessOptions
     public string ProjectSiteToken { get; set; }
 }
 
+public sealed class ExpoTicketOptions
+{
+    public const string SectionName = "ExpoTicket";
+    public string EncryptionKey { get; set; }
+    public bool AllowLegacyFallback { get; set; } = true;
+}
+
 public sealed class ClientIpOptions
 {
     public const string SectionName = "ClientIp";

@@ -11,7 +11,9 @@ using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.Backend.Common.Authentication;
 using CnGalWebSite.Backend.Common.EntityFramework;
 using CnGalWebSite.Backend.Common.Swagger;
+using CnGalWebSite.Core.Configuration;
 using CnGalWebSite.Core.Extensions;
+using CnGalWebSite.Core.Helpers;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.DataModel.Helper;
@@ -55,10 +57,13 @@ namespace CnGalWebSite.APIServer
         // For more information on how to configure your application, visit https://go.microsoft.com/fwlink/?LinkID=398940
         public void ConfigureServices(IServiceCollection services)
         {
-            CnGalWebSite.Core.Helpers.TicketIdEncryption.Configure(
-                Configuration["ExpoTicket:EncryptionKey"],
-                Configuration.GetValue("ExpoTicket:AllowLegacyFallback", true));
             services.AddApiConfiguration();
+            services.AddSingleton(provider =>
+            {
+                var options = provider.GetRequiredService<IOptions<ExpoTicketOptions>>()
+                    .GetOptional(ExpoTicketOptions.SectionName);
+                return new TicketIdEncryption(options.EncryptionKey, options.AllowLegacyFallback);
+            });
             services.AddScoped<McpService>();
             services.AddScoped<CnGalWebSite.APIServer.Application.Examines.RecordHistoryService>();
             services.AddScoped<CnGalWebSite.APIServer.Application.Examines.EditRecordUnitOfWork>();

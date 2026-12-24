@@ -40,9 +40,6 @@ builder.Services.AddServicesByConvention(
     c => (c.Name.EndsWith("Service") || c.Name.EndsWith("Provider")) && c.Name.StartsWith("Background") == false,
     ServiceLifetime.Singleton);
 
-// 添加HTTP客户端工厂（避免单例 HttpClient 共享 Authorization 头导致凭据泄漏）
-builder.Services.AddHttpClient();
-
 using IHost host = builder.Build();
 
 host.Run();

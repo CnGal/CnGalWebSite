@@ -20,10 +20,11 @@ namespace CnGalWebSite.Kanban.ChatGPT.Models.GPT
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? reasoning_effort { get; set; }
 
-        public HttpRequestMessage CreateRequest(string baseUrl)
+        public const string Endpoint = "v1/chat/completions";
+
+        public HttpRequestMessage CreateRequest()
         {
             var deepSeek = Model.Contains("deepseek", StringComparison.OrdinalIgnoreCase);
-            var url = baseUrl.TrimEnd('/') + "/v1/chat/completions";
 
             // 使用副本过滤扩展字段，避免修改缓存中的历史消息。
             var body = new ChatCompletionModel
@@ -38,7 +39,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Models.GPT
                 temperature = deepSeek ? temperature : null,
                 reasoning_effort = deepSeek ? reasoning_effort : null
             };
-            return new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+            return new HttpRequestMessage(HttpMethod.Post, Endpoint) { Content = JsonContent.Create(body) };
         }
     }
 

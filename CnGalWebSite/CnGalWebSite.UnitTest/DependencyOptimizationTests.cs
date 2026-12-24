@@ -1,11 +1,13 @@
 ﻿#nullable enable
 using CnGalWebSite.Backend.Common.Swagger;
+using CnGalWebSite.Core.Configuration;
 using CnGalWebSite.Core.Extensions;
 using CnGalWebSite.Core.Helpers;
 using CnGalWebSite.Core.Json;
 using CnGalWebSite.DataModel.Helper;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.Extensions;
+using CnGalWebSite.Expo.Extensions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -28,25 +30,35 @@ namespace CnGalWebSite.UnitTest
     [TestFixture]
     public class DependencyOptimizationTests
     {
-        [TearDown]
-        public void ResetTicketEncryption()
+        [TestCase(null, true)]
+        [TestCase(null, false)]
+        [TestCase("   ", true)]
+        [TestCase("CnGalExpoTicket2024SecretKey!@#", false)]
+        public void TicketIdEncryption_WithoutIndependentKeyOnlySupportsAllowedLegacyReads(string? key, bool allowLegacy)
         {
-            TicketIdEncryption.Configure(null, allowLegacyFallback: true);
+            var tickets = new TicketIdEncryption(key, allowLegacy);
+            var configured = new TicketIdEncryption("UnitTest-Strong-Secret-Key-2026!");
+
+            Assert.Throws<ConfigurationException>(() => tickets.EncryptTicketId(42));
+            Assert.Throws<ConfigurationException>(() => tickets.GenerateTicketToken(42, 7));
+            Assert.That(tickets.DecryptTicketId(configured.EncryptTicketId(42)), Is.Zero);
+            Assert.That(tickets.ValidateTicketToken(configured.GenerateTicketToken(42, 7), 42, 7), Is.False);
+            Assert.That(tickets.DecryptTicketId(CreateLegacyAesCbcTicketId(42)), Is.EqualTo(allowLegacy ? 42 : 0));
         }
 
         [Test]
         public void TicketIdEncryption_V2RoundTripAndTamperRejection()
         {
-            TicketIdEncryption.Configure("UnitTest-Strong-Secret-Key-2026!", allowLegacyFallback: true);
+            var tickets = new TicketIdEncryption("UnitTest-Strong-Secret-Key-2026!", allowLegacyFallback: false);
 
-            var encrypted = TicketIdEncryption.EncryptTicketId(123456L);
+            var encrypted = tickets.EncryptTicketId(123456L);
             Assert.That(encrypted, Does.StartWith("v2."));
-            Assert.That(TicketIdEncryption.DecryptTicketId(encrypted), Is.EqualTo(123456L));
+            Assert.That(tickets.DecryptTicketId(encrypted), Is.EqualTo(123456L));
 
             // Tampering with payload must fail GCM authentication and return 0 without throwing
-            var tampered = encrypted[..^1] + (encrypted[^1] == 'A' ? 'B' : 'A');
-            Assert.That(TicketIdEncryption.DecryptTicketId(tampered), Is.EqualTo(0L));
-            Assert.That(TicketIdEncryption.DecryptTicketId("not-valid-base64!!!"), Is.EqualTo(0L));
+            var tampered = encrypted[..^2] + (encrypted[^2] == 'A' ? 'B' : 'A') + encrypted[^1];
+            Assert.That(tickets.DecryptTicketId(tampered), Is.EqualTo(0L));
+            Assert.That(tickets.DecryptTicketId("not-valid-base64!!!"), Is.EqualTo(0L));
         }
 
         [Test]
@@ -54,31 +66,30 @@ namespace CnGalWebSite.UnitTest
         {
             var legacyCiphertext = CreateLegacyAesCbcTicketId(98765L);
 
-            TicketIdEncryption.Configure("New-Prod-Key-2026!", allowLegacyFallback: true);
-            Assert.That(TicketIdEncryption.DecryptTicketId(legacyCiphertext), Is.EqualTo(98765L));
-
-            TicketIdEncryption.Configure("New-Prod-Key-2026!", allowLegacyFallback: false);
-            Assert.That(TicketIdEncryption.DecryptTicketId(legacyCiphertext), Is.EqualTo(0L));
+            var enabled = new TicketIdEncryption("New-Prod-Key-2026!", allowLegacyFallback: true);
+            var disabled = new TicketIdEncryption("New-Prod-Key-2026!", allowLegacyFallback: false);
+            Assert.That(enabled.DecryptTicketId(legacyCiphertext), Is.EqualTo(98765L));
+            Assert.That(disabled.DecryptTicketId(legacyCiphertext), Is.EqualTo(0L));
         }
 
         [Test]
         public void TicketIdEncryption_SignedTokenRejectsUnsignedAndTamperedTokens()
         {
-            TicketIdEncryption.Configure("UnitTest-Strong-Secret-Key-2026!", allowLegacyFallback: true);
+            var tickets = new TicketIdEncryption("UnitTest-Strong-Secret-Key-2026!");
 
-            var token = TicketIdEncryption.GenerateTicketToken(42L, 7L);
+            var token = tickets.GenerateTicketToken(42L, 7L);
             Assert.That(token, Does.StartWith("v2."));
-            Assert.That(TicketIdEncryption.ValidateTicketToken(token, 42L, 7L), Is.True);
-            Assert.That(TicketIdEncryption.ValidateTicketToken(token, 43L, 7L), Is.False);
-            Assert.That(TicketIdEncryption.ValidateTicketToken(token, 42L, 8L), Is.False);
+            Assert.That(tickets.ValidateTicketToken(token, 42L, 7L), Is.True);
+            Assert.That(tickets.ValidateTicketToken(token, 43L, 7L), Is.False);
+            Assert.That(tickets.ValidateTicketToken(token, 42L, 8L), Is.False);
 
             // Unsigned legacy-format Base64 token must be rejected
             var forged = Convert.ToBase64String(Encoding.UTF8.GetBytes($"42:7:{DateTime.UtcNow.Ticks}"));
-            Assert.That(TicketIdEncryption.ValidateTicketToken(forged, 42L, 7L), Is.False);
+            Assert.That(tickets.ValidateTicketToken(forged, 42L, 7L), Is.False);
 
             // Tampered signature must be rejected
-            var tampered = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
-            Assert.That(TicketIdEncryption.ValidateTicketToken(tampered, 42L, 7L), Is.False);
+            var tampered = token[..^2] + (token[^2] == 'A' ? 'B' : 'A') + token[^1];
+            Assert.That(tickets.ValidateTicketToken(tampered, 42L, 7L), Is.False);
         }
 
         [Test]
@@ -121,6 +132,23 @@ namespace CnGalWebSite.UnitTest
             Assert.That(SdkToolHelper.Base64DecodeUrl(SdkToolHelper.Base64EncodeUrl("//evil.com")), Is.EqualTo("/"));
             Assert.That(SdkToolHelper.Base64DecodeUrl(SdkToolHelper.Base64EncodeUrl("https://www.cngal.org.evil.com")), Is.EqualTo("/"));
             Assert.That(SdkToolHelper.Base64DecodeUrl(SdkToolHelper.Base64EncodeUrl("https://app.cngal.org/home")), Is.EqualTo("https://app.cngal.org/home"));
+        }
+
+        [TestCase(null, "/")]
+        [TestCase("https://expo.example.org/ticket/1?token=abc#section", "/ticket/1?token=abc")]
+        [TestCase("/ticket/1?token=abc%2Bdef", "/ticket/1?token=abc%2Bdef")]
+        [TestCase("//example.org/path", "/")]
+        [TestCase("/\\example.org/path", "/")]
+        [TestCase("https://expo.example.org//example.org/path", "/")]
+        [TestCase("https://expo.example.org/a/..//example.org/path", "/")]
+        [TestCase("https://expo.example.org/\\example.org", "/")]
+        [TestCase("https://expo.example.org/abc\r\ndef", "/")]
+        [TestCase("file:///some/path", "/")]
+        [TestCase("javascript:alert(1)", "/")]
+        public void ExpoAuthentication_ValidatesFinalRedirectPath(string? returnUrl, string expected)
+        {
+            var properties = LoginLogoutEndpointRouteBuilderExtensions.GetAuthProperties(returnUrl);
+            Assert.That(properties.RedirectUri, Is.EqualTo(expected));
         }
 
         [Test]

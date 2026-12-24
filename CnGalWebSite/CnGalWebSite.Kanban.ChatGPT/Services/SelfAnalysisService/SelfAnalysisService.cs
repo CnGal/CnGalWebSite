@@ -23,7 +23,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SelfAnalysisService
     {
         private readonly ILogger<SelfAnalysisService> _logger;
         private readonly ChatGptOptions _chatGptOptions;
-        private readonly HttpClient _httpClient;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly ISelfMemoryService _selfMemoryService;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
@@ -32,13 +32,12 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SelfAnalysisService
         };
 
         public SelfAnalysisService(ILogger<SelfAnalysisService> logger, IOptions<ChatGptOptions> chatGptOptions,
-            IHttpService httpService, ISelfMemoryService selfMemoryService)
+            IHttpClientFactory httpClientFactory, ISelfMemoryService selfMemoryService)
         {
             _logger = logger;
             _chatGptOptions = chatGptOptions.Value;
             _selfMemoryService = selfMemoryService;
-
-            _httpClient = httpService.GetClientAsync().GetAwaiter().GetResult();
+            _httpClientFactory = httpClientFactory;
         }
 
         /// <summary>
@@ -165,7 +164,8 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.SelfAnalysisService
                     temperature = 0.1
                 };
 
-                var fusionResponse = await _httpClient.PostAsJsonAsync(_chatGptOptions.BaseAddress.TrimEnd('/') + "/v1/chat/completions", fusionRequest);
+                using var client = _httpClientFactory.CreateClient(ChatGptOptions.SectionName);
+                using var fusionResponse = await client.PostAsJsonAsync(ChatCompletionModel.Endpoint, fusionRequest);
 
                 if (!fusionResponse.IsSuccessStatusCode)
                 {
