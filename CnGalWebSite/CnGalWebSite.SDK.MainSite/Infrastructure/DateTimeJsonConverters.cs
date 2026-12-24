@@ -1,49 +1,12 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
+﻿using CnGalWebSite.Core.Json;
 
-namespace CnGalWebSite.SDK.MainSite.Infrastructure;
-
-public class DateTimeConverterUsingDateTimeParse : JsonConverter<DateTime>
+namespace CnGalWebSite.SDK.MainSite.Infrastructure
 {
-    public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    public class DateTimeConverterUsingDateTimeParse : LocalDateTimeJsonConverter
     {
-        return DateTime.Parse(reader.GetString() ?? string.Empty).ToLocalTime();
     }
 
-    public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
+    public class DateTimeConverterUsingDateTimeNullableParse : LocalNullableDateTimeJsonConverter
     {
-        if (value.Kind == DateTimeKind.Unspecified)
-        {
-            value = value.ToLocalTime();
-        }
-        writer.WriteStringValue(value.ToString("O"));
-    }
-}
-
-public class DateTimeConverterUsingDateTimeNullableParse : JsonConverter<DateTime?>
-{
-    public override DateTime? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        if (reader.GetString() == null)
-        {
-            return null;
-        }
-        return DateTime.Parse(reader.GetString() ?? string.Empty).ToLocalTime();
-    }
-
-    public override void Write(Utf8JsonWriter writer, DateTime? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            writer.WriteStringValue(value?.ToString("O"));
-        }
-        else
-        {
-            if (value?.Kind == DateTimeKind.Unspecified)
-            {
-                value = value?.ToLocalTime();
-            }
-            writer.WriteStringValue(value?.ToString("O"));
-        }
     }
 }

@@ -1,4 +1,7 @@
-#nullable enable
+﻿#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.Application.Search.Dtos;
 using CnGalWebSite.DataModel.Sorting;

@@ -1,5 +1,8 @@
 ﻿#nullable enable
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Articles;
@@ -76,7 +79,7 @@ public static class RecordContentMapper
         result.Relevances.AddRange((value.Roles ?? []).Select(i => new SearchAloneModel { entry = i }));
         result.Relevances.AddRange((value.StaffGames ?? []).Select(i => new SearchAloneModel { entry = i }));
         result.Relevances.AddRange((value.Tags ?? []).Select(i => new SearchAloneModel
-            { tag = new TagInforTipViewModel { Id = i.Id, Name = i.Name } }));
+        { tag = new TagInforTipViewModel { Id = i.Id, Name = i.Name } }));
         return result;
     }
 
@@ -150,12 +153,17 @@ public static class RecordContentMapper
                 && f.Value is not DateTime { Ticks: 0 }
                 && f.Value is not TimeSpan { Ticks: 0 }
                 && (f.Value is not string text || !string.IsNullOrWhiteSpace(text)))
-            .Select(f => new KeyValueModel { DisplayName = f.Name, DisplayValue = f.Value switch
+            .Select(f => new KeyValueModel
             {
-                bool b => b ? "是" : "否", Enum e => e.GetDisplayName(),
-                DateTime date => date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-                _ => Convert.ToString(f.Value, CultureInfo.InvariantCulture) ?? ""
-            }}).ToList();
+                DisplayName = f.Name,
+                DisplayValue = f.Value switch
+                {
+                    bool b => b ? "是" : "否",
+                    Enum e => e.GetDisplayName(),
+                    DateTime date => date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                    _ => Convert.ToString(f.Value, CultureInfo.InvariantCulture) ?? ""
+                }
+            }).ToList();
         if (values.Count > 0) result.Texts.Add(new() { Modifier = name, Informations = values });
     }
 
@@ -169,8 +177,13 @@ public static class RecordContentMapper
     {
         foreach (var group in groups ?? [])
             foreach (var image in group.Pictures ?? [])
-                result.Pictures.Add(new() { Url = image.Url, Note = string.Join(" · ",
-                    new[] { group.Modifier, image.Note }.Where(s => !string.IsNullOrWhiteSpace(s))), Priority = image.Priority });
+                result.Pictures.Add(new()
+                {
+                    Url = image.Url,
+                    Note = string.Join(" · ",
+                    new[] { group.Modifier, image.Note }.Where(s => !string.IsNullOrWhiteSpace(s))),
+                    Priority = image.Priority
+                });
     }
 
     private static void Link(ExaminePreDataModel result, string name, string? url)

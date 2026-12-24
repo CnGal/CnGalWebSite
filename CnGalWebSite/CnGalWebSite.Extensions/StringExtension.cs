@@ -263,46 +263,8 @@ namespace CnGalWebSite.Extensions
         /// <returns></returns>
         public static string GetSha1(this string word, bool toUpper = true)
         {
-            try
-            {
-                using SHA1 sha1 = SHA1.Create();
-
-                byte[] bytValue = System.Text.Encoding.UTF8.GetBytes(word);
-                byte[] bytHash = sha1.ComputeHash(bytValue);
-                sha1.Clear();
-
-                //根据计算得到的Hash码翻译为SHA-1码
-                string sHash = "", sTemp = "";
-                for (int counter = 0; counter < bytHash.Count(); counter++)
-                {
-                    long i = bytHash[counter] / 16;
-                    if (i > 9)
-                    {
-                        sTemp = ((char)(i - 10 + 0x41)).ToString();
-                    }
-                    else
-                    {
-                        sTemp = ((char)(i + 0x30)).ToString();
-                    }
-                    i = bytHash[counter] % 16;
-                    if (i > 9)
-                    {
-                        sTemp += ((char)(i - 10 + 0x41)).ToString();
-                    }
-                    else
-                    {
-                        sTemp += ((char)(i + 0x30)).ToString();
-                    }
-                    sHash += sTemp;
-                }
-
-                //根据大小写规则决定返回的字符串
-                return toUpper ? sHash : sHash.ToLower();
-            }
-            catch (Exception ex)
-            {
-                throw new Exception(ex.Message);
-            }
+            var hash = SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(word));
+            return toUpper ? Convert.ToHexString(hash) : Convert.ToHexStringLower(hash);
         }
     }
 

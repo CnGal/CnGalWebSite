@@ -29,7 +29,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
-using NuGet.Packaging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -690,9 +689,13 @@ namespace CnGalWebSite.APIServer.Controllers
                .Include(s => s.InverseParentCodeNavigation).ThenInclude(s => s.Entries)
                .Where(s => s.Name == "按STAFF性别分"||s.Name== "城市群").ToListAsync();
 
-            tag.InverseParentCodeNavigation.AddRange(tags); 
             if (tag != null)
             {
+                foreach (var extraTag in tags)
+                {
+                    tag.InverseParentCodeNavigation.Add(extraTag);
+                }
+
                 foreach (var item in tag.InverseParentCodeNavigation)
                 {
                     var temp = new TagTreeModel

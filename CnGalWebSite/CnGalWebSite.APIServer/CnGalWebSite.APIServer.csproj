@@ -1,15 +1,14 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>01eb7421-7f67-442a-bdcc-9bff8f365199</UserSecretsId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-    <DockerfileContext>..\..</DockerfileContext>
     <DockerComposeProjectPath>..\..\docker-compose.dcproj</DockerComposeProjectPath>
     <StartupObject>CnGalWebSite.APIServer.Program</StartupObject>
     <ServerGarbageCollection>false</ServerGarbageCollection>
-    <Nullable>disable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,38 +27,23 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Application\Helper\AppHelper.cs~RF14698cd8.TMP" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="htmldiff.net" Version="1.5.0" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.3.0" />
-    <PackageReference Include="HtmlSanitizer" Version="9.2.995" />
-    <PackageReference Include="IdentityModel" Version="7.0.0" />
-    <PackageReference Include="Markdig" Version="0.43.0" />
-    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.23.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+    <PackageReference Include="htmldiff.net" />
+    <PackageReference Include="HtmlSanitizer" />
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="Meilisearch" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
-    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
-    <PackageReference Include="MailKit" Version="4.16.0" />
-    <PackageReference Include="MimeKit" Version="4.16.0" />
-    <PackageReference Include="MySqlConnector" Version="2.6.2" />
-    <PackageReference Include="NetCore.AutoRegisterDi" Version="2.2.1" />
-    <PackageReference Include="NETCore.MailKit" Version="2.1.0" />
-    <PackageReference Include="NuGet.Protocol" Version="6.12.5" />
-    <PackageReference Include="ReverseMarkdown" Version="4.7.1" />
-    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
-    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.0" />
-    <PackageReference Include="Meilisearch" Version="0.18.0" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
+    <PackageReference Include="MimeKit" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="ReverseMarkdown" />
   </ItemGroup>
 
   <ItemGroup>
@@ -67,6 +51,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CnGalWebSite.Backend.Common\CnGalWebSite.Backend.Common.csproj" />
     <ProjectReference Include="..\CnGalWebSite.Core\CnGalWebSite.Core.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DataModel\CnGalWebSite.DataModel.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed.Helper\CnGalWebSite.DrawingBed.Helper.csproj" />
@@ -93,10 +78,4 @@
       <UserProperties appsettings_1json__JsonSchema="" />
     </VisualStudio>
   </ProjectExtensions>
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);1591</NoWarn>
-    <UserSecretsId>01eb7421-7f67-442a-bdcc-9bff8f365199</UserSecretsId>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
 </Project>

@@ -6,7 +6,7 @@ using CnGalWebSite.DataModel.ViewModel.Videos;
 
 using CnGalWebSite.PublicToolbox.DataRepositories;
 using Microsoft.Extensions.Logging;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using ReverseMarkdown.Converters;
 using System.Net.Http.Json;
 using static System.Net.Mime.MediaTypeNames;
@@ -100,29 +100,30 @@ namespace CnGalWebSite.PublicToolbox.PostTools
 
             OnProgressUpdate(item, OutputLevel.Infor, $"获取视频内容");
             //获取视频内容
-            var json = await(await _httpService.GetClientAsync()).GetStringAsync(ToolHelper.WebApiPath + "api/thirdparties/GetBilibiliVideoInfor?id=" + model.Relevances.BilibiliId);
-            var data = JObject.Parse(json);
+            var json = await (await _httpService.GetClientAsync()).GetStringAsync(ToolHelper.WebApiPath + "api/thirdparties/GetBilibiliVideoInfor?id=" + model.Relevances.BilibiliId);
+            var data = JsonNode.Parse(json);
 
-            if (data["code"].ToObject<int>() != 0)
+            if (data["code"].GetValue<int>() != 0)
             {
                 _logger.LogError("生成视频失败 {Link}", item.Url);
-                OnProgressUpdate(item, OutputLevel.Dager, "获取视频信息失败，原因：" + data["message"].ToString());
+                OnProgressUpdate(item, OutputLevel.Dager, "获取视频信息失败，原因：" + data["message"]?.ToString());
                 return null;
             }
 
             item.CompleteTaskCount++;
             OnProgressUpdate(item, OutputLevel.Infor, $"处理视频信息");
 
-            model.Main.Type = string.IsNullOrWhiteSpace(item.Type) ? data["data"]["View"]["tname"].ToString() : item.Type;
-            model.Main.Copyright = data["data"]["View"]["copyright"].ToObject<int>() == 1 ? CopyrightType.Original : CopyrightType.Transshipment;
-            model.Main.MainPicture = data["data"]["View"]["pic"].ToString();
-            model.Main.Name = model.Main.DisplayName = data["data"]["View"]["title"].ToString().Replace("\n","");
-            model.Main.PubishTime =ToolHelper.GetDateTimeFrom1970Ticks(data["data"]["View"]["pubdate"].ToObject<long>());
-            model.MainPage.Context = model.Main.BriefIntroduction = (data["data"]["View"]["desc"].ToString() ?? "").Replace(model.Main.Name,"");
-            model.Main.Duration = new TimeSpan(0, 0, data["data"]["View"]["duration"].ToObject<int>());
-            model.Main.IsInteractive = data["data"]["View"]["rights"]["is_stein_gate"].ToObject<bool>();
+            var view = data["data"]["View"];
+            model.Main.Type = string.IsNullOrWhiteSpace(item.Type) ? view["tname"]?.ToString() : item.Type;
+            model.Main.Copyright = view["copyright"].GetValue<int>() == 1 ? CopyrightType.Original : CopyrightType.Transshipment;
+            model.Main.MainPicture = view["pic"]?.ToString();
+            model.Main.Name = model.Main.DisplayName = (view["title"]?.ToString() ?? "").Replace("\n", "");
+            model.Main.PubishTime = ToolHelper.GetDateTimeFrom1970Ticks(view["pubdate"].GetValue<long>());
+            model.MainPage.Context = model.Main.BriefIntroduction = (view["desc"]?.ToString() ?? "").Replace(model.Main.Name, "");
+            model.Main.Duration = new TimeSpan(0, 0, view["duration"].GetValue<int>());
+            model.Main.IsInteractive = view["rights"]["is_stein_gate"].GetValue<bool>();
             model.Main.IsCreatedByCurrentUser = item.IsCreatedByCurrentUser;
-            model.Main.OriginalAuthor = data["data"]["View"]["owner"]["name"].ToString();
+            model.Main.OriginalAuthor = view["owner"]["name"]?.ToString();
 
             item.CompleteTaskCount++;
             OnProgressUpdate(item, OutputLevel.Infor, $"获取快照拼图");

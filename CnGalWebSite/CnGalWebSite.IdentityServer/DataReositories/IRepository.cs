@@ -1,4 +1,4 @@
-﻿using IdentityModel;
+﻿using Duende.IdentityModel;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;

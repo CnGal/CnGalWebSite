@@ -1,22 +1,19 @@
-using Microsoft.AspNetCore.Components.Forms;
-using System.Drawing;
-using System;
-using System.Net.Http.Json;
-using System.Security.Policy;
-using System.Text.Json;
-using static System.Net.WebRequestMethods;
-using Microsoft.Extensions.Logging;
-using System.IO;
+﻿using CnGalWebSite.Core.Configuration;
 using CnGalWebSite.Core.Services;
+using CnGalWebSite.DrawingBed.Helper.Configuration;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.ViewModels;
-using Microsoft.Extensions.Configuration;
-using System.Text;
-using System.Net.Http;
 using CnGalWebSite.Extensions;
-using CnGalWebSite.Core.Configuration;
-using CnGalWebSite.DrawingBed.Helper.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.DrawingBed.Helper.Services
 {
@@ -35,15 +32,10 @@ namespace CnGalWebSite.DrawingBed.Helper.Services
             _options = options;
         }
 
-        public async Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type, bool gallery)
+        public async Task<UploadResult> UploadImagesAsync(Stream stream, string fileName, ImageAspectType type, bool gallery, ImageCropRect cropRect = null)
         {
-            return await UploadImagesAsync(file, type, gallery, null);
-        }
-
-        public async Task<UploadResult> UploadImagesAsync(IBrowserFile file, ImageAspectType type, bool gallery, ImageCropRect cropRect)
-        {
-            using var fileContent = new StreamContent(file.OpenReadStream(file.Size));
-            return await UploadImagesAsync(fileContent, file.Name, type, gallery, cropRect);
+            using var fileContent = new StreamContent(stream);
+            return await UploadImagesAsync(fileContent, fileName, type, gallery, cropRect);
         }
 
         public async Task<UploadResult> UploadImagesAsync(byte[] bytes, string fileName, ImageAspectType type, bool gallery)
@@ -109,16 +101,15 @@ namespace CnGalWebSite.DrawingBed.Helper.Services
             return uri;
         }
 
-        public async Task<UploadResult> UploadAudioAsync(IBrowserFile file)
+        public async Task<UploadResult> UploadAudioAsync(Stream stream, string fileName)
         {
-            //复制数据
-            using var fileContent = new StreamContent(file.OpenReadStream(file.Size));
+            using var fileContent = new StreamContent(stream);
             using var content = new MultipartFormDataContent();
 
             content.Add(
                 content: fileContent,
                 name: "\"files\"",
-                fileName: file.Name);
+                fileName: fileName);
 
             var client = await _httpService.GetClientAsync();
             var response = await client.PostAsync($"{_baseUrl}api/files/Upload?type={UploadFileType.Audio}", content);
@@ -186,7 +177,7 @@ namespace CnGalWebSite.DrawingBed.Helper.Services
             {
                 var result = await _httpService.PostAsync<UploadResult, UploadResult>($"{_baseUrl}api/files/linkToImgUrl?url={url}&x={x}&y={y}", new UploadResult());
 
-                _logger.LogInformation("转存图片 {result}，url：{url}", result.Uploaded ? "成功" : "失败", result.Uploaded ? result.Url:result.OriginalUrl);
+                _logger.LogInformation("转存图片 {result}，url：{url}", result.Uploaded ? "成功" : "失败", result.Uploaded ? result.Url : result.OriginalUrl);
 
                 if (result.Uploaded)
                 {

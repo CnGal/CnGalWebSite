@@ -3,6 +3,8 @@
 !CnGalWebSite/
 CnGalWebSite/*
 !CnGalWebSite/.editorconfig
+!CnGalWebSite/Directory.Build.props
+!CnGalWebSite/Directory.Packages.props
 !CnGalWebSite/CnGalWebSite.IdentityServer.Admin.SSR/
 !CnGalWebSite/CnGalWebSite.IdentityServer.Admin.SSR/**
 !CnGalWebSite/CnGalWebSite.IdentityServer.Admin.Shared/
@@ -11,8 +13,8 @@ CnGalWebSite/*
 !CnGalWebSite/CnGalWebSite.Components/**
 !CnGalWebSite/CnGalWebSite.Core/
 !CnGalWebSite/CnGalWebSite.Core/**
-!CnGalWebSite/CnGalWebSite.DataModel/
-!CnGalWebSite/CnGalWebSite.DataModel/**
+!CnGalWebSite/CnGalWebSite.HealthCheck/
+!CnGalWebSite/CnGalWebSite.HealthCheck/**
 !CnGalWebSite/CnGalWebSite.DrawingBed.Helper/
 !CnGalWebSite/CnGalWebSite.DrawingBed.Helper/**
 !CnGalWebSite/CnGalWebSite.DrawingBed.Models/

@@ -14,6 +14,7 @@ EXPOSE 8080
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["CnGalWebSite/Directory.Build.props", "CnGalWebSite/Directory.Packages.props", "CnGalWebSite/"]
 COPY ["CnGalWebSite/CnGalWebSite.RobotClientX/CnGalWebSite.RobotClientX.csproj", "CnGalWebSite/CnGalWebSite.RobotClientX/"]
 COPY ["CnGalWebSite/CnGalWebSite.Components/CnGalWebSite.Components.csproj", "CnGalWebSite/CnGalWebSite.Components/"]
 COPY ["CnGalWebSite/CnGalWebSite.Core/CnGalWebSite.Core.csproj", "CnGalWebSite/CnGalWebSite.Core/"]

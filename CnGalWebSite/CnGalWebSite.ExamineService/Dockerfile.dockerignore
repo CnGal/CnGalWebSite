@@ -3,12 +3,12 @@
 !CnGalWebSite/
 CnGalWebSite/*
 !CnGalWebSite/.editorconfig
+!CnGalWebSite/Directory.Build.props
+!CnGalWebSite/Directory.Packages.props
 !CnGalWebSite/CnGalWebSite.ExamineService/
 !CnGalWebSite/CnGalWebSite.ExamineService/**
 !CnGalWebSite/CnGalWebSite.Core/
 !CnGalWebSite/CnGalWebSite.Core/**
-!CnGalWebSite/CnGalWebSite.DataModel/
-!CnGalWebSite/CnGalWebSite.DataModel/**
 !CnGalWebSite/CnGalWebSite.EventBus/
 !CnGalWebSite/CnGalWebSite.EventBus/**
 !CnGalWebSite/CnGalWebSite.Extensions/

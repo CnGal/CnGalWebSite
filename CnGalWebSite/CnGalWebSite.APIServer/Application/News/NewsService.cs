@@ -1,4 +1,4 @@
-
+﻿
 using CnGalWebSite.APIServer.Application.Files;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.DataReositories;
@@ -753,7 +753,7 @@ namespace CnGalWebSite.APIServer.Application.News
         public async Task<string> GetMicroblogTitle(string title, string description, string author, int maxLength)
         {
             //分割出转发之前的文本
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
             title = Markdown.ToPlainText(await GetMicroblogMainPage(description, author), pipeline);
             if (title.Split(": ").Length > 1)
             {
@@ -876,7 +876,7 @@ namespace CnGalWebSite.APIServer.Application.News
         public string GetBilibiliBriefIntroduction(string description, string author, int maxLength)
         {
             // 转成markdowm 方便去除图片
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
             var title = Markdown.ToPlainText(GetBilibiliMainPage(description, author), pipeline);
 
 
@@ -1098,7 +1098,7 @@ namespace CnGalWebSite.APIServer.Application.News
             }
 
             // 转换为纯文本
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
             var plainText = Markdown.ToPlainText(GetHeyBoxMainPage(description), pipeline);
 
             // 清理表情符号

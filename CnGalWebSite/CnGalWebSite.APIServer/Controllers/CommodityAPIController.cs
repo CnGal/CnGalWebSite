@@ -1,4 +1,4 @@
-using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.OperationRecords;
 using CnGalWebSite.APIServer.Application.Users;
@@ -16,7 +16,6 @@ using Microsoft.EntityFrameworkCore;
 using ReverseMarkdown.Converters;
 
 using System;
-using static Microsoft.ApplicationInsights.MetricDimensionNames.TelemetryContext;
 using Result = CnGalWebSite.DataModel.Model.Result;
 
 namespace CnGalWebSite.APIServer.Controllers

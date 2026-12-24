@@ -1,16 +1,15 @@
-using Aliyun.OSS;
+﻿using Aliyun.OSS;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.ViewModels;
 using COSXML;
 using COSXML.Auth;
 using FFmpeg.NET;
-using Newtonsoft.Json.Linq;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 using System.Runtime.InteropServices;
 using System.Security.Policy;
 using System.Text;
-using Tweetinvi.Security;
+using System.Security.Cryptography;
 using CnGalWebSite.DrawingBed.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -327,17 +326,8 @@ namespace CnGalWebSite.DrawingBed.Services
         {
             try
             {
-                FileStream file = new FileStream(path, FileMode.Open);
-                SHA1 sha1 = new SHA1CryptoServiceProvider();
-                byte[] retval = sha1.ComputeHash(file);
-                file.Close();
-
-                StringBuilder sc = new StringBuilder();
-                for (int i = 0; i < retval.Length; i++)
-                {
-                    sc.Append(retval[i].ToString("x2"));
-                }
-                return sc.ToString();
+                using var file = File.OpenRead(path);
+                return Convert.ToHexStringLower(SHA1.HashData(file));
             }
             catch (Exception ex)
             {

@@ -10,8 +10,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using System.Security.Policy;
 using Microsoft.AspNetCore.Components.Authorization;
-using IdentityModel.Client;
-using static IdentityModel.OidcConstants;
 using CnGalWebSite.Shared.Service;
 using Microsoft.Extensions.Logging;
 using CnGalWebSite.DataModel.Helper;
@@ -76,7 +74,7 @@ namespace CnGalWebSite.WebAssembly.Services
             {
                 var client = await GetClientAsync();
                 var result = await client.PostAsJsonAsync(url.Contains("://") ? url : _baseUrl + url, model);
-                string jsonContent = result.Content.ReadAsStringAsync().Result;
+                string jsonContent = await result.Content.ReadAsStringAsync();
                 return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
             }
             catch (AccessTokenNotAvailableException ex)

@@ -1,7 +1,7 @@
 ﻿
 
 using CnGalWebSite.Core.Services;
-using CnGalWebSite.Shared.Extentions;
+using CnGalWebSite.Expo.Extensions;
 using Microsoft.AspNetCore.Components;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,7 +38,7 @@ namespace CnGalWebSite.Expo.Services
         {
             var client = await GetClientAsync();
             var result = await client.PostAsJsonAsync(url.Contains("://") ? url : _configuration["WebApiPath"] + url, model);
-            string jsonContent = result.Content.ReadAsStringAsync().Result;
+            string jsonContent = await result.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
         }
 

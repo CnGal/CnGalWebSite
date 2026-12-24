@@ -1,74 +1,76 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using CnGalWebSite.TimedTask.DataReositories;
+using CnGalWebSite.TimedTask.Models.DataModels;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using CnGalWebSite.TimedTask.DataReositories;
-using CnGalWebSite.TimedTask.Models.DataModels;
-using CnGalWebSite.TimedTask.Services;
-
 
 namespace CnGalWebSite.TimedTask.Services
 {
     public class BackgroundTask : BackgroundService
     {
-
         public IServiceProvider Services { get; }
+        private readonly ILogger<BackgroundTask> _logger;
 
-        public BackgroundTask(IServiceProvider services)
+        public BackgroundTask(IServiceProvider services, ILogger<BackgroundTask> logger)
         {
             Services = services;
+            _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            using var scope = Services.CreateScope();
-            var _timedTaskRepository = scope.ServiceProvider.GetRequiredService<IRepository<TimedTaskModel, int>>();
-            var _timedTaskService = scope.ServiceProvider.GetRequiredService<ITimedTaskService>();
+            using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
 
-            while (!stoppingToken.IsCancellationRequested)
+            do
             {
                 try
                 {
-                    var taskList = _timedTaskRepository.GetAllList(s => s.IsRuning == false && s.IsPause == false);
+                    // 每次调度创建独立 Scope，避免 DbContext 跟踪状态随进程生命周期无限增长
+                    await using var scope = Services.CreateAsyncScope();
+                    var timedTaskRepository = scope.ServiceProvider.GetRequiredService<IRepository<TimedTaskModel, int>>();
+                    var timedTaskService = scope.ServiceProvider.GetRequiredService<ITimedTaskService>();
+
+                    var taskList = await timedTaskRepository.GetAllListAsync(s => s.IsRuning == false && s.IsPause == false);
+                    var now = DateTime.UtcNow;
 
                     foreach (var item in taskList)
                     {
                         switch (item.ExecuteType)
                         {
                             case TimedTaskExecuteType.IntervalTime:
-                                if (item.LastExecutedTime != null && item.LastExecutedTime.Value.AddMinutes(item.IntervalTime) >= DateTime.UtcNow)
+                                if (item.LastExecutedTime != null && item.LastExecutedTime.Value.AddMinutes(item.IntervalTime) >= now)
                                 {
                                     continue;
                                 }
                                 break;
                             case TimedTaskExecuteType.EveryDay:
-                                if (item.LastExecutedTime != null && item.LastExecutedTime.Value.Date >= DateTime.UtcNow.Date)
+                                if (item.LastExecutedTime != null && item.LastExecutedTime.Value.Date >= now.Date)
                                 {
                                     continue;
                                 }
-                                else
+                                else if (item.EveryTime != null && item.EveryTime.Value.TimeOfDay >= now.TimeOfDay)
                                 {
-                                    if (item.EveryTime.Value.TimeOfDay >= DateTime.UtcNow.TimeOfDay)
-                                    {
-                                        continue;
-                                    }
+                                    continue;
                                 }
                                 break;
                         }
-                        await _timedTaskService.RunTimedTask(item);
+
+                        await timedTaskService.RunTimedTask(item);
                     }
                 }
-                catch
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
-                    //错误处理
+                    break;
                 }
-
-                //定时任务休眠
-                await Task.Delay(60 * 1000, stoppingToken);
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "定时任务轮询调度异常");
+                }
             }
-
+            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
-
     }
 }

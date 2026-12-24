@@ -3,8 +3,12 @@
 !CnGalWebSite/
 CnGalWebSite/*
 !CnGalWebSite/.editorconfig
+!CnGalWebSite/Directory.Build.props
+!CnGalWebSite/Directory.Packages.props
 !CnGalWebSite/CnGalWebSite.APIServer/
 !CnGalWebSite/CnGalWebSite.APIServer/**
+!CnGalWebSite/CnGalWebSite.Backend.Common/
+!CnGalWebSite/CnGalWebSite.Backend.Common/**
 !CnGalWebSite/CnGalWebSite.Core/
 !CnGalWebSite/CnGalWebSite.Core/**
 !CnGalWebSite/CnGalWebSite.DataModel/

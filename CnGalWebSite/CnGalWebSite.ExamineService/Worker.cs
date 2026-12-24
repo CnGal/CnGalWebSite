@@ -105,9 +105,12 @@ namespace CnGalWebSite.EamineService
 
             //_logger.LogInformation("接收消息{re}", re.Success ? "成功" : "失败");
 
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                await Task.Delay(100, stoppingToken);
+                await Task.Delay(Timeout.Infinite, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
             }
         }
     }

@@ -1,5 +1,4 @@
 ﻿using Blazored.LocalStorage;
-using Blazored.SessionStorage;
 using CnGalWebSite.Components.Extensions;
 using CnGalWebSite.Components.Service;
 using CnGalWebSite.Core.Services.Query;
@@ -1020,7 +1019,7 @@ namespace CnGalWebSite.Shared.Extentions
             });
 
             //本地储存
-            services.AddBlazoredLocalStorage().AddBlazoredSessionStorage();
+            services.AddBlazoredLocalStorage();
             //添加公共组件
             services.AddCnGalComponents();
             //全局缓存数据

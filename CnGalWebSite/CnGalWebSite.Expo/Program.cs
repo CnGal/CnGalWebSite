@@ -6,7 +6,7 @@ using CnGalWebSite.Expo.Helpers;
 using CnGalWebSite.Expo.Components;
 using Masa.Blazor.Presets;
 using Masa.Blazor;
-using CnGalWebSite.HealthCheck.Models;
+using CnGalWebSite.HealthCheck.Extensions;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Expo.Services;
 using CnGalWebSite.Core.Services.Query;
@@ -229,26 +229,13 @@ builder.Services.AddScoped<IFileUploadService, FileUploadService>();
 builder.Services.AddLocalization();
 
 //添加真实IP
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-});
+builder.Services.AddCnGalProxyHeaders();
 
 //本地储存
 builder.Services.AddBlazoredLocalStorage();
 
 var app = builder.Build();
 
-// 设置请求来源
-if (!app.Environment.IsDevelopment())
-{
-    app.Use((context, next) =>
-    {
-        context.Request.Scheme = "https";
-        return next();
-    });
-}
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -257,11 +244,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-//转发Ip
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+//设置请求来源与转发Ip
+app.UseCnGalProxyHeaders(forceHttps: !app.Environment.IsDevelopment());
 
 app.UseHttpsRedirection();
 
@@ -269,7 +253,7 @@ app.UseStaticFiles();
 app.UseAntiforgery();
 
 //添加状态检查终结点
-app.UseHealthChecks("/healthz", ServiceStatus.Options);
+app.UseCnGalHealthChecks();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

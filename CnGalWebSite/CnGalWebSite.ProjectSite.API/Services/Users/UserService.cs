@@ -4,7 +4,6 @@ using CnGalWebSite.Extensions;
 using CnGalWebSite.ProjectSite.API.DataReositories;
 using CnGalWebSite.ProjectSite.Models.DataModels;
 using CnGalWebSite.ProjectSite.Models.ViewModels.Users;
-using IdentityModel;
 using Microsoft.VisualBasic;
 using System.Security.Claims;
 
@@ -105,7 +104,7 @@ namespace CnGalWebSite.ProjectSite.API.Services.Users
                 return false;
             }
 
-            return _httpContextAccessor.HttpContext.User.Claims.Any(s => (s.Type == JwtClaimTypes.Role || s.Type == ClaimTypes.Role) && s.Value == role);
+            return _httpContextAccessor.HttpContext.User.Claims.Any(s => (s.Type == JwtClaimNames.Role || s.Type == ClaimTypes.Role) && s.Value == role);
         }
 
         public async Task<UserInfoViewModel> GetUserInfo(string id, bool extraInfo = false)

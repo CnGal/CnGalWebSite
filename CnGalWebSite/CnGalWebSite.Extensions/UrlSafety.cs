@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Linq;
 
@@ -49,6 +49,42 @@ public static class UrlSafety
 
         return TryCreateHttpUri(url.Trim(), out _);
     }
+
+    /// <summary>
+    /// 校验站内回跳 URL：允许安全的站内相对路径（拒绝 //evil.com、/\evil.com）以及白名单域名下的绝对 http(s) URL。
+    /// 非法或外部目标一律回退至 "/"。
+    /// </summary>
+    public static string GetSafeCnGalRedirectUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return url ?? "/";
+        }
+
+        var value = url.Trim();
+        if (value.Any(char.IsControl))
+        {
+            return "/";
+        }
+
+        if (IsRootRelativePath(value))
+        {
+            return value;
+        }
+
+        if (TryCreateHttpUri(value, out var uri) && IsAllowedCnGalHost(uri.Host))
+        {
+            return value;
+        }
+
+        return "/";
+    }
+
+    private static bool IsAllowedCnGalHost(string host) =>
+        host.Equals("www.cngal.org", StringComparison.OrdinalIgnoreCase)
+        || host.Equals("app.cngal.org", StringComparison.OrdinalIgnoreCase)
+        || host.Equals("m.cngal.org", StringComparison.OrdinalIgnoreCase)
+        || host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsRootRelativePath(string value) =>
         value.StartsWith("/", StringComparison.Ordinal)

@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using System.Security.Policy;
 using Microsoft.AspNetCore.Components.Authorization;
-using IdentityModel.Client;
 using CnGalWebSite.Core.Services;
 using System.Text.Json.Serialization;
 
@@ -45,7 +44,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
         {
             var client =await GetClientAsync();
             var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = result.Content.ReadAsStringAsync().Result;
+            string jsonContent = await result.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
         }
 

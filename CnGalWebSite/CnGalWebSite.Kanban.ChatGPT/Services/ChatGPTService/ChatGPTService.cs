@@ -12,9 +12,12 @@ using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using CnGalWebSite.Kanban.ChatGPT.Models.DeepSeek;
 
@@ -22,7 +25,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
 {
     public class ChatGPTService : IChatGPTService
     {
-        private readonly IHttpService _httpService;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly ChatGptOptions _chatGptOptions;
         private readonly ILogger<ChatGPTService> _logger;
         private readonly IMemoryCache _memoryCache;
@@ -31,18 +34,18 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
         private readonly ISelfAnalysisService _selfAnalysisService;
         private readonly IUserAnalysisService _userAnalysisService;
 
-        private static List<DateTime> _record = new List<DateTime>();
-        private readonly HttpClient _httpClient;
+        private readonly SlidingWindowRateLimiter _minuteLimiter;
+        private readonly SlidingWindowRateLimiter _dayLimiter;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,
         };
 
-        public ChatGPTService(IHttpService httpService, IOptions<ChatGptOptions> chatGptOptions, ILogger<ChatGPTService> logger,
+        public ChatGPTService(IHttpClientFactory httpClientFactory, IOptions<ChatGptOptions> chatGptOptions, ILogger<ChatGPTService> logger,
             IMemoryCache memoryCache, ISensitiveWordService sensitiveWordService, IFunctionCallingService functionCallingService, ISelfAnalysisService selfAnalysisService, IUserAnalysisService userAnalysisService)
         {
-            _httpService = httpService;
+            _httpClientFactory = httpClientFactory;
             _chatGptOptions = chatGptOptions.Value;
             _logger = logger;
             _memoryCache = memoryCache;
@@ -51,13 +54,41 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             _selfAnalysisService = selfAnalysisService;
             _userAnalysisService = userAnalysisService;
 
-            _httpClient = _httpService.GetClientAsync().GetAwaiter().GetResult();
+            _minuteLimiter = new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, _chatGptOptions.GlobalRequestsPerMinute),
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 6,
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+            _dayLimiter = new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, _chatGptOptions.GlobalRequestsPerDay),
+                Window = TimeSpan.FromDays(1),
+                SegmentsPerWindow = 24,
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
         }
 
         private async Task<double> CheckBalance()
         {
-            // 使用 _httpService 调用 API
-            var response = await _httpService.GetAsync<DeepSeekBalanceResponse>("https://api.deepseek.com/user/balance");
+            var client = _httpClientFactory.CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.deepseek.com/user/balance");
+            if (!string.IsNullOrWhiteSpace(_chatGptOptions.ApiKey))
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _chatGptOptions.ApiKey);
+            }
+
+            using var httpResponse = await client.SendAsync(request);
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                _logger.LogError("获取 DeepSeek 余额失败：HTTP {statusCode}", (int)httpResponse.StatusCode);
+                return 0.0;
+            }
+
+            var response = await httpResponse.Content.ReadFromJsonAsync<DeepSeekBalanceResponse>(_jsonOptions);
 
             if (response == null)
             {
@@ -119,21 +150,14 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
 
         public bool CheckLimit()
         {
-            var datetime = DateTime.Now;
-            //检查上限
-            if (_record.Count(s => s > datetime.AddMinutes(-1)) > _chatGptOptions.GlobalRequestsPerMinute)
+            using var minuteLease = _minuteLimiter.AttemptAcquire(1);
+            if (!minuteLease.IsAcquired)
             {
                 return false;
             }
-            //检查上限
-            if (_record.Count(s => s > datetime.AddDays(-1)) > _chatGptOptions.GlobalRequestsPerDay)
-            {
-                return false;
-            }
-            //清理过期的记录
-            _record.RemoveAll(s => s < datetime.AddDays(-1));
 
-            return true;
+            using var dayLease = _dayLimiter.AttemptAcquire(1);
+            return dayLease.IsAcquired;
         }
 
         private string GetToolCallHash(List<ToolCall> toolCalls)
@@ -246,8 +270,6 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             {
                 //日志
                 _logger.LogInformation("向ChatGPT发送消息：{question}\n", messages.Last().Content!.Length >= 30 ? ($"{messages.Last().Content![..30].Replace("\n", "\n      ")}......") : messages.Last().Content!);
-                //添加记录
-                _record.Add(DateTime.Now);
 
                 // api
                 var url = _chatGptOptions.BaseAddress;
@@ -270,8 +292,14 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
                     }
                 }
 
+                var httpClient = _httpClientFactory.CreateClient();
                 using var request = model.CreateRequest(url!);
-                using var response = await _httpClient.SendAsync(request);
+                if (!string.IsNullOrWhiteSpace(_chatGptOptions.ApiKey))
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _chatGptOptions.ApiKey);
+                }
+
+                using var response = await httpClient.SendAsync(request);
 
                 if (!response.IsSuccessStatusCode)
                 {

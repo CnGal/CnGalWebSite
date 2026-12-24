@@ -1,4 +1,4 @@
-// Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+﻿// Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 
@@ -14,14 +14,16 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Components.Authorization;
 using System.Net.Http;
-using NETCore.MailKit.Extensions;
-using NETCore.MailKit.Infrastructure.Internal;
-using NetCore.AutoRegisterDi;
+using CnGalWebSite.Core.Extensions;
+using CnGalWebSite.Core.Services;
+using CnGalWebSite.IdentityServer.Services.Messages;
 using NewCngal.CustomMiddlewares;
 using CnGalWebSite.APIServer.DataReositories;
 using System;
+using CnGalWebSite.Backend.Common.EntityFramework;
+using CnGalWebSite.Backend.Common.Swagger;
+using CnGalWebSite.HealthCheck.Extensions;
 using CnGalWebSite.IdentityServer.Models.DataModels.Account;
-using Swashbuckle.AspNetCore.Filters;
 using System.Reflection;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
@@ -31,7 +33,6 @@ using IdentityServer4.EntityFramework.Mappers;
 using System.Linq;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.IdentityServer.Services;
-using Microsoft.OpenApi;
 
 namespace CnGalWebSite.IdentityServer
 {
@@ -60,45 +61,23 @@ namespace CnGalWebSite.IdentityServer
 
             //添加数据库
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseMySql(Configuration["DefaultDBConnection"], ServerVersion.AutoDetect(Configuration["DefaultDBConnection"]),
-                    o =>
-                    {
-                        //全局配置查询拆分模式
-                        o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
-                        // 在查询中使用表达式包装集合
-                        o.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
-                    }));
+                options.UseCnGalMySql(Configuration["DefaultDBConnection"]));
 
             //依赖注入仓储
             services.AddTransient(typeof(IRepository<,,>), typeof(RepositoryBase<,,>));
             //添加Query
             services.AddScoped<IQueryService, QueryService>();
-            //添加 MailKit 发送邮件
-            services.AddMailKit(optionBuilder =>
-            {
-                optionBuilder.UseMailKit(new MailKitOptions()
-                {
-                    //get options from sercets.json
-                    Server = Configuration["Server"],
-                    Port = int.Parse(Configuration["Port"]),
-                    SenderName = Configuration["SenderName"],
-                    SenderEmail = Configuration["SenderEmail"],
-
-                    // can be optional with no authentication 
-                    Account = Configuration["Account"],
-                    Password = Configuration["Password"],
-                    // enable ssl or tls
-                    Security = true
-                });
-            });
+            //添加 MailKit 异步邮件发送服务
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
 
             //注册极验配置
             Services.Geetest.GeetestOptionsValidation.AddGeetestOptions(services);
 
-            //自动注入服务到依赖注入容器
-            services.RegisterAssemblyPublicNonGenericClasses()
-               .Where(c => c.Name.EndsWith("Service") || c.Name.EndsWith("Provider"))
-               .AsPublicImplementedInterfaces(ServiceLifetime.Scoped);
+            //按约定注册服务到依赖注入容器
+            services.AddServicesByConvention(
+                typeof(Startup).Assembly,
+                c => c.Name.EndsWith("Service") || c.Name.EndsWith("Provider"),
+                ServiceLifetime.Scoped);
 
             //账户设置
             services.Configure<IdentityOptions>(options =>
@@ -127,7 +106,6 @@ namespace CnGalWebSite.IdentityServer
             services.AddIdentity<ApplicationUser, ApplicationRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddErrorDescriber<CustomIdentityErrorDescriber>()
-                .AddErrorDescriber<CustomIdentityErrorDescriber>()
                 .AddDefaultTokenProviders();
             //查找当前程序集
             var migrationsAssembly = typeof(Startup).GetTypeInfo().Assembly.GetName().Name;
@@ -147,19 +125,11 @@ namespace CnGalWebSite.IdentityServer
             })
                 .AddConfigurationStore(options =>
                 {
-                    options.ConfigureDbContext = b => b.UseMySql(Configuration["DefaultDBConnection"], ServerVersion.AutoDetect(Configuration["DefaultDBConnection"]), sql =>
-                    {
-                        sql.MigrationsAssembly(migrationsAssembly);
-                        sql.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
-                    });
+                    options.ConfigureDbContext = b => b.UseCnGalMySql(Configuration["DefaultDBConnection"], useSplitQuery: false, migrationsAssembly: migrationsAssembly);
                 })
                 .AddOperationalStore(options =>
                 {
-                    options.ConfigureDbContext = b => b.UseMySql(Configuration["DefaultDBConnection"], ServerVersion.AutoDetect(Configuration["DefaultDBConnection"]), sql =>
-                    {
-                        sql.MigrationsAssembly(migrationsAssembly);
-                        sql.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
-                    });
+                    options.ConfigureDbContext = b => b.UseCnGalMySql(Configuration["DefaultDBConnection"], useSplitQuery: false, migrationsAssembly: migrationsAssembly);
                 })
                 .AddAspNetIdentity<ApplicationUser>();
             //.AddProfileService<ImplicitProfileService>();
@@ -176,12 +146,6 @@ namespace CnGalWebSite.IdentityServer
 
 
             services.AddAuthentication()
-                //.AddGoogle(options =>
-                //{
-                //    options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
-                //    options.ClientId = Configuration["GoogleClientId"];
-                //    options.ClientSecret = Configuration["GoogleClientSecret"];
-                //})
                 .AddGitHub(options =>
                 {
                     options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
@@ -200,87 +164,31 @@ namespace CnGalWebSite.IdentityServer
                     options.ClientId = Configuration["GiteeClientId"];
                     options.ClientSecret = Configuration["GiteeClientSecret"];
                 });
-            //.AddSteam(options =>
-            //{
-            //    options.SignInScheme = IdentityServerConstants.ExternalCookieAuthenticationScheme;
-            //});
 
-            //API终结点
-            builder.Services.AddEndpointsApiExplorer();
             //注册Swagger生成器，定义一个或多个Swagger文件
-            services.AddSwaggerGen(c =>
-            {
-                c.SwaggerDoc("v1", new OpenApiInfo
-                {
-                    Title = "CnGal资料站 - 开放平台 API",
-                    Description = "我们欢迎开发者使用这些API开发各个平台应用，如有困难请咨询网站管理人员",
-                    Contact = new OpenApiContact
-                    {
-                        Name = "CnGal",
-                        Email = "help@cngal.org"
-                    },
-                    Version = "v1"
-                });
-                c.OperationFilter<SecurityRequirementsOperationFilter>();
-                c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
-                {
-                    In = ParameterLocation.Header,
-                    Description = "JWT授权(数据将在请求头中进行传输) 直接在下框中输入Bearer {token}（注意两者之间是一个空格）",
-                    Name = "Authorization",
-                    Type = SecuritySchemeType.ApiKey
-                });
-                var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-                var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-                c.IncludeXmlComments(xmlPath);
-            });
+            services.AddCnGalSwagger("CnGal资料站 - 开放平台 API", Assembly.GetExecutingAssembly());
 
             //添加真实IP
-            services.Configure<ForwardedHeadersOptions>(options =>
-            {
-                options.ForwardedHeaders =
-                    ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            });
+            services.AddCnGalProxyHeaders();
 
         }
 
         public void Configure(IApplicationBuilder app)
         {
-            //设置请求来源
-            app.Use((context, next) =>
-            {
-                context.Request.Scheme = "https";
-                return next();
-            });
             _ = Environment.IsDevelopment() ? app.UseDeveloperExceptionPage() : app.UseExceptionHandler("/Error");
 
-            //转发Ip
-
-            _ = app.UseForwardedHeaders(new ForwardedHeadersOptions
-            {
-                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-            });
+            //设置请求来源与转发Ip
+            app.UseCnGalProxyHeaders(forceHttps: !Environment.IsDevelopment());
 
             app.UseStaticFiles();
             //启用中间件Swagger
-            app.UseSwagger(options =>
-            {
-                options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
-            });
-            app.UseSwaggerUI(c =>
-            {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "CnGal API V1");
-            });
+            app.UseCnGalSwagger("CnGal API V1");
             //添加状态检查终结点
-            app.UseHealthChecks("/healthz");
+            app.UseCnGalHealthChecks(useJsonResponse: false);
 
             app.UseRouting();
             //跨域策略
-            app.UseCors(options =>
-            {
-                options.AllowAnyOrigin()
-                      .AllowAnyMethod()
-                      .AllowAnyHeader();
-            });
+            app.UseCnGalCors();
             app.UseIdentityServer();
             app.UseAuthorization();
 

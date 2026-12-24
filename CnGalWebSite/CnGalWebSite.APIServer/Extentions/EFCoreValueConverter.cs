@@ -1,22 +1,25 @@
-﻿using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Microsoft.EntityFrameworkCore;
+﻿using CnGalWebSite.Backend.Common.EntityFramework;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System;
 
 namespace CnGalWebSite.APIServer.Extentions
 {
-
-    class EFCoreUtcValueConverter : ValueConverter<DateTime, DateTime>
+    internal sealed class EFCoreUtcValueConverter : ValueConverter<DateTime, DateTime>
     {
+        private static readonly EFCoreChinaOffsetUtcValueConverter Inner = new();
+
         public EFCoreUtcValueConverter()
-            : base(v => v.AddHours(8), v => DateTime.SpecifyKind(v, DateTimeKind.Utc).AddHours(v==DateTime.MinValue?0:-8))
+            : base(Inner.ConvertToProviderExpression, Inner.ConvertFromProviderExpression)
         {
         }
     }
 
-    class EFCoreUtcNullableValueConverter : ValueConverter<DateTime?, DateTime?>
+    internal sealed class EFCoreUtcNullableValueConverter : ValueConverter<DateTime?, DateTime?>
     {
+        private static readonly EFCoreChinaOffsetUtcNullableValueConverter Inner = new();
+
         public EFCoreUtcNullableValueConverter()
-            : base(v => v==null?null:v.Value.AddHours(8), v =>v==null?null: DateTime.SpecifyKind(v.Value, DateTimeKind.Utc).AddHours(v.Value == DateTime.MinValue ? 0 :- 8))
+            : base(Inner.ConvertToProviderExpression, Inner.ConvertFromProviderExpression)
         {
         }
     }

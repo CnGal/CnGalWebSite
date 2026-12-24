@@ -1,25 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http.Headers;
+﻿using CnGalWebSite.Core.Services;
+using CnGalWebSite.Kanban.ChatGPT.Extensions;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
-using IdentityModel.Client;
-using CnGalWebSite.Core.Services;
 using System.Text.Json.Serialization;
-using CnGalWebSite.Kanban.ChatGPT.Configuration;
-using CnGalWebSite.Kanban.ChatGPT.Extensions;
-using Microsoft.Extensions.Options;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.Kanban.ChatGPT.Services
 {
+    /// <summary>
+    /// 普通 HTTP 服务（使用 IHttpClientFactory，不附加第三方 LLM API 密钥，避免向 CnGal API 泄漏凭据）。
+    /// </summary>
     public class HttpService : IHttpService
     {
-        private readonly HttpClient _client;
-        private readonly ChatGptOptions _chatGptOptions;
+        private readonly IHttpClientFactory _httpClientFactory;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
         {
@@ -28,22 +22,15 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services
 
         public bool IsAuth { get; set; }
 
-        public HttpService(HttpClient client, IOptions<ChatGptOptions> chatGptOptions)
+        public HttpService(IHttpClientFactory httpClientFactory)
         {
-            _client = client;
-            _chatGptOptions = chatGptOptions.Value;
+            _httpClientFactory = httpClientFactory;
 
             _jsonOptions.Converters.Add(new DateTimeConverterUsingDateTimeParse());
             _jsonOptions.Converters.Add(new DateTimeConverterUsingDateTimeNullableParse());
             _jsonOptions.Converters.Add(new JsonStringEnumConverter());
-
-            // 设置 ChatGPT API 授权头
-            var apiKey = _chatGptOptions.ApiKey;
-            if (!string.IsNullOrWhiteSpace(apiKey))
-            {
-                _client.DefaultRequestHeaders.Add("Authorization", "Bearer " + apiKey);
-            }
         }
+
         public async Task<TValue?> GetAsync<TValue>(string url)
         {
             var client = await GetClientAsync();
@@ -53,20 +40,19 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services
         public async Task<TValue?> PostAsync<TModel, TValue>(string url, TModel model)
         {
             var client = await GetClientAsync();
-            var result = await client.PostAsJsonAsync(url, model);
-            var jsonContent = result.Content.ReadAsStringAsync().Result;
+            using var result = await client.PostAsJsonAsync(url, model);
+            var jsonContent = await result.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
         }
 
-        public async Task<HttpClient> GetClientAsync()
+        public Task<HttpClient> GetClientAsync()
         {
-            return await Task.FromResult(_client);
+            return Task.FromResult(GetClient());
         }
 
         public HttpClient GetClient()
         {
-            return _client;
-
+            return _httpClientFactory.CreateClient();
         }
     }
 }

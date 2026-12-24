@@ -26,21 +26,20 @@ internal static class LoginLogoutEndpointRouteBuilderExtensions
 
     private static AuthenticationProperties GetAuthProperties(string? returnUrl)
     {
-        // TODO: Use HttpContext.Request.PathBase instead.
         const string pathBase = "/";
 
-        // Prevent open redirects.
-        if (string.IsNullOrEmpty(returnUrl))
+        // 防止开放重定向（含 //evil.com、/\evil.com 等协议相对地址）
+        if (string.IsNullOrWhiteSpace(returnUrl))
         {
             returnUrl = pathBase;
         }
-        else if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative))
+        else if (Uri.TryCreate(returnUrl, UriKind.Absolute, out var absoluteUri))
         {
-            returnUrl = new Uri(returnUrl, UriKind.Absolute).PathAndQuery;
+            returnUrl = absoluteUri.PathAndQuery;
         }
-        else if (returnUrl[0] != '/')
+        else if (!returnUrl.StartsWith('/') || returnUrl.StartsWith("//", StringComparison.Ordinal) || returnUrl.StartsWith("/\\", StringComparison.Ordinal))
         {
-            returnUrl = $"{pathBase}{returnUrl}";
+            returnUrl = pathBase;
         }
 
         return new AuthenticationProperties { RedirectUri = returnUrl };

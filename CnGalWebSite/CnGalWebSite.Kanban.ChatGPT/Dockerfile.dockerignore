@@ -3,6 +3,8 @@
 !CnGalWebSite/
 CnGalWebSite/*
 !CnGalWebSite/.editorconfig
+!CnGalWebSite/Directory.Build.props
+!CnGalWebSite/Directory.Packages.props
 !CnGalWebSite/CnGalWebSite.Kanban.ChatGPT/
 !CnGalWebSite/CnGalWebSite.Kanban.ChatGPT/**
 !CnGalWebSite/CnGalWebSite.Core/

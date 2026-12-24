@@ -2,17 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\CnGalWebSite.Core\CnGalWebSite.Core.csproj" />
-    <ProjectReference Include="..\CnGalWebSite.Extensions\CnGalWebSite.Extensions.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="CnGalWebSite.Extensions" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

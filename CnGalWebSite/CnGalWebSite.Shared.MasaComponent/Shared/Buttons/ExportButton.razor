@@ -52,7 +52,7 @@
 
         //生成json
 
-        var json= Newtonsoft.Json.JsonConvert.SerializeObject(items);
+        var json = System.Text.Json.JsonSerializer.Serialize(items);
 
         var fileStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
 

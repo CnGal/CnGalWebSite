@@ -12,8 +12,6 @@ using System.Security.Policy;
 using CnGalWebSite.IdentityServer.Admin.Shared.Options;
 using Microsoft.AspNetCore.Components.Authorization;
 using CnGalWebSite.IdentityServer.Admin.Shared.Services;
-using IdentityModel.Client;
-using static IdentityModel.OidcConstants;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Blazored.LocalStorage;

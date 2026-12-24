@@ -10,8 +10,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using System.Security.Policy;
 using Microsoft.AspNetCore.Components.Authorization;
-using IdentityModel.Client;
-using static IdentityModel.OidcConstants;
 using CnGalWebSite.Shared.Service;
 using Microsoft.Extensions.Logging;
 using CnGalWebSite.DataModel.Helper;

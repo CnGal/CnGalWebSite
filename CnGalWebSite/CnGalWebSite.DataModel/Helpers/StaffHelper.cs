@@ -1,4 +1,4 @@
-using CnGalWebSite.DataModel.Model;
+﻿using CnGalWebSite.DataModel.Model;
 using System;
 
 namespace CnGalWebSite.Extensions;

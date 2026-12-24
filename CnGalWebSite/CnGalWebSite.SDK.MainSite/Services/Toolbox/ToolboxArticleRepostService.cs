@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.RegularExpressions;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Articles;
@@ -16,6 +16,11 @@ public sealed partial class ToolboxArticleRepostService(
     ToolboxImageService imageService,
     IToolboxLocalRepository<RepostArticleTaskModel> articleRepository) : ToolboxServiceBase, IToolboxArticleRepostService
 {
+    private static readonly MarkdownPipeline DefaultMarkdownPipeline = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .UseSoftlineBreakAsHardlineBreak()
+        .Build();
+
     private static readonly string[] UserAgents =
     [
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
@@ -261,7 +266,7 @@ public sealed partial class ToolboxArticleRepostService(
 
     private static string GetArticleBriefIntroduction(string mainPage, int maxLength)
     {
-        var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+        var pipeline = DefaultMarkdownPipeline;
         var text = Markdown.ToPlainText(mainPage, pipeline)
             .Replace("\n", string.Empty)
             .Replace("\r", string.Empty)

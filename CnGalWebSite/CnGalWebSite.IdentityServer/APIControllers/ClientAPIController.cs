@@ -1,4 +1,4 @@
-using CnGalWebSite.IdentityServer.Models.Sorting;
+﻿using CnGalWebSite.IdentityServer.Models.Sorting;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.Core.Services.Query;
@@ -9,7 +9,7 @@ using CnGalWebSite.IdentityServer.Models.DataModels.Examines;
 using CnGalWebSite.IdentityServer.Models.ViewModels.Clients;
 
 using CnGalWebSite.IdentityServer.Services.Examines;
-using IdentityModel;
+using Duende.IdentityModel;
 using IdentityServer4.EntityFramework.DbContexts;
 using IdentityServer4.EntityFramework.Entities;
 using IdentityServer4.Models;

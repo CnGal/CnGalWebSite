@@ -1,9 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
+using System;
+using System.IO;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.APIServer.Application.Helper
 {
@@ -20,11 +25,23 @@ namespace CnGalWebSite.APIServer.Application.Helper
             _tempDataProvider = tempDataProvider;
             _serviceProvider = serviceProvider;
         }
+
         public string Render(string viewPath)
         {
             return Render(viewPath, string.Empty);
         }
+
         public string Render<TModel>(string viewPath, TModel model)
+        {
+            return RenderAsync(viewPath, model).GetAwaiter().GetResult();
+        }
+
+        public Task<string> RenderAsync(string viewPath)
+        {
+            return RenderAsync(viewPath, string.Empty);
+        }
+
+        public async Task<string> RenderAsync<TModel>(string viewPath, TModel model)
         {
             var httpContext = new DefaultHttpContext { RequestServices = _serviceProvider };
             var actionContext = new ActionContext(httpContext, new RouteData(), new ActionDescriptor());
@@ -40,20 +57,17 @@ namespace CnGalWebSite.APIServer.Application.Helper
                 Model = model
             };
 
-            using (var writer = new StringWriter())
-            {
-                var viewContext = new ViewContext(
-                     actionContext,
-                     viewResult.View,
-                     viewDictionary,
-                     new TempDataDictionary(actionContext.HttpContext, _tempDataProvider),
-                     writer,
-                     new HtmlHelperOptions()
-                 );
-                var render = viewResult.View.RenderAsync(viewContext);
-                render.Wait();
-                return writer.ToString();
-            }
+            using var writer = new StringWriter();
+            var viewContext = new ViewContext(
+                actionContext,
+                viewResult.View,
+                viewDictionary,
+                new TempDataDictionary(actionContext.HttpContext, _tempDataProvider),
+                writer,
+                new HtmlHelperOptions()
+            );
+            await viewResult.View.RenderAsync(viewContext);
+            return writer.ToString();
         }
     }
 }

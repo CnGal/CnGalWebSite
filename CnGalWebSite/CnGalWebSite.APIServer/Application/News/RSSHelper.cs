@@ -1,4 +1,4 @@
-using CnGalWebSite.APIServer.Application.Files;
+﻿using CnGalWebSite.APIServer.Application.Files;
 using CnGalWebSite.DataModel.Helper;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Files;
@@ -11,7 +11,6 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Xml;
-using static Microsoft.ApplicationInsights.MetricDimensionNames.TelemetryContext;
 
 namespace CnGalWebSite.APIServer.Application.News
 {

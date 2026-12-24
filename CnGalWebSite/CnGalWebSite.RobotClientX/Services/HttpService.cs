@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using System.Security.Policy;
 using Microsoft.AspNetCore.Components.Authorization;
-using IdentityModel.Client;
 using CnGalWebSite.Core.Services;
 using System.Text.Json.Serialization;
 using CnGalWebSite.RobotClientX.Extentions;

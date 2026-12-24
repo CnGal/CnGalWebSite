@@ -183,7 +183,7 @@
                     nickname = item.Name
                 });
             }
-            exportString = Newtonsoft.Json.JsonConvert.SerializeObject(model, Newtonsoft.Json.Formatting.Indented);
+            exportString = System.Text.Json.JsonSerializer.Serialize(model, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
 
             export = true;
             StateHasChanged();

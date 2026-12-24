@@ -52,7 +52,7 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
         {
             var client =await GetClientAsync();
             var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = result.Content.ReadAsStringAsync().Result;
+            string jsonContent = await result.Content.ReadAsStringAsync();
             return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
         }
 

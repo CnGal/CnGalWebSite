@@ -1,4 +1,4 @@
-
+﻿
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.DataReositories;
 
@@ -10,7 +10,6 @@ using CnGalWebSite.DataModel.ViewModel.Search;
 using CnGalWebSite.DataModel.ViewModel.Tables;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
-using NuGet.Packaging;
 using System;
 using System.Collections.Generic;
 using System.IO;

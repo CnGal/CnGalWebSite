@@ -1,6 +1,7 @@
 ﻿
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Core.Services.Query;
+using CnGalWebSite.HealthCheck.Extensions;
 using CnGalWebSite.IdentityServer.Admin.Shared.Options;
 using CnGalWebSite.IdentityServer.Admin.Shared.Services;
 using CnGalWebSite.IdentityServer.Admin.SSR.Plumbing;
