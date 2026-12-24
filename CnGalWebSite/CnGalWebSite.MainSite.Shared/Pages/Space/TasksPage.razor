@@ -101,7 +101,6 @@
         _isLoading = true;
         _isError = false;
         _model = null;
-        StateHasChanged();
 
         var result = await SpaceQueryService.GetUserTasksAsync(_cts!.Token);
 

@@ -29,7 +29,15 @@ else
     {
         if (firstRender && !Outline)
         {
-            await JS.InvokeVoidAsync("focusOnElement", LayoutId);
+            try
+            {
+                await JS.InvokeVoidAsync("focusOnElement", LayoutId);
+            }
+            catch (JSDisconnectedException) { }
+            catch (Exception ex) when (ex is JSException or OperationCanceledException)
+            {
+                Console.Error.WriteLine($"页面定位失败：{ex.Message}");
+            }
         }
     }
 

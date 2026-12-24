@@ -82,7 +82,7 @@
 
 ## Architecture
 
-The main site uses .NET 10, Blazor with static SSR and InteractiveServer components, an ASP.NET Core API, and EF Core with MySQL 8.
+The main site uses .NET 11, Blazor with static SSR and InteractiveServer components, an ASP.NET Core API, and EF Core with MySQL 8.
 
 <span id="nav-7"></span>
 

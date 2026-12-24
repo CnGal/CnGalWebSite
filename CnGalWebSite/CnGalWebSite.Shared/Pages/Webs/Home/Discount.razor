@@ -69,7 +69,6 @@
             }
 
             isReady = true;
-            StateHasChanged();
 
         }
         catch (Exception ex)
@@ -79,24 +78,15 @@
 
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private void ValueChanged()
     {
-        if (firstRender)
-        {
-        }
-
-    }
-
-    public void ValueChanged()
-    {
-        StateHasChanged();
-
+        var filter = _dataCacheService.DiscountPageCatcheHelper;
+        filter.CurrentPage = Math.Clamp(filter.CurrentPage, 1, Math.Max(1, filter.TotalPages));
     }
 
     private void OnPageClick(int pageIndex)
     {
         _dataCacheService.DiscountPageCatcheHelper.CurrentPage = pageIndex;
-        StateHasChanged();
 
     }
 }

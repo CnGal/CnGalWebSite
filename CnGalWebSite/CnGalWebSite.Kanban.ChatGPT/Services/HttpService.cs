@@ -34,16 +34,14 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services
 
         public async Task<TValue?> GetAsync<TValue>(string url)
         {
-            var client = await GetClientAsync();
+            using var client = GetClient();
             return await client.GetFromJsonAsync<TValue>(url, _jsonOptions);
         }
 
         public async Task<TValue?> PostAsync<TModel, TValue>(string url, TModel model)
         {
-            var client = await GetClientAsync();
-            using var result = await client.PostAsJsonAsync(url, model);
-            var jsonContent = await result.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            using var client = GetClient();
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
         }
 
         public Task<HttpClient> GetClientAsync()

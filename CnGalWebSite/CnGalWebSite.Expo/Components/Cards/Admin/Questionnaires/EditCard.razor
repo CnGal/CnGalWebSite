@@ -139,7 +139,7 @@
 @if (Model != null)
 {
     <!-- 题目编辑对话框 -->
-    <QuestionEditDialog @ref="questionEditDialog" OnSaved="OnQuestionSaved" Questions="Model.Questions" />
+    <QuestionEditDialog @ref="questionEditDialog" @bind-Questions="Model.Questions" />
 
 }
 
@@ -303,11 +303,6 @@
         {
             Model.Questions[i].SortOrder = i + 1;
         }
-        StateHasChanged();
-    }
-
-    public void OnQuestionSaved()
-    {
         StateHasChanged();
     }
 

@@ -31,38 +31,42 @@
 
     public async Task GetPageInfo()
     {
-        var left = await JS.InvokeAsync<double>("getElementScrollLeft", LayoutId);
-        var totalWidth = await JS.InvokeAsync<double>("getElementScrollWidth", LayoutId);
-        var screenWidth = await JS.InvokeAsync<double>("getBodyClientWidth");
-
-        pageWidth = (int)(screenWidth / 2);
-        totalPage = (int)Math.Ceiling(totalWidth / pageWidth);
-        currentPage = (int)Math.Round(left / pageWidth) + 1;
-
-        pageString = $"{currentPage} / {totalPage-1}";
-        StateHasChanged();
-    }
-
-    public async Task Next()
-    {
-        if (currentPage < totalPage)
+        try
         {
-            await JS.InvokeVoidAsync("setElementScrollLeft", LayoutId, (currentPage + 1) * pageWidth);
-            await Task.Delay(500);
-        }
-        await GetPageInfo();
-        StateHasChanged();
-    }
+            var left = await JS.InvokeAsync<double>("getElementScrollLeft", LayoutId);
+            var totalWidth = await JS.InvokeAsync<double>("getElementScrollWidth", LayoutId);
+            var screenWidth = await JS.InvokeAsync<double>("getBodyClientWidth");
 
-    public async Task Previous()
-    {
-        if (currentPage != 1)
+            if (screenWidth < 2) return;
+            pageWidth = (int)(screenWidth / 2);
+            totalPage = (int)Math.Ceiling(totalWidth / pageWidth);
+            currentPage = (int)Math.Round(left / pageWidth) + 1;
+
+            pageString = $"{currentPage} / {totalPage-1}";
+            StateHasChanged();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
         {
-
-            await JS.InvokeVoidAsync("setElementScrollLeft", LayoutId, (currentPage - 3) * pageWidth);
-            await Task.Delay(500);
+            Console.Error.WriteLine($"无法读取杂志页码：{ex.Message}");
         }
-        await GetPageInfo();
     }
 
+    public Task Next() => currentPage < totalPage ? ScrollAsync(currentPage + 1) : Task.CompletedTask;
+
+    public Task Previous() => currentPage > 1 ? ScrollAsync(currentPage - 3) : Task.CompletedTask;
+
+    private async Task ScrollAsync(int offset)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("setElementScrollLeft", LayoutId, offset * pageWidth);
+            await Task.Delay(500);
+            await GetPageInfo();
+        }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"杂志翻页失败：{ex.Message}");
+        }
+    }
 }

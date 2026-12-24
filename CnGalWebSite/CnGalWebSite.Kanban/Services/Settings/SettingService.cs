@@ -67,12 +67,26 @@ namespace CnGalWebSite.Kanban.Services.Settings
             OnSettingChanged?.Invoke();
         }
 
+        private async Task<Size> TryGetWindowSizeAsync()
+        {
+            try
+            {
+                return await _jsRuntime.InvokeAsync<Size>("getWindowSize");
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException or InvalidOperationException)
+            {
+                // 视口不可用时保留已有布局，避免按零尺寸重置位置。
+                return null;
+            }
+        }
+
         private async Task _resetAsync()
         {
             _settingModel = new SettingModel();
 
             //设置看板娘位置
-            var size = await _jsRuntime.InvokeAsync<Size>("getWindowSize");
+            var size = await TryGetWindowSizeAsync();
+            if (size is null) return;
 
             if (size.Width < 1600)
             {
@@ -105,7 +119,8 @@ namespace CnGalWebSite.Kanban.Services.Settings
         /// <returns></returns>
         private async Task CheckKanbanPositionAsync()
         {
-            var size = await _jsRuntime.InvokeAsync<Size>("getWindowSize");
+            var size = await TryGetWindowSizeAsync();
+            if (size is null) return;
             var percent_x = 0.5;
             var percent_y = 0.8;
 

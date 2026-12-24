@@ -332,7 +332,7 @@
             _isUploading = false;
         }
 
-        _cropDialogOpen = false;
+        await CloseCropDialogAsync();
     }
 
     private async Task OnDirectUploadFromDialogAsync(MouseEventArgs _)
@@ -344,16 +344,14 @@
 
         if (await UploadSingleFileAsync(_pendingFile, cropped: false))
         {
-            _cropDialogOpen = false;
+            await CloseCropDialogAsync();
         }
     }
 
     private Task CloseCropDialogAsync()
     {
-        _cropDialogOpen = false;
-        _pendingFile = null;
-        _pendingPreviewDataUrl = null;
-        return Task.CompletedTask;
+        ResetPendingCrop();
+        return DisposeCropControllerAsync();
     }
 
     private async Task OnCleanAsync(MouseEventArgs _)
@@ -382,40 +380,62 @@
 
     private async Task OnCropPreviewLoadedAsync()
     {
-        if (_disposed) return;
+        var file = _pendingFile;
+        bool IsCurrent() => !_disposed && _cropDialogOpen && file != null && file == _pendingFile;
+        if (!IsCurrent()) return;
         try
         {
-            if (_cropController is not null)
+            await DisposeCropControllerAsync();
+            if (!IsCurrent()) return;
+            if (_jsModule is null)
             {
-                await _cropController.InvokeVoidAsync("dispose");
-                await _cropController.DisposeAsync();
-                _cropController = null;
+                var module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                    "import", "./_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgImageUpload.razor.js");
+                if (!IsCurrent())
+                {
+                    await module.DisposeAsync();
+                    return;
+                }
+                _jsModule = module;
             }
+
             _callback ??= DotNetObjectReference.Create(this);
-            var module = await GetJsModuleAsync();
-            if (_disposed) return;
-            _cropController = await module.InvokeAsync<IJSObjectReference>("create", _cropStageRef, _cropRect, GetTargetRatio(Type), _callback);
-            if (_disposed) { await _cropController.InvokeVoidAsync("dispose"); await _cropController.DisposeAsync(); return; }
+            var controller = await _jsModule.InvokeAsync<IJSObjectReference>("create", _cropStageRef, _cropRect, GetTargetRatio(Type), _callback);
+            if (IsCurrent()) _cropController = controller;
+            else await DisposeControllerAsync(controller);
         }
-        catch (JSException ex)
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
         {
+            if (!IsCurrent()) return;
             ShowErrorToast("裁剪器加载失败", "可以直接上传图片");
             Console.Error.WriteLine($"CgImageUpload crop: {ex.Message}");
         }
+    }
+
+    private Task DisposeCropControllerAsync()
+    {
+        var controller = _cropController;
+        _cropController = null;
+        return controller is null ? Task.CompletedTask : DisposeControllerAsync(controller);
+    }
+
+    private static async Task DisposeControllerAsync(IJSObjectReference controller)
+    {
+        try
+        {
+            await using var reference = controller;
+            await controller.InvokeVoidAsync("dispose");
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (JSException ex) { Console.Error.WriteLine($"释放裁剪器失败：{ex.Message}"); }
     }
 
     [JSInvokable]
     public void OnCropChanged(double x, double y, double width, double height)
     {
         _cropRect = new CropRect(x, y, width, height);
-    }
-
-    private async ValueTask<IJSObjectReference> GetJsModuleAsync()
-    {
-        _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>(
-            "import",
-            "./_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgImageUpload.razor.js");
-        return _jsModule;
     }
 
     private void ShowErrorToast(string title, string? detail)
@@ -450,12 +470,12 @@
     {
         _disposed = true;
         _lifetime.Cancel();
+        await DisposeCropControllerAsync();
         _callback?.Dispose();
         if (_jsModule is not null)
         {
             try
             {
-                if (_cropController is not null) { await _cropController.InvokeVoidAsync("dispose"); await _cropController.DisposeAsync(); }
                 await _jsModule.DisposeAsync();
             }
             catch (JSDisconnectedException)

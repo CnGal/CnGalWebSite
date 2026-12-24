@@ -51,13 +51,14 @@ namespace CnGalWebSite.Kanban.Services.Core
         /// 初始化
         /// </summary>
         /// <returns></returns>
-        public async Task InitAsync()
+        public async Task<bool> TryInitAsync()
         {
-            //创建对象引用
-            objRef = DotNetObjectReference.Create(this);
+            objRef ??= DotNetObjectReference.Create(this);
+            if (await InvokeLive2DAsync("initKanbanLive2D", objRef, "cngal形象", 0, _configuration["Live2D_ResourcesPath"]))
+                return true;
 
-            //初始化Live2D核心
-            await InitLive2DAsync();
+            await ReleaseLive2DAsync();
+            return false;
         }
 
         [JSInvokable]
@@ -87,22 +88,13 @@ namespace CnGalWebSite.Kanban.Services.Core
         }
 
         /// <summary>
-        /// 初始化Live2D核心
-        /// </summary>
-        /// <returns></returns>
-        private async Task InitLive2DAsync()
-        {
-            await _jSRuntime.InvokeVoidAsync("initKanbanLive2D", objRef, "cngal形象", 0, _configuration["Live2D_ResourcesPath"]);
-        }
-
-        /// <summary>
         /// 设置动作
         /// </summary>
         /// <param name="index"></param>
         /// <returns></returns>
         public async Task SetMotion(string group, int index)
         {
-            await _jSRuntime.InvokeVoidAsync("switchLiv2DMotion", group, index);
+            await InvokeLive2DAsync("switchLiv2DMotion", group, index);
         }
 
         /// <summary>
@@ -111,7 +103,7 @@ namespace CnGalWebSite.Kanban.Services.Core
         /// <returns></returns>
         public async Task CleanMotion()
         {
-            await _jSRuntime.InvokeVoidAsync("switchLiv2DMotion", "Idle");
+            await InvokeLive2DAsync("switchLiv2DMotion", "Idle");
         }
 
 
@@ -122,7 +114,7 @@ namespace CnGalWebSite.Kanban.Services.Core
         /// <returns></returns>
         public async Task SetExpression(string name)
         {
-            await _jSRuntime.InvokeVoidAsync("switchLiv2DExpression", name);
+            await InvokeLive2DAsync("switchLiv2DExpression", name);
         }
 
         /// <summary>
@@ -131,7 +123,7 @@ namespace CnGalWebSite.Kanban.Services.Core
         /// <returns></returns>
         public async Task CleanExpression()
         {
-            await _jSRuntime.InvokeVoidAsync("switchLiv2DExpression");
+            await InvokeLive2DAsync("switchLiv2DExpression");
         }
 
         /// <summary>
@@ -152,11 +144,11 @@ namespace CnGalWebSite.Kanban.Services.Core
 
             if (name.EndsWith('0'))
             {
-                await _jSRuntime.InvokeVoidAsync("switchLiv2DClothes");
+                await InvokeLive2DAsync("switchLiv2DClothes");
             }
             else
             {
-                await _jSRuntime.InvokeVoidAsync("switchLiv2DClothes", name);
+                await InvokeLive2DAsync("switchLiv2DClothes", name);
             }
         }
 
@@ -177,11 +169,11 @@ namespace CnGalWebSite.Kanban.Services.Core
 
             if (name.EndsWith('0'))
             {
-                await _jSRuntime.InvokeVoidAsync("switchLiv2DStockings");
+                await InvokeLive2DAsync("switchLiv2DStockings");
             }
             else
             {
-                await _jSRuntime.InvokeVoidAsync("switchLiv2DStockings", name);
+                await InvokeLive2DAsync("switchLiv2DStockings", name);
             }
         }
 
@@ -204,11 +196,11 @@ namespace CnGalWebSite.Kanban.Services.Core
 
             if (name.EndsWith('0'))
             {
-                await _jSRuntime.InvokeVoidAsync("switchLiv2DShoes");
+                await InvokeLive2DAsync("switchLiv2DShoes");
             }
             else
             {
-                await _jSRuntime.InvokeVoidAsync("switchLiv2DShoes", name);
+                await InvokeLive2DAsync("switchLiv2DShoes", name);
             }
         }
 
@@ -219,7 +211,7 @@ namespace CnGalWebSite.Kanban.Services.Core
         /// <returns></returns>
         public async Task SetModelAsync(int index)
         {
-            await _jSRuntime.InvokeVoidAsync("switchLiv2DModel", index);
+            await InvokeLive2DAsync("switchLiv2DModel", index);
         }
 
 
@@ -287,10 +279,12 @@ namespace CnGalWebSite.Kanban.Services.Core
         /// 开始生成看板娘图片
         /// </summary>
         /// <returns></returns>
-        public async Task StartKanbanImageGeneration()
+        public Task StartKanbanImageGeneration() => TryStartImageGenerationAsync();
+
+        private async Task<bool> TryStartImageGenerationAsync()
         {
             var size = _settingService.Setting.Kanban.GetCircleKanbanImageSize();
-            await _jSRuntime.InvokeVoidAsync("startKanbanImageGeneration", objRef, size.x, size.y, size.height, size.width);
+            return await InvokeLive2DAsync("startKanbanImageGeneration", objRef, size.x, size.y, size.height, size.width);
         }
 
 
@@ -301,7 +295,7 @@ namespace CnGalWebSite.Kanban.Services.Core
         public async Task<string> GetKanbanImageGeneration()
         {
             kanbanImage = null;
-            await StartKanbanImageGeneration();
+            if (!await TryStartImageGenerationAsync()) return null;
             for (int i = 0; i < 100; i++)
             {
                 if (string.IsNullOrWhiteSpace(kanbanImage) == false)
@@ -325,9 +319,19 @@ namespace CnGalWebSite.Kanban.Services.Core
             KanbanImageGenerated?.Invoke(url);
         }
 
-        public void ReleaseLive2D()
+        public async Task ReleaseLive2DAsync()
         {
-            _ = _jSRuntime.InvokeVoidAsync("window.releaseLive2d");
+            var reference = objRef;
+            if (reference == null) return;
+            objRef = null;
+            try
+            {
+                await InvokeLive2DAsync("window.releaseLive2d");
+            }
+            finally
+            {
+                reference.Dispose();
+            }
         }
 
         /// <summary>
@@ -338,6 +342,21 @@ namespace CnGalWebSite.Kanban.Services.Core
         public async Task CheckKanbanPositionAsync()
         {
             await _settingService.SaveAsync();
+        }
+
+        private async Task<bool> InvokeLive2DAsync(string method, params object[] args)
+        {
+            try
+            {
+                await _jSRuntime.InvokeVoidAsync(method, args);
+                return true;
+            }
+            catch (JSDisconnectedException) { return false; }
+            catch (Exception ex) when (ex is JSException or OperationCanceledException)
+            {
+                Console.Error.WriteLine($"Live2D {method}: {ex.Message}");
+                return false;
+            }
         }
 
         public void Dispose()

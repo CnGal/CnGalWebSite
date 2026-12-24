@@ -71,9 +71,12 @@
     </ItemColContent>
 </DataTableCard>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1200">
-    <CnGalWebSite.RobotClientX.Components.Events.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.RobotClientX.Components.Events.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 
 @code {
@@ -100,12 +103,10 @@
         .Add(RobotRobotEventSortField.Time, item => item.Time)
         .Add(RobotRobotEventSortField.Type, item => item.Type);
 
-    private bool _editDialog;
-    private long _editedItemId;
+    private readonly EditDialogState<long> _editor = new();
 
     private string _name = "事件";
 
-    CnGalWebSite.RobotClientX.Components.Events.EditCard editCard;
 
     private List<DataTableHeader<RobotEvent>> _headers = new List<DataTableHeader<RobotEvent>>
 {
@@ -131,36 +132,17 @@
     public ErrorHandler ErrorHandler { get; set; }
 
 
-    public async Task EditItem(RobotEvent item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(RobotEvent item) => _editor.Open(item.Id);
 
     public void OnEdited(RobotEvent model)
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 
 }

@@ -51,19 +51,16 @@
     public void OnReplyClick()
     {
         IsReplying = true;
-        StateHasChanged();
     }
 
     public void OnUnReplyClick()
     {
         IsReplying = false;
-        StateHasChanged();
     }
 
     public async Task OnRely()
     {
         IsReplying = false;
-        StateHasChanged();
         await PopupService.EnqueueSnackbarAsync(new SnackbarOptions
             {
                 Type = AlertTypes.Success,

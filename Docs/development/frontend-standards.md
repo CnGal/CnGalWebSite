@@ -9,7 +9,7 @@
 - `CnGalWebSite.SDK.MainSite`（核心通信、映射与聚合层）
 - `CnGalWebSite.SDK.MainSite.AspNet`（OIDC、身份与宿主适配层）
 
-目标：在 `.NET 10` 下落地"**静态 SSR 优先 + 按页交互 + SDK 统一数据出口**"，并形成可评审、可检查、可维护的工程标准。
+目标：在 `.NET 11` 下落地"**静态 SSR 优先 + 按页交互 + SDK 统一数据出口**"，并形成可评审、可检查、可维护的工程标准。
 
 ---
 

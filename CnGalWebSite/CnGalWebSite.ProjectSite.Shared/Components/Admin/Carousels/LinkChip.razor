@@ -1,4 +1,4 @@
-﻿@inject IEventService _eventService
+﻿@inject IPopupService PopupService
 @inject IJSRuntime JS
 
 <CnGalWebSite.ProjectSite.Shared.Components.Shared.IconChip Outlined Color="info" Icon="@IconType.Link" Text="@Link" OnClick="OnClick" />
@@ -10,6 +10,13 @@
 
     public async Task OnClick()
     {
-        await JS.InvokeAsync<string>("openNewPage", Link);
+        try
+        {
+            await JS.InvokeAsync<string>("openNewPage", Link);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            await PopupService.ToastAsync("打开链接失败，请稍后重试", AlertTypes.Error);
+        }
     }
 }

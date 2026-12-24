@@ -32,7 +32,6 @@
         try
         {
             Model = await _httpService.GetAsync<ExpoUserTaskModel>("api/expo/GetUserTask");
-            StateHasChanged();
         }
         catch (Exception)
         {

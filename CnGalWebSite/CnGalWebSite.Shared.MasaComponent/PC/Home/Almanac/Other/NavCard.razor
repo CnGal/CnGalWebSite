@@ -195,19 +195,26 @@
     public async Task NavCatalog()
     {
         var ids = new[] { "almanac-next-card", "almanac-inside-card", "almanac-game-list-card", "almanac-catalog-card" };
-        foreach (var item in ids)
+        try
         {
-            var left = await JS.InvokeAsync<double>("getElementLeftOfLayout", item);
-            if (left < 0)
+            foreach (var item in ids)
             {
-                await Nav(item);
-                return;
+                var left = await JS.InvokeAsync<double>("getElementLeftOfLayout", item);
+                if (left < 0)
+                {
+                    await Nav(item);
+                    return;
+                }
+                else if (left < pageWidth * 2)
+                {
+                    await Nav("almanac-catalog-card");
+                    return;
+                }
             }
-            else if (left < pageWidth * 2)
-            {
-                await Nav("almanac-catalog-card");
-                return;
-            }
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            Console.Error.WriteLine($"无法定位目录：{ex.Message}");
         }
     }
 

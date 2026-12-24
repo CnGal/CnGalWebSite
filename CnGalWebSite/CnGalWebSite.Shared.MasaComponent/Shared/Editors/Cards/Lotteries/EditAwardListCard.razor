@@ -93,7 +93,6 @@
         {
             Awards.Add(model);
         }
-        StateHasChanged();
 
         
     }
@@ -105,7 +104,6 @@
     public void BatchItems()
     {
         _batchDialog = true;
-        StateHasChanged();
     }
 
 
@@ -122,6 +120,5 @@
 
         }
         _batchDialog = false;
-        StateHasChanged();
     }
 }

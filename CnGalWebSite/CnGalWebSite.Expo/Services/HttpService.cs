@@ -1,7 +1,7 @@
 ﻿using CnGalWebSite.Core.Services;
 using CnGalWebSite.Expo.Extensions;
 using Duende.AccessTokenManagement.OpenIdConnect;
-using Microsoft.AspNetCore.Components.Authorization;
+using CnGalWebSite.Components.Services;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Options;
 using System;
@@ -31,7 +31,7 @@ namespace CnGalWebSite.Expo.Services
         public HttpService(
             IHttpMessageHandlerFactory handlerFactory,
             IOptionsMonitor<HttpClientFactoryOptions> factoryOptions,
-            AuthenticationStateProvider authenticationStateProvider,
+            CircuitAuthenticationState authenticationState,
             IUserTokenManager tokenManager,
             IConfiguration configuration)
         {
@@ -41,7 +41,7 @@ namespace CnGalWebSite.Expo.Services
             _jsonOptions.Converters.Add(new DateTimeConverterUsingDateTimeNullableParse());
             _jsonOptions.Converters.Add(new JsonStringEnumConverter());
 
-            var authHandler = new CircuitBearerTokenHandler(authenticationStateProvider, tokenManager)
+            var authHandler = new CircuitBearerTokenHandler(authenticationState, tokenManager)
             {
                 InnerHandler = new BorrowedTransportHandler(handlerFactory.CreateHandler(HttpClientName))
             };
@@ -61,9 +61,7 @@ namespace CnGalWebSite.Expo.Services
         public async Task<TValue> PostAsync<TModel, TValue>(string url, TModel model)
         {
             var client = await GetClientAsync();
-            using var result = await client.PostAsJsonAsync(url.Contains("://") ? url : _configuration["WebApiPath"] + url, model);
-            string jsonContent = await result.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url.Contains("://") ? url : _configuration["WebApiPath"] + url, model, _jsonOptions);
         }
 
         public Task<HttpClient> GetClientAsync()
@@ -88,7 +86,7 @@ namespace CnGalWebSite.Expo.Services
         }
 
         private sealed class CircuitBearerTokenHandler(
-            AuthenticationStateProvider authenticationStateProvider,
+            CircuitAuthenticationState authenticationState,
             IUserTokenManager tokenManager) : DelegatingHandler
         {
             protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -96,17 +94,13 @@ namespace CnGalWebSite.Expo.Services
                 // 匿名页面直接放行；已认证会话在 Circuit 生命周期内自动按需刷新并按请求附带 Bearer 令牌
                 if (request.Headers.Authorization == null)
                 {
-                    var state = await authenticationStateProvider.GetAuthenticationStateAsync();
-                    if (state.User?.Identity?.IsAuthenticated == true)
+                    request.Headers.Authorization = await authenticationState.GetAuthorizationAsync(async user =>
                     {
-                        var tokenResult = await tokenManager.GetAccessTokenAsync(state.User, ct: cancellationToken);
-                        if (tokenResult.WasSuccessful(out var userToken))
-                        {
-                            request.Headers.Authorization = new AuthenticationHeaderValue(
-                                userToken.AccessTokenType?.ToString() ?? "Bearer",
-                                userToken.AccessToken.ToString());
-                        }
-                    }
+                        var tokenResult = await tokenManager.GetAccessTokenAsync(user, ct: cancellationToken);
+                        return tokenResult.WasSuccessful(out var userToken)
+                            ? new AuthenticationHeaderValue(userToken.AccessTokenType?.ToString() ?? "Bearer", userToken.AccessToken.ToString())
+                            : null;
+                    });
                 }
 
                 return await base.SendAsync(request, cancellationToken);

@@ -41,9 +41,10 @@ public class KanbanVisibilityService : IKanbanVisibilityService
             {
                 _showKanban = await _localStorage.GetItemAsync<bool>(StorageKey);
             }
-            else if (await IsMobileViewportAsync())
+            else
             {
-                _showKanban = false;
+                await using var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+                _showKanban = await module.InvokeAsync<int>("getViewportWidth") >= 768;
             }
         }
         catch
@@ -79,12 +80,5 @@ public class KanbanVisibilityService : IKanbanVisibilityService
         }
 
         OnVisibilityChanged?.Invoke();
-    }
-
-    private async Task<bool> IsMobileViewportAsync()
-    {
-        await using var module = await _jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
-        var width = await module.InvokeAsync<int>("getViewportWidth");
-        return width < 768;
     }
 }

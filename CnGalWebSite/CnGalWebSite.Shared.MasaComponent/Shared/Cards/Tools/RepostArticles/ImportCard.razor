@@ -31,7 +31,6 @@
     {
         await OnImported.InvokeAsync(ToolHelper.GetTextListFromString(Text));
         Dialog = false;
-        StateHasChanged();
     }
 
     public async Task Refresh(bool dialog)

@@ -187,7 +187,6 @@
         }
 
         _isSaving = true;
-        StateHasChanged();
 
         try
         {
@@ -219,7 +218,6 @@
         finally
         {
             _isSaving = false;
-            StateHasChanged();
         }
     }
 
@@ -227,7 +225,6 @@
     {
         ++_generation;
         _isOpen = false;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 }

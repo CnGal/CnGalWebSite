@@ -98,8 +98,15 @@
             //检查是否为移动设备
             if (OperatingSystem.IsBrowser())
             {
-                _settingService.IsApp = await JS.InvokeAsync<bool>("isMobile");
-                await _settingService.SaveAsync();
+                try
+                {
+                    _settingService.IsApp = await JS.InvokeAsync<bool>("isMobile");
+                    await _settingService.SaveAsync();
+                }
+                catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+                {
+                    Console.Error.WriteLine($"无法检测移动端布局，保留当前设置：{ex.Message}");
+                }
             }
             //检查迷你模式
             await _miniModeService.CheckAsync();

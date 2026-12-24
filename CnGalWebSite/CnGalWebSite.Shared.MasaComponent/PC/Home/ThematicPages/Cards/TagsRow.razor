@@ -79,8 +79,6 @@
         //清空筛选
         Model.Children.ForEach(s => _dataCacheService.CVThematicPageCache.SelectedTags.Remove(s.Title));
 
-        StateHasChanged();
-
         await OnChanged.InvokeAsync();
 
     }

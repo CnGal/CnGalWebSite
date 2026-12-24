@@ -214,7 +214,7 @@
         if (!await CheckLoginAsync()) return;
         if (Model.IsBooking) return;
 
-        await JS.InvokeVoidAsync("window.open", "https://space.bilibili.com/145239325/dynamic", "_blank");
+        if (!await OpenTaskPageAsync("https://space.bilibili.com/145239325/dynamic")) return;
         await FinishTaskAsync(ExpoTaskType.Booking);
     }
 
@@ -290,7 +290,7 @@
         catch { /* fall through */ }
 
         ToastService.Show("提示", "请先对游戏进行评分后再领取奖励", "info");
-        await JS.InvokeVoidAsync("window.open", "https://www.cngal.org/sharegames", "_blank");
+        await OpenTaskPageAsync("https://www.cngal.org/sharegames");
     }
 
     private async Task OnClickBindQQAsync()
@@ -310,7 +310,7 @@
         catch { /* fall through */ }
 
         ToastService.Show("提示", "请先绑定群聊QQ后再领取奖励", "info");
-        await JS.InvokeVoidAsync("window.open", "/space/edit", "_blank");
+        await OpenTaskPageAsync("/space/edit");
     }
 
     private async Task OnClickChangeAvatarAsync()
@@ -330,7 +330,7 @@
         catch { /* fall through */ }
 
         ToastService.Show("提示", "请先更换默认头像后再领取奖励", "info");
-        await JS.InvokeVoidAsync("window.open", "/space/edit", "_blank");
+        await OpenTaskPageAsync("/space/edit");
     }
 
     private async Task OnClickChangeSignatureAsync()
@@ -350,7 +350,7 @@
         catch { /* fall through */ }
 
         ToastService.Show("提示", "请先更换默认签名后再领取奖励", "info");
-        await JS.InvokeVoidAsync("window.open", "/space/edit", "_blank");
+        await OpenTaskPageAsync("/space/edit");
     }
 
     private async Task OnClickSaveGGenerationAsync()
@@ -358,7 +358,7 @@
         if (!await CheckLoginAsync()) return;
         if (Model.IsSaveGGeneration) return;
 
-        await JS.InvokeVoidAsync("window.open", "https://www.cngal.org/sedai", "_blank");
+        if (!await OpenTaskPageAsync("https://www.cngal.org/sedai")) return;
         await FinishTaskAsync(ExpoTaskType.SaveGGeneration);
     }
 
@@ -385,6 +385,21 @@
         else
         {
             Navigation.NavigateTo("/expo/anniversary");
+        }
+    }
+
+    private async Task<bool> OpenTaskPageAsync(string url)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("window.open", url, "_blank");
+            return true;
+        }
+        catch (JSDisconnectedException) { return false; }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            ToastService.Show("页面打开失败", "请稍后重试", "error");
+            return false;
         }
     }
 }

@@ -15,7 +15,7 @@
 </AuthorizeView>
 @if (isOpen)
 {
-    <ThemeSettingCard @ref="themeSettingCard" />
+    <ThemeSettingCard @ref="themeSettingCard" InitiallyOpen />
 }
 @code {
     ThemeSettingCard themeSettingCard;
@@ -25,10 +25,6 @@
     public void OnOpenSetting()
     {
         isOpen = true;
-        StateHasChanged();
-        if (themeSettingCard != null)
-        {
-            themeSettingCard.Refresh(true);
-        }
+        themeSettingCard?.Refresh(true);
     }
 }

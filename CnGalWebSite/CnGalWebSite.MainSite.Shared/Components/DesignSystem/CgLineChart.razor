@@ -7,7 +7,7 @@
 <cg-owned @ref="_root" class="cg-line-chart @(IsExpanded ? "cg-line-chart--expanded" : "") @CssClass" style="@Style">
     @if (Chart.ErrorMessage is not null)
     {
-        <CgAlert>@Chart.ErrorMessage</CgAlert><button type="button" @onclick="RetryAsync">重试</button>
+        <CgAlert>@Chart.ErrorMessage</CgAlert><button type="button" @onclick="Chart.RetryAsync">重试</button>
     }
 
     <div class="cg-line-chart__header">
@@ -101,20 +101,13 @@
     [Parameter]
     public string? Style { get; set; }
 
-    private async Task ToggleExpand()
+    private Task ToggleExpand()
     {
         IsExpanded = !IsExpanded;
-        await IsExpandedChanged.InvokeAsync(IsExpanded);
-        StateHasChanged();
+        return IsExpandedChanged.InvokeAsync(IsExpanded);
     }
 
     protected override Task OnAfterRenderAsync(bool firstRender) => RenderChart();
-
-    private async Task RetryAsync()
-    {
-        await Chart.RetryAsync();
-        StateHasChanged();
-    }
 
     private async Task RenderChart()
     {

@@ -73,7 +73,6 @@
             return;
         }
         _menu1 = false;
-        StateHasChanged();
         await Refresh();
     }
 
@@ -85,7 +84,6 @@
             dates.Add(item.AddYears(-1));
         }
         _dates = dates;
-        StateHasChanged();
         await Refresh();
     }
     public async Task OnAppendOuterClick()
@@ -96,7 +94,6 @@
             dates.Add(item.AddYears(1));
         }
         _dates = dates;
-        StateHasChanged();
         await Refresh();
     }
     public async Task Refresh()

@@ -90,14 +90,11 @@
     {
         _dataCacheService.ThemeSetting.IsCommentUseMarkdown = !_dataCacheService.ThemeSetting.IsCommentUseMarkdown;
         _eventService.OnSavaTheme();
-
-        StateHasChanged();
         
     }
 
     public void OnImageUploaded(string path)
     {
         Text +=$"![]({path})" ;
-        StateHasChanged();
     }
 }

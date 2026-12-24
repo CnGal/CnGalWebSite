@@ -74,7 +74,6 @@
     public void OnEdited()
     {
         _editDialog = false;
-        StateHasChanged();
     }
 
 
@@ -83,14 +82,11 @@
         _editDialog = true;
         _editedItem = new EditLotteryPrizeModel();
         _isAdd = true;
-
-        StateHasChanged();
     }
 
     public void BatchItems()
     {
         _batchDialog = true;
-        StateHasChanged();
     }
 
 
@@ -106,6 +102,5 @@
             
         }
         _batchDialog = false;
-        StateHasChanged();
     }
 }

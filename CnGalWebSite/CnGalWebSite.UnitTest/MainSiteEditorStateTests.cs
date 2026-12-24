@@ -1,4 +1,20 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Components.Authorization;
+using CnGalWebSite.MainSite.Shared.Pages.Space;
+using CnGalWebSite.SDK.MainSite.Auth;
+using CnGalWebSite.Components.Audios;
+using CnGalWebSite.Core.Services;
+using CnGalWebSite.Core.Services.Query;
+using CnGalWebSite.DataModel.ViewModel.Home;
+using CarouselList = CnGalWebSite.Shared.MasaComponent.PC.Admin.Carousels.ListCard;
+using CarouselEditor = CnGalWebSite.Shared.MasaComponent.PC.Admin.Carousels.EditCard;
+using CnGalWebSite.Components.Buttons;
+using CnGalWebSite.DrawingBed.Helper.Services;
 using CnGalWebSite.Core.Models;
+using Masa.Blazor;
+using CnGalWebSite.DataModel.ViewModel.Expo;
+using CnGalWebSite.MainSite.Shared.Components.Features.Expo;
+using CnGalWebSite.MainSite.Shared.Components.Features.Lottery.Draw;
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.Sorting;
@@ -19,6 +35,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
@@ -32,6 +49,245 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteEditorStateTests
 {
+    [Test]
+    public async Task SpaceWithoutIdRedirectsAfterSignInWithoutRemounting()
+    {
+        var auth = new CascadingValueSource<Task<AuthenticationState>>(
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()))), isFixed: false);
+        var navigation = new TestNavigation();
+        using var services = new ServiceCollection().AddLogging().AddAuthorizationCore().AddSupplyValueFromQueryProvider()
+            .AddCascadingValue(_ => auth)
+            .AddSingleton<NavigationManager>(navigation)
+            .AddSingleton<IMainSiteAuthRequestService, MainSiteAuthRequestService>()
+            .AddSingleton<PageResponseState>()
+            .AddSingleton(DispatchProxy.Create<ISpaceQueryService, ServiceProxy>())
+            .AddSingleton(DispatchProxy.Create<IPlayedGameQueryService, ServiceProxy>())
+            .AddSingleton(DispatchProxy.Create<IFavoriteFolderQueryService, ServiceProxy>())
+            .AddSingleton(DispatchProxy.Create<IPeripheryQueryService, ServiceProxy>())
+            .AddSingleton(DispatchProxy.Create<IAiContentPreferenceService, ServiceProxy>())
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>()
+            .BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, root) = await renderer.MountAsync<SpaceIndexPage>();
+        Assert.That(renderer.Text(root), Does.Contain("还没有登录"));
+
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "42")], "test");
+        await auth.NotifyChangedAsync(Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity))));
+        Assert.That(navigation.Uri, Is.EqualTo("https://test.example/space/index/42"));
+        Assert.That(navigation.LastReplace, Is.True);
+    }
+
+    [Test]
+    public async Task AdminEditorRefreshesOnceForEachRowAndResetsForAdd()
+    {
+        var http = DispatchProxy.Create<IHttpService, ServiceProxy>();
+        var requests = new List<string>();
+        ((ServiceProxy)(object)http).Handler = (method, args) =>
+        {
+            if (method.Name == nameof(IHttpService.PostAsync))
+                return Task.FromResult(new QueryResultModel<CarouselOverviewModel, CarouselSortField>());
+            var path = (string)args![0]!;
+            requests.Add(path);
+            return Task.FromResult(new CarouselEditModel { Note = path });
+        };
+        var collection = new ServiceCollection().AddLogging()
+            .AddSingleton(http)
+            .AddSingleton(DispatchProxy.Create<IQueryService, ServiceProxy>())
+            .AddSingleton<NavigationManager, TestNavigation>()
+            .AddSingleton(DispatchProxy.Create<IFileUploadService, ServiceProxy>())
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>();
+        collection.AddMasaBlazor();
+        await using var services = collection.BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, root) = await renderer.MountAsync<MApp>(new()
+        {
+            ["ChildContent"] = (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<CarouselList>(0);
+                builder.CloseComponent();
+            })
+        });
+        var list = renderer.Descendants<CarouselList>(root).Single();
+        Assert.That(renderer.Descendants<CarouselEditor>(root), Is.Empty);
+        var edit = EventCallback.Factory.Create<CarouselOverviewModel>(list, list.EditItem);
+
+        // Masa delays the dialog body until its overlay is mounted.
+        async Task WaitForEditorAsync(long id)
+        {
+            await Assert.ThatAsync(() => renderer.Dispatcher.InvokeAsync(() =>
+                renderer.Descendants<CarouselEditor>(root).SingleOrDefault()?.Id), Is.EqualTo(id).After(3000).PollEvery(20));
+        }
+
+        await renderer.Dispatcher.InvokeAsync(() => edit.InvokeAsync(new() { Id = 1 }));
+        await WaitForEditorAsync(1);
+        await renderer.Dispatcher.InvokeAsync(() => edit.InvokeAsync(new() { Id = 2 }));
+        await WaitForEditorAsync(2);
+        var modal = renderer.Descendants<MDialog>(root).Single(dialog => dialog.Value);
+        await renderer.Dispatcher.InvokeAsync(() => modal.ValueChanged.InvokeAsync(false));
+        Assert.That(modal.Value, Is.False);
+        await renderer.Dispatcher.InvokeAsync(() => edit.InvokeAsync(new() { Id = 2 }));
+        await WaitForEditorAsync(2);
+        await Assert.ThatAsync(() => renderer.Dispatcher.InvokeAsync(() => requests.Count), Is.EqualTo(3).After(3000).PollEvery(20));
+        await renderer.Dispatcher.InvokeAsync(() => modal.ValueChanged.InvokeAsync(false));
+
+        var table = renderer.Descendants<CnGalWebSite.Components.DataTables.DataTableCard<CarouselOverviewModel, CarouselSortField>>(root).Single();
+        await renderer.Dispatcher.InvokeAsync(() => table.OnClickAdd.InvokeAsync());
+        await WaitForEditorAsync(0);
+        Assert.That(requests, Is.EqualTo(new[] { "api/home/EditCarousel?id=1", "api/home/EditCarousel?id=2", "api/home/EditCarousel?id=2" }));
+    }
+
+    [Test]
+    public async Task AudioEditorReopensForTheSelectedRowAndRefreshesTheListOnClose()
+    {
+        var collection = new ServiceCollection().AddLogging()
+            .AddSingleton<NavigationManager, TestNavigation>()
+            .AddSingleton(DispatchProxy.Create<IFileUploadService, ServiceProxy>())
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>();
+        collection.AddMasaBlazor();
+        await using var services = collection.BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        List<EditAudioAloneModel> rows = [new() { Name = "第一条", Url = "1.mp3" }, new() { Name = "第二条", Url = "2.mp3" }];
+        var (_, root) = await renderer.MountAsync<AudioListEditorCard>(new() { ["Model"] = rows });
+        var table = renderer.ChildId<MSimpleTable>(root);
+        var edit = renderer.Descendants<MasaButton>(table).Where(button => button.Tooltip == "编辑").ToArray();
+        Assert.That(edit, Has.Length.EqualTo(2));
+        await renderer.Dispatcher.InvokeAsync(edit[0].OnButtonClick);
+        var dialog = renderer.Descendants<AudioEditDialog>(root).Single();
+        Assert.That(dialog.Model, Is.SameAs(rows[0]));
+        dialog.Model.Name = "新名称";
+        var modal = renderer.Descendants<MDialog>(renderer.ChildId<AudioEditDialog>(root)).First();
+        await renderer.Dispatcher.InvokeAsync(() => modal.ValueChanged.InvokeAsync(false));
+        Assert.That(renderer.Descendants<AudioEditDialog>(root), Is.Empty);
+        Assert.That(renderer.SubtreeText(table), Does.Contain("新名称"));
+        await renderer.Dispatcher.InvokeAsync(edit[1].OnButtonClick);
+        Assert.That(renderer.Descendants<AudioEditDialog>(root).Single().Model, Is.SameAs(rows[1]));
+    }
+
+    [Test]
+    public async Task Live2DFailedInitializationReleasesControllerAndRetryKeepsTheNewOwner()
+    {
+        var js = new RecordingJsRuntime
+        {
+            BeforeInvoke = method => { if (method == "initKanbanLive2D") throw new JSException("test"); }
+        };
+        await using var service = new KanbanLive2DService(js, new ConfigurationBuilder().Build(),
+            DispatchProxy.Create<IKanbanSettingService, ServiceProxy>());
+        var first = new ElementReference("first");
+        var second = new ElementReference("second");
+        Assert.ThrowsAsync<JSException>(() => service.InitAsync("test", 0, first));
+        Assert.That(js.Calls.Last(), Is.EqualTo("dispose"));
+
+        js.BeforeInvoke = null;
+        await service.InitAsync("test", 0, second);
+        await service.ReleaseLive2D(first);
+        await service.SetExpression("smile");
+        Assert.That(js.Calls.Last(), Is.EqualTo("switchLiv2DExpression"));
+        await service.ReleaseLive2D(second);
+        await service.SetExpression("smile");
+        Assert.That(js.Calls.Last(), Is.EqualTo("dispose"));
+        Assert.That(js.Calls.Count(method => method == "dispose"), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task MarkdownEditor_OnlySendsChangedParametersToTheBrowser()
+    {
+        var js = new RecordingJsRuntime();
+        using var services = new ServiceCollection().AddLogging()
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddSingleton<IJSRuntime>(js).BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var parameters = new Dictionary<string, object?> { ["Value"] = "first", ["Disabled"] = false };
+        var (_, id) = await renderer.MountAsync<CgMarkdownEditor>(parameters);
+
+        await renderer.UpdateAsync(id, parameters);
+        Assert.That(js.Calls, Is.EqualTo(new[] { "import", "create" }));
+        parameters["Disabled"] = true;
+        await renderer.UpdateAsync(id, parameters);
+        parameters["Value"] = "second";
+        await renderer.UpdateAsync(id, parameters);
+        await renderer.UpdateAsync(id, parameters);
+        Assert.That(js.Calls, Is.EqualTo(new[] { "import", "create", "setDisabled", "setValue" }));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task MarkdownSyncFailureStopsSubmissionAndAllowsRetry(bool disconnected)
+    {
+        var js = new RecordingJsRuntime
+        {
+            BeforeInvoke = method =>
+            {
+                if (method is "flush" or "flushEditors")
+                {
+                    if (disconnected) throw new JSDisconnectedException("test");
+                    throw new TaskCanceledException();
+                }
+            }
+        };
+        using var services = new ServiceCollection().AddLogging()
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddSingleton<IJSRuntime>(js).BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (editor, root) = await renderer.MountAsync<CgMarkdownEditor>(new() { ["Value"] = "保留原文" });
+
+        Assert.That(await renderer.Dispatcher.InvokeAsync(editor.TryFlushAsync), Is.False);
+        Assert.That(renderer.Text(renderer.ChildId<CgAlert>(root)), Does.Contain("同步失败"));
+        Assert.ThrowsAsync<InvalidOperationException>(() => CgMarkdownEditor.FlushAllAsync(js, default));
+        js.BeforeInvoke = null;
+        Assert.That(await renderer.Dispatcher.InvokeAsync(editor.TryFlushAsync), Is.True);
+        Assert.That(editor.Value, Is.EqualTo("保留原文"));
+        await CgMarkdownEditor.FlushAllAsync(js, default);
+    }
+
+    [Test]
+    public async Task PrizeDialogShowsPendingStateWhenOpenedByReferenceAndWhenRefreshedByClick()
+    {
+        var api = DispatchProxy.Create<IExpoQueryService, ServiceProxy>();
+        var next = new TaskCompletionSource<SdkResult<List<ExpoPrizeOverviewModel>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        ((ServiceProxy)(object)api).Handler = (method, _) =>
+            method.Name == nameof(IExpoQueryService.GetUserPrizesAsync) ? next.Task : throw new NotSupportedException();
+        using var services = new ServiceCollection().AddLogging()
+            .AddSingleton(api).AddSingleton<ICgToastService, CgToastService>()
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (dialog, root) = await renderer.MountAsync<PrizesDialog>();
+        var modal = renderer.ChildId<CgModal>(root);
+        var opening = renderer.Dispatcher.InvokeAsync(dialog.OpenAsync);
+        Assert.That(renderer.Text(modal), Does.Contain("加载中"));
+        next.SetResult(SdkResult<List<ExpoPrizeOverviewModel>>.Ok([new() { AwardName = "奖品一" }]));
+        await opening;
+        Assert.That(renderer.Text(modal), Does.Contain("奖品一"));
+
+        next = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var button = renderer.ChildId<CgButton>(modal);
+        var refreshing = renderer.EventAsync(button, "onclick", new MouseEventArgs());
+        Assert.That(renderer.Text(modal), Does.Contain("加载中"));
+        Assert.That(renderer.Attribute(button, "disabled"), Is.EqualTo(true));
+        next.SetResult(SdkResult<List<ExpoPrizeOverviewModel>>.Ok([]));
+        await refreshing;
+        Assert.That(renderer.Text(modal), Does.Contain("暂无奖品"));
+        Assert.That(renderer.Text(modal), Does.Not.Contain("奖品一"));
+        Assert.That(renderer.Attribute(button, "disabled"), Is.Not.EqualTo(true));
+    }
+
+    [Test]
+    public async Task LotteryAnimationFailureStillShowsAssignedNumberWithoutRepeatingDraw()
+    {
+        var js = new RecordingJsRuntime
+        {
+            BeforeInvoke = method => { if (method == "roll") throw new JSException("test"); }
+        };
+        using var services = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime>(js).BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (animation, root) = await renderer.MountAsync<LotteryAnimationCard>();
+        await renderer.Dispatcher.InvokeAsync(() => animation.Roll(1234));
+        Assert.That(renderer.Text(root), Does.Contain("1234"));
+        js.BeforeInvoke = null;
+        await renderer.Dispatcher.InvokeAsync(() => animation.Roll(5678));
+        Assert.That(renderer.Text(root), Does.Not.Contain("1234"));
+        Assert.That(js.Calls.Count(method => method == "roll"), Is.EqualTo(2));
+    }
+
     [TestCase(null, null, null, null, null)]
     [TestCase("bad", "bad", " ", "bad", "bad")]
     [TestCase("-2", "1000", "", "Comments", "bad")]
@@ -567,9 +823,15 @@ public class MainSiteEditorStateTests
         }
     }
 
-    private sealed class ComponentRenderer(IServiceProvider services)
-        : Renderer(services, services.GetRequiredService<ILoggerFactory>())
+    private sealed class ComponentRenderer : Renderer
     {
+        public ComponentRenderer(IServiceProvider services) : base(services, services.GetRequiredService<ILoggerFactory>())
+        {
+            if (services.GetService<IJSRuntime>() is { } js)
+                ElementReferenceContext = new WebElementReferenceContext(js);
+        }
+
+        protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: true);
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
         protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode)
             => activator.CreateInstance(type);
@@ -600,6 +862,17 @@ public class MainSiteEditorStateTests
         {
             var frames = GetCurrentRenderTreeFrames(id);
             return frames.Array.Take(frames.Count).ToArray();
+        }
+        public string SubtreeText(int id) => Text(id) + string.Concat(Frames(id)
+            .Where(frame => frame.FrameType == RenderTreeFrameType.Component)
+            .Select(frame => SubtreeText(frame.ComponentId)));
+        public IEnumerable<T> Descendants<T>(int id) where T : IComponent
+        {
+            foreach (var frame in Frames(id).Where(f => f.FrameType == RenderTreeFrameType.Component))
+            {
+                if (frame.Component is T match) yield return match;
+                foreach (var child in Descendants<T>(frame.ComponentId)) yield return child;
+            }
         }
         public int ChildId<T>(int id) => Frames(id).Single(frame => frame.FrameType == RenderTreeFrameType.Component && frame.ComponentType == typeof(T)).ComponentId;
         public IEnumerable<object?> Attributes(int id, string name) => Frames(id)

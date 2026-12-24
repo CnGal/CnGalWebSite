@@ -974,7 +974,7 @@ public class ExaminePresentationTests
             .AddSingleton(Proxy<ICurrentUserAccessor>((_, _) => ValueTask.FromResult<string?>("test-user")))
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
-            .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>().BuildServiceProvider();
     private static ServiceProvider AuthorizedServices(IExamineQueryService? query = null, IExamineCommandService? command = null, ISpaceQueryService? spaceQuery = null)
         => new ServiceCollection().AddLogging().AddAuthorizationCore().AddCascadingAuthenticationState().AddSupplyValueFromQueryProvider()
             .AddSingleton<AuthenticationStateProvider, TestAuthStateProvider>()
@@ -983,7 +983,7 @@ public class ExaminePresentationTests
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))
             .AddSingleton(spaceQuery ?? Proxy<ISpaceQueryService>((_, _) => throw new NotSupportedException()))
             .AddSingleton<ICgToastService, CgToastService>().AddSingleton<NavigationManager, TestNavigation>()
-            .AddSingleton<IJSRuntime, NullJs>().BuildServiceProvider();
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>().BuildServiceProvider();
     private sealed class TestAuthStateProvider : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync()
@@ -1014,16 +1014,10 @@ public class ExaminePresentationTests
         protected override void NavigateToCore(string uri, NavigationOptions options)
             => NavigateToCore(uri, options.ForceLoad);
     }
-    private sealed class NullJs : IJSRuntime, IJSObjectReference, IDisposable
-    {
-        public ValueTask<T> InvokeAsync<T>(string identifier, object?[]? args) => ValueTask.FromResult(typeof(T) == typeof(IJSObjectReference) ? (T)(object)this : default!);
-        public ValueTask<T> InvokeAsync<T>(string identifier, CancellationToken token, object?[]? args) => InvokeAsync<T>(identifier, args);
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-        public void Dispose() { }
-    }
     private sealed class TestRenderer(IServiceProvider services) : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
         private readonly NavigationManager _navigation = services.GetRequiredService<NavigationManager>();
+        protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: true);
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
         protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode) => activator.CreateInstance(type);
         protected override Task UpdateDisplayAsync(in RenderBatch batch) => Task.CompletedTask;

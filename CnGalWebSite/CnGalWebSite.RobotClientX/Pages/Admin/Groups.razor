@@ -29,9 +29,12 @@
     </ItemColContent>
 </DataTableCard>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1200">
-    <CnGalWebSite.RobotClientX.Components.Groups.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.RobotClientX.Components.Groups.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 
 @code {
@@ -52,12 +55,10 @@
         .Add(RobotRobotGroupSortField.IsHidden, item => item.IsHidden)
         .Add(RobotRobotGroupSortField.Note, item => item.Note);
 
-    private bool _editDialog;
-    private long _editedItemId;
+    private readonly EditDialogState<long> _editor = new();
 
     private string _name = "QQ群";
 
-    CnGalWebSite.RobotClientX.Components.Groups.EditCard editCard;
 
     private List<DataTableHeader<RobotGroup>> _headers = new List<DataTableHeader<RobotGroup>>
 {
@@ -80,36 +81,17 @@
     public ErrorHandler ErrorHandler { get; set; }
 
 
-    public async Task EditItem(RobotGroup item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(RobotGroup item) => _editor.Open(item.Id);
 
     public void OnEdited(RobotGroup model)
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 
 }

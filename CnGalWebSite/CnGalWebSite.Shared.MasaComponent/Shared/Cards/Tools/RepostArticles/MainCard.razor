@@ -22,7 +22,7 @@
             <MStepperContent Step="2">
                 @if (_step == 2)
                 {
-                    <ProcCard Model="Model" @ref="procCard"  ArticleItems="ArticleItems" EntryGameItems="EntryGameItems"/>
+                    <ProcCard Model="Model" OnReady="ProcessAsync" />
                 }
             </MStepperContent>
             <MStepperStep Step="3" Complete="_step>3" >
@@ -39,35 +39,26 @@
     bool Dialog { get; set; }
 
     public List<RepostArticleModel> Model { get; set; } = new List<RepostArticleModel>();
-    private IEnumerable<string> ArticleItems { get; set; } = new string[1] { "" };
-    private IEnumerable<string> EntryGameItems { get; set; } = new string[1] { "" };
 
-    ProcCard procCard;
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private bool _startPending;
+
+    private void OnStart()
     {
-        if (firstRender)
-        {
-            StateHasChanged();
-        }
-    }
-   
-    public async Task OnStart()
-    {
+        if (_step != 1) return;
+        _startPending = true;
         _step = 2;
-        StateHasChanged();
-        if (procCard != null)
-        {
-            await procCard.Proc();
-        }
-        _step = 3;
-        StateHasChanged();
     }
 
-    public async Task OnRetry()
+    private async Task ProcessAsync(ProcCard card)
     {
-        _step = 1;
-        StateHasChanged();
+        // 同一批任务只启动一次，弹窗重新挂载时不能重复提交。
+        if (!_startPending) return;
+        _startPending = false;
+        await card.Proc();
+        _step = 3;
     }
+
+    private void OnRetry() => _step = 1;
 
     public async Task Refresh(bool dialog)
     {

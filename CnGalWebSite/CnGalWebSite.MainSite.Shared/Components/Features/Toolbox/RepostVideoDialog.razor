@@ -1,4 +1,5 @@
 ﻿@implements IDisposable
+@inject ICgToastService ToastService
 @inject IToolboxVideoRepostService VideoService
 
 <CgModal IsOpen="IsOpen" Title="转载其他平台视频" Width="760px" OnClose="CloseAsync">
@@ -29,7 +30,7 @@
             else if (_step == 2)
             {
                 <CgAlert Variant="info">正在处理视频，请不要关闭弹窗。</CgAlert>
-                <ToolboxProgressPanel CurrentTask="_currentTask" CurrentIndex="_currentIndex" TotalCount="_tasks.Count" CurrentMessage="_message" />
+                <ToolboxProgressPanel CurrentTask="_currentTask" CurrentIndex="_currentIndex" TotalCount="_tasks.Count" CurrentMessage="@_message" />
             }
             else
             {
@@ -119,7 +120,17 @@
         for (_currentIndex = 0; _currentIndex < _tasks.Count; _currentIndex++)
         {
             _currentTask = _tasks[_currentIndex];
-            await VideoService.ProcessVideoAsync(_currentTask);
+            try
+            {
+                await VideoService.ProcessVideoAsync(_currentTask);
+            }
+            catch (ToolboxStorageException ex)
+            {
+                if (_currentTask.PostTime.HasValue)
+                    ToastService.Show("已提交审核，请勿重复提交", ex.Message, "warning");
+                else
+                    _currentTask.Error = ex.Message;
+            }
         }
 
         _step = 3;

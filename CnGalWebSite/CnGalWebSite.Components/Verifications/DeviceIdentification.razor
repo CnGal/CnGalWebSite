@@ -42,7 +42,14 @@
                 await ErrorHandler.ProcessError(ex, "网络异常");
             }
         }
-        Model.UA = await JS.InvokeAsync<string>("getUserAgent");
+        try
+        {
+            Model.UA = await JS.InvokeAsync<string>("getUserAgent");
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+            throw new InvalidOperationException("无法读取浏览器信息，请稍后重试。", ex);
+        }
     }
 
     public async Task Load()

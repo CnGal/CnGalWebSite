@@ -99,14 +99,12 @@
     public void MessageCountChanged(long count)
     {
         messageCount = count;
-        StateHasChanged();
 
     }
 
     public void OnClosed()
     {
         menu = false;
-        StateHasChanged();
 
     }
 }

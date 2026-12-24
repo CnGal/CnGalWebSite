@@ -321,6 +321,8 @@ class Handler(BaseHTTPRequestHandler):
                               "currentPage": page, "maxResultCount": size})
         if path == "/api/comments/getcomments/3/42":
             return self.send({"items": []})
+        if path == "/api/expo/getusertask":
+            return self.send({})
         if path == "/api/entries/getentryview/42":
             return self.send({
                 "id": 42, "name": "图片注释测试", "type": 1,

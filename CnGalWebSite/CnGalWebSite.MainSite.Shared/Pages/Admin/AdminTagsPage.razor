@@ -417,7 +417,6 @@
 
         _tagsLoading = true;
         _tagsLoadError = null;
-        StateHasChanged();
 
         try
         {
@@ -446,7 +445,6 @@
         finally
         {
             _tagsLoading = false;
-            StateHasChanged();
         }
     }
 

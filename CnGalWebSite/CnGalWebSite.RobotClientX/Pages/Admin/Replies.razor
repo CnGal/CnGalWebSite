@@ -55,9 +55,12 @@
     </ItemColContent>
 </DataTableCard>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1200">
-    <CnGalWebSite.RobotClientX.Components.Replies.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.RobotClientX.Components.Replies.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 
 @code {
@@ -86,12 +89,10 @@
         .Add(RobotRobotReplySortField.UpdateTime, item => item.UpdateTime)
         .Add(RobotRobotReplySortField.Value, item => item.Value);
 
-    private bool _editDialog;
-    private long _editedItemId;
+    private readonly EditDialogState<long> _editor = new();
 
     private string _name = "自动回复";
 
-    CnGalWebSite.RobotClientX.Components.Replies.EditCard editCard;
 
     private List<DataTableHeader<RobotReply>> _headers = new List<DataTableHeader<RobotReply>>
 {
@@ -118,36 +119,17 @@
     public ErrorHandler ErrorHandler { get; set; }
 
 
-    public async Task EditItem(RobotReply item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(RobotReply item) => _editor.Open(item.Id);
 
     public void OnEdited(RobotReply model)
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 
 }

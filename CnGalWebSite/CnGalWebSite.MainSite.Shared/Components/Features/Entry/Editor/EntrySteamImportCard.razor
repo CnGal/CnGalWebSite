@@ -91,7 +91,6 @@
 
         _isLoading = true;
         _errorMessage = null;
-        StateHasChanged();
 
         try
         {
@@ -213,7 +212,6 @@
         finally
         {
             _isLoading = false;
-            if (!_disposed) StateHasChanged();
         }
     }
 }

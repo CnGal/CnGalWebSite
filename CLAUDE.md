@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-CnGal 资料站 — a non-profit, wiki-style Chinese Galgame/AVG encyclopedia website. This is the second-generation full rewrite, organized as a .NET monorepo with ~62 projects targeting net10.0 (migrating from net7.0/net8.0). The main site is at `https://www.cngal.org/`.
+CnGal 资料站 — a non-profit, wiki-style Chinese Galgame/AVG encyclopedia website. This is the second-generation full rewrite, organized as a .NET monorepo with 54 solution projects targeting net11.0. The main site is at `https://www.cngal.org/`.
 
 ## Build, run and test
 
-Run the commands below from the repository root with the .NET 10 SDK. For local service configuration, MySQL migrations and the login-free sample API, see [the local development guide](Docs/development/HowToRun.md).
+Run the commands below from the repository root with the .NET 11 SDK. For local service configuration, MySQL migrations and the login-free sample API, see [the local development guide](Docs/development/HowToRun.md).
 
 ```bash
 # Build the API Server (REST backend)
@@ -32,7 +32,7 @@ docker build -f ./CnGalWebSite/CnGalWebSite.APIServer/Dockerfile .
 ```
 
 - Browser tests are separate: `CnGalWebSite/CnGalWebSite.UnitTest/Fixtures/Examine.md` gives the local fixture, host settings and Edge test command.
-- `.github/workflows/dotnet-tests.yml` runs these non-browser tests on every pull request except documentation-only ones, and builds the maintained services that the test project does not reference.
+- `.github/workflows/dotnet-tests.yml` builds the full solution and editor test host in Release mode and runs these non-browser tests on every pull request except documentation-only ones.
 - **No dedicated linter** — code style is enforced by `.editorconfig` at the solution level
 
 ## Architecture
@@ -62,7 +62,7 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 - `CnGalWebSite.APIServer` — REST API (traditional `Startup.cs` pattern, controllers with `[Route("api/entries/[action]")]` attribute routing)
 - `CnGalWebSite.Server` + `CnGalWebSite.Shared` + `CnGalWebSite.WebAssembly` — Blazor UI with three hosting models (Server, WASM, Auto)
 
-**New refactored generation** (active development target) runs on .NET 10 Blazor Web with static SSR and InteractiveServer rendering.
+**New refactored generation** (active development target) runs on .NET 11 Blazor Web with static SSR and InteractiveServer rendering.
 
 - `CnGalWebSite.MainSite` — Blazor Web host (`Program.cs` top-level statements)
 - `CnGalWebSite.MainSite.Shared` — pages, layouts, services, and the in-house `Cg*` design system components
@@ -73,7 +73,7 @@ The solution (`CnGalWebSite.sln`) is organized into solution folders grouping pr
 
 ### Data Layer
 
-- **Database**: MySQL 8.0 via EF Core 10 (`Microting.EntityFrameworkCore.MySql` / Pomelo)
+- **Database**: MySQL 8.0 via EF Core 11 (`Microting.EntityFrameworkCore.MySql` / Pomelo)
 - **DbContext**: `AppDbContext` in APIServer, extends `IdentityDbContext<ApplicationUser>` with ~60+ `DbSet<T>` properties
 - **Repository pattern**: `IRepository<TEntity, TPrimaryKey>` / `RepositoryBase<TEntity, TPrimaryKey>` wraps `DbSet<T>` with CRUD + LINQ query methods. Controllers use repositories directly — there is no service layer for basic CRUD.
 - **All FK relationships** use `DeleteBehavior.Restrict` (no cascading deletes)
@@ -141,6 +141,6 @@ This policy applies to front-end code in `CnGalWebSite.MainSite` and `CnGalWebSi
 
 - **UI**: Masa.Blazor 1.11 (Material Design 3), Blazored.LocalStorage/SessionStorage
 - **Auth**: IdentityServer4 (forked), JWT Bearer, OpenIdConnect
-- **Data**: EF Core 10, Pomelo MySQL provider, Meilisearch
+- **Data**: EF Core 11, Pomelo MySQL provider, Meilisearch
 - **Logging**: NLog (legacy Server), Serilog (IdentityServer), Application Insights (APIServer)
 - **Messaging**: MailKit (email), RabbitMQ via EventBus

@@ -268,24 +268,35 @@
         finally { _submitting = false; }
     }
 
+    private async Task<bool> ConfirmAsync(string message)
+    {
+        // 断线或确认框超时时保留当前输入。
+        try
+        {
+            return await JS.InvokeAsync<bool>("confirm", message);
+        }
+        catch (JSDisconnectedException) { return false; }
+        catch (TaskCanceledException) { return false; }
+    }
+
     private async Task ContinueAsync()
     {
         if (OnContinueDraft.HasDelegate)
             await OnContinueDraft.InvokeAsync();
-        else if (Sections != null && await JS.InvokeAsync<bool>("confirm", "将用版本匹配的草稿替换对应分区的输入。继续吗？"))
+        else if (Sections != null && await ConfirmAsync("将用版本匹配的草稿替换对应分区的输入。继续吗？"))
             await Sections.ContinueAsync();
     }
 
     private async Task KeepConflictsAsync(EditSection[] conflicts)
     {
-        if (Sections == null || !await JS.InvokeAsync<bool>("confirm", "已核对最新版本？下次提交将以你的输入为准。")) return;
+        if (Sections == null || !await ConfirmAsync("已核对最新版本？下次提交将以你的输入为准。")) return;
         foreach (var section in conflicts)
             await Sections.KeepInputAsync(section.Operation);
     }
 
     private async Task UseCurrentConflictsAsync(EditSection[] conflicts)
     {
-        if (Sections == null || !await JS.InvokeAsync<bool>("confirm", "将用服务器当前版本替换冲突分区的输入。继续吗？")) return;
+        if (Sections == null || !await ConfirmAsync("将用服务器当前版本替换冲突分区的输入。继续吗？")) return;
         foreach (var section in conflicts)
             await Sections.UseCurrentAsync(section.Operation);
     }

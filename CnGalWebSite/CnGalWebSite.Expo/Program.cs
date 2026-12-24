@@ -116,6 +116,7 @@ builder.Services.AddMasaBlazor(options =>
 builder.Services.AddHealthChecks();
 
 // http 服务
+builder.Services.AddScoped<CnGalWebSite.Components.Services.CircuitAuthenticationState>();
 builder.Services.AddScoped<IHttpService, HttpService>();
 
 // 查询服务

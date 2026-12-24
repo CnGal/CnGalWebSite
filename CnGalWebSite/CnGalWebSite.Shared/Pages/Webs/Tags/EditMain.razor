@@ -26,7 +26,7 @@ else
     }
     else
     {
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Tag.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Tag.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Tags.MainCard Model="Model" Class="mb-4" ShowTagSearch TagItems="TagItems"/>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
@@ -95,12 +95,8 @@ else
 
     private void DataLoaded(EditTagMainViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-        
     }
 
 }

@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import vm from 'node:vm';
+import { createCropper } from '../../CnGalWebSite.Components/Images/ImageCropperDialog.razor.js';
 
-const source = await readFile(new URL('../../CnGalWebSite.Components/Images/ImageCropperDialog.razor.js', import.meta.url), 'utf8');
+globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+};
 
 function createElement(selectorMatches = {}) {
     const listeners = new Map();
@@ -51,7 +53,7 @@ function createElement(selectorMatches = {}) {
     };
 }
 
-async function mountCropper({ cw = 800, ch = 500, nw = 1000, nh = 500, options = {} } = {}) {
+function mountCropper({ cw = 800, ch = 500, nw = 1000, nh = 500, options = {} } = {}) {
     const notifications = [];
     const bgImg = createElement();
     bgImg.naturalWidth = nw;
@@ -69,32 +71,16 @@ async function mountCropper({ cw = 800, ch = 500, nw = 1000, nh = 500, options =
         return null;
     };
 
-    const context = vm.createContext({
-        AbortController,
-        Map,
-        Math,
-        URL,
-        Blob,
-        console,
-        ResizeObserver: class {
-            observe() {}
-            disconnect() {}
-        }
-    });
-    const module = new vm.SourceTextModule(source, { context });
-    await module.link(() => { throw new Error('ImageCropperDialog.razor.js must have no external imports'); });
-    await module.evaluate();
-
     const dotNetHelper = {
         invokeMethodAsync: async (...args) => { notifications.push(args); }
     };
-    const controller = module.namespace.createCropper(root, options, dotNetHelper);
+    const controller = createCropper(root, options, dotNetHelper);
     return { controller, root, bgImg, fgImg, boxEl, notifications };
 }
 
-test('initializes centered box matching locked aspect ratio and signals readiness', async () => {
+test('initializes centered box matching locked aspect ratio and signals readiness', () => {
     const ratio = 460 / 215;
-    const { controller, notifications } = await mountCropper({
+    const { controller, notifications } = mountCropper({
         cw: 800, ch: 500, nw: 1000, nh: 500,
         options: { aspectRatio: ratio, requireAspectRatio: true, initCropWidth: 200, initCropHeight: 200, ratio: 1 }
     });
@@ -109,8 +95,8 @@ test('initializes centered box matching locked aspect ratio and signals readines
     controller.dispose();
 });
 
-test('moving crop box clamps inside visible image bounds', async () => {
-    const { controller, root, boxEl } = await mountCropper({
+test('moving crop box clamps inside visible image bounds', () => {
+    const { controller, root, boxEl } = mountCropper({
         cw: 800, ch: 500, nw: 1000, nh: 500,
         options: { aspectRatio: 1, requireAspectRatio: true, initCropWidth: 200, initCropHeight: 200, ratio: 1 }
     });
@@ -125,9 +111,9 @@ test('moving crop box clamps inside visible image bounds', async () => {
     controller.dispose();
 });
 
-test('resizing handles respects locked aspect ratio and free aspect mode', async () => {
+test('resizing handles respects locked aspect ratio and free aspect mode', () => {
     const ratio = 4 / 1.2;
-    const locked = await mountCropper({
+    const locked = mountCropper({
         cw: 800, ch: 500, nw: 1000, nh: 500,
         options: { aspectRatio: ratio, requireAspectRatio: true, initCropWidth: 200, initCropHeight: 200, ratio: 1 }
     });
@@ -141,7 +127,7 @@ test('resizing handles respects locked aspect ratio and free aspect mode', async
     assert.ok(Math.abs(lockedAspect - ratio) < 1e-6);
     locked.controller.dispose();
 
-    const free = await mountCropper({
+    const free = mountCropper({
         cw: 800, ch: 500, nw: 1000, nh: 500,
         options: { aspectRatio: null, requireAspectRatio: false, initCropWidth: 200, initCropHeight: 200, ratio: 1 }
     });
@@ -156,8 +142,8 @@ test('resizing handles respects locked aspect ratio and free aspect mode', async
     free.controller.dispose();
 });
 
-test('setRatio zooms image around crop box and reset restores default layout', async () => {
-    const { controller } = await mountCropper({
+test('setRatio zooms image around crop box and reset restores default layout', () => {
+    const { controller } = mountCropper({
         cw: 800, ch: 500, nw: 1000, nh: 500,
         options: { aspectRatio: 1, requireAspectRatio: true, initCropWidth: 200, initCropHeight: 200, ratio: 1 }
     });
@@ -175,8 +161,8 @@ test('setRatio zooms image around crop box and reset restores default layout', a
     controller.dispose();
 });
 
-test('dragging image shifts normalized crop region and keyboard nudging moves box', async () => {
-    const { controller, root, boxEl } = await mountCropper({
+test('dragging image shifts normalized crop region and keyboard nudging moves box', () => {
+    const { controller, root, boxEl } = mountCropper({
         cw: 800, ch: 500, nw: 1000, nh: 500,
         options: { aspectRatio: 1, requireAspectRatio: true, initCropWidth: 200, initCropHeight: 200, ratio: 2 }
     });

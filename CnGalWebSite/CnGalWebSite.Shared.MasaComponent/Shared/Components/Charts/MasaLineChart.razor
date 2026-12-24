@@ -37,7 +37,7 @@
         <div class="d-flex align-center justify-center">
             @if (isReady)
             {
-                <MECharts Option="Model.Options" Width="@("100%")" Height="@("400px")" @ref="echarts">
+                <MECharts @key="isExtend" Option="Model.Options" Width="@("100%")" Height="@("400px")" @ref="echarts">
                 </MECharts>
             }
 
@@ -159,13 +159,6 @@
         await Refresh();
     }
 
-    public async Task ExtendValueChanged(bool value)
-    {
-        isExtend = value;
-        isReady = false;
-        StateHasChanged();
-        isReady = true;
-        StateHasChanged();
-    }
+    public void ExtendValueChanged(bool value) => isExtend = value;
 }
 

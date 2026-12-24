@@ -49,7 +49,6 @@
     private void OnPageClick(int pageIndex)
     {
         CurrentPage = pageIndex;
-        StateHasChanged();
         
     }
 
@@ -84,7 +83,6 @@
     public void OnReviewed(ExaminedNormalListModel model)
     {
         Model.Remove(model);
-        StateHasChanged();
         
     }
 }

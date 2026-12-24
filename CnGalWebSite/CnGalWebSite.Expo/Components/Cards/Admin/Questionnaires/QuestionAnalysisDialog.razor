@@ -409,7 +409,6 @@
     private async Task OnRefresh()
     {
         QuestionAnalysis = null;
-        StateHasChanged();
         await LoadQuestionAnalysis();
     }
 

@@ -94,6 +94,7 @@ public class ExamineBrowserTests
         await Expect(rejectedLink).ToHaveAttributeAsync("href", "/examine?Id=2");
         await rejectedLink.ClickAsync();
         await Expect(_page).ToHaveURLAsync(Site + "/examine?Id=2");
+        await Expect(_page).ToHaveTitleAsync("审核详情 - CnGal 中文GalGame资料站");
     }
 
     [Test]
@@ -295,6 +296,7 @@ public class ExamineBrowserTests
         await _context.AddCookiesAsync([new() { Name = "cg-theme", Value = theme, Url = Site }]);
         await _page.SetViewportSizeAsync(width, 1000);
         await _page.GotoAsync(Site + "/entries/index/42");
+        await Expect(_page).ToHaveTitleAsync("图片注释测试 - CnGal 中文GalGame资料站");
         await Expect(_page.Locator("#caption-plain")).ToBeVisibleAsync();
         foreach (var id in new[] { "plain", "linked", "outside", "semantic", "long", "next" })
         {

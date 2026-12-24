@@ -19,7 +19,7 @@
         {
             <div class="cg-toast" role="status"><div class="cg-toast__title">@item.Title</div><div class="cg-toast__detail">@item.Detail</div></div>
         }
-        <button type="button" @onclick="RetryAsync">重试通知组件</button>
+        <button type="button" @onclick="Retry">重试通知组件</button>
     }
 </div>
 
@@ -48,7 +48,7 @@
         }
         catch (JSException ex) { _loadError = true; Console.Error.WriteLine($"CgToast mount: {ex.Message}"); if (!_disposed) StateHasChanged(); }
     }
-    private Task RetryAsync() { _loadError = false; StateHasChanged(); return Task.CompletedTask; }
+    private void Retry() => _loadError = false;
     private void HandleShow(string title, string? detail, string variant)
     {
         _delivery = InvokeAsync(async () => {

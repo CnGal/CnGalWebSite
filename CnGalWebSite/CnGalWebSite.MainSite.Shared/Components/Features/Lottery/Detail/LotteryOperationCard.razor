@@ -174,7 +174,6 @@
     private async Task HandleParticipateAsync()
     {
         _isParticipating = true;
-        StateHasChanged();
 
         try
         {
@@ -197,7 +196,6 @@
         finally
         {
             _isParticipating = false;
-            StateHasChanged();
         }
     }
 }

@@ -5,7 +5,7 @@ using CnGalWebSite.ProjectSite.API.Extentions;
 
 namespace CnGalWebSite.ProjectSite.API.Services
 {
-    public class HttpService: IHttpService
+    public class HttpService : IHttpService
     {
         private readonly HttpClient _client;
 
@@ -24,29 +24,15 @@ namespace CnGalWebSite.ProjectSite.API.Services
             _jsonOptions.Converters.Add(new DateTimeConverterUsingDateTimeNullableParse());
             _jsonOptions.Converters.Add(new JsonStringEnumConverter());
         }
-        public async Task<TValue> GetAsync<TValue>(string url)
-        {
-            var client =await GetClientAsync();
-            return await client.GetFromJsonAsync<TValue>( url, _jsonOptions);
-        }
 
-        public async Task<TValue> PostAsync<TModel,TValue>(string url, TModel model)
-        {
-            var client =await GetClientAsync();
-            var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = result.Content.ReadAsStringAsync().Result;
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
-        }
+        public Task<TValue> GetAsync<TValue>(string url) =>
+            _client.GetFromJsonAsync<TValue>(url, _jsonOptions);
 
-        public async Task<HttpClient> GetClientAsync()
-        {
-            return await Task.FromResult(_client);
-        }
+        public Task<TValue> PostAsync<TModel, TValue>(string url, TModel model) =>
+            _client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
 
-        public HttpClient GetClient()
-        {
-            return _client;
+        public Task<HttpClient> GetClientAsync() => Task.FromResult(_client);
 
-        }
+        public HttpClient GetClient() => _client;
     }
 }

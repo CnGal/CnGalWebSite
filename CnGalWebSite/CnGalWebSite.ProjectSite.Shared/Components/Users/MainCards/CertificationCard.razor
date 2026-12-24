@@ -67,7 +67,6 @@ else
                 return;
             }
             _entry = await _entryIndex.GetCache($"{_configuration["CnGalAPI"]}api/entries/GetEntryView/{_space.UserCertification.Id}");
-            StateHasChanged();
         }
         catch (Exception)
         {

@@ -82,13 +82,20 @@ namespace CnGalWebSite.Kanban.Services.Events
         public async Task InitMouseOverEvent()
         {
             //创建对象引用
-            objRef = DotNetObjectReference.Create(this);
+            objRef ??= DotNetObjectReference.Create(this);
 
-            await _jSRuntime.InvokeVoidAsync("initMouseOverEvent", objRef, _eventGroupModel.MouseOverEvents.Select(s => new
+            try
             {
-                s.Selector,
-                s.Id
-            }));
+                await _jSRuntime.InvokeVoidAsync("initMouseOverEvent", objRef, _eventGroupModel.MouseOverEvents.Select(s => new
+                {
+                    s.Selector,
+                    s.Id
+                }));
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "看板娘鼠标交互初始化失败");
+            }
         }
 
         /// <summary>
@@ -152,9 +159,11 @@ namespace CnGalWebSite.Kanban.Services.Events
         {
             //加载数据
             await LoadAsync();
+            token.ThrowIfCancellationRequested();
             //订阅事件
             _navigationManager.LocationChanged -= LocationChanged;
             _navigationManager.LocationChanged += LocationChanged;
+            using var subscription = token.Register(() => _navigationManager.LocationChanged -= LocationChanged);
             //初始化鼠标悬停
             await InitMouseOverEvent();
             //初始化完毕

@@ -165,18 +165,15 @@ else
     {
         _dataCatcheService.VoteIndexPageCatche.Clean(Id);
         Model = await _dataCatcheService.VoteIndexPageCatche.GetCache(Id);
-        StateHasChanged();
     }
     public async Task OnReVoted()
     {
         Model.ShowResult = false;
-        StateHasChanged();
     }
 
     public void HiddenStateChanged()
     {
         Model.IsHidden = !Model.IsHidden;
-        StateHasChanged();
 
     }
     public async void LocationChanged(object sender, LocationChangedEventArgs args)

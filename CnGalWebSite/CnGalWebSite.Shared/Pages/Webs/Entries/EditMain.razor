@@ -36,11 +36,11 @@ else
         }
         @if (Model.Type == EntryType.Game)
         {
-            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.SynchronousSteamInforCard MainModel="Model" OnSynchronized="OnSynchronized" />
+            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.SynchronousSteamInforCard MainModel="Model" @bind-Dialog="_showSteamImport" />
         }
 
 
-        <CnGalWebSite.Components.Containers.MasaTitleContainer Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Entry.ToIconString()" Outline>
+        <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")" Icon="@IconType.Entry.ToIconString()" Outline>
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.MainCard Model="Model" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
@@ -74,10 +74,7 @@ else
             await ErrorHandler.ProcessError(ex, "获取编辑词条主要信息失败");
         }
     }
-    public void OnSynchronized()
-    {
-        StateHasChanged();
-    }
+    private bool _showSteamImport;
 
     private async Task OnSubmit()
     {
@@ -106,11 +103,7 @@ else
 
     private void DataLoaded(EditMainViewModel model)
     {
-        isReady = false;
-        StateHasChanged();
         Model = model;
         isReady = true;
-        StateHasChanged();
-
     }
 }

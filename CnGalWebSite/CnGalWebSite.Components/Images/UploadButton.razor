@@ -105,7 +105,6 @@
     private async Task OnInputFileChange(InputFileChangeEventArgs args)
     {
         isUploading = true;
-        StateHasChanged();
         if (Multiple)
         {
             if (args.FileCount > 0)
@@ -129,7 +128,6 @@
         }
 
         isUploading = false;
-        StateHasChanged();
     }
 
     private async Task DirectUpload(IBrowserFile file)

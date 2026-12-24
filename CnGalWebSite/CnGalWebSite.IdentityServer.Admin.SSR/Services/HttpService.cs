@@ -1,6 +1,6 @@
 ﻿using CnGalWebSite.Core.Services;
 using Duende.AccessTokenManagement.OpenIdConnect;
-using Microsoft.AspNetCore.Components.Authorization;
+using CnGalWebSite.Components.Services;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Options;
 using System;
@@ -30,10 +30,10 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
         public HttpService(
             IHttpMessageHandlerFactory handlerFactory,
             IOptionsMonitor<HttpClientFactoryOptions> factoryOptions,
-            AuthenticationStateProvider authenticationStateProvider,
+            CircuitAuthenticationState authenticationState,
             IUserTokenManager tokenManager)
         {
-            var authHandler = new CircuitBearerTokenHandler(authenticationStateProvider, tokenManager)
+            var authHandler = new CircuitBearerTokenHandler(authenticationState, tokenManager)
             {
                 InnerHandler = new BorrowedTransportHandler(handlerFactory.CreateHandler(HttpClientName))
             };
@@ -53,9 +53,7 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
         public async Task<TValue> PostAsync<TModel, TValue>(string url, TModel model)
         {
             var client = await GetClientAsync();
-            using var result = await client.PostAsJsonAsync(url, model);
-            string jsonContent = await result.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<TValue>(jsonContent, _jsonOptions);
+            return await client.PostAndReadJsonAsync<TModel, TValue>(url, model, _jsonOptions);
         }
 
         public Task<HttpClient> GetClientAsync()
@@ -75,24 +73,20 @@ namespace CnGalWebSite.IdentityServer.Admin.SSR.Services
         }
 
         private sealed class CircuitBearerTokenHandler(
-            AuthenticationStateProvider authenticationStateProvider,
+            CircuitAuthenticationState authenticationState,
             IUserTokenManager tokenManager) : DelegatingHandler
         {
             protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 if (request.Headers.Authorization == null)
                 {
-                    var state = await authenticationStateProvider.GetAuthenticationStateAsync();
-                    if (state.User?.Identity?.IsAuthenticated == true)
+                    request.Headers.Authorization = await authenticationState.GetAuthorizationAsync(async user =>
                     {
-                        var tokenResult = await tokenManager.GetAccessTokenAsync(state.User, ct: cancellationToken);
-                        if (tokenResult.WasSuccessful(out var userToken))
-                        {
-                            request.Headers.Authorization = new AuthenticationHeaderValue(
-                                userToken.AccessTokenType?.ToString() ?? "Bearer",
-                                userToken.AccessToken.ToString());
-                        }
-                    }
+                        var tokenResult = await tokenManager.GetAccessTokenAsync(user, ct: cancellationToken);
+                        return tokenResult.WasSuccessful(out var userToken)
+                            ? new AuthenticationHeaderValue(userToken.AccessTokenType?.ToString() ?? "Bearer", userToken.AccessToken.ToString())
+                            : null;
+                    });
                 }
 
                 return await base.SendAsync(request, cancellationToken);

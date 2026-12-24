@@ -68,7 +68,7 @@
     [Parameter]
     public EditUserDataViewModel Model { get; set; } = new EditUserDataViewModel();
     [Parameter]
-    public EventCallback OnChanged { get; set; }
+    public EventCallback<string> GroupQQChanged { get; set; }
     bool Dialog { get; set; }
 
     CnGalWebSite.Shared.MasaComponent.Shared.Components.HumanMachineVerification humanMachineVerification;
@@ -121,8 +121,7 @@
             else
             {
                 await PopupService.ToastSuccessAsync("解除绑定成功", "解除绑定成功");
-                Model.GroupQQ = null;
-                await OnChanged.InvokeAsync();
+                await GroupQQChanged.InvokeAsync(null);
             }
         }
         catch (Exception ex)

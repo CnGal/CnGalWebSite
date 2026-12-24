@@ -29,7 +29,8 @@
     public MarkdownEditorMode Mode { get; set; }
 
     bool isInjectFailed;
-    CancellationTokenSource tokenSource;
+    private readonly CancellationTokenSource tokenSource = new();
+    private bool _initializing;
 
     private Dictionary<string, object> _options = new Dictionary<string, object>();
 
@@ -69,29 +70,30 @@
         if (firstRender)
         {
             await InitEditor();
+            if (isInjectFailed && !tokenSource.IsCancellationRequested) StateHasChanged();
         }
     }
 
     public async Task InitEditor()
     {
+        if (_initializing || tokenSource.IsCancellationRequested) return;
+        _initializing = true;
         try
         {
-            tokenSource = new CancellationTokenSource();
-
             await Task.Delay(2000, tokenSource.Token);
-            if (tokenSource.Token.IsCancellationRequested)
-            {
-                return;
-            }
-            objRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("initVditorContext", objRef, mMarkdown.Ref);
+            objRef ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("initVditorContext", tokenSource.Token, objRef, mMarkdown.Ref);
             isInjectFailed = false;
-            StateHasChanged();
         }
-        catch (Exception)
+        catch (OperationCanceledException) when (tokenSource.IsCancellationRequested) { }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
         {
             isInjectFailed = true;
-            StateHasChanged();
+        }
+        finally
+        {
+            _initializing = false;
         }
     }
 

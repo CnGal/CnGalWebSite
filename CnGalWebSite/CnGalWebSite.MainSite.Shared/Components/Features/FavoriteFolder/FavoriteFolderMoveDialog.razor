@@ -118,7 +118,6 @@
         }
 
         _isMoving = true;
-        StateHasChanged();
 
         try
         {
@@ -145,13 +144,11 @@
         finally
         {
             _isMoving = false;
-            StateHasChanged();
         }
     }
 
     private void Close()
     {
         _visible = false;
-        StateHasChanged();
     }
 }

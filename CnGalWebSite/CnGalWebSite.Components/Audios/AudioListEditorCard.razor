@@ -46,14 +46,17 @@
 
 }
 
-<AudioEditDialog @ref="editAudioCard" OnChanged="OnChanged" />
+@if (_editing is not null)
+{
+    <AudioEditDialog @key="_editing" Model="_editing" OnChanged="() => _editing = null" />
+}
 @code {
     [Parameter]
     public List<EditAudioAloneModel> Model { get; set; }
     [Parameter]
     public string Class { get; set; }
 
-    AudioEditDialog editAudioCard;
+    private EditAudioAloneModel _editing;
 
     public async Task OnUploaded(UploadResult result)
     {
@@ -84,31 +87,12 @@
                 Url = result.Url,
                 Duration = result.Duration ?? new TimeSpan(0)
             });
-
-        StateHasChanged();
-        return;
     }
 
     public void OnDelete(EditAudioAloneModel model)
     {
         Model.Remove(model);
-
     }
 
-    public void OnEdit(EditAudioAloneModel model)
-    {
-        if (editAudioCard != null)
-        {
-            editAudioCard.Refresh(model);
-        }
-
-
-    }
-
-    public void OnChanged()
-    {
-        StateHasChanged();
-
-
-    }
+    public void OnEdit(EditAudioAloneModel model) => _editing = model;
 }

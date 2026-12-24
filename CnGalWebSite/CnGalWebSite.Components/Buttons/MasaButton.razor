@@ -101,17 +101,15 @@ else
 
     public async Task OnButtonClick()
     {
-        if (IsAsync)
+        if (loading) return;
+        loading = IsAsync;
+        try
         {
-            loading = true;
-            StateHasChanged();
             await OnClick.InvokeAsync();
-            loading = false;
-            StateHasChanged();
         }
-        else
+        finally
         {
-            await OnClick.InvokeAsync();
+            loading = false;
         }
     }
 }

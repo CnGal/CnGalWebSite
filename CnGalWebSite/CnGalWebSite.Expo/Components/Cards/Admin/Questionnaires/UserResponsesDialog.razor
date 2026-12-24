@@ -213,7 +213,6 @@
     private async Task OnRefresh()
     {
         UserResponseList = null;
-        StateHasChanged();
         await LoadUserResponses();
     }
 

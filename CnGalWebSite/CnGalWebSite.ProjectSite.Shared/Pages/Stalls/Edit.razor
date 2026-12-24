@@ -18,7 +18,7 @@
             else
             {
                 <CnGalWebSite.Components.Containers.MasaTitleContainer Title="@_name" Icon="@IconType.Stall.ToIconString()" Outline>
-                 <CnGalWebSite.ProjectSite.Shared.Components.Stalls.EditCards.MainCard Model="Model" OnTypeChanged="OnTypeChanged" />
+                 <CnGalWebSite.ProjectSite.Shared.Components.Stalls.EditCards.MainCard Model="Model" OnTypeChanged="type => Model.PositionType = type" />
                  <CnGalWebSite.ProjectSite.Shared.Components.Stalls.EditCards.ImageCard Model="Model" />
                  @if (Model.PositionType == ProjectPositionType.CV)
                     {
@@ -73,11 +73,6 @@
                 //await ErrorHandler.ProcessError(ex, "获取橱窗信息失败");
             }
         }
-    }
-
-    public void OnTypeChanged()
-    {
-        StateHasChanged();
     }
 
     private async Task OnSubmit()

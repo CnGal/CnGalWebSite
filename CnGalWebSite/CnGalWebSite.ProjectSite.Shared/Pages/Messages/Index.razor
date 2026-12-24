@@ -73,13 +73,11 @@ else
     private void OnUnReadPageClick(int pageIndex)
     {
         Model.UnRead.CurrentPage = pageIndex;
-        StateHasChanged();
     }
 
     private void OnReadPageClick(int pageIndex)
     {
         Model.Read.CurrentPage = pageIndex;
-        StateHasChanged();
     }
     public void TabValueChanged(StringNumber index)
     {

@@ -621,6 +621,7 @@ public class ExpoTicketTests
     private sealed class ComponentRenderer(IServiceProvider services, bool prerender = false)
         : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
+        protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: !prerender);
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
         protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode)
             => activator.CreateInstance(type);

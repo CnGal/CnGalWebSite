@@ -259,7 +259,7 @@
 
 @code {
     [Parameter]
-    public EventCallback OnSaved { get; set; }
+    public EventCallback<List<EditQuestionnaireQuestionModel>> QuestionsChanged { get; set; }
 
     [Parameter]
     public List<EditQuestionnaireQuestionModel> Questions { get; set; } = new();
@@ -410,8 +410,6 @@
                     IsEnabled = true
                 });
         }
-
-        StateHasChanged();
     }
 
     private void AddOption()
@@ -423,7 +421,6 @@
                 SortOrder = Model.Options.Count + 1,
                 IsEnabled = true
             });
-        StateHasChanged();
     }
 
     private void DeleteOption(int index)
@@ -539,7 +536,6 @@
                 TriggerOptionId = null,
                 ExpectedValue = null
             });
-        StateHasChanged();
     }
 
     private void DeleteCondition(int index)
@@ -562,48 +558,19 @@
                 return;
             }
 
-            // 检查是否已经存在该题目（通过引用或ID匹配）
-            EditQuestionnaireQuestionModel existingQuestion = null;
-            int existingIndex = -1;
-
-            // 首先通过原始引用查找（针对新创建的题目）
-            if (_originalQuestionReference != null)
+            var index = _originalQuestionReference is null ? -1 : Questions.IndexOf(_originalQuestionReference);
+            if (index < 0 && Model.Id != 0)
             {
-                existingIndex = Questions.IndexOf(_originalQuestionReference);
-                if (existingIndex >= 0)
-                {
-                    existingQuestion = _originalQuestionReference;
-                }
+                index = Questions.FindIndex(question => question.Id == Model.Id);
             }
 
-            // 如果通过引用没找到，且ID不为0，则通过ID查找
-            if (existingQuestion == null && Model.Id != 0)
-            {
-                for (int i = 0; i < Questions.Count; i++)
-                {
-                    if (Questions[i].Id == Model.Id)
-                    {
-                        existingQuestion = Questions[i];
-                        existingIndex = i;
-                        break;
-                    }
-                }
-            }
-
-            if (existingQuestion != null && existingIndex >= 0)
-            {
-                // 更新现有题目
-                Questions[existingIndex] = Model;
-            }
-            else
-            {
-                // 新增题目
-                Questions.Add(Model);
-            }
+            var questions = new List<EditQuestionnaireQuestionModel>(Questions);
+            if (index >= 0) questions[index] = Model;
+            else questions.Add(Model);
 
             _editDialog = false;
-            _originalQuestionReference = null; // 清空引用
-            await OnSaved.InvokeAsync();
+            _originalQuestionReference = null;
+            await QuestionsChanged.InvokeAsync(questions);
         }
         catch (Exception ex)
         {
@@ -624,7 +591,6 @@
         _clearExistingOptions = false;
         _autoGenerateValues = true;
         _batchImportDialog = true;
-        StateHasChanged();
     }
 
     private void CloseBatchImportDialog()

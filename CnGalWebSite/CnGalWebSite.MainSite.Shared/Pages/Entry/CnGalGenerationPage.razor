@@ -214,41 +214,27 @@
         _selected.Clear();
     }
 
-    private async Task<IJSObjectReference> GetModuleAsync()
-    {
-        return _jsModule ??= await JS.InvokeAsync<IJSObjectReference>(
-            "import",
-            "./_content/CnGalWebSite.MainSite.Shared/Pages/Entry/CnGalGenerationPage.razor.js");
-    }
+    private Task DownloadAsImage() => SaveImageAsync(copy: false);
+    private Task CopyAsImage() => SaveImageAsync(copy: true);
 
-    private async Task DownloadAsImage()
+    private async Task SaveImageAsync(bool copy)
     {
         try
         {
-            var module = await GetModuleAsync();
-            await module.InvokeVoidAsync("saveDivAsImage", CaptureElementId, ImageFileName, false);
+            _jsModule ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import",
+                "./_content/CnGalWebSite.MainSite.Shared/Pages/Entry/CnGalGenerationPage.razor.js");
+            await _jsModule.InvokeVoidAsync("saveDivAsImage", CaptureElementId, ImageFileName, copy);
+            if (copy) ToastService.Show("复制成功", "图片已复制到剪贴板", "success");
         }
-        catch (Exception ex)
-        {
-            ToastService.Show("下载图片失败", ex.Message, "error");
-        }
-    }
-
-    private async Task CopyAsImage()
-    {
-        try
-        {
-            var module = await GetModuleAsync();
-            await module.InvokeVoidAsync("saveDivAsImage", CaptureElementId, ImageFileName, true);
-            ToastService.Show("复制成功", "图片已复制到剪贴板", "success");
-        }
-        catch (JSException ex) when (ex.Message.Contains("CLIPBOARD_UNSUPPORTED", StringComparison.Ordinal))
+        catch (JSDisconnectedException) { }
+        catch (JSException ex) when (copy && ex.Message.Contains("CLIPBOARD_UNSUPPORTED", StringComparison.Ordinal))
         {
             ToastService.Show("当前浏览器不支持复制图片", "已改为下载图片", "warning");
         }
         catch (Exception ex)
         {
-            ToastService.Show("复制图片失败", ex.Message, "error");
+            ToastService.Show(copy ? "复制图片失败" : "下载图片失败", ex.Message, "error");
         }
     }
 

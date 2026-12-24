@@ -76,7 +76,6 @@
             count++;
             await IsEditChanged.InvokeAsync(count % 2 == 1);
         }
-        StateHasChanged();
     }
 
     public void OnClickExamines(List<ExaminedNormalListModel> model)

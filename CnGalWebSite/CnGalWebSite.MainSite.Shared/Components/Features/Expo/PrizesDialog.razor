@@ -61,8 +61,11 @@
     public async Task OpenAsync()
     {
         _isOpen = true;
+        // 由父级通过 @ref 打开时，当前组件没有自己的点击事件。
+        var loading = LoadPrizesAsync();
+        if (!loading.IsCompleted) StateHasChanged();
+        await loading;
         StateHasChanged();
-        await LoadPrizesAsync();
     }
 
     private async Task LoadPrizesAsync()
@@ -70,7 +73,6 @@
         try
         {
             _isLoading = true;
-            StateHasChanged();
 
             var result = await ExpoQueryService.GetUserPrizesAsync();
             if (result.Success && result.Data is not null)
@@ -91,7 +93,6 @@
         finally
         {
             _isLoading = false;
-            StateHasChanged();
         }
     }
 

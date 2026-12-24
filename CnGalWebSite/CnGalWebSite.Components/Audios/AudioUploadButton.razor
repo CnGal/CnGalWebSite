@@ -49,7 +49,6 @@
         var text = Text;
         Text = "正在上传音频";
         IsInProc = true;
-        StateHasChanged();
 
         try
         {
@@ -73,15 +72,15 @@
 
                 }
             }
-            Text = text;
-            IsInProc = false;
-            StateHasChanged();
         }
         catch (Exception ex)
         {
             await ErrorHandler.ProcessError(ex, "音频上传失败");
+        }
+        finally
+        {
+            Text = text;
             IsInProc = false;
-            StateHasChanged();
         }
 
     }

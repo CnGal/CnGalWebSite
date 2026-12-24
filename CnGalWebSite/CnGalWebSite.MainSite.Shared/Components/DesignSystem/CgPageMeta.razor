@@ -1,17 +1,21 @@
 @inject IJSRuntime JSRuntime
 @implements IAsyncDisposable
 
-<PageTitle>@ComputedTitle</PageTitle>
-<HeadContent>
-    <meta name="description" content="@ComputedDescription">
-    <meta itemprop="name" content="@ComputedTitle" />
-    <meta itemprop="image" content="@ComputedImage" />
-    @if (!string.IsNullOrWhiteSpace(StructuredData))
-    {
-        <CgStructuredData Data="@StructuredData" />
-    }
-    @AdditionalHeadContent
-</HeadContent>
+@* 主站的 HeadOutlet 是静态的，交互组件通过下方的 updatePageMeta 更新页面头部。 *@
+@if (!RendererInfo.IsInteractive)
+{
+    <PageTitle>@ComputedTitle</PageTitle>
+    <HeadContent>
+        <meta name="description" content="@ComputedDescription">
+        <meta itemprop="name" content="@ComputedTitle" />
+        <meta itemprop="image" content="@ComputedImage" />
+        @if (!string.IsNullOrWhiteSpace(StructuredData))
+        {
+            <CgStructuredData Data="@StructuredData" />
+        }
+        @AdditionalHeadContent
+    </HeadContent>
+}
 
 @code {
     private const string SiteName = "CnGal 中文GalGame资料站";

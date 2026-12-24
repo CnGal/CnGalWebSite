@@ -139,11 +139,18 @@ else
         if (MasaBlazor.Theme.Themes.GetAll().Any(s => s.Key == _dataCacheService.ThemeSetting.Theme) == false)
         {
             //获取系统主题
-            if (await JS.InvokeAsync<bool>("checkSystemThemeIsDark"))
+            try
             {
-                _dataCacheService.ThemeSetting.Theme = "pink-dark";
+                if (await JS.InvokeAsync<bool>("checkSystemThemeIsDark"))
+                {
+                    _dataCacheService.ThemeSetting.Theme = "pink-dark";
+                }
+                else
+                {
+                    _dataCacheService.ThemeSetting.Theme = "pink-light";
+                }
             }
-            else
+            catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
             {
                 _dataCacheService.ThemeSetting.Theme = "pink-light";
             }

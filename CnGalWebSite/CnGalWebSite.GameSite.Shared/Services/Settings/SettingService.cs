@@ -65,7 +65,14 @@ namespace CnGalWebSite.GameSite.Shared.Services.Themes
             //获取系统主题
             if (_settings.ThemeMode == ThemeMode.System)
             {
-                _settings.IsDark = await _jsruntime.InvokeAsync<bool>("checkSystemThemeIsDark");
+                try
+                {
+                    _settings.IsDark = await _jsruntime.InvokeAsync<bool>("checkSystemThemeIsDark");
+                }
+                catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
+                {
+                    Console.Error.WriteLine($"无法读取系统主题，保留当前配色：{ex.Message}");
+                }
             }
             else
             {

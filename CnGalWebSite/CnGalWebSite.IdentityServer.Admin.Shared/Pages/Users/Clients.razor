@@ -42,21 +42,22 @@
 
 </MRow>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1200">
-    <CnGalWebSite.IdentityServer.Admin.Shared.Components.Clients.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" AllowedScopes="_scopes" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.IdentityServer.Admin.Shared.Components.Clients.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" AllowedScopes="_scopes" />
+    }
 </MDialog>
 
 @code {
     List<UserClientOverviewModel> Model;
 
-    private bool _editDialog;
-    private int _editedItemId;
+    private readonly EditDialogState<int> _editor = new();
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    CnGalWebSite.IdentityServer.Admin.Shared.Components.Clients.EditCard editCard;
     List<KeyValuePair<string, string>> _scopes;
 
     protected override async Task OnInitializedAsync()
@@ -90,20 +91,11 @@
         }
     }
 
-    public async Task OnClickAdd()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void OnClickAdd() => _editor.Open(0);
 
     public async Task OnEdited()
     {
-        _editDialog = false;
+        _editor.IsOpen = false;
         await Refresh();
     }
 }

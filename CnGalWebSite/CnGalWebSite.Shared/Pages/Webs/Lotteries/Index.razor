@@ -189,7 +189,6 @@ else
         if(Model.ConditionType== LotteryConditionType.CommentLottery)
         {
             isReady = false;
-            StateHasChanged();
             _dataCacheService.LotteryIndexPageCatche.Clean(Id);
         await Refresh();
  
@@ -199,7 +198,6 @@ else
     public void HiddenStateChanged()
     {
         Model.IsHidden = !Model.IsHidden;
-        StateHasChanged();
     }
 
     public async void LocationChanged(object sender, LocationChangedEventArgs args)

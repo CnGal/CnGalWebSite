@@ -98,14 +98,12 @@
     {
         _chatService.Close();
         _sleep = true;
-        StateHasChanged();
     }
 
     public async Task Refresh()
     {
         _chatService.Clear();
         Chats = await _chatService.GetChatRecords(await deviceIdentification.GetDeviceIdentificationModel());
-        StateHasChanged();
     }
 
     public async Task Add()

@@ -64,14 +64,20 @@
 
 </MDCard>
 
-<MDialog @bind-Value="_editDialog"
+<MDialog @bind-Value="_editor.IsOpen"
          MaxWidth="1000">
-    <CnGalWebSite.Shared.MasaComponent.PC.Admin.Commodities.Codes.EditCard Id="_editedItemId" OnEdited="OnEdited" @ref="editCard" />
+    @if (_editor.IsOpen)
+    {
+        <CnGalWebSite.Shared.MasaComponent.PC.Admin.Commodities.Codes.EditCard @key="_editor.Version" Id="_editor.Id" OnEdited="OnEdited" />
+    }
 </MDialog>
 
 <MDialog @bind-Value="_importDialog"
          MaxWidth="1000">
-    <CnGalWebSite.Shared.MasaComponent.PC.Admin.Commodities.Codes.ImportCard OnEdited="OnImported" @ref="importCard" />
+    @if (_importDialog)
+    {
+        <CnGalWebSite.Shared.MasaComponent.PC.Admin.Commodities.Codes.ImportCard @key="_importVersion" OnEdited="OnImported" />
+    }
 </MDialog>
 
 @code {
@@ -112,64 +118,35 @@
 
     DataTableCard<CommodityCodeOverviewModel, CommodityCodeSortField> dataTableCard;
 
-    CnGalWebSite.Shared.MasaComponent.PC.Admin.Commodities.Codes.EditCard editCard;
-    CnGalWebSite.Shared.MasaComponent.PC.Admin.Commodities.Codes.ImportCard importCard;
 
-    private bool _editDialog;
-    private long _editedItemId;
+    private readonly EditDialogState<long> _editor = new();
 
     private bool _importDialog;
-
+    private int _importVersion;
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
 
-    public async void EditItem(CommodityCodeOverviewModel item)
-    {
-        _editedItemId = item.Id;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void EditItem(CommodityCodeOverviewModel item) => _editor.Open(item.Id);
 
     public void OnEdited()
     {
-        _editDialog = false;
-        StateHasChanged();
+        _editor.IsOpen = false;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public async Task AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void AddItem() => _editor.Open(0);
 
-    public async void ImportItems()
-    {
-        _importDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            await editCard.Refresh();
-        }
-    }
+    public void ImportItems() => _importDialog = true;
 
     public void OnImported()
     {
         _importDialog = false;
-        StateHasChanged();
+        // 只在完成导入后重置表单，避免下次重复提交已处理的兑换码。
+        _importVersion++;
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();

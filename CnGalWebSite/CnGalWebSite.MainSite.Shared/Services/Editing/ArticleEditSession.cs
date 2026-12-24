@@ -1,8 +1,6 @@
 using CnGalWebSite.DataModel.ViewModel.Editing;
-using CnGalWebSite.Extensions;
 using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Models;
 using CnGalWebSite.DataModel.ViewModel.Articles;
@@ -13,8 +11,7 @@ namespace CnGalWebSite.MainSite.Shared.Services.Editing;
 public sealed class ArticleEditSession(IArticleCommandService ArticleCommandService,
     NavigationManager NavigationManager,
     ILocalStorageService LocalStorage,
-    ICgToastService ToastService,
-    AuthenticationStateProvider AuthenticationStateProvider) : IEditSession
+    ICgToastService ToastService) : IEditSession
 {
 
     public long? Id { get; set; }
@@ -35,21 +32,13 @@ public sealed class ArticleEditSession(IArticleCommandService ArticleCommandServ
     private string DraftKey => IsCreate ? "ArticleDraft_Create" : $"ArticleDraft_Edit_{Id}";
 
     public bool HasDraftRecovered => Draft.HasDraftRecovered || Sections?.HasLocal == true;
-    public bool IsAdmin { get; private set; }
 
     private EditDraftController<CreateArticleViewModel>? _draft;
     public EditDraftController<CreateArticleViewModel> Draft => _draft ??= new(
         DraftKey + "_" + UserId, LocalStorage, ToastService, () => Model?.Data, data => Model!.Data = data);
     public event Action? Changed { add => Draft.Changed += value; remove => Draft.Changed -= value; }
-    public Task InitializeAsync() => Draft.InitializeAsync(InitializeDomainAsync);
+    public Task InitializeAsync() => Draft.InitializeAsync(LoadCoreAsync);
     public Task LoadDataAsync() => Draft.LoadAsync(LoadCoreAsync);
-
-    private async Task InitializeDomainAsync()
-    {
-        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        IsAdmin = authState.User.IsInRole("Admin");
-        await LoadCoreAsync();
-    }
 
     private async Task LoadCoreAsync()
     {

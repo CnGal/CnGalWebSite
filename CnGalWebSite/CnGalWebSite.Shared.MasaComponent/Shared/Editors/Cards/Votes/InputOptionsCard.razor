@@ -36,7 +36,7 @@
 
 <MDialog @bind-Value="_editDialog"
          MaxWidth="800">
-    <EditCard Options="Options" OnEdited="OnEdited" @ref="editCard" />
+    <EditCard Options="Options" OnEdited="OnEdited" Model="_editedItem" />
 </MDialog>
 <MDialog @bind-Value="_batchDialog"
          MaxWidth="800">
@@ -76,9 +76,8 @@
 
     DataTableCard<EditVoteOptionModel, EditVoteOptionSortField> dataTableCard;
 
-    EditCard editCard;
+    private EditVoteOptionModel _editedItem = new();
     private bool _editDialog;
-    private long _editedItemId;
 
     BatchCard batchCard;
     private bool _batchDialog;
@@ -88,40 +87,24 @@
 
     public void EditItem(EditVoteOptionModel item)
     {
-        _editedItemId = item.RealId;
+        _editedItem = item;
         _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            editCard.Refresh(item);
-        }
     }
 
     public void OnEdited()
     {
         _editDialog = false;
-        StateHasChanged();
         if (dataTableCard != null)
         {
             dataTableCard.GetDataFromApi();
         }
     }
 
-    public void AddItem()
-    {
-        _editedItemId = 0;
-        _editDialog = true;
-        StateHasChanged();
-        if (editCard != null)
-        {
-            editCard.Refresh(new EditVoteOptionModel());
-        }
-    }
+    public void AddItem() => EditItem(new EditVoteOptionModel());
 
     public void BatchItems()
     {
         _batchDialog = true;
-        StateHasChanged();
     }
 
 
@@ -141,7 +124,6 @@
             }
         }
         _batchDialog = false;
-        StateHasChanged();
         dataTableCard.GetDataFromApi();
     }
 

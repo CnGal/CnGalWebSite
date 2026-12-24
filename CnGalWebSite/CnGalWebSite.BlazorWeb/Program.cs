@@ -86,7 +86,9 @@ builder.Services.AddAccessTokenManagement();
 builder.Services.AddScoped<IUserAccessTokenStore, ServerSideTokenStore>();
 
 // registers HTTP client that uses the managed user access token
-builder.Services.AddHttpClient<IHttpService, HttpService>(client =>
+builder.Services.AddScoped<CnGalWebSite.Components.Services.CircuitAuthenticationState>();
+builder.Services.AddTransient<IHttpService, HttpService>();
+builder.Services.AddHttpClient(nameof(IHttpService), client =>
 {
     client.BaseAddress = new Uri(ToolHelper.WebApiPath);
 });
