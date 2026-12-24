@@ -54,7 +54,7 @@ public sealed class ToolboxCommandService(
                 PublishTime = publishTime,
                 Description = (view["desc"]?.GetValue<string>() ?? string.Empty).Replace(title, string.Empty),
                 Duration = TimeSpan.FromSeconds(durationSeconds),
-                IsInteractive = ReadBoolCompatible(view["rights"]?["is_stein_gate"]),
+                IsInteractive = (view["rights"]?["is_stein_gate"]).ReadBoolCompatible(),
                 OriginalAuthor = view["owner"]?["name"]?.GetValue<string>() ?? string.Empty
             });
         }
@@ -153,7 +153,7 @@ public sealed class ToolboxCommandService(
                 return SdkResult<SteamAppDetailsViewModel>.Fail("TOOLBOX_STEAM_NOT_FOUND", "未找到 Steam 应用数据");
             }
 
-            if (!ReadBoolCompatible(appNode["success"]))
+            if (!appNode["success"].ReadBoolCompatible())
             {
                 return SdkResult<SteamAppDetailsViewModel>.Fail("TOOLBOX_STEAM_API_FAILED", "Steam API 返回失败");
             }
@@ -277,26 +277,6 @@ public sealed class ToolboxCommandService(
     {
         var utc = DateTime.UnixEpoch.AddSeconds(seconds);
         return TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.Local);
-    }
-
-    private static bool ReadBoolCompatible(JsonNode? node)
-    {
-        if (node is null)
-        {
-            return false;
-        }
-
-        if (node.GetValueKind() == System.Text.Json.JsonValueKind.True || node.GetValueKind() == System.Text.Json.JsonValueKind.False)
-        {
-            return node.GetValue<bool>();
-        }
-
-        if (node.GetValueKind() == System.Text.Json.JsonValueKind.Number)
-        {
-            return node.GetValue<int>() != 0;
-        }
-
-        return bool.TryParse(node.ToString(), out var value) && value;
     }
 
     private async Task<SdkResult<T>> GetAsync<T>(string path, string errorCodePrefix, string description, CancellationToken cancellationToken)

@@ -1,16 +1,12 @@
-using Aliyun.OSS;
+﻿using Aliyun.OSS;
 using CnGalWebSite.DrawingBed.Models.DataModels;
 using CnGalWebSite.DrawingBed.Models.ViewModels;
 using COSXML;
 using COSXML.Auth;
-using FFmpeg.NET;
-using Newtonsoft.Json.Linq;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
-using System.Runtime.InteropServices;
-using System.Security.Policy;
+using System.Security.Cryptography;
 using System.Text;
-using Tweetinvi.Security;
 using CnGalWebSite.DrawingBed.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -19,7 +15,7 @@ namespace CnGalWebSite.DrawingBed.Services
     public class FileService : IFileService
     {
         private readonly IWebHostEnvironment _webHostEnvironment;
-        private readonly FFmpegOptions _ffmpegOptions;
+        private readonly IAudioTranscoder _audioTranscoder;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly string _imageTempPath = "";
         private readonly string _audioTempPath = "";
@@ -27,11 +23,11 @@ namespace CnGalWebSite.DrawingBed.Services
         private readonly IUploadService _uploadService;
         private readonly IRecordService _recordService;
 
-        public FileService(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, IOptions<FFmpegOptions> ffmpegOptions, ILogger<FileService> logger, IUploadService uploadService, IRecordService recordService)
+        public FileService(IHttpClientFactory httpClientFactory, IWebHostEnvironment webHostEnvironment, IAudioTranscoder audioTranscoder, ILogger<FileService> logger, IUploadService uploadService, IRecordService recordService)
         {
             _httpClientFactory = httpClientFactory;
             _webHostEnvironment = webHostEnvironment;
-            _ffmpegOptions = ffmpegOptions.Value;
+            _audioTranscoder = audioTranscoder;
             _logger = logger;
             _uploadService = uploadService;
             _recordService = recordService;
@@ -64,7 +60,7 @@ namespace CnGalWebSite.DrawingBed.Services
                 }
                 else
                 {
-                    result = await CutAudioAsync(pathSaveFile);
+                    result = await CutAudioAsync(pathSaveFile, cancellationToken);
                     pathCompressFile = result.FileURL;
                 }
 
@@ -107,7 +103,7 @@ namespace CnGalWebSite.DrawingBed.Services
             }
         }
 
-        public async Task<UploadResult> UploadFormFile(IFormFile file, bool gallery, double x = 0, double y = 0, UploadFileType type = UploadFileType.Image, double cropX = 0, double cropY = 0, double cropW = 0, double cropH = 0)
+        public async Task<UploadResult> UploadFormFile(IFormFile file, bool gallery, double x = 0, double y = 0, UploadFileType type = UploadFileType.Image, double cropX = 0, double cropY = 0, double cropW = 0, double cropH = 0, CancellationToken cancellationToken = default)
         {
             string pathSaveFile = null;
             string pathAfterRectCrop = null;
@@ -117,7 +113,7 @@ namespace CnGalWebSite.DrawingBed.Services
             try
             {
 
-                pathSaveFile = await SaveFormFile(file, type);
+                pathSaveFile = await SaveFormFile(file, type, cancellationToken);
 
                 if (type == UploadFileType.Image)
                 {
@@ -127,7 +123,7 @@ namespace CnGalWebSite.DrawingBed.Services
                 }
                 else
                 {
-                    result = await CutAudioAsync(pathSaveFile);
+                    result = await CutAudioAsync(pathSaveFile, cancellationToken);
                     pathCompressFile = result.FileURL;
                 }
 
@@ -191,7 +187,7 @@ namespace CnGalWebSite.DrawingBed.Services
 
 
         #region 处理文件
-        private async Task<string> SaveFormFile(IFormFile file, UploadFileType type)
+        private async Task<string> SaveFormFile(IFormFile file, UploadFileType type, CancellationToken cancellationToken = default)
         {
             UploadFilePolicy.ValidateType(type);
             // 图片格式以内容为准，原扩展名可能与实际格式不一致
@@ -201,9 +197,9 @@ namespace CnGalWebSite.DrawingBed.Services
             try
             {
                 using (var stream = file.OpenReadStream())
-                    await SaveFile(stream, newPath);
+                    await SaveFile(stream, newPath, cancellationToken);
                 if (type == UploadFileType.Image)
-                    return await UploadFilePolicy.NormalizeImageAsync(newPath);
+                    return await UploadFilePolicy.NormalizeImageAsync(newPath, cancellationToken);
                 return newPath;
             }
             catch
@@ -327,17 +323,8 @@ namespace CnGalWebSite.DrawingBed.Services
         {
             try
             {
-                FileStream file = new FileStream(path, FileMode.Open);
-                SHA1 sha1 = new SHA1CryptoServiceProvider();
-                byte[] retval = sha1.ComputeHash(file);
-                file.Close();
-
-                StringBuilder sc = new StringBuilder();
-                for (int i = 0; i < retval.Length; i++)
-                {
-                    sc.Append(retval[i].ToString("x2"));
-                }
-                return sc.ToString();
+                using var file = File.OpenRead(path);
+                return Convert.ToHexStringLower(SHA1.HashData(file));
             }
             catch (Exception ex)
             {
@@ -346,12 +333,10 @@ namespace CnGalWebSite.DrawingBed.Services
             }
         }
 
-        private static async Task SaveFile(Stream file, string destinationPath)
+        private static async Task SaveFile(Stream file, string destinationPath, CancellationToken cancellationToken = default)
         {
-            using var fs = File.Create(destinationPath);
-            await file.CopyToAsync(fs);
-            file.Close();
-            fs.Close();
+            await using var fs = File.Create(destinationPath);
+            await file.CopyToAsync(fs, cancellationToken);
         }
 
         #endregion
@@ -361,52 +346,24 @@ namespace CnGalWebSite.DrawingBed.Services
         /// <summary>
         /// 裁剪音频并转换格式
         /// </summary>
-        /// <param name="path"></param>
-        private async Task<CutFileResult> CutAudioAsync(string path)
+        private async Task<CutFileResult> CutAudioAsync(string path, CancellationToken cancellationToken = default)
         {
-            if (File.Exists(path) == false)
+            if (!File.Exists(path))
             {
-                throw new Exception($"裁剪音频失败，文件不存在：{path}");
+                throw new FileNotFoundException($"裁剪音频失败，文件不存在：{path}", path);
             }
 
-            var inputFile = new InputFile(path);
-            var outputFile = new OutputFile(Path.Combine(_audioTempPath, Guid.NewGuid().ToString() + ".mp3"));
+            var outputPath = Path.Combine(_audioTempPath, Guid.NewGuid().ToString("N") + ".mp3");
+            var duration = await _audioTranscoder.TranscodeToMp3Async(path, outputPath, cancellationToken);
 
-            var ffmpegPath = RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
-                   ? $"/usr/bin/ffmpeg"
-                   : _ffmpegOptions.Path;
-            var ffmpeg = new Engine(ffmpegPath);
-
-            var options = new ConversionOptions();
-            options.AudioBitRate = 127000;
-            options.ExtraArguments = " -codec:a libmp3lame -qscale:a 5 ";
-
-            var output = await ffmpeg.ConvertAsync(inputFile, outputFile, options, default);
-
-            var duration = TimeSpan.Zero;
-            try
-            {
-                var metaData = await ffmpeg.GetMetaDataAsync(new InputFile(output.FileInfo.FullName), default);
-                duration = metaData?.Duration ?? TimeSpan.Zero;
-                if (duration <= TimeSpan.Zero)
-                {
-                    _logger.LogWarning("读取音频时长失败：{url}", output.FileInfo.FullName);
-                }
-            }
-            catch (Exception ex)
-            {
-                // 时长读取失败不影响上传，也避免调用方拿不到路径而遗留转换后的文件
-                _logger.LogWarning(ex, "读取音频时长失败：{url}", output.FileInfo.FullName);
-            }
-
-            _logger.LogInformation("成功裁剪音频：{url}", output.FileInfo.FullName);
+            _logger.LogInformation("成功裁剪音频：{OutputPath}", outputPath);
 
             return new CutFileResult
             {
-                FileURL = output.FileInfo.FullName,
+                FileURL = outputPath,
+                FileSize = new FileInfo(outputPath).Length,
                 Duration = duration
             };
-
         }
 
         #endregion

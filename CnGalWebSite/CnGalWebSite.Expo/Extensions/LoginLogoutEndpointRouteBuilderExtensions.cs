@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CnGalWebSite.Expo.Extensions;
@@ -24,25 +25,24 @@ internal static class LoginLogoutEndpointRouteBuilderExtensions
         return group;
     }
 
-    private static AuthenticationProperties GetAuthProperties(string? returnUrl)
+    internal static AuthenticationProperties GetAuthProperties(string? returnUrl)
     {
-        // TODO: Use HttpContext.Request.PathBase instead.
-        const string pathBase = "/";
+        var properties = new AuthenticationProperties { RedirectUri = "/" };
+        if (string.IsNullOrWhiteSpace(returnUrl) || returnUrl.Contains('\\') || returnUrl.Any(char.IsControl))
+            return properties;
 
-        // Prevent open redirects.
-        if (string.IsNullOrEmpty(returnUrl))
+        // 客户端也会传入完整页面地址。先提取路径，再验证最终交给认证中间件的值。
+        if (!returnUrl.StartsWith('/'))
         {
-            returnUrl = pathBase;
-        }
-        else if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative))
-        {
-            returnUrl = new Uri(returnUrl, UriKind.Absolute).PathAndQuery;
-        }
-        else if (returnUrl[0] != '/')
-        {
-            returnUrl = $"{pathBase}{returnUrl}";
+            if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+                return properties;
+
+            returnUrl = uri.PathAndQuery;
         }
 
-        return new AuthenticationProperties { RedirectUri = returnUrl };
+        if (RedirectHttpResult.IsLocalUrl(returnUrl))
+            properties.RedirectUri = returnUrl;
+
+        return properties;
     }
 }

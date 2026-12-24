@@ -105,34 +105,15 @@ namespace CnGalWebSite.DataModel.Helper
 
         public static string Base64DecodeUrl(string content)
         {
-            content = content[1..];
-            content = content.Replace("-", "+").Replace("_", "/").Replace("%3d", "=").Replace("%3D", "=");
-            var bytes = Convert.FromBase64String(content);
-            var result = Encoding.UTF8.GetString(bytes);
-            //判断Url是否是本地连接
-            if (string.IsNullOrWhiteSpace(result))
+            if (string.IsNullOrEmpty(content) || content.Length < 2)
             {
-                return result;
+                return "/";
             }
-            else
-            {
-                if (result.StartsWith("/"))
-                {
-                    return result;
-                }
-                else
-                {
-                    if (result.StartsWith("https://app.cngal.org") || result.StartsWith("http://app.cngal.org") || result.StartsWith("https://m.cngal.org") || result.StartsWith("http://m.cngal.org") || result.StartsWith("https://www.cngal.org") || result.StartsWith("http://www.cngal.org") || result.StartsWith("https://localhost:") || result.StartsWith("http://localhost:"))
-                    {
-                        return result;
-                    }
-                    else
-                    {
-                        return "/";
-                    }
 
-                }
-            }
+            var encoded = content[1..].Replace("%3d", "=", StringComparison.OrdinalIgnoreCase).TrimEnd('=');
+            var bytes = System.Buffers.Text.Base64Url.DecodeFromChars(encoded);
+            var result = Encoding.UTF8.GetString(bytes);
+            return UrlSafety.GetSafeCnGalRedirectUrl(result);
         }
 
         public static string Base64EncodeString(string content)
@@ -142,7 +123,7 @@ namespace CnGalWebSite.DataModel.Helper
                 return null;
             }
             var bytes = Encoding.UTF8.GetBytes(content);
-            return Convert.ToBase64String(bytes).Replace("+", "-").Replace("/", "_");
+            return System.Buffers.Text.Base64Url.EncodeToString(bytes);
         }
 
         public static string Base64DecodeString(string content)
@@ -151,13 +132,7 @@ namespace CnGalWebSite.DataModel.Helper
             {
                 return null;
             }
-            content = content.Replace("-", "+").Replace("_", "/");
-            switch (content.Length % 4)
-            {
-                case 2: content += "=="; break;
-                case 3: content += "="; break;
-            }
-            var bytes = Convert.FromBase64String(content);
+            var bytes = System.Buffers.Text.Base64Url.DecodeFromChars(content.TrimEnd('='));
             return Encoding.UTF8.GetString(bytes);
         }
 
@@ -732,238 +707,83 @@ namespace CnGalWebSite.DataModel.Helper
             return model;
         }
 
+        private static List<T> PurgeInPlace<T, TKey>(List<T> items, Func<T, TKey> keySelector, bool keepFirst = false)
+        {
+            if (items == null || items.Count <= 1)
+            {
+                return items;
+            }
+
+            // 兼容历史审核差异，保留最后一次提交的值及其在原列表中的顺序。
+            var distinct = keepFirst
+                ? items.DistinctBy(keySelector).ToList()
+                : items.AsEnumerable().Reverse().DistinctBy(keySelector).Reverse().ToList();
+            if (distinct.Count != items.Count)
+            {
+                items.Clear();
+                items.AddRange(distinct);
+            }
+            return items;
+        }
+
         /// <summary>
         /// 词条附加信息 列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
         public static List<BasicEntryInformation> Purge(this List<BasicEntryInformation> informations)
         {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                // 兼容历史 BasicEntryInformation 数据去重时仍需比对 Modifier
+            // 兼容历史 BasicEntryInformation 数据去重时仍需比对 Modifier
 #pragma warning disable CS0618
-                if (informations.Count(s => item.DisplayName == s.DisplayName && item.DisplayValue == s.DisplayValue && item.Modifier == s.Modifier) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.DisplayName == s.DisplayName && s.DisplayValue == s.DisplayValue && item.Modifier == s.Modifier);
+            return PurgeInPlace(informations, s => (s.DisplayName, s.DisplayValue, s.Modifier));
 #pragma warning restore CS0618
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
         }
+
         /// <summary>
         /// 词条 Staff 列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
-        public static List<EntryStaff> Purge(this List<EntryStaff> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.Name == s.Name && item.ToEntry == s.ToEntry && s.PositionOfficial == item.PositionOfficial && s.Modifier == item.Modifier) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.Name == s.Name && s.ToEntry == item.ToEntry && s.PositionOfficial == item.PositionOfficial && s.Modifier == item.Modifier);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
+        public static List<EntryStaff> Purge(this List<EntryStaff> informations) =>
+            PurgeInPlace(informations, s => (s.Name, s.ToEntry, s.PositionOfficial, s.Modifier));
 
         /// <summary>
         /// 词条 关联词条 列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
-        public static List<EntryRelation> Purge(this List<EntryRelation> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.ToEntry == s.ToEntry) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.ToEntry == s.ToEntry);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
+        public static List<EntryRelation> Purge(this List<EntryRelation> informations) =>
+            PurgeInPlace(informations, s => s.ToEntry);
 
-            return informations;
-        }
         /// <summary>
         /// 周报 关联周报 列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
-        public static List<PeripheryRelation> Purge(this List<PeripheryRelation> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.ToPeriphery == s.ToPeriphery) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.ToPeriphery == s.ToPeriphery);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
+        public static List<PeripheryRelation> Purge(this List<PeripheryRelation> informations) =>
+            PurgeInPlace(informations, s => s.ToPeriphery);
 
         /// <summary>
         /// 词条 附加信息 的 额外信息列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
-        public static List<BasicEntryInformationAdditional> Purge(this List<BasicEntryInformationAdditional> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.DisplayName == s.DisplayName) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.DisplayValue == s.DisplayValue);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
+        public static List<BasicEntryInformationAdditional> Purge(this List<BasicEntryInformationAdditional> informations) =>
+            PurgeInPlace(informations, s => s.DisplayName, keepFirst: true);
 
         /// <summary>
         /// 词条 相册 的 列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
-        public static List<EntryPicture> Purge(this List<EntryPicture> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.Url == s.Url) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.Url == s.Url);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
+        public static List<EntryPicture> Purge(this List<EntryPicture> informations) =>
+            PurgeInPlace(informations, s => s.Url);
 
         /// <summary>
         /// 词条 音频 的 列表 清理相同项目
         /// </summary>
-        /// <param name="informations"></param>
-        /// <returns></returns>
-        public static List<EntryAudio> Purge(this List<EntryAudio> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.Url == s.Url) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.Url == s.Url);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
+        public static List<EntryAudio> Purge(this List<EntryAudio> informations) =>
+            PurgeInPlace(informations, s => s.Url);
 
-            return informations;
-        }
+        public static List<EntryWebsiteImage> Purge(this List<EntryWebsiteImage> informations) =>
+            PurgeInPlace(informations, s => (s.Url, s.Size));
 
-        public static List<EntryWebsiteImage> Purge(this List<EntryWebsiteImage> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.Url == s.Url&&item.Size == s.Size) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.Url == s.Url && item.Size == s.Size);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
+        public static List<BookingGoal> Purge(this List<BookingGoal> informations) =>
+            PurgeInPlace(informations, s => s.Name);
 
-            return informations;
-        }
+        public static List<GameRelease> Purge(this List<GameRelease> informations) =>
+            PurgeInPlace(informations, s => (s.PublishPlatformType, s.PublishPlatformName, s.Link, s.Name));
 
-        public static List<BookingGoal> Purge(this List<BookingGoal> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.Name == s.Name) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.Name == s.Name);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
-
-        public static List<GameRelease> Purge(this List<GameRelease> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.PublishPlatformType == s.PublishPlatformType && item.PublishPlatformName == s.PublishPlatformName && item.Link == s.Link && item.Name == s.Name) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.PublishPlatformType == s.PublishPlatformType && item.PublishPlatformName == s.PublishPlatformName && item.Link == s.Link && item.Name == s.Name);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
-        public static List<Outlink> Purge(this List<Outlink> informations)
-        {
-            var list = informations.ToList();
-            foreach (var item in list)
-            {
-                if (informations.Count(s => item.Name == s.Name) > 1)
-                {
-                    var temp = informations.FirstOrDefault(s => item.Name == s.Name);
-                    if (temp != null)
-                    {
-                        informations.Remove(temp);
-                    }
-                }
-            }
-
-            return informations;
-        }
+        public static List<Outlink> Purge(this List<Outlink> informations) =>
+            PurgeInPlace(informations, s => s.Name);
 
         public static string GetImagePath(string image, string defaultStr)
         {

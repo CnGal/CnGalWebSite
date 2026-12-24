@@ -27,17 +27,14 @@ namespace CnGalWebSite.EamineService
             var _sensitiveWordService = provider.GetRequiredService<ISensitiveWordService>();
 
 
-            var server = new Random().Next(0, 2);
-
-
             _logger.LogInformation("服务端上线");
-            _eventBusService.CreateSensitiveWordsCheckServer((input) =>
+            await _eventBusService.CreateSensitiveWordsCheckServerAsync((input) =>
             {
                 return Task.FromResult(new SensitiveWordsResultModel
                 {
                     Words = _sensitiveWordService.Check(input.Texts)
                 });
-            });
+            }, stoppingToken);
 
             //_logger.LogInformation("客户端上线");
             //_eventBusService.InitRpcClient();
@@ -105,9 +102,12 @@ namespace CnGalWebSite.EamineService
 
             //_logger.LogInformation("接收消息{re}", re.Success ? "成功" : "失败");
 
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                await Task.Delay(100, stoppingToken);
+                await Task.Delay(Timeout.Infinite, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
             }
         }
     }

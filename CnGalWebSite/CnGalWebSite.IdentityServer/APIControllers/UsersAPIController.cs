@@ -1,10 +1,10 @@
-using CnGalWebSite.IdentityServer.Models.Sorting;
+﻿using CnGalWebSite.IdentityServer.Models.Sorting;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.IdentityServer.Data;
 using CnGalWebSite.IdentityServer.Models.DataModels.Account;
 using CnGalWebSite.IdentityServer.Models.ViewModels.Users;
-using IdentityModel;
+using Duende.IdentityModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;

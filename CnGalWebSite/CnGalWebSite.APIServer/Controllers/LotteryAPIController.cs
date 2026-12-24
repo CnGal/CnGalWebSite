@@ -1,4 +1,4 @@
-using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Lotteries;
 using CnGalWebSite.APIServer.Application.OperationRecords;
@@ -24,7 +24,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using static Microsoft.ApplicationInsights.MetricDimensionNames.TelemetryContext;
 using Result = CnGalWebSite.DataModel.Model.Result;
 
 
@@ -236,7 +235,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 ConditionType = lottery.ConditionType,
             };
             //初始化主页Html代码
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
             model.MainPage = HtmlSanitizerHelper.Sanitize(Markdown.ToHtml(model.MainPage ?? "", pipeline));
 
             //可能需要添加检测抽奖是否结束

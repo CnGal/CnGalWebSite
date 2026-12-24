@@ -1,262 +1,81 @@
 ﻿using CnGalWebSite.Core.Services;
 using CnGalWebSite.DataModel.Application.Search.Dtos;
-using CnGalWebSite.DataModel.ExamineModel.Entries;
-using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Articles;
 using CnGalWebSite.DataModel.ViewModel.Home;
+using CnGalWebSite.Extensions;
 using CnGalWebSite.Kanban.ChatGPT.Configuration;
 using CnGalWebSite.Kanban.ChatGPT.Models.Functions;
-using CnGalWebSite.Kanban.ChatGPT.Models.GPT;
-using CnGalWebSite.Kanban.ChatGPT.Models.UserProfile;
-using CnGalWebSite.Kanban.ChatGPT.Services.UserProfileService;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.VisualBasic;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
 {
     public interface IFunctionCallingService
     {
-        Task<string> ExecuteFunction(string functionName, string arguments);
-        List<ChatCompletionTool> GetAvailableTools();
+        IReadOnlyList<AITool> GetAiTools();
     }
 
-    public class FunctionCallingService : IFunctionCallingService
+    public sealed class FunctionCallingService : IFunctionCallingService
     {
-        private readonly Dictionary<string, Func<string, Task<string>>> _functionMap;
-        private ILogger<FunctionCallingService> _logger;
-        private readonly IHttpService _httpService;
-        private readonly IUserProfileService _userProfileService;
-        private readonly ISelfMemoryService _selfMemoryService;
-
-        private static int ExtractIdFromUrl(string url)
-        {
-            if (string.IsNullOrEmpty(url))
-            {
-                return 0;
-            }
-
-            string[] parts = url.Split('/');
-            if (parts.Length > 0 && int.TryParse(parts[^1], out int id))
-            {
-                return id;
-            }
-
-            return 0;
-        }
-
-        /// <summary>
-        /// 从用户ID参数中提取实际的用户ID，处理群聊格式
-        /// </summary>
-        /// <param name="userIdParam">用户ID参数</param>
-        /// <returns>实际的用户ID</returns>
-        private static string ExtractActualUserId(string userIdParam)
-        {
-            if (string.IsNullOrWhiteSpace(userIdParam))
-            {
-                return "";
-            }
-
-            // 如果是数字，直接返回（群聊用户ID）
-            if (long.TryParse(userIdParam, out _))
-            {
-                return userIdParam;
-            }
-
-            // 如果包含[UserID:xxx]格式，提取数字部分
-            if (userIdParam.Contains("[UserID:") && userIdParam.Contains("]"))
-            {
-                var start = userIdParam.IndexOf("[UserID:") + 8;
-                var end = userIdParam.IndexOf("]", start);
-                if (end > start)
-                {
-                    var extractedId = userIdParam.Substring(start, end - start);
-                    if (long.TryParse(extractedId, out _))
-                    {
-                        return extractedId;
-                    }
-                }
-            }
-
-            return userIdParam;
-        }
-
         public static readonly JsonSerializerOptions _jsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
+        private readonly ILogger<FunctionCallingService> _logger;
+        private readonly IHttpService _httpService;
         private readonly string _apiUrl;
+        private readonly IReadOnlyList<AITool> _tools;
 
-        public FunctionCallingService(ILogger<FunctionCallingService> logger, IOptions<CnGalApiOptions> cnGalApiOptions, IHttpService httpService,
-            IUserProfileService userProfileService, ISelfMemoryService selfMemoryService)
+        public FunctionCallingService(
+            ILogger<FunctionCallingService> logger,
+            IOptions<CnGalApiOptions> cnGalApiOptions,
+            IHttpService httpService)
         {
             _logger = logger;
             _httpService = httpService;
-            _userProfileService = userProfileService;
-            _selfMemoryService = selfMemoryService;
-
-            _functionMap = new Dictionary<string, Func<string, Task<string>>>
-            {
-                // 【优化后】仅保留查询类Function
-                { "search_cngal", SearchCnGal },
-                { "get_latest_games", GetLatestGames },
-                { "get_latest_demo_games", GetLatestDemoGames },
-                { "get_upcoming_games", GetUpcomingGames },
-                { "get_news", GetNews },
-                { "get_entry", GetEntry },
-                { "get_article", GetArticle },
-            };
             _apiUrl = cnGalApiOptions.Value.BaseAddress;
-        }
 
-        public List<ChatCompletionTool> GetAvailableTools()
-        {
-            return
+            var entryDescription = $"获取词条详情，其中包含关联条目，可以通过Id再次获取关联条目的详情。\"{string.Join(",", SearchInputModel.GetEntryTypes().Skip(1).Select(s => s.GetDisplayName()))}\"都属于词条。";
+            var articleDescription = $"获取文章详情，其中包含关联条目，可以通过Id再次获取关联条目的详情。\"{string.Join(",", SearchInputModel.GetArticleTypes().Skip(1).Select(s => s.GetDisplayName()))}\"都属于文章";
+
+            _tools =
             [
-                // 【优化后】仅保留查询类Function Call，所有记录类功能由异步AI分析处理
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "search_cngal",
-                        Description = "搜索CnGal资料站中的游戏、文章等内容",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = new Dictionary<string, ChatCompletionProperty>
-                            {
-                                ["text"] = new ChatCompletionProperty
-                                {
-                                    Type = "string",
-                                    Description = "搜索的文本"
-                                },
-                                ["current_page"] = new ChatCompletionProperty
-                                {
-                                    Type = "integer",
-                                    Description = "当前的页数，默认值：1"
-                                }
-                            },
-                            Required = ["text"]
-                        }
-                    }
-                },
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "get_entry",
-                        Description = $"获取词条详情，其中包含关联条目，可以通过Id再次获取关联条目的详情。\"{string.Join(",",SearchInputModel.GetEntryTypes().Skip(1).Select(s=>s.GetDisplayName()))}\"都属于词条。",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = new Dictionary<string, ChatCompletionProperty>
-                            {
-                                ["id"] = new ChatCompletionProperty
-                                {
-                                    Type = "integer",
-                                    Description = "词条id，例如：1"
-                                }
-                            },
-                            Required = ["id"]
-                        }
-                    }
-                },
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "get_article",
-                        Description = $"获取文章详情，其中包含关联条目，可以通过Id再次获取关联条目的详情。\"{string.Join(",",SearchInputModel.GetArticleTypes().Skip(1).Select(s=>s.GetDisplayName()))}\"都属于文章",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = new Dictionary<string, ChatCompletionProperty>
-                            {
-                                ["id"] = new ChatCompletionProperty
-                                {
-                                    Type = "integer",
-                                    Description = "词条id，例如：1"
-                                }
-                            },
-                            Required = ["id"]
-                        }
-                    }
-                },
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "get_latest_games",
-                        Description = "获取最近发售的游戏",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = [],
-                            Required = []
-                        }
-                    }
-                },
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "get_latest_demo_games",
-                        Description = "获取最近试玩的游戏",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = [],
-                            Required = []
-                        }
-                    }
-                },
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "get_upcoming_games",
-                        Description = "获取即将发售的游戏",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = [],
-                            Required = []
-                        }
-                    }
-                },
-                new ChatCompletionTool
-                {
-                    Function = new ChatCompletionFunction
-                    {
-                        Name = "get_news",
-                        Description = "获取CnGal资料站收录的制作组/STAFF的最新动态",
-                        Parameters = new ChatCompletionParameters
-                        {
-                            Properties = [],
-                            Required = []
-                        }
-                    }
-                },
+                AIFunctionFactory.Create(SearchCnGalAsync, "search_cngal", "搜索CnGal资料站中的游戏、文章等内容"),
+                AIFunctionFactory.Create(GetEntryAsync, "get_entry", entryDescription),
+                AIFunctionFactory.Create(GetArticleAsync, "get_article", articleDescription),
+                AIFunctionFactory.Create(GetLatestGamesAsync, "get_latest_games", "获取最近发售的游戏"),
+                AIFunctionFactory.Create(GetLatestDemoGamesAsync, "get_latest_demo_games", "获取最近试玩的游戏"),
+                AIFunctionFactory.Create(GetUpcomingGamesAsync, "get_upcoming_games", "获取即将发售的游戏"),
+                AIFunctionFactory.Create(GetNewsAsync, "get_news", "获取CnGal资料站收录的制作组/STAFF的最新动态"),
             ];
         }
 
-        public async Task<string> ExecuteFunction(string functionName, string arguments)
+        public IReadOnlyList<AITool> GetAiTools() => _tools;
+
+        private static int ExtractIdFromUrl(string? url)
         {
-            _logger.LogInformation("调用函数：{}，参数：{}", functionName, arguments);
-            if (_functionMap.TryGetValue(functionName, out var function))
+            if (string.IsNullOrEmpty(url))
             {
-                return await function(arguments);
+                return 0;
             }
 
-            throw new ArgumentException($"未找到名为 {functionName} 的函数");
+            var parts = url.Split('/');
+            return parts.Length > 0 && int.TryParse(parts[^1], out var id) ? id : 0;
         }
 
-        /// <summary>
-        /// 获取最近发售的游戏
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        private async Task<string> GetLatestGames(string arguments)
+        private async Task<string> GetLatestGamesAsync()
         {
+            _logger.LogInformation("调用函数：{FunctionName}", "get_latest_games");
             var result = await _httpService.GetAsync<List<PublishedGameItemModel>>($"{_apiUrl}api/home/ListPublishedGames");
 
             if (result == null || result.Count == 0)
@@ -273,13 +92,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }), _jsonOptions);
         }
 
-        /// <summary>
-        /// 获取最近试玩的游戏
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        private async Task<string> GetLatestDemoGames(string arguments)
+        private async Task<string> GetLatestDemoGamesAsync()
         {
+            _logger.LogInformation("调用函数：{FunctionName}", "get_latest_demo_games");
             var result = await _httpService.GetAsync<List<RecentlyDemoGameItemModel>>($"{_apiUrl}api/home/ListRecentlyDemoGames");
 
             if (result == null || result.Count == 0)
@@ -296,13 +111,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }), _jsonOptions);
         }
 
-        /// <summary>
-        /// 获取即将发行的游戏
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        private async Task<string> GetUpcomingGames(string arguments)
+        private async Task<string> GetUpcomingGamesAsync()
         {
+            _logger.LogInformation("调用函数：{FunctionName}", "get_upcoming_games");
             var result = await _httpService.GetAsync<List<UpcomingGameItemModel>>($"{_apiUrl}api/home/ListUpcomingGames");
 
             if (result == null || result.Count == 0)
@@ -319,13 +130,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }), _jsonOptions);
         }
 
-        /// <summary>
-        /// 获取动态
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        private async Task<string> GetNews(string arguments)
+        private async Task<string> GetNewsAsync()
         {
+            _logger.LogInformation("调用函数：{FunctionName}", "get_news");
             var result = await _httpService.GetAsync<List<HomeNewsAloneViewModel>>($"{_apiUrl}api/home/GetHomeNewsView");
 
             if (result == null || result.Count == 0)
@@ -342,44 +149,12 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }), _jsonOptions);
         }
 
-        /// <summary>
-        /// 获取词条详细信息
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        /// <exception cref="ArgumentException"></exception>
-        private async Task<string> GetEntry(string arguments)
+        private async Task<string> GetEntryAsync([Description("词条id，例如：1")] int id)
         {
-            var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments);
-            if (args == null)
-            {
-                throw new ArgumentException("缺少参数");
-            }
-
-            // 词条id
-            int entryId = 1;
-            if (args.TryGetValue("id", out var pageElement))
-            {
-                switch (pageElement.ValueKind)
-                {
-                    case JsonValueKind.Number:
-                        entryId = pageElement.GetInt32();
-                        break;
-                    case JsonValueKind.String:
-                        if (!int.TryParse(pageElement.GetString(), out entryId))
-                        {
-                            throw new ArgumentException("无法解析参数 id");
-                        }
-                        break;
-                    default:
-                        throw new ArgumentException("无法解析参数 id");
-                }
-            }
-
-            // 访问cngal
+            _logger.LogInformation("调用函数：{FunctionName}，id={Id}", "get_entry", id);
             try
             {
-                var result = await _httpService.GetAsync<EntryIndexViewModel>($"{_apiUrl}api/entries/GetEntryView/{entryId}?renderMarkdown=false");
+                var result = await _httpService.GetAsync<EntryIndexViewModel>($"{_apiUrl}api/entries/GetEntryView/{id}?renderMarkdown=false");
 
                 if (result == null)
                 {
@@ -435,49 +210,17 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "获取词条数据失败");
+                _logger.LogError(ex, "获取词条数据失败，id={Id}", id);
                 return "找不到该词条";
             }
         }
 
-        /// <summary>
-        /// 获取文章详细信息
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        /// <exception cref="ArgumentException"></exception>
-        private async Task<string> GetArticle(string arguments)
+        private async Task<string> GetArticleAsync([Description("词条id，例如：1")] int id)
         {
-            var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments);
-            if (args == null)
-            {
-                throw new ArgumentException("缺少参数");
-            }
-
-            // 词条id
-            int articleId = 1;
-            if (args.TryGetValue("id", out var pageElement))
-            {
-                switch (pageElement.ValueKind)
-                {
-                    case JsonValueKind.Number:
-                        articleId = pageElement.GetInt32();
-                        break;
-                    case JsonValueKind.String:
-                        if (!int.TryParse(pageElement.GetString(), out articleId))
-                        {
-                            throw new ArgumentException("无法解析参数 id");
-                        }
-                        break;
-                    default:
-                        throw new ArgumentException("无法解析参数 id");
-                }
-            }
-
-            // 访问cngal
+            _logger.LogInformation("调用函数：{FunctionName}，id={Id}", "get_article", id);
             try
             {
-                var result = await _httpService.GetAsync<ArticleViewModel>($"{_apiUrl}api/articles/GetArticleView/{articleId}?renderMarkdown=false");
+                var result = await _httpService.GetAsync<ArticleViewModel>($"{_apiUrl}api/articles/GetArticleView/{id}?renderMarkdown=false");
 
                 if (result == null)
                 {
@@ -509,69 +252,41 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "获取词条数据失败");
-                return "找不到该词条";
+                _logger.LogError(ex, "获取文章数据失败，id={Id}", id);
+                return "找不到该文章";
             }
         }
 
-        /// <summary>
-        /// 搜索CnGal
-        /// </summary>
-        /// <param name="arguments"></param>
-        /// <returns></returns>
-        /// <exception cref="ArgumentException"></exception>
-        private async Task<string> SearchCnGal(string arguments)
+        private async Task<string> SearchCnGalAsync(
+            [Description("搜索的文本")] string text,
+            [Description("当前的页数，默认值：1")] int current_page = 1)
         {
-            var args = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments);
-            if (args == null)
+            _logger.LogInformation("调用函数：{FunctionName}，text={Text}，page={Page}", "search_cngal", text, current_page);
+            if (string.IsNullOrWhiteSpace(text))
             {
-                throw new ArgumentException("缺少参数");
+                throw new ArgumentException("搜索文本不能为空", nameof(text));
             }
 
-            // 搜索文本
-            if (!args.TryGetValue("text", out var textElement))
+            var inputModel = new SearchInputModel
             {
-                throw new ArgumentException("缺少搜索文本参数");
-            }
-            string text = textElement.GetString() ?? throw new ArgumentException("搜索文本不能为空");
+                FilterText = text,
+                CurrentPage = current_page < 1 ? 1 : current_page,
+            };
 
-            // 当前页数
-            int current_page = 1;
-            if (args.TryGetValue("current_page", out var pageElement))
-            {
-                switch (pageElement.ValueKind)
-                {
-                    case JsonValueKind.Number:
-                        current_page = pageElement.GetInt32();
-                        break;
-                    case JsonValueKind.String:
-                        if (!int.TryParse(pageElement.GetString(), out current_page))
-                        {
-                            current_page = 1;
-                        }
-                        break;
-                }
-            }
-
-            // 访问cngal
-            SearchInputModel InputModel = new SearchInputModel();
-            InputModel.FilterText = text;
-            InputModel.CurrentPage = current_page;
-
-            var result = await _httpService.GetAsync<SearchViewModel>($"{_apiUrl}api/home/search{InputModel.ToQueryParameterString()}");
+            var result = await _httpService.GetAsync<SearchViewModel>($"{_apiUrl}api/home/search{inputModel.ToQueryParameterString()}");
 
             if (result == null || result.pagedResultDto.TotalCount == 0)
             {
                 return "搜索不到结果";
             }
 
-            // 拼接文本
             var model = new SearchModel
             {
                 CurrentPage = result.pagedResultDto.CurrentPage,
                 TotalCount = result.pagedResultDto.TotalCount,
                 TotalPage = result.pagedResultDto.TotalPages,
             };
+
             foreach (var item in result.pagedResultDto.Data)
             {
                 if (item.entry != null)

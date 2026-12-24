@@ -937,7 +937,7 @@ namespace CnGalWebSite.APIServer.Controllers
 
             var model = new List<GameEvaluationsModel>();
             //初始化主页Html代码
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
 
             foreach (var item in entries)
             {

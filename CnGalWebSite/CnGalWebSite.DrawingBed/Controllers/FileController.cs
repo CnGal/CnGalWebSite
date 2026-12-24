@@ -1,4 +1,4 @@
-using CnGalWebSite.DrawingBed.Models.Sorting;
+﻿using CnGalWebSite.DrawingBed.Models.Sorting;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.DrawingBed.DataReositories;
@@ -73,7 +73,7 @@ namespace CnGalWebSite.DrawingBed.Controllers
             {
                 try
                 {
-                    model.Add(await _fileService.UploadFormFile(item, gallery, x, y, type, cropX, cropY, cropW, cropH));
+                    model.Add(await _fileService.UploadFormFile(item, gallery, x, y, type, cropX, cropY, cropW, cropH, HttpContext.RequestAborted));
                 }
                 catch (InvalidDataException ex)
                 {

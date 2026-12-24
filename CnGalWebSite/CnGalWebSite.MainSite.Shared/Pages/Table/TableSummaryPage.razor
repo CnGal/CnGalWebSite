@@ -83,6 +83,8 @@
     }
 </section>
 
+<noscript>请启用 JavaScript 以查看和导出表格明细。</noscript>
+
 @* ── 导出工具栏 ── *@
 <div class="table-summary__toolbar">
     <div class="table-summary__toolbar-label">
@@ -468,7 +470,7 @@
                 result.Data.Total);
         }
 
-        return new CgDataTableResult<T>([], 0);
+        return new CgDataTableResult<T>([], 0, Success: false);
     }
 
     // ── 导出功能 ──

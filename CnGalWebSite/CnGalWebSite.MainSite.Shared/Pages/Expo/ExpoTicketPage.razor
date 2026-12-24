@@ -1,0 +1,294 @@
+@page "/ticket"
+@page "/ticket/{EncryptedId}"
+@layout BlankLayout
+@implements IDisposable
+@using CnGalWebSite.DataModel.ViewModel.Expo
+@using CnGalWebSite.MainSite.Shared.Services
+@inject IExpoQueryService ExpoQueryService
+@inject PageResponseState PageResponse
+
+<CgPageMeta Title="@GetPageTitle()" Description="@GetPageDescription()" Image="@GetPageImage()" />
+
+@if (_ticket is not null)
+{
+    var hasImage = !string.IsNullOrWhiteSpace(_ticket.Image);
+    <section class="expo-ticket-stage @(hasImage ? "expo-ticket-stage--image" : null)" aria-label="@GetPageTitle()">
+        <nav class="expo-ticket-toolbar" aria-label="票根操作">
+            <a class="expo-ticket-pill" href="/">
+                <CgMdiIcon Name="mdiHomeOutline" aria-hidden="true" />
+                <span>返回首页</span>
+            </a>
+            @if (hasImage)
+            {
+                <a class="expo-ticket-pill"
+                   href="@_ticket.Image"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
+                    <span>查看原图</span>
+                </a>
+            }
+        </nav>
+
+        @if (hasImage)
+        {
+            <h1 class="visually-hidden">@GetPageTitle()</h1>
+            @* 仅在预览外沿 3px 内修补暗线。按 RGB 均值生成暗部遮罩，避免把正常彩色边缘也扩亮。 *@
+            <svg class="expo-ticket-filter" width="0" height="0" aria-hidden="true" focusable="false">
+                <filter id="expo-ticket-edge" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+                    <feColorMatrix in="SourceGraphic" type="matrix" result="dark"
+                                   values="0 0 0 0 0
+                                           0 0 0 0 0
+                                           0 0 0 0 0
+                                          -5 -5 -5 5.6 0" />
+                    <feMorphology in="dark" operator="dilate" radius="2" result="nearDark" />
+                    <feFlood x="3" y="3" width="calc(100% - 6px)" height="calc(100% - 6px)" result="center" />
+                    <feComposite in="nearDark" in2="center" operator="out" result="edge" />
+                    <feComposite in="SourceGraphic" in2="dark" operator="out" result="colors" />
+                    <feMorphology in="colors" operator="dilate" radius="3" />
+                    <feComposite in2="edge" operator="in" />
+                    <feComposite in2="SourceGraphic" operator="atop" />
+                </filter>
+            </svg>
+            <img class="expo-ticket-image"
+                 src="@_ticket.Image"
+                 alt="@GetImageAlt()"
+                 fetchpriority="high"
+                 decoding="async" />
+        }
+        else
+        {
+            <article class="expo-ticket-fallback">
+                @if (!string.IsNullOrWhiteSpace(_ticket.Activity?.BackgroundImage))
+                {
+                    <img class="expo-ticket-fallback__bg"
+                         src="@_ticket.Activity.BackgroundImage"
+                         alt=""
+                         aria-hidden="true"
+                         decoding="async" />
+                }
+                @if (!string.IsNullOrWhiteSpace(_ticket.Activity?.ForegroundImage))
+                {
+                    <img class="expo-ticket-fallback__foreground"
+                         src="@_ticket.Activity.ForegroundImage"
+                         alt="@(_ticket.Activity?.Name ?? "活动电子票根")"
+                         fetchpriority="high"
+                         decoding="async" />
+                }
+
+                <div class="expo-ticket-fallback__body">
+                    <h1 class="expo-ticket-fallback__title">@(_ticket.Activity?.Name ?? _ticket.ActivityName ?? "电子票根")</h1>
+                    @if (!string.IsNullOrWhiteSpace(_ticket.Activity?.Description))
+                    {
+                        <p class="expo-ticket-fallback__desc">@_ticket.Activity.Description</p>
+                    }
+                    <dl class="expo-ticket-fallback__meta">
+                        @if (!string.IsNullOrWhiteSpace(_ticket.Nickname))
+                        {
+                            <div>
+                                <dt>持票人</dt>
+                                <dd>@($"@{_ticket.Nickname}")</dd>
+                            </div>
+                        }
+                        @if (_ticket.Number != 0)
+                        {
+                            <div>
+                                <dt>编号</dt>
+                                <dd>@($"#{_ticket.Number:D3}")</dd>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_ticket.SeatInfo))
+                        {
+                            <div>
+                                <dt>座位</dt>
+                                <dd>@_ticket.SeatInfo</dd>
+                            </div>
+                        }
+                    </dl>
+                </div>
+            </article>
+        }
+    </section>
+}
+else if (_errorMessage is not null)
+{
+    <section class="expo-ticket-empty-shell">
+        <div class="expo-ticket-empty-card">
+            <div class="expo-ticket-empty-card__icon" aria-hidden="true">
+                <CgMdiIcon Name="mdiTicketOutline" />
+            </div>
+            <h1 class="expo-ticket-empty-card__title">@_errorTitle</h1>
+            <p class="expo-ticket-empty-card__desc">@_errorMessage</p>
+            <a class="expo-ticket-home-btn" href="/">
+                <CgMdiIcon Name="mdiHomeOutline" aria-hidden="true" />
+                <span>返回首页</span>
+            </a>
+        </div>
+    </section>
+}
+else
+{
+    <section class="expo-ticket-empty-shell" aria-label="加载中">
+        <div class="expo-ticket-empty-card">
+            <CgProgressRing Size="lg" Color="var(--cg-color-primary)" />
+            <p class="expo-ticket-empty-card__desc">正在加载电子票根…</p>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public string? EncryptedId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "encryptedId")]
+    public string? QueryEncryptedId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? Token { get; set; }
+
+    private ExpoTicketViewModel? _ticket;
+    private string _errorTitle = "票根不存在";
+    private string? _errorMessage;
+    private string? _loadedKey;
+    private CancellationTokenSource? _cts;
+    private long _requestVersion;
+
+    private string? EffectiveEncryptedId =>
+        !string.IsNullOrWhiteSpace(EncryptedId) ? EncryptedId.Trim() : QueryEncryptedId?.Trim();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var effectiveId = EffectiveEncryptedId;
+        var trimmedToken = string.IsNullOrWhiteSpace(Token) ? null : Token.Trim();
+        var requestKey = $"{effectiveId}\n{trimmedToken}";
+
+        if (_loadedKey == requestKey && (_ticket is not null || _errorMessage is not null))
+        {
+            return;
+        }
+
+        _loadedKey = requestKey;
+        PageResponse.Begin();
+        var version = ++_requestVersion;
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = null;
+        _ticket = null;
+        _errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(effectiveId))
+        {
+            PageResponse.Failed(400);
+            _errorTitle = "无效的票根链接";
+            _errorMessage = "请检查链接是否完整正确";
+            return;
+        }
+
+        using var request = new CancellationTokenSource();
+        _cts = request;
+
+        try
+        {
+            var result = await ExpoQueryService.GetTicketByEncryptedIdAsync(effectiveId, trimmedToken, request.Token);
+            if (request.IsCancellationRequested || version != _requestVersion)
+            {
+                return;
+            }
+
+            if (result.Success && result.Data is { } ticket)
+            {
+                _ticket = ticket;
+
+                // 隐藏票根、隐藏活动以及带临时令牌的链接不得进入公共 CDN 缓存。
+                var isPrivateOrTokenized = ticket.Hidden
+                    || ticket.Activity?.Hidden == true
+                    || !string.IsNullOrWhiteSpace(trimmedToken);
+                if (!isPrivateOrTokenized)
+                {
+                    PageResponse.Succeeded();
+                }
+            }
+            else
+            {
+                PageResponse.Failed(result.Error);
+                _errorTitle = result.Error?.StatusCode == 400 ? "无效的票根链接" : "票根不存在";
+                _errorMessage = result.Error?.Message ?? "请检查链接是否正确";
+            }
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_cts, request))
+            {
+                _cts = null;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _requestVersion++;
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+
+    private string GetPageTitle()
+    {
+        var activityName = _ticket?.Activity?.Name;
+        if (string.IsNullOrWhiteSpace(activityName))
+        {
+            activityName = _ticket?.ActivityName;
+        }
+
+        return string.IsNullOrWhiteSpace(activityName) ? "电子票根" : $"{activityName} - 电子票根";
+    }
+
+    private string GetPageDescription()
+    {
+        var description = _ticket?.Activity?.Description;
+        return string.IsNullOrWhiteSpace(description) ? "查看您的活动电子票根" : description;
+    }
+
+    private string? GetPageImage()
+    {
+        if (!string.IsNullOrWhiteSpace(_ticket?.Image))
+        {
+            return _ticket.Image;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_ticket?.Activity?.ForegroundImage))
+        {
+            return _ticket.Activity.ForegroundImage;
+        }
+
+        return _ticket?.Activity?.BackgroundImage;
+    }
+
+    private string GetImageAlt()
+    {
+        var parts = new List<string>();
+        var activityName = !string.IsNullOrWhiteSpace(_ticket?.Activity?.Name)
+            ? _ticket.Activity.Name
+            : _ticket?.ActivityName;
+        if (!string.IsNullOrWhiteSpace(activityName))
+        {
+            parts.Add(activityName);
+        }
+
+        parts.Add("电子票根");
+
+        if (!string.IsNullOrWhiteSpace(_ticket?.Nickname))
+        {
+            parts.Add(_ticket.Nickname);
+        }
+
+        if (_ticket is not null && _ticket.Number != 0)
+        {
+            parts.Add($"编号 {_ticket.Number:D3}");
+        }
+
+        return string.Join(" - ", parts);
+    }
+}

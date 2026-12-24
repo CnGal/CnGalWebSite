@@ -38,6 +38,7 @@
 }
 else if (Model is not null)
 {
+    var outlinks = Model.IsHideOutlink ? [] : ExternalLinkHelper.GetOutlinks(Model.OtherRelevances).Take(8).ToArray();
     <article class="entry-page">
         @if (HasAtmosphere())
         {
@@ -171,6 +172,7 @@ else if (Model is not null)
                 <div class="entry-cell entry-cell--release">
                     <EntrySection Title="发行信息" Icon="mdiCalendarClockOutline" Show="Model.Releases.Count > 0">
                         <EntryReleaseCards Releases="Model.Releases"
+                                           ShowStoreLinks="@(!Model.IsHideOutlink)"
                                            GetPlatformIcon="GetPlatformIcon"
                                            GetPlatformImage="GetPlatformImage"
                                            GetPublishPlatformName="GetPublishPlatformName"
@@ -197,13 +199,8 @@ else if (Model is not null)
                 </div>
 
                 <div class="entry-cell entry-cell--outlinks">
-                    <EntrySection Title="外部链接" Icon="mdiLinkVariant" Show="Model.IsHideOutlink == false && Model.OtherRelevances.Count > 0">
-                        <EntryOutlinkList Links="Model.OtherRelevances"
-                                          MaxCount="8"
-                                          GetExternalLinkIcon="ExternalLinkHelper.GetExternalLinkIcon"
-                                          GetExternalLinkImage="ExternalLinkHelper.GetExternalLinkImage"
-                                          GetExternalLinkDescription="ExternalLinkHelper.GetExternalLinkDescription"
-                                          DisplayTextOrFallback="ExternalLinkHelper.DisplayTextOrFallback" />
+                    <EntrySection Title="外部链接" Icon="mdiLinkVariant" Show="outlinks.Length > 0">
+                        <EntryOutlinkList Links="outlinks" />
                     </EntrySection>
                 </div>
 

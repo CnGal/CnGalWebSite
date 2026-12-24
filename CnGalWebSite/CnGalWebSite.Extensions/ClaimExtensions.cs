@@ -1,14 +1,11 @@
-﻿using IdentityModel;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CnGalWebSite.Extensions
 {
-     public static class ClaimExtensions
+    public static class ClaimExtensions
     {
         /// <summary>
         /// 获取外部身份验证提供的用户信息
@@ -17,17 +14,14 @@ namespace CnGalWebSite.Extensions
         /// <returns></returns>
         public static (string email, string name) GetExternalUserInfor(this IEnumerable<Claim> claims)
         {
-            // create a list of claims that we want to transfer into our store
-            var filtered = new List<Claim>();
-
             // user's display name
-            var name = claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Name)?.Value ??
+            var name = claims.FirstOrDefault(x => x.Type == JwtClaimNames.Name)?.Value ??
                 claims.FirstOrDefault(x => x.Type == ClaimTypes.Name)?.Value;
             if (name == null)
             {
-                var first = claims.FirstOrDefault(x => x.Type == JwtClaimTypes.GivenName)?.Value ??
+                var first = claims.FirstOrDefault(x => x.Type == JwtClaimNames.GivenName)?.Value ??
                     claims.FirstOrDefault(x => x.Type == ClaimTypes.GivenName)?.Value;
-                var last = claims.FirstOrDefault(x => x.Type == JwtClaimTypes.FamilyName)?.Value ??
+                var last = claims.FirstOrDefault(x => x.Type == JwtClaimNames.FamilyName)?.Value ??
                     claims.FirstOrDefault(x => x.Type == ClaimTypes.Surname)?.Value;
                 if (first != null && last != null)
                 {
@@ -44,16 +38,15 @@ namespace CnGalWebSite.Extensions
             }
 
             // email
-            var email = claims.FirstOrDefault(x => x.Type == JwtClaimTypes.Email)?.Value ??
+            var email = claims.FirstOrDefault(x => x.Type == JwtClaimNames.Email)?.Value ??
                claims.FirstOrDefault(x => x.Type == ClaimTypes.Email)?.Value;
-
 
             return (email, name);
         }
 
         public static string GetUserId(this IEnumerable<Claim> claims)
         {
-            return claims?.FirstOrDefault(s => s.Type == JwtClaimTypes.Subject || s.Type == ClaimTypes.NameIdentifier)?.Value;
+            return claims?.FirstOrDefault(s => s.Type == JwtClaimNames.Subject || s.Type == ClaimTypes.NameIdentifier)?.Value;
         }
 
         public static string GetUserSteamId(this IEnumerable<Claim> claims)

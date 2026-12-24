@@ -1,3 +1,6 @@
+﻿using CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace CnGalWebSite.Kanban.ChatGPT.Configuration;
 
 public static class KanbanChatGptOptionsRegistration
@@ -12,6 +15,13 @@ public static class KanbanChatGptOptionsRegistration
 
         services.AddOptions<PersistentStorageOptions>()
             .BindConfiguration(PersistentStorageOptions.SectionName);
+
+        services.AddHttpClient(KanbanHttpClients.Llm, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(55);
+        });
+
+        services.AddSingleton<IKanbanChatClientFactory, KanbanChatClientFactory>();
 
         return services;
     }

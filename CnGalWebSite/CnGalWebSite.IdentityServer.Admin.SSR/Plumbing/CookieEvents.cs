@@ -1,30 +1,46 @@
-﻿using CnGalWebSite.Extensions;
-using IdentityModel.AspNetCore.AccessTokenManagement;
-using IdentityModel.Client;
+﻿#nullable enable
+using Duende.AccessTokenManagement.OpenIdConnect;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.SignalR;
-using System.Collections.Concurrent;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.IdentityServer.Admin.SSR.Plumbing;
 
 public class CookieEvents : CookieAuthenticationEvents
 {
-    private readonly IUserAccessTokenManagementService _tokenManagementService;
+    private readonly IUserTokenManager _tokenManager;
+    private readonly IUserTokenStore _tokenStore;
 
-    public CookieEvents(IUserAccessTokenManagementService tokenManagementService)
+    public CookieEvents(IUserTokenManager tokenManager, IUserTokenStore tokenStore)
     {
-        _tokenManagementService = tokenManagementService;
+        _tokenManager = tokenManager;
+        _tokenStore = tokenStore;
     }
 
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        var token = await _tokenManagementService.GetUserAccessTokenAsync(context.Principal);
-        if (token == null)
+        if (context.Principal?.Identity?.IsAuthenticated == true)
         {
-            context.RejectPrincipal();
+            var tokenResult = await _tokenManager.GetAccessTokenAsync(
+                context.Principal,
+                ct: context.HttpContext.RequestAborted);
+            if (!tokenResult.Succeeded)
+            {
+                context.RejectPrincipal();
+            }
         }
 
         await base.ValidatePrincipal(context);
     }
 
+    public override async Task SigningOut(CookieSigningOutContext context)
+    {
+        if (context.HttpContext.User?.Identity?.IsAuthenticated == true)
+        {
+            await _tokenStore.ClearTokenAsync(
+                context.HttpContext.User,
+                ct: context.HttpContext.RequestAborted);
+        }
+
+        await base.SigningOut(context);
+    }
 }

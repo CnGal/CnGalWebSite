@@ -1,57 +1,38 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <SixLaborsLicenseFile Condition="'$(SixLaborsLicenseFile)' == '' And Exists('$(MSBuildThisFileDirectory)../../sixlabors.lic')">$(MSBuildThisFileDirectory)../../sixlabors.lic</SixLaborsLicenseFile>
-    <Nullable>disable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>1dcbfde8-0a22-4155-a546-7d381bc82e12</UserSecretsId>
-    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-    <DockerfileContext>..\..</DockerfileContext>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <NoWarn>1701;1702;1591</NoWarn>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-    <NoWarn>1701;1702;1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aliyun.OSS.SDK.NetCore" Version="2.14.1" />
-    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="NetVips" Version="3.2.0" />
-    <PackageReference Include="NetVips.Native.linux-arm64" Version="8.18.8" />
-    <PackageReference Include="NetVips.Native.linux-x64" Version="8.18.8" />
-    <PackageReference Include="NetVips.Native.osx-arm64" Version="8.18.8" />
-    <PackageReference Include="NetVips.Native.win-x64" Version="8.18.8" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
-    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
-    <PackageReference Include="Swashbuckle.AspNetCore.Filters" Version="10.0.0" />
-    <PackageReference Include="Tencent.QCloud.Cos.Sdk" Version="5.4.49" />
-    <PackageReference Include="TweetinviAPI" Version="5.0.4" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
+    <InternalsVisibleTo Include="CnGalWebSite.UnitTest" />
+    <PackageReference Include="Aliyun.OSS.SDK.NetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Security.AntiSSRF" Version="1.0.0" />
-    <PackageReference Include="xFFmpeg.NET" Version="7.2.0" />
-
+    <PackageReference Include="Microsoft.Security.AntiSSRF" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
+    <PackageReference Include="NetVips" />
+    <PackageReference Include="NetVips.Native.linux-arm64" />
+    <PackageReference Include="NetVips.Native.linux-x64" />
+    <PackageReference Include="NetVips.Native.osx-arm64" />
+    <PackageReference Include="NetVips.Native.win-x64" />
+    <PackageReference Include="SixLabors.ImageSharp" />
+    <PackageReference Include="Tencent.QCloud.Cos.Sdk" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="wwwroot\" />
-    <Folder Include="wwwroot\" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CnGalWebSite.Backend.Common\CnGalWebSite.Backend.Common.csproj" />
     <ProjectReference Include="..\CnGalWebSite.Core\CnGalWebSite.Core.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed.Models\CnGalWebSite.DrawingBed.Models.csproj" />
     <ProjectReference Include="..\CnGalWebSite.Extensions\CnGalWebSite.Extensions.csproj" />

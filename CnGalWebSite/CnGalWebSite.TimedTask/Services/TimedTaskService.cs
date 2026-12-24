@@ -44,7 +44,7 @@ namespace CnGalWebSite.TimedTask.Services
                 }
                 //根据不同类型任务进行调用
                 //向用户推送消息
-                _eventBusService.SendRunTimedTask(new EventBus.Models.RunTimedTaskModel
+                await _eventBusService.SendRunTimedTaskAsync(new EventBus.Models.RunTimedTaskModel
                 {
                     Note = item.Name,
                     Parameter = item.Parameter,
@@ -71,16 +71,11 @@ namespace CnGalWebSite.TimedTask.Services
                 item = await _timedTaskRepository.FirstOrDefaultAsync(s => s.Id == item.Id);
                 if (item != null)
                 {
-                    item.IsLastFail = false;
                     item.IsRuning = false;
                     item.IsLastFail = true;
                     item.LastExecutedTime = DateTime.UtcNow;
                     await _timedTaskRepository.UpdateAsync(item);
                 }
-            }
-            finally
-            {
-
             }
         }
 

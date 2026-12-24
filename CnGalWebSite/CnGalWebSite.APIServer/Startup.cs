@@ -5,17 +5,21 @@ using CnGalWebSite.APIServer.Application.Mcp;
 using CnGalWebSite.APIServer.Application.Search;
 using CnGalWebSite.APIServer.Application.Search.Meilisearch;
 using CnGalWebSite.APIServer.Application.AiContent;
-using CnGalWebSite.APIServer.CustomMiddlewares;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.APIServer.Extentions;
 using CnGalWebSite.APIServer.Infrastructure;
+using CnGalWebSite.Backend.Common.Authentication;
+using CnGalWebSite.Backend.Common.EntityFramework;
+using CnGalWebSite.Backend.Common.Swagger;
+using CnGalWebSite.Core.Configuration;
+using CnGalWebSite.Core.Extensions;
+using CnGalWebSite.Core.Helpers;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Core.Services.Query;
 using CnGalWebSite.DataModel.Helper;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DrawingBed.Helper.Services;
-using CnGalWebSite.HealthCheck.Checks;
-using CnGalWebSite.HealthCheck.Models;
+using CnGalWebSite.HealthCheck.Extensions;
 using CnGalWebSite.Helper.Extensions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -29,10 +33,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-using NetCore.AutoRegisterDi;
 using Newtonsoft.Json;
-using Swashbuckle.AspNetCore.Filters;
 using System;
 using System.IO;
 using System.Linq;
@@ -41,7 +42,6 @@ using System.Text;
 using System.Text.Json.Serialization;
 using CnGalWebSite.EventBus.Extensions;
 using CnGalWebSite.APIServer.Application.Tasks;
-using Microsoft.OpenApi;
 
 namespace CnGalWebSite.APIServer
 {
@@ -58,6 +58,12 @@ namespace CnGalWebSite.APIServer
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddApiConfiguration();
+            services.AddSingleton(provider =>
+            {
+                var options = provider.GetRequiredService<IOptions<ExpoTicketOptions>>()
+                    .GetOptional(ExpoTicketOptions.SectionName);
+                return new TicketIdEncryption(options.EncryptionKey, options.AllowLegacyFallback);
+            });
             services.AddScoped<McpService>();
             services.AddScoped<CnGalWebSite.APIServer.Application.Examines.RecordHistoryService>();
             services.AddScoped<CnGalWebSite.APIServer.Application.Examines.EditRecordUnitOfWork>();
@@ -72,14 +78,7 @@ namespace CnGalWebSite.APIServer
                 var invalidation = new AiContentCacheInvalidation(provider.GetRequiredService<AiContentCache>());
                 options.AddInterceptors(invalidation, invalidation.CreateCommitInterceptor());
                 var connection = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.Default;
-                options.UseMySql(connection, ServerVersion.AutoDetect(connection),
-                    o =>
-                    {
-                        //全局配置查询拆分模式
-                        o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
-                        // 在查询中使用表达式包装集合
-                        o.UseParameterizedCollectionMode(ParameterTranslationMode.Constant);
-                    });
+                options.UseCnGalMySql(connection);
             });
 
             //配置Json
@@ -96,24 +95,16 @@ namespace CnGalWebSite.APIServer
             ToolHelper.options.Converters.Add(new DateTimeConverterUsingDateTimeNullableParse());
             ToolHelper.options.Converters.Add(new JsonStringEnumConverter());
 
-            //自动注入服务到依赖注入容器
-            services.RegisterAssemblyPublicNonGenericClasses()
-               .Where(c => c.Name.EndsWith("Service") || c.Name.EndsWith("Provider"))
-               .AsPublicImplementedInterfaces(ServiceLifetime.Scoped);
+            //按约定注册服务到依赖注入容器
+            services.AddServicesByConvention(
+                typeof(Startup).Assembly,
+                c => c.Name.EndsWith("Service") || c.Name.EndsWith("Provider"),
+                ServiceLifetime.Scoped);
             //依赖注入辅助类
             services.AddScoped<IAppHelper, AppHelper>();
             services.AddScoped<IRSSHelper, RSSHelper>();
-            //添加HTTP请求
-            services.AddHttpClient();
-            services.AddHttpClient("backupArchive")
-                .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.SocketsHttpHandler
-                {
-                    // BaseAddress 已指定中转；重定向由备份服务限制目标并重新经过中转。
-                    UseProxy = false,
-                    UseCookies = false,
-                    AllowAutoRedirect = false,
-                    ConnectTimeout = TimeSpan.FromSeconds(10)
-                });
+            //添加HTTP请求（3 级分层命名客户端）
+            services.AddApiHttpClients();
             services.AddScoped<IHttpService, HttpService>();
             //添加搜索服务
             services.AddScoped<ISearchHelper, MeilisearchHelper>();
@@ -127,57 +118,13 @@ namespace CnGalWebSite.APIServer
             services.AddMemoryCache();
 
             //注册Swagger生成器，定义一个或多个Swagger文件
-            services.AddEndpointsApiExplorer();
-            services.AddSwaggerGen(c =>
-            {
-                c.SwaggerDoc("v1", new OpenApiInfo
-                {
-                    Title = "CnGal资料站 - 主站 API",
-                    Description = "我们欢迎开发者使用这些API开发各个平台应用，如有困难请咨询网站管理人员",
-                    Contact = new OpenApiContact
-                    {
-                        Name = "CnGal",
-                        Email = "help@cngal.org"
-                    },
-                    Version = "v1"
-                });
-                c.OperationFilter<SecurityRequirementsOperationFilter>();
-                c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
-                {
-                    In = ParameterLocation.Header,
-                    Description = "JWT授权(数据将在请求头中进行传输) 直接在下框中输入Bearer {token}（注意两者之间是一个空格）",
-                    Name = "Authorization",
-                    Type = SecuritySchemeType.ApiKey
-                });
-                var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-                var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-                c.IncludeXmlComments(xmlPath);
-            });
+            services.AddCnGalSwagger("CnGal资料站 - 主站 API", Assembly.GetExecutingAssembly());
 
-            //添加OpenId 身份验证
-            //添加身份验证服务
-            services.AddAuthentication("Bearer")
-                .AddJwtBearer("Bearer", options =>
-                {
-                    options.RequireHttpsMetadata = false;
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateAudience = false
-                    };
-                });
+            //添加OpenId 身份验证与授权范围
+            services.AddCnGalJwtBearer("CnGalAPI");
             services.AddOptions<JwtBearerOptions>("Bearer")
                 .Configure<IOptions<JwtAuthorityOptions>>((options, authority) =>
                     options.Authority = authority.Value.Authority);
-
-            //添加授权范围
-            services.AddAuthorization(options =>
-            {
-                options.AddPolicy("ApiScope", policy =>
-                {
-                    policy.RequireAuthenticatedUser();
-                    policy.RequireClaim("scope", "CnGalAPI");
-                });
-            });
 
             //添加 MailKit 发送邮件
             services.AddConfiguredMailKit();
@@ -185,15 +132,11 @@ namespace CnGalWebSite.APIServer
             services.AddEventBus();
             //添加后台定时任务
             services.AddHostedService<BackgroundTask>();
-            services.AddSingleton<IBackgroundTaskService,BackgroundTaskService>();
+            services.AddSingleton<IBackgroundTaskService, BackgroundTaskService>();
             //添加真实IP
-            services.Configure<ForwardedHeadersOptions>(options =>
-            {
-                options.ForwardedHeaders =
-                    ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            });
+            services.AddCnGalProxyHeaders();
             //添加HttpContext服务
-            services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddHttpContextAccessor();
 
             //添加状态检查
             services.AddHealthChecks().AddDbContextCheck<AppDbContext>("DbContext");
@@ -212,39 +155,20 @@ namespace CnGalWebSite.APIServer
             });
 
             //添加真实IP中间件
-            app.UseForwardedHeaders();
-            //添加HTTPS中间件
-            //app.UseHttpsRedirection();
+            app.UseCnGalProxyHeaders();
             //添加静态文件中间件
             app.UseStaticFiles();
             //启用中间件Swagger
-            app.UseSwagger(options =>
-            {
-                options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
-            });
-            app.UseSwaggerUI();
+            app.UseCnGalSwagger();
 
             //添加状态检查终结点
-            app.UseHealthChecks("/healthz", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
-            {
-
-            });
+            app.UseCnGalHealthChecks(useJsonResponse: false);
 
             //添加路由中间件
             app.UseRouting();
 
-            app.UseForwardedHeaders(new ForwardedHeadersOptions
-            {
-                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-            });
-
             //跨域策略
-            app.UseCors(options =>
-            {
-                options.AllowAnyOrigin()
-                      .AllowAnyMethod()
-                      .AllowAnyHeader();
-            });
+            app.UseCnGalCors();
 
             //添加身份验证中间件
             app.UseAuthentication();

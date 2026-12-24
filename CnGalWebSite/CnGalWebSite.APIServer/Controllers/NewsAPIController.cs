@@ -1,4 +1,4 @@
-using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.News;
@@ -353,7 +353,7 @@ namespace CnGalWebSite.APIServer.Controllers
             model.MainPicture = _appHelper.GetImagePath(article.MainPicture, "app.png");
 
             //初始化主页Html代码
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
             model.MainPage = HtmlSanitizerHelper.Sanitize(Markdown.ToHtml(model.MainPage ?? "", pipeline));
 
             //走动态的作者初始化流程
@@ -557,7 +557,7 @@ namespace CnGalWebSite.APIServer.Controllers
             model.MainPicture = _appHelper.GetImagePath(article.MainPicture, "app.png");
 
             //初始化主页Html代码
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
             model.MainPage = HtmlSanitizerHelper.Sanitize(Markdown.ToHtml(model.MainPage ?? "", pipeline));
 
             return model;

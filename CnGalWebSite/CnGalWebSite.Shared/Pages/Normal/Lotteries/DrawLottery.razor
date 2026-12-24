@@ -187,7 +187,7 @@
 
         //导出数据
         LotteryResults.Add(model);
-        var exportString = Newtonsoft.Json.JsonConvert.SerializeObject(LotteryResults, Newtonsoft.Json.Formatting.Indented);
+        var exportString = System.Text.Json.JsonSerializer.Serialize(LotteryResults, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
         _logger.LogInformation(exportString);
 
         //获取下一个奖品

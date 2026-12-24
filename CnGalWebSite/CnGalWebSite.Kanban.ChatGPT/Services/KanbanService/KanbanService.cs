@@ -1,5 +1,4 @@
-﻿using CnGalWebSite.Core.Services;
-using CnGalWebSite.EventBus.Models;
+﻿using CnGalWebSite.EventBus.Models;
 using CnGalWebSite.Kanban.ChatGPT.Configuration;
 using CnGalWebSite.Kanban.ChatGPT.Extensions;
 using CnGalWebSite.Kanban.ChatGPT.Models.GPT;
@@ -11,21 +10,22 @@ using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
 {
-    public class KanbanService(IMemoryCache memoryCache, ILogger<KanbanService> logger, IOptions<ChatGptOptions> chatGptOptions, IChatGPTService chatGPTService, IUserProfileService userProfileService) : IKanbanService
+    public class KanbanService(
+        IMemoryCache memoryCache,
+        ILogger<KanbanService> logger,
+        IOptions<ChatGptOptions> chatGptOptions,
+        IChatGPTService chatGPTService,
+        IUserProfileService userProfileService) : IKanbanService
     {
-
         private readonly IMemoryCache _memoryCache = memoryCache;
         private readonly IChatGPTService _chatGPTService = chatGPTService;
         private readonly ILogger<KanbanService> _logger = logger;
         private readonly ChatGptOptions _chatGptOptions = chatGptOptions.Value;
         private readonly IUserProfileService _userProfileService = userProfileService;
-
 
         public void SetCache(List<ChatCompletionMessage> messages, string userId)
         {
@@ -36,18 +36,18 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
 
             _ = options.RegisterPostEvictionCallback(OnPostEviction);
 
-            // 缓存用户对话记录
-            _memoryCache.Set(userId, messages, options);
+            // 存储独立快照，防止并发请求共享并修改同一 List 实例
+            var snapshot = CloneMessages(messages);
+            _memoryCache.Set(userId, snapshot, options);
         }
 
         public void OnPostEviction(object key, object? obj, EvictionReason reason, object? state)
         {
             if (obj is List<ChatCompletionMessage> messageList)
             {
-                _logger.LogInformation("用户对话记录缓存过期，用户Id：{userId}，对话次数：{reply}\n", key, messageList.Count(s => s.Role == "user"));
+                _logger.LogInformation("用户对话记录缓存过期，用户Id：{UserId}，对话次数：{Turns}", key, messageList.Count(s => s.Role == "user"));
             }
         }
-
 
         public async Task<ChatGPTSendMessageResult> GetReply(string message, string userId, bool first, int messageMax)
         {
@@ -71,7 +71,6 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 };
             }
 
-            // 检查消息长度
             if (message != null && message.Length > _chatGptOptions.MaxMessageLength)
             {
                 return new ChatGPTSendMessageResult
@@ -81,23 +80,19 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 };
             }
 
-            // 尝试从缓存中获取用户对话记录
-
-
-            if (_memoryCache.TryGetValue(userId, out var value) && value is List<ChatCompletionMessage> messageList)
+            List<ChatCompletionMessage> workingList;
+            if (_memoryCache.TryGetValue(userId, out var value) && value is List<ChatCompletionMessage> cachedList)
             {
-                _logger.LogInformation("用户对话记录命中缓存，用户Id：{userId}，对话次数：{msg}\n", userId, messageList.Count(s => s.Role == "user"));
+                workingList = CloneMessages(cachedList);
+                _logger.LogInformation("用户对话记录命中缓存，用户Id：{UserId}，对话次数：{Turns}", userId, workingList.Count(s => s.Role == "user"));
             }
             else
             {
-                // 没有找到缓存对话记录 开始第一次对话
                 first = true;
-                messageList = new List<ChatCompletionMessage>();
+                workingList = new List<ChatCompletionMessage>();
             }
 
-
-            //  检查上限
-            if (messageList.Count(s => s.Role == "user") >= messageMax && first == false)
+            if (workingList.Count(s => s.Role == "user") >= messageMax && first == false)
             {
                 return new ChatGPTSendMessageResult
                 {
@@ -106,25 +101,20 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 };
             }
 
-            bool cache = false;
-
-            // 判断是否为第一次回复
+            var cache = false;
             if (first)
             {
-                // 判断是否有历史记录
-                if (messageList.Count > 1)
+                if (workingList.Count > 1)
                 {
-                    messageList.RemoveRange(2, messageList.Count - 2);
+                    workingList.RemoveRange(2, workingList.Count - 2);
                     cache = true;
-                    _logger.LogInformation("用户清空对话记录，但是返回缓存：{}\n", messageList[1].Content);
+                    _logger.LogInformation("用户清空对话记录，但是返回缓存：{CachedReply}", workingList[1].Content);
                 }
                 else
                 {
-                    // 是则拼接开场白
-                    messageList.Clear();
+                    workingList.Clear();
 
                     var sys = _chatGptOptions.SystemMessageTemplate;
-
                     if (string.IsNullOrWhiteSpace(sys))
                     {
                         return new ChatGPTSendMessageResult
@@ -134,38 +124,30 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                         };
                     }
 
-                    //填充消息模板
                     sys = sys.Replace("{time}", datetime.ToString("HH:mm:ss"));
                     sys = sys.Replace("{date}", datetime.ToString("yyyy年MM月dd日"));
 
-
-                    messageList.Add(new ChatCompletionMessage
+                    workingList.Add(new ChatCompletionMessage
                     {
                         Role = "system",
                         Content = sys
                     });
                 }
-
-
             }
             else
             {
-                // 拼接历史对话
-
-                messageList.Add(new ChatCompletionMessage
+                workingList.Add(new ChatCompletionMessage
                 {
                     Role = "user",
                     Content = message
                 });
             }
 
-
-            ChatGPTSendMessageResult? result = null;
-            if (cache == false)
+            ChatGPTSendMessageResult result;
+            if (!cache)
             {
-                // 请求结果
-                result = await _chatGPTService.SendMessages(messageList);
-                if (result.Success == false)
+                result = await _chatGPTService.SendMessages(workingList);
+                if (!result.Success)
                 {
                     return new ChatGPTSendMessageResult
                     {
@@ -174,8 +156,7 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                     };
                 }
 
-                // 缓存对话
-                messageList.Add(new ChatCompletionMessage
+                workingList.Add(new ChatCompletionMessage
                 {
                     Role = "assistant",
                     Content = result.Message,
@@ -186,12 +167,11 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 result = new ChatGPTSendMessageResult
                 {
                     Success = true,
-                    Message = messageList[1].Content
+                    Message = workingList[1].Content
                 };
-
             }
 
-            SetCache(messageList, userId);
+            SetCache(workingList, userId);
 
             return result;
         }
@@ -199,12 +179,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
         public async Task<ChatGPTSendMessageResult> GetGroupReply(List<KanbanGroupMessageModel> messages)
         {
             var messageList = new List<ChatCompletionMessage>();
-
             var datetime = DateTime.Now.ToCstTime();
 
-            // 拼接开场白
             var sys = _chatGptOptions.SystemMessageTemplate;
-
             if (string.IsNullOrWhiteSpace(sys))
             {
                 return new ChatGPTSendMessageResult
@@ -214,11 +191,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 };
             }
 
-            //填充消息模板
             sys = sys.Replace("{time}", datetime.ToString("HH:mm:ss"));
             sys = sys.Replace("{date}", datetime.ToString("yyyy年MM月dd日"));
 
-            // 对于群聊，获取最后一个发言的用户ID来生成个性化系统消息
             if (!_chatGptOptions.DisablePersonalizedSystem)
             {
                 var lastUserMessage = messages.LastOrDefault(m => !m.IsAssistant);
@@ -226,17 +201,15 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 sys = await _userProfileService.GetPersonalizedSystemMessageAsync(userIdForPersonalization, sys);
             }
 
-
             messageList.Add(new ChatCompletionMessage
             {
                 Role = "system",
                 Content = sys
             });
 
-            // 拼接示例问答
             var user = _chatGptOptions.SampleUser;
             var kanban = _chatGptOptions.SampleKanban;
-            if (string.IsNullOrWhiteSpace(user) == false && string.IsNullOrWhiteSpace(kanban) == false)
+            if (!string.IsNullOrWhiteSpace(user) && !string.IsNullOrWhiteSpace(kanban))
             {
                 messageList.Add(new ChatCompletionMessage
                 {
@@ -250,16 +223,20 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.KanbanService
                 });
             }
 
-            // 往后拼接群聊消息
             messageList.AddRange(messages.Select(s => new ChatCompletionMessage
             {
                 Role = s.IsAssistant ? "assistant" : "user",
                 Content = s.IsAssistant ? s.Text : $"[UserID:{s.Id}]【{s.Name}】\n{s.Text}"
             }));
 
-            var result = await _chatGPTService.SendMessages(messageList);
-            return result;
+            return await _chatGPTService.SendMessages(messageList);
         }
 
+        private static List<ChatCompletionMessage> CloneMessages(List<ChatCompletionMessage> source) =>
+            source.Select(m => new ChatCompletionMessage
+            {
+                Role = m.Role,
+                Content = m.Content,
+            }).ToList();
     }
 }

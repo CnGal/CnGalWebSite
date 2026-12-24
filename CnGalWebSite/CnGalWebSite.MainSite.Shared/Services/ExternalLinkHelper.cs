@@ -4,6 +4,8 @@ using CnGalWebSite.Extensions;
 
 namespace CnGalWebSite.MainSite.Shared.Services;
 
+public sealed record DetailOutlink(string Href, string Label, string? Description, string? Image, string Icon);
+
 /// <summary>
 /// 外部链接相关的共享帮助方法，供多个详情页复用。
 /// </summary>
@@ -19,6 +21,24 @@ public static class ExternalLinkHelper
     public static string GetArticleLink(ArticleInforTipViewModel item)
     {
         return IsExternalLink(item.Link) ? item.Link! : $"/articles/index/{item.Id}";
+    }
+
+    public static IEnumerable<DetailOutlink> GetOutlinks(IEnumerable<RelevancesKeyValueModel> items)
+    {
+        foreach (var item in items)
+        {
+            // DisplayValue 是外链简介，只可用作显示文本。
+            if (UrlSafety.GetSafeHref(item.Link) is not { } href)
+            {
+                continue;
+            }
+
+            var name = item.DisplayName ?? string.Empty;
+            var label = DisplayTextOrFallback(name, DisplayTextOrFallback(item.DisplayValue, href));
+            var description = GetExternalLinkDescription(item);
+            yield return new DetailOutlink(href, label, description == label ? null : description,
+                GetExternalLinkImage(name), GetExternalLinkIcon(name));
+        }
     }
 
     public static string? GetTarget(string? link)

@@ -160,6 +160,7 @@ namespace CnGalWebSite.APIServer.Application.TimedTasks
             catch (Exception ex)
             {
                 _logger.LogError(ex, "执行定时任务失败：{name}", Model.Note ?? ((TimedTaskType)Model.Type).GetDisplayName());
+                throw;
             }
         }
 

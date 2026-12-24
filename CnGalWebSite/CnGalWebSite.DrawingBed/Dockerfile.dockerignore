@@ -4,12 +4,14 @@
 !CnGalWebSite/
 CnGalWebSite/*
 !CnGalWebSite/.editorconfig
+!CnGalWebSite/Directory.Build.props
+!CnGalWebSite/Directory.Packages.props
 !CnGalWebSite/CnGalWebSite.DrawingBed/
 !CnGalWebSite/CnGalWebSite.DrawingBed/**
+!CnGalWebSite/CnGalWebSite.Backend.Common/
+!CnGalWebSite/CnGalWebSite.Backend.Common/**
 !CnGalWebSite/CnGalWebSite.Core/
 !CnGalWebSite/CnGalWebSite.Core/**
-!CnGalWebSite/CnGalWebSite.DataModel/
-!CnGalWebSite/CnGalWebSite.DataModel/**
 !CnGalWebSite/CnGalWebSite.DrawingBed.Models/
 !CnGalWebSite/CnGalWebSite.DrawingBed.Models/**
 !CnGalWebSite/CnGalWebSite.Extensions/

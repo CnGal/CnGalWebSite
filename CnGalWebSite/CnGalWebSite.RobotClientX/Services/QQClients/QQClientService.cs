@@ -1,4 +1,4 @@
-using CnGalWebSite.Core.Configuration;
+﻿using CnGalWebSite.Core.Configuration;
 using CnGalWebSite.RobotClientX.Models.Messages;
 using CnGalWebSite.RobotClientX.Models.Robots;
 using CnGalWebSite.RobotClientX.DataRepositories;
@@ -61,18 +61,12 @@ namespace CnGalWebSite.RobotClientX.Services.QQClients
             _memberCacheService = memberCacheService;
         }
 
-        public void InitEventBus()
+        public async Task InitEventBusAsync()
         {
             try
             {
-                _eventBusService.RecieveQQMessage(async (e) =>
-                {
-                    await SendMessage(RobotReplyRange.Friend, e.QQ, e.Message);
-                });
-                _eventBusService.RecieveQQGroupMessage(async (e) =>
-                {
-                    await SendMessage(RobotReplyRange.Group, e.GroupId, e.Message);
-                });
+                await _eventBusService.RecieveQQMessageAsync(e => SendMessage(RobotReplyRange.Friend, e.QQ, e.Message));
+                await _eventBusService.RecieveQQGroupMessageAsync(e => SendMessage(RobotReplyRange.Group, e.GroupId, e.Message));
             }
             catch (CnGalWebSite.Core.Configuration.ConfigurationException ex)
             {
@@ -135,8 +129,8 @@ namespace CnGalWebSite.RobotClientX.Services.QQClients
             // 初始化onebot
             await InitUnifyBot();
 
-            ////初始化事件总线
-            InitEventBus();
+            // 初始化事件总线
+            await InitEventBusAsync();
 
 
             //定时任务计时器

@@ -1,22 +1,25 @@
-﻿using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Microsoft.EntityFrameworkCore;
+﻿using CnGalWebSite.Backend.Common.EntityFramework;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System;
 
 namespace CnGalWebSite.TimedTask.Extentions
 {
-
-    class EFCoreUtcValueConverter : ValueConverter<DateTime, DateTime>
+    internal sealed class EFCoreUtcValueConverter : ValueConverter<DateTime, DateTime>
     {
+        private static readonly EFCoreUtcKindValueConverter Inner = new();
+
         public EFCoreUtcValueConverter()
-            : base(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+            : base(Inner.ConvertToProviderExpression, Inner.ConvertFromProviderExpression)
         {
         }
     }
 
-    class EFCoreUtcNullableValueConverter : ValueConverter<DateTime?, DateTime?>
+    internal sealed class EFCoreUtcNullableValueConverter : ValueConverter<DateTime?, DateTime?>
     {
+        private static readonly EFCoreUtcKindNullableValueConverter Inner = new();
+
         public EFCoreUtcNullableValueConverter()
-            : base(v => v==null?null:v.Value, v =>v==null?null: DateTime.SpecifyKind(v.Value, DateTimeKind.Utc))
+            : base(Inner.ConvertToProviderExpression, Inner.ConvertFromProviderExpression)
         {
         }
     }

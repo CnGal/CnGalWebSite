@@ -279,6 +279,13 @@ public interface IAdminQueryService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// 生成展会票根分享链接与加密ID。
+    /// </summary>
+    Task<SdkResult<ExpoTicketShareLinkModel>> GenerateExpoTicketShareLinkAsync(
+        long ticketId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 分页查询展会游戏列表。
     /// </summary>
     Task<SdkResult<QueryResultModel<ExpoGameOverviewModel, ExpoGameSortField>>> GetExpoGamesAsync(

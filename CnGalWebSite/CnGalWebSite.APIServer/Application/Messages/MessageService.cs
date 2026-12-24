@@ -1,4 +1,4 @@
-using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.DataModel.Model;
 
 using CnGalWebSite.APIServer.Application.Users.Dtos;
@@ -77,7 +77,7 @@ namespace CnGalWebSite.APIServer.Application.Messages
             {
                 //提前将MarkDown语法转为Html
 
-                var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+                var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
                 item.Text = HtmlSanitizerHelper.Sanitize(Markdig.Markdown.ToHtml(item.Text ?? "", pipeline));
             }
 

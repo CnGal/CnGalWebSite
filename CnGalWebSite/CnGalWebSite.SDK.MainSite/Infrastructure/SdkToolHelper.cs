@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Perfections;
@@ -16,34 +16,15 @@ public static class SdkToolHelper
 
     public static string Base64DecodeUrl(string content)
     {
-        content = content[1..];
-        content = content.Replace("-", "+").Replace("_", "/").Replace("%3d", "=").Replace("%3D", "=");
-        var bytes = Convert.FromBase64String(content);
+        if (string.IsNullOrEmpty(content) || content.Length < 2)
+        {
+            return "/";
+        }
+
+        var encoded = content[1..].Replace("%3d", "=", StringComparison.OrdinalIgnoreCase).TrimEnd('=');
+        var bytes = System.Buffers.Text.Base64Url.DecodeFromChars(encoded);
         var result = Encoding.UTF8.GetString(bytes);
-        
-        // Validate Url
-        if (string.IsNullOrWhiteSpace(result))
-        {
-            return result;
-        }
-        else
-        {
-            if (result.StartsWith("/"))
-            {
-                return result;
-            }
-            else
-            {
-                if (result.StartsWith("https://app.cngal.org") || result.StartsWith("http://app.cngal.org") || result.StartsWith("https://m.cngal.org") || result.StartsWith("http://m.cngal.org") || result.StartsWith("https://www.cngal.org") || result.StartsWith("http://www.cngal.org") || result.StartsWith("https://localhost:") || result.StartsWith("http://localhost:"))
-                {
-                    return result;
-                }
-                else
-                {
-                    return "/";
-                }
-            }
-        }
+        return UrlSafety.GetSafeCnGalRedirectUrl(result);
     }
 
     public static PerfectionLevel GetEntryPerfectionLevel(double grade)

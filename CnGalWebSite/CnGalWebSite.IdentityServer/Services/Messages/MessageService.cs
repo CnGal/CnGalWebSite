@@ -1,7 +1,7 @@
 ﻿using System.Threading.Tasks;
 using System;
 using Microsoft.EntityFrameworkCore;
-using NETCore.MailKit.Core;
+using CnGalWebSite.Core.Services;
 using CnGalWebSite.APIServer.DataReositories;
 using Microsoft.Extensions.Configuration;
 using System.Net.Http;
@@ -17,16 +17,16 @@ namespace CnGalWebSite.IdentityServer.Services.Messages
     public class MessageService : IMessageService
     {
         private readonly IRepository<ApplicationDbContext, SendRecord, long> _sendRecordRepository;
-        private readonly IEmailService _EmailService;
+        private readonly IEmailSender _emailSender;
         private readonly IViewRenderService _viewRenderService;
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _clientFactory;
         private readonly ILogger<MessageService> _logger;
 
-        public MessageService(IRepository<ApplicationDbContext, SendRecord, long> sendRecordRepository, IEmailService EmailService, IViewRenderService viewRenderService, IConfiguration configuration, IHttpClientFactory clientFactory, ILogger<MessageService> logger)
+        public MessageService(IRepository<ApplicationDbContext, SendRecord, long> sendRecordRepository, IEmailSender emailSender, IViewRenderService viewRenderService, IConfiguration configuration, IHttpClientFactory clientFactory, ILogger<MessageService> logger)
         {
             _sendRecordRepository = sendRecordRepository;
-            _EmailService = EmailService;
+            _emailSender = emailSender;
             _viewRenderService = viewRenderService;
             _configuration = configuration;
             _clientFactory = clientFactory;
@@ -42,13 +42,13 @@ namespace CnGalWebSite.IdentityServer.Services.Messages
                 return false;
             }
 
-            var htmlContent = _viewRenderService.Render("~/Templates/VerificationMsgView.cshtml", new VerificationMsgViewModel
+            var htmlContent = await _viewRenderService.RenderAsync("~/Templates/VerificationMsgView.cshtml", new VerificationMsgViewModel
             {
                 UserName = user.UserName,
                 Code = code,
                 Purpose = type.GetDisplayName()
             });
-            _EmailService.Send(email, "验证你的CnGal资料站账号", htmlContent, true);
+            await _emailSender.SendAsync(email, "验证你的CnGal资料站账号", htmlContent, true);
 
             //记录发送
             await _sendRecordRepository.InsertAsync(new SendRecord

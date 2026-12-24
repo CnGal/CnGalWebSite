@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.WebUtilities;
+﻿using Microsoft.AspNetCore.WebUtilities;
 
 namespace CnGalWebSite.APIServer.Configuration;
 
@@ -18,6 +18,13 @@ public sealed class InternalApiAccessOptions
 {
     public const string SectionName = "InternalApiAccess";
     public string ProjectSiteToken { get; set; }
+}
+
+public sealed class ExpoTicketOptions
+{
+    public const string SectionName = "ExpoTicket";
+    public string EncryptionKey { get; set; }
+    public bool AllowLegacyFallback { get; set; } = true;
 }
 
 public sealed class ClientIpOptions
@@ -102,6 +109,7 @@ public sealed class ChatGptOptions
     public const string SectionName = "ChatGpt";
     public string BaseAddress { get; set; }
     public string ApiKey { get; set; }
+    public string Model { get; set; } = "gpt-3.5-turbo";
     public int GlobalRequestsPerMinute { get; set; } = 10;
     public string SystemMessageTemplate { get; set; }
     public string UserMessageTemplate { get; set; }

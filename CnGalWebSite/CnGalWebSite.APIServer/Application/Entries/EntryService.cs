@@ -20,10 +20,9 @@ using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using CnGalWebSite.DataModel.ViewModel.Search;
 using CnGalWebSite.Helper.Extensions;
+using CnGalWebSite.Core.Services;
 using Microsoft.EntityFrameworkCore;
-using NETCore.MailKit.Core;
 using Newtonsoft.Json;
-using NuGet.Packaging;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -64,13 +63,13 @@ namespace CnGalWebSite.APIServer.Application.Entries
         private readonly IRepository<BookingUser, long> _bookingUserRepository;
         private readonly IRepository<EntryInformationType, long> _entryInformationTypeRepository;
         private readonly ILogger<EntryService> _logger;
-        private readonly IEmailService _emailService;
+        private readonly IEmailSender _emailSender;
         private readonly IViewRenderService _viewRenderService;
         private readonly IStoreInfoService _storeInfoService;
 
         public EntryService(IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<DataModel.Model.Tag, int> tagRepository, IRepository<Article, int> articleRepository, IRepository<PlayedGame, long> playedGameRepository, IStoreInfoService storeInfoService,
         IRepository<Examine, long> examineRepository, IArticleService articleService, IRepository<Video, long> videoRepository, IRepository<RoleBirthday, long> roleBirthdayRepository, ILogger<EntryService> logger, IRepository<Lottery, long> lotteryRepository,
-         IEmailService emailService, IRepository<BookingUser, long> bookingUserRepository, IViewRenderService viewRenderService, IRepository<EntryInformationType, long> entryInformationTypeRepository)
+         IEmailSender emailSender, IRepository<BookingUser, long> bookingUserRepository, IViewRenderService viewRenderService, IRepository<EntryInformationType, long> entryInformationTypeRepository)
         {
             _entryRepository = entryRepository;
             _appHelper = appHelper;
@@ -83,7 +82,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             _roleBirthdayRepository = roleBirthdayRepository;
             _logger = logger;
             _lotteryRepository = lotteryRepository;
-            _emailService = emailService;
+            _emailSender = emailSender;
             _bookingUserRepository = bookingUserRepository;
             _viewRenderService = viewRenderService;
             _storeInfoService = storeInfoService;
@@ -1100,17 +1099,17 @@ namespace CnGalWebSite.APIServer.Application.Entries
                 }
             }
 
-            // 添加Staff
-            var relstionsAndStaffs = new List<Entry>();
-            relstionsAndStaffs.AddRange(entry.EntryRelationFromEntryNavigation.Select(s => s.ToEntryNavigation));
-            relstionsAndStaffs.AddRange(entry.EntryStaffFromEntryNavigation.Where(s => s.ToEntryNavigation != null).Select(s => s.ToEntryNavigation));
-            relstionsAndStaffs = relstionsAndStaffs.GroupBy(s => s.Id).Select(s => s.First()).ToList();
-            //添加制作组发行商QQ群
+            // 只从公开的制作组和发行商继承信息，同一组织兼任多个职位时只添加一次。
+            var publishers = entry.EntryStaffFromEntryNavigation
+                .Where(s => s.PositionGeneral is PositionGeneralType.Publisher or PositionGeneralType.ProductionGroup)
+                .Select(s => s.ToEntryNavigation)
+                .Where(s => s != null && !s.IsHidden && !string.IsNullOrWhiteSpace(s.Name))
+                .DistinctBy(s => s.Id)
+                .ToList();
             if (entry.Type == EntryType.Game)
             {
                 var qqIcon = informationTypes.FirstOrDefault(s => s.Name == "QQ群")?.Icon ?? "mdi-vector-point";
-                var publisherIds = entry.EntryStaffFromEntryNavigation.Where(s => s.PositionGeneral == PositionGeneralType.Publisher || s.PositionGeneral == PositionGeneralType.ProductionGroup).Select(s => s.ToEntry);
-                foreach (var item in relstionsAndStaffs.Where(s => publisherIds.Contains(s.Id) && s.Information.Any(s => s.DisplayName == "QQ群" && string.IsNullOrWhiteSpace(s.DisplayValue) == false)))
+                foreach (var item in publishers.Where(s => s.Information.Any(s => s.DisplayName == "QQ群" && string.IsNullOrWhiteSpace(s.DisplayValue) == false)))
                 {
                     var temp = new EntryInformationModel
                     {
@@ -1477,9 +1476,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             //查找发行商制作组的信息
             if (entry.Type == EntryType.Game)
             {
-                var publisherIds = entry.EntryStaffFromEntryNavigation.Where(s => s.PositionGeneral == PositionGeneralType.Publisher || s.PositionGeneral == PositionGeneralType.ProductionGroup).Select(s => s.ToEntry);
-
-                foreach (var item in relstionsAndStaffs.Where(s => publisherIds.Contains(s.Id)))
+                foreach (var item in publishers.Where(s => !s.IsHideOutlink))
                 {
                     relevanceOther.AddRange(item.Outlinks.Select(s => new RelevancesKeyValueModel
                     {
@@ -3009,7 +3006,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
             List<string> userIds = new List<string>();
             foreach (var item in entries)
             {
-                var htmlContent = _viewRenderService.Render("~/Models/BookingMsgView.cshtml", new BookingMsgViewModel
+                var htmlContent = await _viewRenderService.RenderAsync("~/Models/BookingMsgView.cshtml", new BookingMsgViewModel
                 {
                     DisplayName = item.DisplayName,
                     BriefIntroduction = item.BriefIntroduction,
@@ -3020,7 +3017,7 @@ namespace CnGalWebSite.APIServer.Application.Entries
 
                 foreach (var infor in item.Users)
                 {
-                    _emailService.Send(infor.Email, $"《{item.DisplayName}》已发布", htmlContent, true);
+                    await _emailSender.SendAsync(infor.Email, $"《{item.DisplayName}》已发布", htmlContent, true);
                     userIds.Add(infor.Id);
                     if (userIds.Count > max)
                     {

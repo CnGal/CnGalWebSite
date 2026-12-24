@@ -5,13 +5,12 @@
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IFileQueryService FileQueryService
 @implements IDisposable
-@using CnGalWebSite.Core.Models
 @using CnGalWebSite.DrawingBed.Models.ViewModels
 @using CnGalWebSite.DrawingBed.Models.DataModels
 
 <CgPageMeta Title="上传记录" />
 
-<div class="admin-list-page">
+<div class="admin-list-page admin-files" data-cg-audio-group>
     <h1 class="admin-page-title">
         <CgMdiIcon Name="mdiFileMultipleOutline" aria-hidden="true" />
         上传记录
@@ -22,46 +21,62 @@
                  OnServerQuery="OnQueryFiles"
                  DefaultSortField="DrawingBedUploadRecordSortField.Id"
                  DefaultSortDesc="true">
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="Id" SortField="DrawingBedUploadRecordSortField.Id" Value="item => item.Id" Width="80px" />
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="预览" Sortable="false" Width="80px">
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="ID" SortField="DrawingBedUploadRecordSortField.Id" Value="item => item.Id" Width="4.5rem" />
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="预览" Sortable="false" Width="clamp(12rem, 16vw, 20rem)">
             <ChildContent Context="item">
-                @if (item.Type == UploadFileType.Image && !string.IsNullOrWhiteSpace(item.Url))
+                @{ var url = UrlSafety.GetSafeHref(item.Url); }
+                @if (url is not null && item.Type == UploadFileType.Audio)
                 {
-                    <img src="@item.Url" alt="预览" style="max-width: 60px; max-height: 40px; border-radius: 4px; object-fit: cover;" />
+                    <audio @key="item.Id" class="file-audio" controls preload="none" src="@url"
+                           aria-label="@($"试听上传记录 {item.Id}")"></audio>
                 }
-                else if (!string.IsNullOrWhiteSpace(item.Url))
+                else if (url is not null && item.Type == UploadFileType.Image)
                 {
-                    <CgMdiIcon Name="mdiFileOutline" aria-hidden="true" />
+                    <img class="file-thumbnail" src="@url" loading="lazy" alt="@($"上传记录 {item.Id} 的图片预览")" />
                 }
-            </ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="类型" SortField="DrawingBedUploadRecordSortField.Type" Value="item => item.Type">
-            <ChildContent Context="item">
-                <span class="admin-badge">@item.Type</span>
-            </ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="大小" SortField="DrawingBedUploadRecordSortField.Size" Value="item => item.Size" Width="100px">
-            <ChildContent Context="item">
-                @if (item.Size.HasValue)
+                else
                 {
-                    @($"{(double)item.Size / (1024 * 1024):0.00} MB")
+                    <span class="file-unavailable">暂无预览</span>
                 }
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="Sha1" SortField="DrawingBedUploadRecordSortField.Sha1" Value="item => item.Sha1" Width="120px">
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="类型" SortField="DrawingBedUploadRecordSortField.Type" Value="item => item.Type" Width="6rem">
             <ChildContent Context="item">
-                <span style="font-family: monospace; font-size: 0.75rem;" title="@item.Sha1">
-                    @(item.Sha1?.Length > 10 ? item.Sha1[..10] + "…" : item.Sha1)
+                @{
+                    var (badge, icon) = item.Type switch
+                    {
+                        UploadFileType.Image => ("admin-badge--primary", "mdiImageOutline"),
+                        UploadFileType.Audio => ("admin-badge--success", "mdiMusicNoteOutline"),
+                        _ => ("", "mdiFileOutline")
+                    };
+                }
+                <span class="admin-badge file-type @badge">
+                    <CgMdiIcon Name="@icon" aria-hidden="true" />
+                    @(Enum.IsDefined(item.Type) ? item.Type.GetDisplayName() : "未知")
                 </span>
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="时长" SortField="DrawingBedUploadRecordSortField.Duration" Value="item => item.Duration" Width="80px">
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="大小" SortField="DrawingBedUploadRecordSortField.Size" Value="item => item.Size" Width="6.25rem">
+            <ChildContent Context="item">
+                @FormatSize(item.Size)
+            </ChildContent>
+        </CgDataTableColumn>
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="时长" SortField="DrawingBedUploadRecordSortField.Duration" Value="item => item.Duration" Width="6rem">
             <ChildContent Context="item">
                 @(item.Duration?.ToString(@"hh\:mm\:ss") ?? "—")
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="用户Id" SortField="DrawingBedUploadRecordSortField.UserId" Value="item => item.UserId" Width="120px" />
-        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="上传时间" SortField="DrawingBedUploadRecordSortField.UploadTime" Value="item => item.UploadTime" Width="160px">
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="SHA-1" SortField="DrawingBedUploadRecordSortField.Sha1" Value="item => item.Sha1">
+            <ChildContent Context="item">
+                @Identifier($"upload-sha1-{item.Id}", "SHA-1", item.Sha1)
+            </ChildContent>
+        </CgDataTableColumn>
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="用户 ID" SortField="DrawingBedUploadRecordSortField.UserId" Value="item => item.UserId">
+            <ChildContent Context="item">
+                @Identifier($"upload-user-{item.Id}", "用户 ID", item.UserId)
+            </ChildContent>
+        </CgDataTableColumn>
+        <CgDataTableColumn TItem="UploadRecordOverviewModel" TSort="DrawingBedUploadRecordSortField" Title="上传时间" SortField="DrawingBedUploadRecordSortField.UploadTime" Value="item => item.UploadTime" Width="10rem">
             <ChildContent Context="item">
                 @item.UploadTime.ToString("yyyy-MM-dd HH:mm")
             </ChildContent>
@@ -71,6 +86,34 @@
 
 @code {
     private readonly CancellationTokenSource _cts = new();
+
+    private static RenderFragment Identifier(string id, string label, string? value) => @<text>
+        @if (string.IsNullOrWhiteSpace(value))
+        {
+            <span class="file-unavailable">—</span>
+        }
+        else
+        {
+            <span @key="id" class="file-identifier">
+                <code id="@id" title="@value">@value</code>
+                <button type="button" class="admin-action-btn" command="--copy" commandfor="@id"
+                        title="@($"复制{label}")" aria-label="@($"复制{label}")">
+                    <CgMdiIcon Name="mdiContentCopy" aria-hidden="true" />
+                </button>
+                <span role="status"></span>
+            </span>
+        }
+    </text>;
+
+    private static string FormatSize(long? bytes) => bytes switch
+    {
+        null or < 0 => "—",
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024d:0.#} KB",
+        < 1024 * 1024 * 1024 => $"{bytes / (1024d * 1024):0.##} MB",
+        _ => $"{bytes / (1024d * 1024 * 1024):0.##} GB"
+    };
+
     private async Task<CgDataTableResult<UploadRecordOverviewModel>> OnQueryFiles(CgDataTableRequest<DrawingBedUploadRecordSortField> request)
     {
         var parameter = request.ToQueryParameter();
@@ -80,7 +123,7 @@
         {
             return new CgDataTableResult<UploadRecordOverviewModel>(result.Data.Items.ToList(), result.Data.Total);
         }
-        return new CgDataTableResult<UploadRecordOverviewModel>([], 0);
+        return new CgDataTableResult<UploadRecordOverviewModel>([], 0, Success: false);
     }
 
     public void Dispose()

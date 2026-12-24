@@ -26,13 +26,9 @@ namespace CnGalWebSite.Kanban.ChatGPT
             var _kanbanService = provider.GetRequiredService<IKanbanService>();
 
 
-            var server = new Random().Next(0, 2);
-
-
             _logger.LogInformation("服务端上线");
-            _eventBusService.CreateKanbanServer(async (input) =>
+            await _eventBusService.CreateKanbanServerAsync(async (input) =>
             {
-                //_logger.LogInformation("收到客户端消息：{input}", input.Message);
                 try
                 {
                     var result = await _kanbanService.GetReply(input.Message, input.UserId, input.IsFirst, input.MessageMax);
@@ -42,7 +38,6 @@ namespace CnGalWebSite.Kanban.ChatGPT
                         _logger.LogError("发送回复：{re}", result.Message);
                     }
 
-
                     return new EventBus.Models.KanbanChatGPTReceiveModel
                     {
                         Success = result.Success,
@@ -58,10 +53,9 @@ namespace CnGalWebSite.Kanban.ChatGPT
                         Message = ex.Message
                     };
                 }
-            });
-            _eventBusService.CreateKanbanGroupServer(async (input) =>
+            }, stoppingToken);
+            await _eventBusService.CreateKanbanGroupServerAsync(async (input) =>
             {
-                //_logger.LogInformation("收到客户端消息：{input}", input.Message);
                 try
                 {
                     var result = await _kanbanService.GetGroupReply(input.Messages);
@@ -71,7 +65,6 @@ namespace CnGalWebSite.Kanban.ChatGPT
                         _logger.LogError("发送群聊回复：{re}", result.Message);
                     }
 
-
                     return new EventBus.Models.KanbanChatGPTReceiveModel
                     {
                         Success = result.Success,
@@ -87,10 +80,10 @@ namespace CnGalWebSite.Kanban.ChatGPT
                         Message = ex.Message
                     };
                 }
-            });
+            }, stoppingToken);
 
             _logger.LogInformation("客户端上线");
-            _eventBusService.InitRpcClient();
+            await _eventBusService.InitRpcClientAsync(stoppingToken);
 
 
             //// 1
@@ -166,9 +159,12 @@ namespace CnGalWebSite.Kanban.ChatGPT
 
             //_logger.LogInformation("接收消息{re}", re.Success ? "成功" : "失败");
 
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                await Task.Delay(100, stoppingToken);
+                await Task.Delay(Timeout.Infinite, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
             }
         }
     }

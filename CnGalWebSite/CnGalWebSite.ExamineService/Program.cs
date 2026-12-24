@@ -1,9 +1,9 @@
-﻿using CnGalWebSite.Core.Services;
-using CnGalWebSite.EamineService;
+﻿using CnGalWebSite.EamineService;
+using CnGalWebSite.EamineService.Services.SensitiveWords;
 using CnGalWebSite.EventBus.Extensions;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-using NetCore.AutoRegisterDi;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Reflection;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
@@ -17,10 +17,8 @@ builder.Services.AddEventBus();
 // 添加用户机密
 builder.Configuration.AddUserSecrets(Assembly.GetExecutingAssembly(), true);
 
-//自动依赖注入
-builder.Services.RegisterAssemblyPublicNonGenericClasses()
-  .Where(c => (c.Name.EndsWith("Service") || c.Name.EndsWith("Provider")) && c.Name.StartsWith("Background") == false)
-  .AsPublicImplementedInterfaces(ServiceLifetime.Singleton);
+// 显式注册敏感词服务
+builder.Services.AddSingleton<ISensitiveWordService, SensitiveWordService>();
 
 using IHost host = builder.Build();
 

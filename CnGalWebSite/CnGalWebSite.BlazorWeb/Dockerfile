@@ -9,6 +9,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["CnGalWebSite/Directory.Build.props", "CnGalWebSite/Directory.Packages.props", "CnGalWebSite/"]
 COPY ["CnGalWebSite/CnGalWebSite.BlazorWeb/CnGalWebSite.BlazorWeb.csproj", "CnGalWebSite/CnGalWebSite.BlazorWeb/"]
 COPY ["CnGalWebSite/CnGalWebSite.HealthCheck/CnGalWebSite.HealthCheck.csproj", "CnGalWebSite/CnGalWebSite.HealthCheck/"]
 COPY ["CnGalWebSite/CnGalWebSite.Core/CnGalWebSite.Core.csproj", "CnGalWebSite/CnGalWebSite.Core/"]
@@ -21,6 +22,7 @@ COPY ["CnGalWebSite/CnGalWebSite.Components/CnGalWebSite.Components.csproj", "Cn
 COPY ["CnGalWebSite/CnGalWebSite.DrawingBed.Helper/CnGalWebSite.DrawingBed.Helper.csproj", "CnGalWebSite/CnGalWebSite.DrawingBed.Helper/"]
 COPY ["CnGalWebSite/CnGalWebSite.DrawingBed.Models/CnGalWebSite.DrawingBed.Models.csproj", "CnGalWebSite/CnGalWebSite.DrawingBed.Models/"]
 COPY ["CnGalWebSite/CnGalWebSite.DataModel/CnGalWebSite.DataModel.csproj", "CnGalWebSite/CnGalWebSite.DataModel/"]
+COPY ["CnGalWebSite/CnGalWebSite.TimedTask.Models/CnGalWebSite.TimedTask.Models.csproj", "CnGalWebSite/CnGalWebSite.TimedTask.Models/"]
 COPY ["CnGalWebSite/CnGalWebSite.Helper/CnGalWebSite.Helper.csproj", "CnGalWebSite/CnGalWebSite.Helper/"]
 COPY ["CnGalWebSite/CnGalWebSite.PublicToolbox/CnGalWebSite.PublicToolbox.csproj", "CnGalWebSite/CnGalWebSite.PublicToolbox/"]
 COPY ["CnGalWebSite/CnGalWebSite.Shared.Service/CnGalWebSite.Shared.Service.csproj", "CnGalWebSite/CnGalWebSite.Shared.Service/"]

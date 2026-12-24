@@ -1,4 +1,4 @@
-using CnGalWebSite.APIServer.Application.Articles;
+﻿using CnGalWebSite.APIServer.Application.Articles;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
@@ -21,7 +21,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using NuGet.Packaging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,14 +36,13 @@ namespace CnGalWebSite.APIServer.Controllers
     [Route("api/thirdparties/[action]")]
     public class ThirdPartyAPIController : ControllerBase
     {
-        private readonly HttpClient _httpClient;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly IOptions<BilibiliOptions> _bilibiliOptions;
 
-        public ThirdPartyAPIController(HttpClient httpClient, IOptions<BilibiliOptions> bilibiliOptions)
+        public ThirdPartyAPIController(IHttpClientFactory httpClientFactory, IOptions<BilibiliOptions> bilibiliOptions)
         {
-            _httpClient = httpClient;
+            _httpClientFactory = httpClientFactory;
             _bilibiliOptions = bilibiliOptions;
-
         }
 
         /// <summary>
@@ -53,10 +51,10 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public async Task<ActionResult<string>> GetBilibiliVideoInfor([FromQuery]string id)
+        public async Task<ActionResult<string>> GetBilibiliVideoInfor([FromQuery] string id)
         {
-            SetCookie();
-            return await _httpClient.GetStringAsync($"http://api.bilibili.com/x/web-interface/view/detail?{(id[0] == 'B' || id[0] == 'b' ? $"bvid={id}" : $"aid={id.Replace("av","")}")}");
+            var url = $"http://api.bilibili.com/x/web-interface/view/detail?{(id[0] == 'B' || id[0] == 'b' ? $"bvid={id}" : $"aid={id.Replace("av", "")}")}";
+            return await GetBilibiliStringAsync(url);
         }
 
         /// <summary>
@@ -67,11 +65,11 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<string>>> GetBilibiliVideoImageImposition([FromQuery] string id)
         {
-            SetCookie();
-            var json = await _httpClient.GetStringAsync($"http://api.bilibili.com/pvideo?aid={(id[0] == 'B' || id[0] == 'b' ? id.ToBilibiliAid() : id.Replace("av", ""))}");
+            var url = $"http://api.bilibili.com/pvideo?aid={(id[0] == 'B' || id[0] == 'b' ? id.ToBilibiliAid() : id.Replace("av", ""))}";
+            var json = await GetBilibiliStringAsync(url);
             var result = JObject.Parse(json);
 
-            if (result["code"].ToObject<int>()==0)
+            if (result["code"].ToObject<int>() == 0)
             {
                 return result["data"]["image"].ToArray().Select(s => s.ToString()).ToList();
             }
@@ -80,11 +78,20 @@ namespace CnGalWebSite.APIServer.Controllers
                 return BadRequest(result["message"].ToString());
             }
         }
-        private void SetCookie()
+
+        private async Task<string> GetBilibiliStringAsync(string url)
         {
             var cookie = _bilibiliOptions.GetOptional(BilibiliOptions.SectionName).Cookie;
-            _httpClient.DefaultRequestHeaders.Remove("Cookie");
-            _httpClient.DefaultRequestHeaders.Add("Cookie", cookie);
+            var client = _httpClientFactory.CreateClient(Configuration.ApiHttpClients.ExternalRead);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (!string.IsNullOrWhiteSpace(cookie))
+            {
+                request.Headers.TryAddWithoutValidation("Cookie", cookie);
+            }
+
+            using var response = await client.SendAsync(request, HttpContext.RequestAborted);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync(HttpContext.RequestAborted);
         }
     }
 }

@@ -1,118 +1,182 @@
-using CnGalWebSite.Core.Services;
-using CnGalWebSite.DataModel.Model;
-using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
+﻿using CnGalWebSite.APIServer.Configuration;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
-using CnGalWebSite.RobotClient.DataModels.GPT;
+using Microsoft.Extensions.Options;
+using OpenAI;
+using System;
+using System.ClientModel;
+using System.ClientModel.Primitives;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.RateLimiting;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.APIServer.Application.GPT
 {
-    public class ChatGPTService:IChatGPTService
+    public class ChatGPTService : IChatGPTService
     {
-        private readonly IHttpService _httpService;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly IOptions<ChatGptOptions> _chatGptOptions;
-       
         private readonly ILogger<ChatGPTService> _logger;
 
- private static List<DateTime> _record = new List<DateTime>();
+        private static readonly Lock LimiterLock = new();
+        private static int _configuredPermitLimit;
+        private static SlidingWindowRateLimiter _rateLimiter;
 
-        private readonly JsonSerializerOptions _jsonOptions = new()
+        public ChatGPTService(
+            IHttpClientFactory httpClientFactory,
+            IOptions<ChatGptOptions> chatGptOptions,
+            ILogger<ChatGPTService> logger)
         {
-            PropertyNameCaseInsensitive = true,
-        };
-
-        public ChatGPTService(IHttpService httpService, IOptions<ChatGptOptions> chatGptOptions, ILogger<ChatGPTService> logger)
-        {
-            _httpService = httpService;
+            _httpClientFactory = httpClientFactory;
             _chatGptOptions = chatGptOptions;
             _logger = logger;
         }
 
-        public async Task< string > GetReply(string question)
+        private static bool TryAcquireRateLimit(int permitLimit)
         {
-            var _httpClient = await _httpService.GetClientAsync();
+            if (permitLimit <= 0)
+            {
+                return false;
+            }
+
+            SlidingWindowRateLimiter limiter;
+            lock (LimiterLock)
+            {
+                if (_rateLimiter == null || _configuredPermitLimit != permitLimit)
+                {
+                    _rateLimiter?.Dispose();
+                    _configuredPermitLimit = permitLimit;
+                    _rateLimiter = new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions
+                    {
+                        PermitLimit = permitLimit,
+                        Window = TimeSpan.FromMinutes(1),
+                        SegmentsPerWindow = 6,
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    });
+                }
+
+                limiter = _rateLimiter;
+            }
+
+            using var lease = limiter.AttemptAcquire(1);
+            return lease.IsAcquired;
+        }
+
+        public async Task<string> GetReply(string question)
+        {
             var chatGpt = _chatGptOptions.GetOptional(ChatGptOptions.SectionName);
-            _httpClient.DefaultRequestHeaders.Add("Authorization", "Bearer " + chatGpt.ApiKey);
+            var datetime = DateTime.Now.ToCstTime();
 
-
-            var datetime= DateTime.Now.ToCstTime();
-
-            //检查上限
-            if (_record.Count(s => s > datetime.AddMinutes(-1)) > chatGpt.GlobalRequestsPerMinute)
+            // 线程安全滑动窗口限流
+            if (!TryAcquireRateLimit(chatGpt.GlobalRequestsPerMinute))
             {
                 return "哀家累了呢~";
             }
-            //清理过期的记录
-            _record.RemoveAll(s => s < datetime.AddMinutes(-1));
 
-            //读取配置
             var sys = chatGpt.SystemMessageTemplate;
             var user = chatGpt.UserMessageTemplate;
-            var url = chatGpt.BaseAddress;
 
-            //替换文字
-            question = question.Replace("看板娘", "").Replace($"[@3257277748]", "");
-
-            //填充消息模板
+            question = (question ?? string.Empty).Replace("看板娘", "").Replace("[@3257277748]", "");
             sys = sys.Replace("{date}", datetime.ToString("yyyy年MM月dd日"));
             user = user.Replace("{question}", question);
 
-            //日志
-            _logger.LogInformation("向ChatGPT发送消息：{question}",question);
-            //添加记录
-            _record.Add(datetime);
+            _logger.LogInformation("向ChatGPT发送消息：{Question}", question);
 
-            var model = new ChatCompletionModel
+            try
             {
-                Messages = new List<ChatCompletionMessage>
+                var httpClient = _httpClientFactory.CreateClient(ApiHttpClients.Llm);
+                var clientOptions = new OpenAIClientOptions
                 {
-                    new ChatCompletionMessage
-                    {
-                        Role="system",
-                        Content=sys
-                    },
-                    new ChatCompletionMessage
-                    {
-                        Role="user",
-                        Content=user
-                    }
+                    Endpoint = BuildV1Endpoint(chatGpt.BaseAddress),
+                    Transport = new HttpClientPipelineTransport(httpClient),
+                    RetryPolicy = new ClientRetryPolicy(0),
+                    NetworkTimeout = Timeout.InfiniteTimeSpan,
+                };
+                clientOptions.AddPolicy(new BifrostThinkingPolicy(), PipelinePosition.PerCall);
+
+                var model = string.IsNullOrWhiteSpace(chatGpt.Model) ? "gpt-3.5-turbo" : chatGpt.Model;
+                var apiKey = string.IsNullOrWhiteSpace(chatGpt.ApiKey) ? "unused" : chatGpt.ApiKey;
+                using var chatClient = new OpenAIClient(new ApiKeyCredential(apiKey), clientOptions)
+                    .GetChatClient(model)
+                    .AsIChatClient();
+
+                var messages = new List<ChatMessage>
+                {
+                    new(ChatRole.System, sys),
+                    new(ChatRole.User, user),
+                };
+
+                var response = await chatClient.GetResponseAsync(messages);
+                var reply = response.Text;
+                if (string.IsNullOrWhiteSpace(reply))
+                {
+                    return null;
                 }
-            };
-            var json = JsonSerializer.Serialize(model);
-            var request = new HttpRequestMessage(HttpMethod.Post, url + "v1/chat/completions")
-            {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
-            };
-            request.Headers.TryAddWithoutValidation("x-bf-passthrough-extra-params", "true");
 
-            var response = await _httpClient.SendAsync(request);
-
-            if(!response.IsSuccessStatusCode)
+                _logger.LogInformation("收到ChatGPT的回复：{Reply}", reply);
+                return reply;
+            }
+            catch (Exception ex)
             {
+                _logger.LogError(ex, "请求 ChatGPT 回复失败");
                 return null;
             }
+        }
 
-            string jsonContent = response.Content.ReadAsStringAsync().Result;
-            var result= JsonSerializer.Deserialize<ChatResult>(jsonContent, _jsonOptions);
-
-            var reply = result?.Choices?.FirstOrDefault()?.Message?.Content;
-            if ( string.IsNullOrWhiteSpace(reply))
+        internal static Uri BuildV1Endpoint(string baseAddress)
+        {
+            var trimmed = (baseAddress ?? string.Empty).Trim().TrimEnd('/');
+            if (trimmed.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
             {
-                return null;
+                return new Uri(trimmed);
             }
 
-            _logger.LogInformation("收到ChatGPT的回复：{reply}", reply);
+            return new Uri($"{trimmed}/v1");
+        }
 
-            return reply;
+        /// <summary>
+        /// 兼容 Bifrost 网关：附加透传请求头并在标准小写 OpenAI 请求体中注入 thinking=disabled。
+        /// </summary>
+        private sealed class BifrostThinkingPolicy : PipelinePolicy
+        {
+            public override void Process(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+            {
+                ApplyBifrostHeadersAndPayload(message.Request);
+                ProcessNext(message, pipeline, currentIndex);
+            }
+
+            public override ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+            {
+                ApplyBifrostHeadersAndPayload(message.Request);
+                return ProcessNextAsync(message, pipeline, currentIndex);
+            }
+
+            private static void ApplyBifrostHeadersAndPayload(PipelineRequest request)
+            {
+                request.Headers.Set("x-bf-passthrough-extra-params", "true");
+
+                if (request.Content == null)
+                {
+                    return;
+                }
+
+                using var ms = new MemoryStream();
+                request.Content.WriteTo(ms);
+                var root = JsonNode.Parse(ms.ToArray()) as JsonObject;
+                if (root == null)
+                {
+                    return;
+                }
+
+                root["thinking"] = new JsonObject { ["type"] = "disabled" };
+                request.Content = BinaryContent.Create(BinaryData.FromBytes(Encoding.UTF8.GetBytes(root.ToJsonString())));
+            }
         }
     }
 }

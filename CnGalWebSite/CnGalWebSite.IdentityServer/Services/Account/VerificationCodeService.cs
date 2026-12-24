@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System.Security.Cryptography;
+using System.Threading.Tasks;
 using System;
 using Microsoft.EntityFrameworkCore;
 using CnGalWebSite.APIServer.DataReositories;
@@ -36,8 +37,8 @@ namespace CnGalWebSite.IdentityServer.Services.Account
                 throw new Exception("没有能够重新发送的验证码");
             }
 
-            //生成新的验证码
-            var random = new Random().Next(100000, 999999);
+            //使用密码学安全随机数生成新的验证码
+            var random = RandomNumberGenerator.GetInt32(100000, 1000000);
             while (true)
             {
                 code = await _verificationCodeRepository.FirstOrDefaultAsync(s => s.Code == random);
@@ -66,8 +67,8 @@ namespace CnGalWebSite.IdentityServer.Services.Account
                     break;
                 }
 
-                //该验证码正在使用 重新生成
-                random++;
+                //该验证码正在使用 重新随机生成
+                random = RandomNumberGenerator.GetInt32(100000, 1000000);
             }
 
             return random;

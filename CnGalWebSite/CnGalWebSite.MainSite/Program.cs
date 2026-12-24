@@ -1,9 +1,8 @@
-﻿using CnGalWebSite.HealthCheck.Models;
+﻿using CnGalWebSite.HealthCheck.Extensions;
 using CnGalWebSite.MainSite.Components;
 using CnGalWebSite.MainSite.Shared;
 using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.SDK.MainSite.AspNet.Extensions;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using CnGalWebSite.MainSite.Services;
 
@@ -30,7 +29,8 @@ builder.Services.AddMainSiteOidcAuthentication(builder.Configuration);
 builder.Services.AddMainSiteSdk(apiBaseAddress!, imageApiBaseAddress!, taskApiBaseAddress!);
 builder.Services.AddMainSiteSharedServices();
 builder.Services.AddHttpContextAccessor();
-//添加状态检查
+//添加真实IP与状态检查
+builder.Services.AddCnGalProxyHeaders();
 builder.Services.AddHealthChecks();
 builder.Services.AddScoped<CircuitHandler, IdleCircuitHandler>();
 builder.Services.AddScoped<CircuitHandler, KanbanEventCircuitHandler>();
@@ -69,14 +69,11 @@ app.Use(async (context, next) =>
 });
 
 //转发Ip
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-});
+app.UseForwardedHeaders();
 
 
 //添加状态检查终结点
-app.UseHealthChecks("/healthz", ServiceStatus.Options);
+app.UseCnGalHealthChecks();
 
 // 低风险安全响应头：不涉及 iframe 嵌入、CSP 与 HSTS，避免影响现有功能
 app.Use(async (context, next) =>
@@ -122,6 +119,21 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapMainSiteAuthenticationEndpoints();
+
+// 兼容旧版站内链接和书签，仅匹配这些固定路径，不拦截详情页。
+foreach (var (path, destination) in new[]
+{
+    ("/about", "/articles/index/767"),
+    ("/structure", "/articles/index/150"),
+    ("/privacy", "/articles/index/225"),
+    ("/updatelog", "/articles/index/766"),
+    ("/entries", "/search?Types=Entry"),
+    ("/articles", "/search?Types=Article")
+})
+{
+    app.MapMethods(path, [HttpMethods.Get, HttpMethods.Head], () => Results.LocalRedirect(destination, permanent: true));
+}
+
 app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(AssemblyMarker).Assembly)
     .AddInteractiveServerRenderMode()

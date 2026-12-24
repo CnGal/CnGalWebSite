@@ -9,7 +9,7 @@ using CnGalWebSite.IdentityServer.Models.ViewModels.Tokens;
 using CnGalWebSite.IdentityServer.Services.Account;
 using CnGalWebSite.IdentityServer.Services.Geetest;
 using CnGalWebSite.IdentityServer.Services.Messages;
-using IdentityModel;
+using Duende.IdentityModel;
 using IdentityServer4.Services;
 using IdentityServer4.Stores;
 using Microsoft.AspNetCore.Authentication;

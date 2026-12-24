@@ -47,6 +47,6 @@
         }
         connectionInfo.RemoteIpAddress = ip;
 
-        mobile = HttpContext.Request.IsMobileBrowser();
+        mobile = HttpContext.Request.Headers.UserAgent.ToString().IsMobileBrowser();
     }
 }

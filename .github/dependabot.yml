@@ -30,8 +30,6 @@ updates:
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
-      # 修复版 15.x 更换了许可证，且由 Cnblogs.IdentityServer4 间接引入
-      - dependency-name: AutoMapper
       # 0.x 小版本常有不兼容改动，升级时需一并确认服务端版本
       - dependency-name: Meilisearch
 

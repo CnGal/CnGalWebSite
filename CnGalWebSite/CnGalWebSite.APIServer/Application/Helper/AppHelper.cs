@@ -1,4 +1,4 @@
-using CnGalWebSite.APIServer.Application.Examines;
+﻿using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.DataModel.Helper;
@@ -9,7 +9,6 @@ using CnGalWebSite.DataModel.ViewModel.Others;
 using CnGalWebSite.DataModel.ViewModel.Search;
 using CnGalWebSite.Helper.Extensions;
 using Gt3_server_csharp_aspnetcoremvc_bypass.Controllers.Sdk;
-using IdentityModel;
 using Markdig;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +16,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using NETCore.MailKit.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -31,12 +29,10 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using static Microsoft.ApplicationInsights.MetricDimensionNames.TelemetryContext;
 using Operation = CnGalWebSite.DataModel.Model.Operation;
 using Microsoft.AspNetCore.Authentication;
 using CnGalWebSite.Core.Models;
 using HtmlAgilityPack;
-using NuGet.Versioning;
 
 namespace CnGalWebSite.APIServer.Application.Helper
 {
@@ -598,12 +594,21 @@ namespace CnGalWebSite.APIServer.Application.Helper
             sb = ProcBilibiliVideo(sb, text);
 
 
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak()
-                .UseFigures().Build();
-            var html = Markdown.ToHtml(sb.ToString(), pipeline);
+            var html = Markdown.ToHtml(sb.ToString(), FigureMarkdownPipeline);
             html = AddLazyLoading(html);
             return HtmlSanitizerHelper.Sanitize(html);
         }
+
+        internal static readonly MarkdownPipeline DefaultMarkdownPipeline = new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .UseSoftlineBreakAsHardlineBreak()
+            .Build();
+
+        private static readonly MarkdownPipeline FigureMarkdownPipeline = new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .UseSoftlineBreakAsHardlineBreak()
+            .UseFigures()
+            .Build();
 
         private string AddLazyLoading(string html)
         {

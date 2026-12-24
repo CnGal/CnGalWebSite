@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Using Include="CnGalWebSite.Extensions" />
+    <None Include="../CnGalWebSite.DrawingBed/appsettings.json" Link="Fixtures/DrawingBed/appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Remove="Fixtures/EditorHost/**" />
     <None Remove="Fixtures/EditorHost/bin/**;Fixtures/EditorHost/obj/**" />
   </ItemGroup>
@@ -21,22 +22,26 @@
     <ProjectReference Include="..\CnGalWebSite.Shared\CnGalWebSite.Shared.csproj" />
     <ProjectReference Include="..\CnGalWebSite.Helper\CnGalWebSite.Helper.csproj" />
     <ProjectReference Include="..\CnGalWebSite.APIServer\CnGalWebSite.APIServer.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.Expo\CnGalWebSite.Expo.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.Kanban.ChatGPT\CnGalWebSite.Kanban.ChatGPT.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.TimedTask\CnGalWebSite.TimedTask.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed\CnGalWebSite.DrawingBed.csproj" />
     <ProjectReference Include="..\CnGalWebSite.DrawingBed.Helper\CnGalWebSite.DrawingBed.Helper.csproj" />
     <ProjectReference Include="..\CnGalWebSite.IdentityServer\CnGalWebSite.IdentityServer.csproj" />
+    <ProjectReference Include="..\CnGalWebSite.IdentityServer.Admin.SSR\CnGalWebSite.IdentityServer.Admin.SSR.csproj" />
     <ProjectReference Include="..\CnGalWebSite.IdentityServer.EntityFramework\CnGalWebSite.IdentityServer.EntityFramework.csproj" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="Markdig" Version="0.43.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
-    <PackageReference Include="NUnit" Version="4.4.0" />
-    <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
-    <PackageReference Include="NUnit.Analyzers" Version="4.11.2">
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="NUnit.Analyzers">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Playwright.NUnit" Version="1.56.0" />
-    <PackageReference Include="coverlet.collector" Version="6.0.4">
+    <PackageReference Include="Microsoft.Playwright.NUnit" />
+    <PackageReference Include="coverlet.collector">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

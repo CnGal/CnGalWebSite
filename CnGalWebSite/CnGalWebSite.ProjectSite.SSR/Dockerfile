@@ -9,6 +9,7 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+COPY ["CnGalWebSite/Directory.Build.props", "CnGalWebSite/Directory.Packages.props", "CnGalWebSite/"]
 COPY ["CnGalWebSite/CnGalWebSite.ProjectSite.SSR/CnGalWebSite.ProjectSite.SSR.csproj", "CnGalWebSite/CnGalWebSite.ProjectSite.SSR/"]
 COPY ["CnGalWebSite/CnGalWebSite.ProjectSite.Shared/CnGalWebSite.ProjectSite.Shared.csproj", "CnGalWebSite/CnGalWebSite.ProjectSite.Shared/"]
 COPY ["CnGalWebSite/CnGalWebSite.Components/CnGalWebSite.Components.csproj", "CnGalWebSite/CnGalWebSite.Components/"]

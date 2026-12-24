@@ -1,5 +1,5 @@
-﻿using CnGalWebSite.Core.Services;
-using CnGalWebSite.EventBus.Services;
+﻿using CnGalWebSite.EventBus.Services;
+using System.Threading.Tasks;
 
 namespace CnGalWebSite.ProjectSite.API.Services.Notices
 {
@@ -16,11 +16,11 @@ namespace CnGalWebSite.ProjectSite.API.Services.Notices
             _logger = logger;
         }
 
-        public void PutNotice(string notice)
+        public async Task PutNoticeAsync(string notice)
         {
             try
             {
-                _eventBusService.SendQQGroupMessage(new EventBus.Models.QQGroupMessageModel
+                await _eventBusService.SendQQGroupMessageAsync(new EventBus.Models.QQGroupMessageModel
                 {
                     GroupId = long.Parse(_configuration["NoticeQQGroup"]),
                     Message = notice
@@ -31,6 +31,5 @@ namespace CnGalWebSite.ProjectSite.API.Services.Notices
                 _logger.LogError(ex, "发送通知失败");
             }
         }
-
     }
 }

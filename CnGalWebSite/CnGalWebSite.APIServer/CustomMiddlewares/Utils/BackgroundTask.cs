@@ -1,16 +1,11 @@
-using CnGalWebSite.APIServer.Application.Tasks;
+﻿using CnGalWebSite.APIServer.Application.Tasks;
 using CnGalWebSite.APIServer.Application.TimedTasks;
-using CnGalWebSite.APIServer.DataReositories;
-using CnGalWebSite.DataModel.Helper;
-using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.EventBus.Models;
 using CnGalWebSite.EventBus.Services;
-using CnGalWebSite.TimedTask.Models.DataModels;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
-using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,7 +13,6 @@ namespace CnGalWebSite.APIServer.Application.BackgroundTasks
 {
     public class BackgroundTask : BackgroundService
     {
-
         private readonly IServiceProvider _serviceProvider;
 
         public BackgroundTask(IServiceProvider serviceProvider)
@@ -29,69 +23,55 @@ namespace CnGalWebSite.APIServer.Application.BackgroundTasks
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             using var scope = _serviceProvider.CreateScope();
-            var _logger = scope.ServiceProvider.GetRequiredService<ILogger<BackgroundTask>>();
-            var _applicationLifetime = scope.ServiceProvider.GetRequiredService<IHostApplicationLifetime>();
-            var _backgroundTaskService = scope.ServiceProvider.GetRequiredService<IBackgroundTaskService>();
-            ConcurrentQueue<RunTimedTaskModel> _queue = new ConcurrentQueue<RunTimedTaskModel>();
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<BackgroundTask>>();
+            var backgroundTaskService = scope.ServiceProvider.GetRequiredService<IBackgroundTaskService>();
+            var eventBus = scope.ServiceProvider.GetRequiredService<IEventBusService>();
 
+            async Task HandleTaskAsync(RunTimedTaskModel model)
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                await using var taskScope = _serviceProvider.CreateAsyncScope();
+                var taskService = taskScope.ServiceProvider.GetRequiredService<ITimedTaskService>();
+                // RabbitMQ 预取数为 1，执行完成后才返回并确认消息。
+                await taskService.RunTimedTask(model);
+            }
+
+            // RPC 客户端由 CallRpcAsync 按需初始化，不应阻塞消费或导致重复订阅。
+            var delaySeconds = 5;
             try
             {
-
-                _logger.LogInformation("启动后台任务");
-
-                try
-                {
-                    var _eventBusService = scope.ServiceProvider.GetRequiredService<IEventBusService>();
-                    // 定时任务
-                    _eventBusService.RecieveRunTimedTask(_queue.Enqueue);
-
-                    // RPC远程过程调用 客户端
-                    _eventBusService.InitRpcClient();
-                    _logger.LogInformation("Event bus enabled for background tasks");
-                }
-                catch (ConfigurationException ex)
-                {
-                    _logger.LogWarning(ex,
-                        "Event bus disabled due to configuration error in section {Section}; timed-task consumer and RPC client were not initialized",
-                        ex.Section);
-                }
-
                 while (!stoppingToken.IsCancellationRequested)
                 {
-                    _backgroundTaskService.Runing();
-
-                    if (!_queue.TryDequeue(out RunTimedTaskModel model))
+                    try
                     {
-                        await Task.Delay(100, stoppingToken);
+                        await eventBus.RecieveRunTimedTaskAsync(HandleTaskAsync, stoppingToken);
+                        break;
                     }
-                    else
+                    catch (ConfigurationException ex)
                     {
-                        try
-                        {
-                            using var taskScope = _serviceProvider.CreateScope();
-                            var taskService = taskScope.ServiceProvider.GetRequiredService<ITimedTaskService>();
-                            await taskService.RunTimedTask(model);
-                        }
-                        catch (ConfigurationException ex)
-                        {
-                            _logger.LogWarning("Skipping task due to configuration: {Section}", ex.Section);
-                        }
+                        logger.LogWarning(ex, "定时任务未启用，请检查配置 {Section}", ex.Section);
+                        return;
+                    }
+                    catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+                    {
+                        logger.LogWarning(ex, "订阅定时任务失败，将在 {DelaySeconds} 秒后重试", delaySeconds);
+                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
+                        delaySeconds = Math.Min(delaySeconds * 2, 30);
                     }
                 }
 
+                stoppingToken.ThrowIfCancellationRequested();
+                backgroundTaskService.Runing();
+                logger.LogInformation("定时任务订阅成功");
+                await Task.Delay(Timeout.Infinite, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
             }
-            catch (Exception ex) when (ex is not ConfigurationException)
+            finally
             {
-                _logger.LogError(ex, "后台任务异常");
-                //关闭
-                //_applicationLifetime.StopApplication();
-                //错误处理
-                _backgroundTaskService.Fail();
+                backgroundTaskService.Fail();
             }
         }
-
     }
 }

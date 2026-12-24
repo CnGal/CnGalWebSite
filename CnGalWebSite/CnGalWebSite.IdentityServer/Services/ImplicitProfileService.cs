@@ -1,6 +1,6 @@
 ﻿
 using CnGalWebSite.IdentityServer.Models.DataModels.Account;
-using IdentityModel;
+using Duende.IdentityModel;
 using IdentityServer4.Models;
 using IdentityServer4.Services;
 using Microsoft.AspNetCore.Identity;

@@ -7,7 +7,7 @@ using COSXML.Transfer;
 using System.Security.AccessControl;
 using System.Security.Policy;
 using Aliyun.OSS;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using CnGalWebSite.DrawingBed.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +21,6 @@ namespace CnGalWebSite.DrawingBed.Services
         private readonly AliyunOssOptions _aliyunOptions;
         private readonly TencentCosOptions _tencentOptions;
         private readonly TucangCcOptions _tucangOptions;
-        private readonly HttpClient _httpClient;
         private readonly IHttpClientFactory _httpClientFactory;
 
         private string _aliyunBucketName;
@@ -31,13 +30,12 @@ namespace CnGalWebSite.DrawingBed.Services
 
         public UploadService(ILogger<UploadService> logger, IOptions<AliyunOssOptions> aliyunOptions,
             IOptions<TencentCosOptions> tencentOptions, IOptions<TucangCcOptions> tucangOptions,
-            HttpClient httpClient, IHttpClientFactory httpClientFactory)
+            IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
             _aliyunOptions = aliyunOptions.Value;
             _tencentOptions = tencentOptions.Value;
             _tucangOptions = tucangOptions.Value;
-            _httpClient = httpClient;
             _httpClientFactory = httpClientFactory;
 
             InitTencentOSS();
@@ -148,7 +146,8 @@ namespace CnGalWebSite.DrawingBed.Services
             try
             {
                 using var content = new MultipartFormDataContent();
-                using var fileContent = new StreamContent(File.OpenRead(filePath));
+                await using var fileStream = File.OpenRead(filePath);
+                using var fileContent = new StreamContent(fileStream);
 
                 var extension = Path.GetExtension(filePath).ToLowerInvariant();
                 var mimeType = UploadFilePolicy.GetImageContentType(extension);
@@ -160,15 +159,16 @@ namespace CnGalWebSite.DrawingBed.Services
                     fileName: Path.GetFileNameWithoutExtension(uploadName) + extension);
                 content.Add(new StringContent(_tucangOptions.ApiToken), "token");
 
-                var response = await _httpClient.PostAsync(_tucangOptions.UploadUrl, content);
+                var uploadClient = _httpClientFactory.CreateClient(DrawingBedHttpClients.TucangUpload);
+                using var response = await uploadClient.PostAsync(_tucangOptions.UploadUrl, content);
 
                 var newUploadResults = await response.Content.ReadAsStringAsync();
-                var result = JObject.Parse(newUploadResults);
+                var result = JsonNode.Parse(newUploadResults);
 
-                if (result["code"].ToObject<int>() == 200)
+                if (result["code"].GetValue<int>() == 200)
                 {
 
-                    var url = $"{_tucangOptions.PublicBaseAddress}{result["data"]["url"].ToObject<string>().Split('/').LastOrDefault()}";
+                    var url = $"{_tucangOptions.PublicBaseAddress}{result["data"]["url"].GetValue<string>().Split('/').LastOrDefault()}";
                     using var checkClient = _httpClientFactory.CreateClient("safeOutbound");
                     using var checkRequest = new HttpRequestMessage(HttpMethod.Head, url);
                     using var checkResponse = await checkClient.SendAsync(checkRequest, HttpCompletionOption.ResponseHeadersRead);
@@ -187,7 +187,7 @@ namespace CnGalWebSite.DrawingBed.Services
                 }
                 else
                 {
-                    _logger.LogError("转存图片失败，接口返回代码：{code}，消息：{msg}，图片：{filePath}", result["code"].ToObject<int>(), result["msg"].ToObject<string>(), filePath);
+                    _logger.LogError("转存图片失败，接口返回代码：{code}，消息：{msg}，图片：{filePath}", result["code"].GetValue<int>(), result["msg"]?.GetValue<string>(), filePath);
                     throw new Exception("转存图片失败");
                 }
 

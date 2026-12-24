@@ -118,69 +118,94 @@ namespace CnGalWebSite.Extensions
 
 
         /// <summary>
+        /// 按 RFC 4180 转义 CSV 单元格，并对以 =/+/-/@ 开头的潜在表格公式注入增加前置单引号防护。
+        /// </summary>
+        private static string EscapeCsvCell(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return "\"\"";
+            }
+
+            if (text[0] is '=' or '+' or '-' or '@')
+            {
+                text = "'" + text;
+            }
+
+            return "\"" + text.Replace("\"", "\"\"") + "\"";
+        }
+
+        /// <summary>
         /// Using a bit of reflection to build up the strings.
         /// </summary>
         public static string ToCsvHeader(this object obj)
         {
-            Type type = obj.GetType();
+            var type = obj.GetType();
             var properties = type.GetProperties(BindingFlags.DeclaredOnly |
                                            BindingFlags.Public |
                                            BindingFlags.Instance);
 
-            string result = string.Empty;
-            Array.ForEach(properties, prop =>
+            var sb = new StringBuilder();
+            for (var i = 0; i < properties.Length; i++)
             {
-                result += "\"" + (GetDisplayName(type, prop.Name) ?? prop.Name) + "\"" + ",";
-            });
+                if (i > 0)
+                {
+                    sb.Append(',');
+                }
+                sb.Append(EscapeCsvCell(GetDisplayName(type, properties[i].Name) ?? properties[i].Name));
+            }
 
-            return (!string.IsNullOrEmpty(result) ? result.Substring(0, result.Length - 1) : result);
+            return sb.ToString();
         }
 
         /// <summary>
-        /// 转换csv
+        /// 转换csv（符合 RFC 4180 引号/换行转义与公式注入防护）
         /// </summary>
         /// <param name="obj"></param>
         /// <returns></returns>
         public static string ToCsvRow(this object obj)
         {
-            Type type = obj.GetType();
+            var type = obj.GetType();
             var properties = type.GetProperties(BindingFlags.DeclaredOnly |
                                            BindingFlags.Public |
                                            BindingFlags.Instance);
 
-            string result = string.Empty;
-            Array.ForEach(properties, prop =>
+            var sb = new StringBuilder();
+            for (var i = 0; i < properties.Length; i++)
             {
+                if (i > 0)
+                {
+                    sb.Append(',');
+                }
+
+                var prop = properties[i];
                 var value = prop.GetValue(obj, null);
 
                 if (prop.PropertyType == typeof(string))
                 {
-                    value = "\"" + value + "\"";
+                    sb.Append(EscapeCsvCell(value as string));
                 }
                 else if (prop.PropertyType.IsEnum)
                 {
-                    value = "\"" + ((Enum)value).GetDisplayName() + "\"";
+                    sb.Append(EscapeCsvCell(value != null ? ((Enum)value).GetDisplayName() : string.Empty));
                 }
                 else if (prop.PropertyType == typeof(DateTime) || prop.PropertyType == typeof(DateTime?))
                 {
                     if (value != null)
                     {
-                        if (prop.Name == "Birthday")
-                        {
-                            value = "\"" + ((DateTime)value).ToString("M") + "\"";
-                        }
-                        else
-                        {
-                            value = "\"" + ((DateTime)value).ToString("yyyy-MM-dd") + "\"";
-                        }
+                        var formatted = prop.Name == "Birthday"
+                            ? ((DateTime)value).ToString("M")
+                            : ((DateTime)value).ToString("yyyy-MM-dd");
+                        sb.Append(EscapeCsvCell(formatted));
                     }
                 }
+                else if (value != null)
+                {
+                    sb.Append(value);
+                }
+            }
 
-                result += value + ",";
-
-            });
-
-            return (!string.IsNullOrEmpty(result) ? result.Substring(0, result.Length - 1) : result);
+            return sb.ToString();
         }
     }
 }

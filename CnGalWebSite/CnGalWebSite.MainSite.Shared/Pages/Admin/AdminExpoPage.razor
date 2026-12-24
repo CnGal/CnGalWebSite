@@ -10,6 +10,7 @@
 @implements IDisposable
 @using CnGalWebSite.Core.Models
 @using CnGalWebSite.DataModel.ViewModel.Expo
+@using CnGalWebSite.MainSite.Shared.Components.Features.Admin.Expo
 @using CnGalWebSite.SDK.MainSite.Models
 
 <CgPageMeta Title="展会管理" />
@@ -71,7 +72,7 @@
                     <CgDataTableColumn TItem="ExpoActivityOverviewModel" TSort="ExpoActivitySortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditActivityAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <button type="button" class="admin-action-btn admin-action-btn--edit" title="编辑" aria-label="编辑活动" @onclick="() => OnEditActivityAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -101,7 +102,7 @@
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="图片" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.Image))
-                            { <img src="@item.Image" alt="票根图片" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                            { <img src="@item.Image" alt="票根图片" style="width: 32px; height: 32px; object-fit: contain;" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="状态" SortField="ExpoTicketSortField.Hidden" Value="item => item.Hidden">
@@ -115,10 +116,11 @@
                             @item.CreateTime.ToString("yyyy-MM-dd HH:mm")
                         </ChildContent>
                     </CgDataTableColumn>
-                    <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="操作" Sortable="false" Width="60px">
+                    <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="操作" Sortable="false" Width="96px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditTicketAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <button type="button" class="admin-action-btn admin-action-btn--link" title="分享链接" aria-label="查看票根分享链接" @onclick="() => OnShowTicketShareLinkAsync(item)"><CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" /></button>
+                                <button type="button" class="admin-action-btn admin-action-btn--edit" title="编辑" aria-label="编辑票根" @onclick="() => OnEditTicketAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -151,7 +153,7 @@
 
 @* ─── 活动编辑弹窗 ─── *@
 
-<CgModal IsOpen="_showActivityModal" OnClose="() => _showActivityModal = false" Title="@(_isNewActivity ? "添加活动" : "编辑活动")">
+<CgModal IsOpen="_showActivityModal" Width="720px" OnClose="CloseActivityModal" Title="@(_isNewActivity ? "添加活动" : "编辑活动")">
     <ChildContent>
         <CgFormSection Flat>
             @if (_activityEditModel != null)
@@ -174,6 +176,75 @@
                 <CgFormGroup Label="是否隐藏">
                     <CgCheckbox @bind-Value="_activityEditModel.Hidden" Label="隐藏此活动" />
                 </CgFormGroup>
+
+                @if (!_isNewActivity && _activityEditModel.Id > 0)
+                {
+                    <hr class="admin-expo-section-divider" />
+                    <div class="admin-expo-subtable-header">
+                        <h4 class="admin-expo-subtable-title">关联票根（@_activityEditModel.Tickets.Count）</h4>
+                    </div>
+
+                    @if (_activityEditModel.Tickets.Count > 0)
+                    {
+                        <div class="admin-expo-ticket-table-wrap">
+                            <table class="admin-mini-table">
+                                <thead>
+                                    <tr>
+                                        <th>编号</th>
+                                        <th>昵称</th>
+                                        <th>座位信息</th>
+                                        <th>状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ticket in _activityEditModel.Tickets)
+                                    {
+                                        var isToggling = _togglingTicketIds.Contains(ticket.Id);
+                                        <tr @key="ticket.Id">
+                                            <td>@(ticket.Number != 0 ? $"#{ticket.Number}" : "-")</td>
+                                            <td>@(string.IsNullOrWhiteSpace(ticket.Nickname) ? "-" : ticket.Nickname)</td>
+                                            <td>@(string.IsNullOrWhiteSpace(ticket.SeatInfo) ? "-" : ticket.SeatInfo)</td>
+                                            <td>
+                                                @if (ticket.Hidden)
+                                                {
+                                                    <span class="admin-badge admin-badge--hidden">已隐藏</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="admin-badge admin-badge--visible">可见</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="admin-actions">
+                                                    <button type="button"
+                                                            class="admin-action-btn admin-action-btn--link"
+                                                            title="分享链接"
+                                                            aria-label="查看票根分享链接"
+                                                            @onclick="() => OnShowActivityTicketShareLinkAsync(ticket)">
+                                                        <CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" />
+                                                    </button>
+                                                    <button type="button"
+                                                            class="admin-action-btn @(ticket.Hidden ? "admin-action-btn--show" : "admin-action-btn--hide")"
+                                                            title="@(ticket.Hidden ? "显示票根" : "隐藏票根")"
+                                                            aria-label="@(ticket.Hidden ? "显示票根" : "隐藏票根")"
+                                                            disabled="@isToggling"
+                                                            @onclick="() => ToggleActivityTicketVisibilityAsync(ticket)">
+                                                        <CgMdiIcon Name="@(ticket.Hidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" aria-hidden="true" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="admin-expo-empty-tickets">暂无关联票根</p>
+                    }
+                }
             }
             else
             {
@@ -186,7 +257,7 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showActivityModal = false">取消</CgButton>
+            <CgButton Variant="secondary" OnClick="CloseActivityModal">取消</CgButton>
             <CgButton Variant="primary" Async OnClick="SaveActivityAsync">保存</CgButton>
         </div>
     </Footer>
@@ -194,7 +265,7 @@
 
 @* ─── 票根编辑弹窗 ─── *@
 
-<CgModal IsOpen="_showTicketModal" OnClose="() => _showTicketModal = false" Title="@(_isNewTicket ? "添加票根" : "编辑票根")">
+<CgModal IsOpen="_showTicketModal" Width="640px" OnClose="CloseTicketModal" Title="@(_isNewTicket ? "添加票根" : "编辑票根")">
     <ChildContent>
         <CgFormSection Flat>
             @if (_ticketEditModel != null)
@@ -229,8 +300,28 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showTicketModal = false">取消</CgButton>
+            <CgButton Variant="secondary" OnClick="CloseTicketModal">取消</CgButton>
             <CgButton Variant="primary" Async OnClick="SaveTicketAsync">保存</CgButton>
+        </div>
+    </Footer>
+</CgModal>
+
+@* ─── 票根分享链接弹窗（置于其他弹窗之后，保证原生顶层叠放顺序在上） ─── *@
+
+<CgModal IsOpen="_showShareLinkModal" Width="640px" OnClose="CloseShareLinkModal" Title="票根分享链接">
+    <ChildContent>
+        <AdminExpoTicketShareCard ShareLink="_shareLinkModel"
+                                  IsLoading="_shareLinkLoading"
+                                  ErrorMessage="@_shareLinkError"
+                                  IsHidden="_shareLinkTicketHidden" />
+    </ChildContent>
+    <Footer>
+        <div class="admin-modal-footer">
+            <CgButton Variant="outline" Disabled="_shareLinkLoading" OnClick="RefreshShareLinkModalAsync">
+                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                刷新链接
+            </CgButton>
+            <CgButton Variant="secondary" OnClick="CloseShareLinkModal">关闭</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -242,9 +333,21 @@
     private bool _showActivityModal;
     private bool _isNewActivity;
     private ExpoActivityEditModel? _activityEditModel;
+    private long _activityModalRequestVersion;
+    private readonly HashSet<long> _togglingTicketIds = [];
+
     private bool _showTicketModal;
     private bool _isNewTicket;
     private ExpoTicketEditModel? _ticketEditModel;
+    private long _ticketModalRequestVersion;
+
+    private bool _showShareLinkModal;
+    private long _shareLinkTicketId;
+    private bool _shareLinkTicketHidden;
+    private ExpoTicketShareLinkModel? _shareLinkModel;
+    private bool _shareLinkLoading;
+    private string? _shareLinkError;
+    private long _shareLinkModalRequestVersion;
 
     private readonly IReadOnlyList<CgTabItem> _tabs =
     [
@@ -277,22 +380,26 @@
 
     // ─── 活动 CRUD ───
 
-    private async Task OnCreateActivityAsync()
+    private Task OnCreateActivityAsync()
     {
+        _activityModalRequestVersion++;
         _isNewActivity = true;
         _activityEditModel = new ExpoActivityEditModel();
         _showActivityModal = true;
-        await Task.CompletedTask;
+        return Task.CompletedTask;
     }
 
     private async Task OnEditActivityAsync(ExpoActivityOverviewModel model)
     {
+        var version = ++_activityModalRequestVersion;
         _isNewActivity = false;
         _activityEditModel = null;
         _showActivityModal = true;
         StateHasChanged();
 
         var result = await AdminQueryService.GetExpoActivityEditAsync(model.Id, _cts.Token);
+        if (version != _activityModalRequestVersion) return;
+
         if (result.Success && result.Data != null)
         {
             _activityEditModel = result.Data;
@@ -303,6 +410,12 @@
             ToastService.Show(result.Error?.Message ?? "获取详情失败", variant: "error");
             _showActivityModal = false;
         }
+    }
+
+    private void CloseActivityModal()
+    {
+        _activityModalRequestVersion++;
+        _showActivityModal = false;
     }
 
     private async Task SaveActivityAsync()
@@ -322,34 +435,76 @@
         }
     }
 
+    private async Task ToggleActivityTicketVisibilityAsync(ExpoTicketEditModel ticket)
+    {
+        if (!_togglingTicketIds.Add(ticket.Id)) return;
+
+        ticket.Hidden = !ticket.Hidden;
+        StateHasChanged();
+        try
+        {
+            var result = await AdminCommandService.EditExpoTicketAsync(ticket, _cts.Token);
+            if (result.Success)
+            {
+                ToastService.Show($"票根已{(ticket.Hidden ? "隐藏" : "显示")}", variant: "success");
+                if (_ticketTable != null) await _ticketTable.RefreshAsync();
+            }
+            else
+            {
+                ticket.Hidden = !ticket.Hidden;
+                ToastService.Show(result.Error?.Message ?? "切换票根状态失败", variant: "error");
+            }
+        }
+        catch
+        {
+            ticket.Hidden = !ticket.Hidden;
+            ToastService.Show("切换票根状态失败", variant: "error");
+        }
+        finally
+        {
+            _togglingTicketIds.Remove(ticket.Id);
+            StateHasChanged();
+        }
+    }
+
     // ─── 票根 CRUD ───
 
-    private async Task OnCreateTicketAsync()
+    private Task OnCreateTicketAsync()
     {
+        _ticketModalRequestVersion++;
         _isNewTicket = true;
         _ticketEditModel = new ExpoTicketEditModel();
         _showTicketModal = true;
-        await Task.CompletedTask;
+        return Task.CompletedTask;
     }
 
     private async Task OnEditTicketAsync(ExpoTicketOverviewModel model)
     {
+        var version = ++_ticketModalRequestVersion;
         _isNewTicket = false;
         _ticketEditModel = null;
         _showTicketModal = true;
         StateHasChanged();
 
-        var result = await AdminQueryService.GetExpoTicketEditAsync(model.Id, _cts.Token);
-        if (result.Success && result.Data != null)
+        var editResult = await AdminQueryService.GetExpoTicketEditAsync(model.Id, _cts.Token);
+        if (version != _ticketModalRequestVersion) return;
+
+        if (editResult.Success && editResult.Data != null)
         {
-            _ticketEditModel = result.Data;
+            _ticketEditModel = editResult.Data;
             StateHasChanged();
         }
         else
         {
-            ToastService.Show(result.Error?.Message ?? "获取详情失败", variant: "error");
+            ToastService.Show(editResult.Error?.Message ?? "获取详情失败", variant: "error");
             _showTicketModal = false;
         }
+    }
+
+    private void CloseTicketModal()
+    {
+        _ticketModalRequestVersion++;
+        _showTicketModal = false;
     }
 
     private async Task SaveTicketAsync()
@@ -367,6 +522,64 @@
         {
             ToastService.Show(result.Error?.Message ?? "保存失败", variant: "error");
         }
+    }
+
+    // ─── 票根分享链接弹窗 ───
+
+    private Task OnShowTicketShareLinkAsync(ExpoTicketOverviewModel model)
+        => OpenShareLinkModalAsync(model.Id, model.Hidden);
+
+    private Task OnShowActivityTicketShareLinkAsync(ExpoTicketEditModel ticket)
+        => OpenShareLinkModalAsync(ticket.Id, ticket.Hidden || (_activityEditModel?.Hidden ?? false));
+
+    private async Task OpenShareLinkModalAsync(long ticketId, bool isHidden)
+    {
+        _shareLinkTicketId = ticketId;
+        _shareLinkTicketHidden = isHidden;
+        _showShareLinkModal = true;
+        await LoadShareLinkModalAsync(showSuccessToast: false);
+    }
+
+    private Task RefreshShareLinkModalAsync()
+        => LoadShareLinkModalAsync(showSuccessToast: true);
+
+    private async Task LoadShareLinkModalAsync(bool showSuccessToast)
+    {
+        if (_shareLinkTicketId <= 0) return;
+
+        var version = ++_shareLinkModalRequestVersion;
+        _shareLinkLoading = true;
+        _shareLinkError = null;
+        if (!showSuccessToast)
+        {
+            _shareLinkModel = null;
+        }
+        StateHasChanged();
+
+        var result = await AdminQueryService.GenerateExpoTicketShareLinkAsync(_shareLinkTicketId, _cts.Token);
+        if (version != _shareLinkModalRequestVersion) return;
+
+        _shareLinkLoading = false;
+        if (result.Success && result.Data != null)
+        {
+            _shareLinkModel = result.Data;
+            _shareLinkError = null;
+            if (showSuccessToast)
+            {
+                ToastService.Show("票根分享链接已刷新", variant: "success");
+            }
+        }
+        else
+        {
+            _shareLinkError = result.Error?.Message ?? "生成票根分享链接失败";
+        }
+        StateHasChanged();
+    }
+
+    private void CloseShareLinkModal()
+    {
+        _shareLinkModalRequestVersion++;
+        _showShareLinkModal = false;
     }
 
     public void Dispose()

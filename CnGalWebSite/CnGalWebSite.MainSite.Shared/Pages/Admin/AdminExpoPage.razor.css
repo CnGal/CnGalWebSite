@@ -1,0 +1,32 @@
+.admin-expo-section-divider {
+    border: none;
+    border-top: 1px solid var(--cg-color-border);
+    margin: var(--cg-spacing-5) 0 var(--cg-spacing-4);
+}
+
+.admin-expo-subtable-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--cg-spacing-3);
+}
+
+.admin-expo-subtable-title {
+    margin: 0;
+    font-size: var(--cg-font-size-md);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-text);
+}
+
+.admin-expo-ticket-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+}
+
+.admin-expo-empty-tickets {
+    margin: 0;
+    padding: var(--cg-spacing-3) 0;
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-muted);
+}

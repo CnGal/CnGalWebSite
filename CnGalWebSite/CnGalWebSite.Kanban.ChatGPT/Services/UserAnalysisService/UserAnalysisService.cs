@@ -1,17 +1,15 @@
-﻿using CnGalWebSite.Core.Services;
-using CnGalWebSite.Kanban.ChatGPT.Configuration;
+﻿using CnGalWebSite.Kanban.ChatGPT.Configuration;
 using CnGalWebSite.Kanban.ChatGPT.Models.GPT;
-using CnGalWebSite.Kanban.ChatGPT.Models.UserAnalysis;
 using CnGalWebSite.Kanban.ChatGPT.Models.UserProfile;
 using CnGalWebSite.Kanban.ChatGPT.Services.ChatGPTService;
+using CnGalWebSite.Kanban.ChatGPT.Services.Storage;
 using CnGalWebSite.Kanban.ChatGPT.Services.UserProfileService;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -24,24 +22,27 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.UserAnalysisService
     {
         private readonly ILogger<UserAnalysisService> _logger;
         private readonly ChatGptOptions _chatGptOptions;
-        private readonly HttpClient _httpClient;
+        private readonly IKanbanChatClientFactory _chatClientFactory;
         private readonly IUserProfileService _userProfileService;
-        private readonly IFunctionCallingService _functionCallingService;
+        private readonly IPersistentStorage? _persistentStorage;
 
         private readonly JsonSerializerOptions _jsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,
         };
 
-        public UserAnalysisService(ILogger<UserAnalysisService> logger, IOptions<ChatGptOptions> chatGptOptions,
-            IHttpService httpService, IUserProfileService userProfileService, IFunctionCallingService functionCallingService)
+        public UserAnalysisService(
+            ILogger<UserAnalysisService> logger,
+            IOptions<ChatGptOptions> chatGptOptions,
+            IKanbanChatClientFactory chatClientFactory,
+            IUserProfileService userProfileService,
+            IPersistentStorage? persistentStorage = null)
         {
             _logger = logger;
             _chatGptOptions = chatGptOptions.Value;
             _userProfileService = userProfileService;
-            _functionCallingService = functionCallingService;
-
-            _httpClient = httpService.GetClientAsync().GetAwaiter().GetResult();
+            _persistentStorage = persistentStorage;
+            _chatClientFactory = chatClientFactory;
         }
 
         /// <summary>
@@ -221,13 +222,25 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.UserAnalysisService
         {
             try
             {
+                if (_persistentStorage == null)
+                {
+                    return;
+                }
+
+                const string prefix = "user_profile_";
                 _logger.LogInformation("开始批量执行用户数据生命周期管理");
 
-                // 注意：这里需要根据实际的用户存储机制来获取所有用户ID
-                // 由于当前的IUserProfileService接口没有提供获取所有用户的方法
-                // 这里仅做示例实现，实际使用时需要添加相应的方法
+                var keys = await _persistentStorage.ListKeysAsync(prefix);
+                foreach (var key in keys)
+                {
+                    var userId = key[prefix.Length..];
+                    if (!string.IsNullOrWhiteSpace(userId))
+                    {
+                        await PerformUserLifecycleManagementAsync(userId);
+                    }
+                }
 
-                _logger.LogInformation("批量用户数据生命周期管理完成（当前为示例实现）");
+                _logger.LogInformation("批量用户数据生命周期管理完成，共处理 {Count} 位用户", keys.Count);
             }
             catch (Exception ex)
             {
@@ -319,51 +332,38 @@ namespace CnGalWebSite.Kanban.ChatGPT.Services.UserAnalysisService
 
 **重要**：只返回JSON，不要其他解释文字。确保数据质量高且无冗余。";
 
-                var fusionMessages = new List<ChatCompletionMessage>
+                var fusionMessages = new List<ChatMessage>
                 {
-                    new() { Role = "system", Content = "你是一个专业的数据融合分析师，专注于输出高质量、无冗余的用户档案。" },
-                    new() { Role = "user", Content = fusePrompt }
+                    new(ChatRole.System, "你是一个专业的数据融合分析师，专注于输出高质量、无冗余的用户档案。"),
+                    new(ChatRole.User, fusePrompt)
                 };
 
-                var fusionRequest = new ChatCompletionModel
-                {
-                    Model = _chatGptOptions.Model,
-                    Messages = fusionMessages,
-                    temperature = 0.1
-                };
+                using var chatClient = _chatClientFactory.CreateChatClient();
+                var chatOptions = DeepSeekCompatibilityPolicy.CreateChatOptions(_chatGptOptions.Model, 0.1f);
+                var fusionResponse = await chatClient.GetResponseAsync(fusionMessages, chatOptions);
 
-                var fusionResponse = await _httpClient.PostAsJsonAsync(_chatGptOptions.BaseAddress.TrimEnd('/') + "/v1/chat/completions", fusionRequest);
-
-                if (!fusionResponse.IsSuccessStatusCode)
-                {
-                    _logger.LogWarning("AI数据融合请求失败：{status}", fusionResponse.StatusCode);
-                    return null;
-                }
-
-                var fusionContent = await fusionResponse.Content.ReadAsStringAsync();
-                var fusionResult = JsonSerializer.Deserialize<ChatResult>(fusionContent, _jsonOptions);
-
-                var content = fusionResult?.Choices?.FirstOrDefault()?.Message?.Content;
-
-                if (content == null)
+                var content = fusionResponse.Text;
+                if (string.IsNullOrWhiteSpace(content))
                 {
                     _logger.LogWarning("AI数据融合响应为空");
                     return null;
                 }
 
                 var jsonContent = content.Trim();
-
-                // 移除可能的markdown代码块标记
-                if (jsonContent.StartsWith("```json"))
+                if (jsonContent.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
                 {
-                    jsonContent = jsonContent.Substring(7);
+                    jsonContent = jsonContent[7..];
                 }
-                if (jsonContent.EndsWith("```"))
+                else if (jsonContent.StartsWith("```", StringComparison.Ordinal))
                 {
-                    jsonContent = jsonContent.Substring(0, jsonContent.Length - 3);
+                    jsonContent = jsonContent[3..];
+                }
+                if (jsonContent.EndsWith("```", StringComparison.Ordinal))
+                {
+                    jsonContent = jsonContent[..^3];
                 }
 
-                var fusedProfile = JsonSerializer.Deserialize<UserProfileModel>(jsonContent, _jsonOptions);
+                var fusedProfile = JsonSerializer.Deserialize<UserProfileModel>(jsonContent.Trim(), _jsonOptions);
                 return fusedProfile;
             }
             catch (Exception ex)

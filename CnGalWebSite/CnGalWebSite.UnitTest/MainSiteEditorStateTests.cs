@@ -1,6 +1,11 @@
+using CnGalWebSite.Core.Models;
 using CnGalWebSite.DataModel.Sorting;
+using CnGalWebSite.DrawingBed.Models.DataModels;
+using CnGalWebSite.DrawingBed.Models.Sorting;
+using CnGalWebSite.DrawingBed.Models.ViewModels;
 using CnGalWebSite.MainSite.Shared.Components.DesignSystem;
 using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
+using CnGalWebSite.MainSite.Shared.Pages.Admin;
 using CnGalWebSite.MainSite.Shared.Pages.UserCenter;
 using CnGalWebSite.MainSite.Shared.Services;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
@@ -16,6 +21,7 @@ using Microsoft.AspNetCore.Components.RenderTree;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using NUnit.Framework;
 using System.Reflection;
 
@@ -212,6 +218,68 @@ public class MainSiteEditorStateTests
         Assert.That(host.State.Page, Is.EqualTo(1));
     }
 
+    [Test]
+    public async Task UploadTablePreviewsSafeMediaOnDemandAndKeepsFullIdentifiers()
+    {
+        const string userId = "2ea906d0-e646-46ba-8d34-d43e82db9677";
+        const string sha1 = "1234567890abcdef1234567890abcdef12345678";
+        var records = new QueryResultModel<UploadRecordOverviewModel, DrawingBedUploadRecordSortField>
+        {
+            Items =
+            [
+                new() { Id = 4, Type = UploadFileType.Audio, Url = "javascript:void(0)" },
+                new() { Id = 3, Type = UploadFileType.Audio, Url = "/sample.mp3", Duration = TimeSpan.FromSeconds(106), UserId = userId, Sha1 = sha1 },
+                new() { Id = 2, Type = UploadFileType.Image, Url = "https://example.org/photo.png", Size = 4096 },
+                new() { Id = 1, Type = (UploadFileType)99, Url = "/other" }
+            ],
+            Total = 4
+        };
+        var files = DispatchProxy.Create<IFileQueryService, ServiceProxy>();
+        ((ServiceProxy)(object)files).Handler = (_, _) => Task.FromResult(
+            SdkResult<QueryResultModel<UploadRecordOverviewModel, DrawingBedUploadRecordSortField>>.Ok(records));
+        var js = DispatchProxy.Create<IJSRuntime, ServiceProxy>();
+        ((ServiceProxy)(object)js).Handler = (_, _) => throw new InvalidOperationException("No browser during rendering.");
+        using var services = new ServiceCollection().AddLogging().AddSingleton(files).AddSingleton(js).BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, root) = await renderer.MountAsync<AdminFilesPage>();
+        var table = renderer.ChildId<CgDataTable<UploadRecordOverviewModel, DrawingBedUploadRecordSortField>>(root);
+        var text = renderer.Text(table);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Attributes(table, "src"), Is.EqualTo(new[] { "/sample.mp3", "https://example.org/photo.png" }));
+            Assert.That(renderer.Attribute(table, "controls"), Is.Not.Null);
+            Assert.That(renderer.Attribute(table, "preload"), Is.EqualTo("none"));
+            Assert.That(text, Does.Contain("图片").And.Contain("音频").And.Contain("未知").And.Contain("暂无预览"));
+            Assert.That(text, Does.Contain("00:01:46").And.Contain("4 KB").And.Contain(userId).And.Contain(sha1));
+            Assert.That(renderer.Attributes(table, "commandfor"), Is.EquivalentTo(new[] { "upload-user-3", "upload-sha1-3" }));
+        });
+    }
+
+    [Test]
+    public async Task ServerTablePrerendersPendingWithoutRunningTheQuery()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+        var calls = 0;
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            ["OnServerQuery"] = (Func<CgDataTableRequest<ExamineSortField>, Task<CgDataTableResult<string>>>)(_ =>
+            {
+                calls++;
+                return Task.FromResult(new CgDataTableResult<string>([], 0));
+            }),
+        });
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var table = await renderer.RenderComponentAsync<CgDataTable<string, ExamineSortField>>(parameters);
+            return System.Net.WebUtility.HtmlDecode(table.ToHtmlString());
+        });
+
+        Assert.That(calls, Is.Zero);
+        Assert.That(html, Does.Contain("正在加载数据").And.Not.Contain("暂无数据").And.Not.Contain("共 0 条"));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task ServerSortKeepsTheSortButtonMountedThroughLoadingAndEmptyResults(bool success)
@@ -225,11 +293,15 @@ public class MainSiteEditorStateTests
 
         var sort = renderer.EventAsync(table, "onclick", new MouseEventArgs());
         var busy = renderer.Attribute(table, "aria-busy");
+        var loading = renderer.Text(table);
         var sortButtonDuringLoad = renderer.Attribute(table, "aria-sort");
         result.SetResult(new CgDataTableResult<string>([], 0, success));
         await sort;
 
         Assert.That(busy, Is.EqualTo("true"));
+        Assert.That(loading, Does.Contain("正在加载数据").And.Not.Contain("暂无数据"));
+        Assert.That(renderer.Text(table), Does.Contain(success ? "暂无数据" : "数据加载失败"));
+        Assert.That(renderer.Text(table), Does.Not.Contain(success ? "数据加载失败" : "暂无数据"));
         Assert.That(sortButtonDuringLoad, Is.EqualTo("ascending"));
         Assert.That(renderer.Attribute(table, "aria-busy"), Is.EqualTo("false"));
         Assert.That(renderer.Attribute(table, "aria-sort"), Is.EqualTo("ascending"));
@@ -297,15 +369,19 @@ public class MainSiteEditorStateTests
         Assert.That(host.Corrections.Select(c => c.Page), Is.EqualTo(new[] { 1 }));
     }
 
-    [Test]
-    public async Task FailedQueryDoesNotRewriteTheSavedPage()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FailedQueryDoesNotRewriteTheSavedPageAndCanBeRetried(bool throws)
     {
         using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
         await using var renderer = new ComponentRenderer(services);
-        var (host, _) = await renderer.MountAsync<TableHost>();
+        var (host, root) = await renderer.MountAsync<TableHost>();
+        var table = renderer.ChildId<CgDataTable<string, ExamineSortField>>(root);
         var requestsBeforeFailure = host.Requests.Count;
 
-        host.Query = _ => Task.FromResult(new CgDataTableResult<string>([], 0, Success: false));
+        host.Query = _ => throws
+            ? throw new InvalidOperationException("Query failed")
+            : Task.FromResult(new CgDataTableResult<string>([], 0, Success: false));
         await renderer.Dispatcher.InvokeAsync(() => host.Table!.RefreshAsync());
 
         Assert.Multiple(() =>
@@ -313,7 +389,16 @@ public class MainSiteEditorStateTests
             Assert.That(host.State.Page, Is.EqualTo(3));
             Assert.That(host.Corrections, Is.Empty);
             Assert.That(host.Requests.Count, Is.EqualTo(requestsBeforeFailure + 1));
+            Assert.That(renderer.Text(table), Does.Contain("数据加载失败").And.Not.Contain("暂无数据"));
         });
+
+        host.Query = _ => Task.FromResult(new CgDataTableResult<string>(["recovered"], 100));
+        var retry = renderer.ChildId<CgButton>(table);
+        Assert.That(renderer.Text(retry), Does.Contain("重试"));
+        await renderer.EventAsync(retry, "onclick", new MouseEventArgs());
+        Assert.That(host.Requests.Count, Is.EqualTo(requestsBeforeFailure + 2));
+        Assert.That(host.Requests[^1], Is.EqualTo(host.Requests[^2]));
+        Assert.That(renderer.Text(table), Does.Contain("recovered").And.Not.Contain("数据加载失败"));
     }
 
     [Test]
@@ -486,6 +571,8 @@ public class MainSiteEditorStateTests
         : Renderer(services, services.GetRequiredService<ILoggerFactory>())
     {
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
+        protected override IComponent ResolveComponentForRenderMode(Type type, int? parent, IComponentActivator activator, IComponentRenderMode mode)
+            => activator.CreateInstance(type);
         public int SortButtonInsertions { get; private set; }
         protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
         {
@@ -515,8 +602,13 @@ public class MainSiteEditorStateTests
             return frames.Array.Take(frames.Count).ToArray();
         }
         public int ChildId<T>(int id) => Frames(id).Single(frame => frame.FrameType == RenderTreeFrameType.Component && frame.ComponentType == typeof(T)).ComponentId;
-        public object? Attribute(int id, string name) => Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name).Select(frame => frame.AttributeValue).FirstOrDefault();
-        public string Text(int id) => string.Join(" ", Frames(id).Where(frame => frame.FrameType == RenderTreeFrameType.Text).Select(frame => frame.TextContent));
+        public IEnumerable<object?> Attributes(int id, string name) => Frames(id)
+            .Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name)
+            .Select(frame => frame.AttributeValue);
+        public object? Attribute(int id, string name) => Attributes(id, name).FirstOrDefault();
+        public string Text(int id) => string.Join(" ", Frames(id)
+            .Where(frame => frame.FrameType is RenderTreeFrameType.Text or RenderTreeFrameType.Markup)
+            .Select(frame => frame.FrameType == RenderTreeFrameType.Markup ? frame.MarkupContent : frame.TextContent));
         public Task UpdateAsync(int id, Dictionary<string, object?> parameters) =>
             Dispatcher.InvokeAsync(() => RenderRootComponentAsync(id, ParameterView.FromDictionary(parameters)));
         public ulong EventHandlerId(int id, string name, int index = 0) =>

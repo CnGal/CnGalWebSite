@@ -3,6 +3,8 @@
 !CnGalWebSite/
 CnGalWebSite/*
 !CnGalWebSite/.editorconfig
+!CnGalWebSite/Directory.Build.props
+!CnGalWebSite/Directory.Packages.props
 !CnGalWebSite/CnGalWebSite.Expo/
 !CnGalWebSite/CnGalWebSite.Expo/**
 !CnGalWebSite/CnGalWebSite.Components/

@@ -1,9 +1,6 @@
 ﻿using CnGalWebSite.EventBus.Models;
-using RabbitMQ.Client.Events;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace CnGalWebSite.EventBus.Services
@@ -12,81 +9,72 @@ namespace CnGalWebSite.EventBus.Services
     {
         private readonly IEventBus _eventBus = eventBus;
 
-        private bool _rpcClientInited;
-
-        public void SendQQMessage(QQMessageModel model)
+        public Task SendQQMessageAsync(QQMessageModel model, CancellationToken cancellationToken = default)
         {
-            _eventBus.SendMessage("qq", model);
+            return _eventBus.SendMessageAsync("qq", model, cancellationToken);
         }
 
-        public void RecieveQQMessage(Action<QQMessageModel> action)
+        public Task RecieveQQMessageAsync(Func<QQMessageModel, Task> handler, CancellationToken cancellationToken = default)
         {
-            _eventBus.SubscribeMessages("qq", action);
+            return _eventBus.SubscribeMessagesAsync("qq", handler, cancellationToken);
         }
 
-        public void SendQQGroupMessage(QQGroupMessageModel model)
+        public Task SendQQGroupMessageAsync(QQGroupMessageModel model, CancellationToken cancellationToken = default)
         {
-            _eventBus.SendMessage("qq_group", model);
+            return _eventBus.SendMessageAsync("qq_group", model, cancellationToken);
         }
 
-        public void RecieveQQGroupMessage(Action<QQGroupMessageModel> action)
+        public Task RecieveQQGroupMessageAsync(Func<QQGroupMessageModel, Task> handler, CancellationToken cancellationToken = default)
         {
-            _eventBus.SubscribeMessages("qq_group", action);
+            return _eventBus.SubscribeMessagesAsync("qq_group", handler, cancellationToken);
         }
 
-        public void SendRunTimedTask(RunTimedTaskModel model)
+        public Task SendRunTimedTaskAsync(RunTimedTaskModel model, CancellationToken cancellationToken = default)
         {
-            _eventBus.SendMessage("timed_task", model);
+            return _eventBus.SendMessageAsync("timed_task", model, cancellationToken);
         }
 
-        public void RecieveRunTimedTask(Action<RunTimedTaskModel> action)
+        public Task RecieveRunTimedTaskAsync(Func<RunTimedTaskModel, Task> handler, CancellationToken cancellationToken = default)
         {
-            _eventBus.SubscribeMessages("timed_task", action);
+            return _eventBus.SubscribeMessagesAsync("timed_task", handler, cancellationToken);
         }
 
-        public void CreateKanbanServer(Func<KanbanChatGPTSendModel, Task<KanbanChatGPTReceiveModel>> func)
+        public Task CreateKanbanServerAsync(Func<KanbanChatGPTSendModel, Task<KanbanChatGPTReceiveModel>> handler, CancellationToken cancellationToken = default)
         {
-            _eventBus.CreateRpcServer("kanban_chatgpt", func);
+            return _eventBus.CreateRpcServerAsync("kanban_chatgpt", handler, cancellationToken);
         }
 
-        public void CreateKanbanGroupServer(Func<KanbanGroupGptModel, Task<KanbanChatGPTReceiveModel>> func)
+        public Task CreateKanbanGroupServerAsync(Func<KanbanGroupGptModel, Task<KanbanChatGPTReceiveModel>> handler, CancellationToken cancellationToken = default)
         {
-            _eventBus.CreateRpcServer("kanban_group_chatgpt", func);
+            return _eventBus.CreateRpcServerAsync("kanban_group_chatgpt", handler, cancellationToken);
         }
 
-        public void CreateSensitiveWordsCheckServer(Func<SensitiveWordsCheckModel, Task<SensitiveWordsResultModel>> func)
+        public Task CreateSensitiveWordsCheckServerAsync(Func<SensitiveWordsCheckModel, Task<SensitiveWordsResultModel>> handler, CancellationToken cancellationToken = default)
         {
-            _eventBus.CreateRpcServer("sensitive_words_check", func);
+            return _eventBus.CreateRpcServerAsync("sensitive_words_check", handler, cancellationToken);
         }
 
         /// <summary>
-        /// 初始化RPC客户端 只调用一次
+        /// 幂等初始化 RPC 客户端回调队列（CallRpcAsync 亦会在需要时自动初始化）。
         /// </summary>
-        public void InitRpcClient()
+        public Task InitRpcClientAsync(CancellationToken cancellationToken = default)
         {
-            if (_rpcClientInited)
-            {
-                return;
-            }
-
-            _eventBus.CreateRpcClient();
-            _rpcClientInited = true;
+            return _eventBus.InitRpcClientAsync(cancellationToken);
         }
 
-        public async Task<KanbanChatGPTReceiveModel> CallKanbanGroupChatGPT(KanbanGroupGptModel model, CancellationToken cancellationToken = default)
+        public Task<KanbanChatGPTReceiveModel> CallKanbanGroupChatGPT(KanbanGroupGptModel model, CancellationToken cancellationToken = default)
         {
-            return await _eventBus.CallRpcAsync<KanbanGroupGptModel, KanbanChatGPTReceiveModel>("kanban_group_chatgpt", model, cancellationToken);
+            return _eventBus.CallRpcAsync<KanbanGroupGptModel, KanbanChatGPTReceiveModel>("kanban_group_chatgpt", model, cancellationToken);
         }
 
-        public async Task<KanbanChatGPTReceiveModel> CallKanbanChatGPT(KanbanChatGPTSendModel model, CancellationToken cancellationToken = default)
+        public Task<KanbanChatGPTReceiveModel> CallKanbanChatGPT(KanbanChatGPTSendModel model, CancellationToken cancellationToken = default)
         {
-            return await _eventBus.CallRpcAsync<KanbanChatGPTSendModel, KanbanChatGPTReceiveModel>("kanban_chatgpt", model, cancellationToken);
+            return _eventBus.CallRpcAsync<KanbanChatGPTSendModel, KanbanChatGPTReceiveModel>("kanban_chatgpt", model, cancellationToken);
         }
 
-        public async Task<SensitiveWordsResultModel> CallSensitiveWordsCheck(SensitiveWordsCheckModel model, CancellationToken cancellationToken = default)
+        public Task<SensitiveWordsResultModel> CallSensitiveWordsCheck(SensitiveWordsCheckModel model, CancellationToken cancellationToken = default)
         {
-            return await _eventBus.CallRpcAsync<SensitiveWordsCheckModel, SensitiveWordsResultModel>("sensitive_words_check", model, cancellationToken);
+            return _eventBus.CallRpcAsync<SensitiveWordsCheckModel, SensitiveWordsResultModel>("sensitive_words_check", model, cancellationToken);
         }
-
     }
 }

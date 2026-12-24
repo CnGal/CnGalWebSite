@@ -9,12 +9,11 @@ using CnGalWebSite.DataModel.ViewModel.BackUpArchives;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -202,144 +201,75 @@ namespace CnGalWebSite.APIServer.Application.BackUpArchives
         public async Task UpdateSitemap()
         {
             var path = Path.Combine(_webHostEnvironment.WebRootPath, "sitemap.xml");
+            var entries = await _entryRepository.GetAll().Where(s => !s.IsHidden && !string.IsNullOrWhiteSpace(s.Name))
+                .Select(s => new { s.Type, s.LastEditTime, s.Id }).ToListAsync();
+            var articles = await SitemapContent.GetArticlesAsync(_articleRepository.GetAll());
+            var tags = await SitemapContent.GetTags(_tagRepository.GetAll())
+                .Select(s => new { s.LastEditTime, s.Id }).ToListAsync();
+            var peripheries = await _peripheryRepository.GetAll().Where(s => !s.IsHidden && !string.IsNullOrWhiteSpace(s.Name))
+                .Select(s => new { s.LastEditTime, s.Id }).ToListAsync();
+            var videos = await _videoRepository.GetAll().Where(s => !s.IsHidden && !string.IsNullOrWhiteSpace(s.Name))
+                .Select(s => new { s.LastEditTime, s.Id }).ToListAsync();
+
+            // 固定页面没有可靠的最后修改日期。关于、组织架构、隐私和更新日志由正式文章地址覆盖。
+            static SitemapModel Page(string route, string frequency, string priority, DateTime edited = default) => new()
+            {
+                Loc = "https://www.cngal.org/" + route,
+                ChangeFreq = frequency,
+                Priority = priority,
+                LastModified = edited == default ? null : edited.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            };
+
+            IEnumerable<SitemapModel> Pages()
+            {
+                yield return Page("", "daily", "1.00");
+                yield return Page("data", "weekly", "0.90");
+                yield return Page("cv", "weekly", "0.90");
+                yield return Page("square", "weekly", "0.90");
+                foreach (var item in entries)
+                    yield return Page($"entries/index/{item.Id}", "monthly", item.Type == EntryType.Game ? "0.80" : "0.70", item.LastEditTime);
+                foreach (var item in articles)
+                    yield return Page($"articles/index/{item.Id}", "yearly", "0.65", item.LastEditTime);
+                foreach (var item in tags)
+                    yield return Page($"tags/index/{item.Id}", "monthly", "0.60", item.LastEditTime);
+                foreach (var item in peripheries)
+                    yield return Page($"peripheries/index/{item.Id}", "monthly", "0.50", item.LastEditTime);
+                foreach (var item in videos)
+                    yield return Page($"videos/index/{item.Id}", "monthly", "0.40", item.LastEditTime);
+            }
+
+            PublishSitemap(path, Pages());
+            _logger.LogInformation("站点地图已更新，词条 {Entries}，文章 {Articles}，标签 {Tags}，周边 {Peripheries}，视频 {Videos}",
+                entries.Count, articles.Count, tags.Count, peripheries.Count, videos.Count);
+        }
+
+        internal static void PublishSitemap(string path, IEnumerable<SitemapModel> pages)
+        {
+            // 完成后再替换，查询或写入失败时保留上一次发布的站点地图。
+            var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
             try
             {
-                File.Delete(path);
-            }
-            catch { }
-
-            //获取词条名称和id 文章id
-            var entries = await _entryRepository.GetAll().Where(s => s.IsHidden != true && string.IsNullOrWhiteSpace(s.Name) == false)
-                .Select(s => new
+                using (var xml = XmlWriter.Create(temporaryPath, new XmlWriterSettings { Indent = true }))
                 {
-                    s.Type,
-                    s.LastEditTime,
-                    s.Id
-                }).ToListAsync();
-
-            var articles = await _articleRepository.GetAll().Where(s => s.IsHidden != true && string.IsNullOrWhiteSpace(s.Name) == false)
-                .Select(s => new
-                {
-                    s.LastEditTime,
-                    s.Id
-                }).ToListAsync();
-            var tags = await _tagRepository.GetAll().Where(s => s.IsHidden != true && string.IsNullOrWhiteSpace(s.Name) == false)
-                .Select(s => new
-                {
-                    s.LastEditTime,
-                    s.Id
-                }).ToListAsync();
-            var peripheries = await _peripheryRepository.GetAll().Where(s => s.IsHidden != true && string.IsNullOrWhiteSpace(s.Name) == false)
-                .Select(s => new
-                {
-                    s.LastEditTime,
-                    s.Id
-                }).ToListAsync();
-            var videos = await _videoRepository.GetAll().Where(s => s.IsHidden != true && string.IsNullOrWhiteSpace(s.Name) == false)
-                .Select(s => new
-                {
-                    s.LastEditTime,
-                    s.Id
-                }).ToListAsync();
-            var host = "https://www.cngal.org/";
-
-            var mainurls = new List<string>
-            {
-                $"{host}data",
-                $"{host}about",
-                $"{host}structure",
-                $"{host}privacy",
-                $"{host}updatelog",
-                $"{host}entries",
-                $"{host}cv",
-                $"{host}articles",
-                $"{host}square",
-            };
-            var data = new List<SitemapModel>
-            {
-                new SitemapModel
-                {
-                    Loc =host,
-                    ChangeFreq = "daily",
-                    Priority = "1.00",
-                    LastModified =DateTime.UtcNow.Date.ToString("yyyy-MM-dd"),
-                }
-            };
-            foreach (var item in mainurls)
-            {
-                data.Add(new SitemapModel
-                {
-                    Loc = item,
-                    ChangeFreq = "weekly",
-                    Priority = "0.90",
-                    LastModified = DateTime.UtcNow.Date.AddDays(-(int)DateTime.UtcNow.DayOfWeek).ToString("yyyy-MM-dd"),
-                });
-            }
-            foreach (var item in entries)
-            {
-                data.Add(new SitemapModel
-                {
-                    Loc = $"{host}entries/index/{item.Id}",
-                    ChangeFreq = "monthly",
-                    LastModified = item.LastEditTime.ToString("yyyy-MM-dd"),
-                    Priority = item.Type == EntryType.Game ? "0.80" : "0.70"
-                });
-            }
-            foreach (var item in articles)
-            {
-                data.Add(new SitemapModel
-                {
-                    Loc = $"{host}articles/index/{item.Id}",
-                    ChangeFreq = "yearly",
-                    LastModified = item.LastEditTime.ToString("yyyy-MM-dd"),
-                    Priority = "0.65"
-                });
-            }
-            foreach (var item in tags)
-            {
-                data.Add(new SitemapModel
-                {
-                    Loc = $"{host}tags/index/{item.Id}",
-                    ChangeFreq = "monthly",
-                    LastModified = item.LastEditTime.ToString("yyyy-MM-dd"),
-                    Priority = "0.60"
-                });
-            }
-            foreach (var item in peripheries)
-            {
-                data.Add(new SitemapModel
-                {
-                    Loc = $"{host}peripheries/index/{item.Id}",
-                    ChangeFreq = "monthly",
-                    LastModified = item.LastEditTime.ToString("yyyy-MM-dd"),
-                    Priority = "0.50"
-                });
-            }
-            foreach (var item in videos)
-            {
-                data.Add(new SitemapModel
-                {
-                    Loc = $"{host}videos/index/{item.Id}",
-                    ChangeFreq = "monthly",
-                    LastModified = item.LastEditTime.ToString("yyyy-MM-dd"),
-                    Priority = "0.40"
-                });
-            }
-
-            using (var xml = XmlWriter.Create(path, new XmlWriterSettings { Indent = true }))
-            {
-                xml.WriteStartDocument();
-                xml.WriteStartElement("urlset", "http://www.sitemaps.org/schemas/sitemap/0.9");
-                foreach (var item in data)
-                {
-                    xml.WriteStartElement("url");
-                    xml.WriteElementString("loc", item.Loc);
-                    xml.WriteElementString("priority", item.Priority);
-                    xml.WriteElementString("changefreq", item.ChangeFreq);
-                    xml.WriteElementString("lastmod", item.LastModified);
+                    xml.WriteStartDocument();
+                    xml.WriteStartElement("urlset", "http://www.sitemaps.org/schemas/sitemap/0.9");
+                    foreach (var item in pages)
+                    {
+                        xml.WriteStartElement("url");
+                        xml.WriteElementString("loc", item.Loc);
+                        if (item.LastModified != null)
+                            xml.WriteElementString("lastmod", item.LastModified);
+                        xml.WriteElementString("changefreq", item.ChangeFreq);
+                        xml.WriteElementString("priority", item.Priority);
+                        xml.WriteEndElement();
+                    }
                     xml.WriteEndElement();
                 }
-                xml.WriteEndElement();
+                File.Move(temporaryPath, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporaryPath);
             }
         }
     }

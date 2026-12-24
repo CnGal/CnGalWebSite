@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <DockerfileContext>$(MSBuildThisFileDirectory)..</DockerfileContext>
+  </PropertyGroup>
+</Project>

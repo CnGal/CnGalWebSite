@@ -22,6 +22,11 @@ namespace CnGalWebSite.PublicToolbox.PostTools
 {
     public class ArticleService:IArticleService
     {
+        private static readonly MarkdownPipeline DefaultMarkdownPipeline = new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .UseSoftlineBreakAsHardlineBreak()
+            .Build();
+
         private readonly IHttpService _httpService;
         private readonly IImageService _imageService;
         private readonly IRepository<RepostArticleModel> _outlinkArticleRepository;
@@ -386,7 +391,7 @@ namespace CnGalWebSite.PublicToolbox.PostTools
         private string GetArticleBriefIntroduction(string mainPage, int maxLength)
         {
             var title = "";
-            var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseSoftlineBreakAsHardlineBreak().Build();
+            var pipeline = DefaultMarkdownPipeline;
             title = Markdown.ToPlainText(mainPage, pipeline);
             if (title.Split(": ").Length > 1)
             {

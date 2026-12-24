@@ -33,6 +33,7 @@
 }
 else if (_model is not null)
 {
+    var outlinks = ExternalLinkHelper.GetOutlinks(_model.RelatedOutlinks).Take(8).ToArray();
     <article class="article-page">
         @if (HasAtmosphere())
         {
@@ -41,7 +42,7 @@ else if (_model is not null)
 
         <header class="article-header">
             <ArticleHero Title="@GetDisplayTitle()"
-                         BriefIntroduction="@_model.BriefIntroduction"
+                         BriefIntroduction="@_heroIntroduction"
                          MainPicture="@_model.MainPicture"
                          TypeText="@GetTypeText(_model.Type)"
                          ArticleId="@_model.Id"
@@ -115,14 +116,14 @@ else if (_model is not null)
                 </EntryCardList>
             </EntrySection>
 
-            <EntrySection Title="外部链接" Icon="mdiLinkVariant" Show="_model.RelatedOutlinks.Count > 0">
+            <EntrySection Title="外部链接" Icon="mdiLinkVariant" Show="outlinks.Length > 0">
                 <ul class="article-outlink-list">
-                    @foreach (var item in _model.RelatedOutlinks.Take(8))
+                    @foreach (var item in outlinks)
                     {
                         <li>
-                            <a href="@item.DisplayValue" target="_blank" rel="noopener noreferrer">
+                            <a href="@item.Href" target="_blank" rel="noopener noreferrer">
                                 <CgMdiIcon Name="mdiEarth" />
-                                @(!string.IsNullOrWhiteSpace(item.DisplayName) ? item.DisplayName : item.DisplayValue)
+                                @item.Label
                             </a>
                         </li>
                     }
@@ -157,6 +158,7 @@ else
     private NavigationManager NavigationManager { get; set; } = default!;
 
     private ArticleDetailViewModel? _model;
+    private string _heroIntroduction = string.Empty;
     private IReadOnlyList<ExaminedNormalListModel>? _editRecords;
     private string? _errorMessage;
     private CancellationTokenSource? _cts;
@@ -180,6 +182,7 @@ else
             {
                 PageResponse.Succeeded();
                 _model = page.Article;
+                _heroIntroduction = ArticleIntroduction.ForDisplay(_model.Type, _model.BriefIntroduction, _model.MainPage);
                 _editRecords = page.EditRecords.Data;
                 _recordsError = page.EditRecords.Error?.Message;
             }

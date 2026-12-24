@@ -25,6 +25,9 @@ public static class ApiOptionsRegistration
             .Validate(options => IsRequired(options.ProjectSiteToken),
                 "InternalApiAccess:ProjectSiteToken is missing.");
 
+        services.AddOptions<ExpoTicketOptions>()
+            .BindConfiguration(ExpoTicketOptions.SectionName);
+
         services.AddOptions<ClientIpOptions>()
             .BindConfiguration(ClientIpOptions.SectionName);
 

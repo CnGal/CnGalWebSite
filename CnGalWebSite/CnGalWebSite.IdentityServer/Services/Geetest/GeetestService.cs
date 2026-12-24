@@ -1,35 +1,35 @@
+﻿using CnGalWebSite.Core.Configuration;
 using CnGalWebSite.IdentityServer.Models.DataModels.Geetest;
 using Microsoft.Extensions.Options;
-using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
-using CnGalWebSite.Core.Configuration;
+using System.Text.Json.Nodes;
 
 namespace CnGalWebSite.IdentityServer.Services.Geetest
 {
     public class GeetestService : IGeetestService
     {
         private readonly IOptions<GeetestOptions> _options;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public GeetestService(IOptions<GeetestOptions> options)
+        public GeetestService(IOptions<GeetestOptions> options, IHttpClientFactory httpClientFactory)
         {
             _options = options;
+            _httpClientFactory = httpClientFactory;
         }
 
         public GeetestCodeModel GetGeetestCode(GeetestScenario scenario)
         {
             var credential = _options.GetOptional(GeetestOptions.SectionName);
-            var model = new GeetestCodeModel
+            return new GeetestCodeModel
             {
                 Gt = credential.Id,
                 Challenge = "",
                 Success = "1"
             };
-
-            return model;
         }
 
         public bool CheckRecaptcha(HumanMachineVerificationResult model, GeetestScenario scenario)
@@ -43,26 +43,26 @@ namespace CnGalWebSite.IdentityServer.Services.Geetest
             {
                 var credential = _options.GetOptional(GeetestOptions.SectionName);
 
-                // GT4 validation
-                string sign_token = HmacSha256HMAC(model.LotNumber, credential.Key);
-                
+                // GT4 validation (HTTPS + IHttpClientFactory + System.Text.Json)
+                var signToken = HmacSha256HexLower(model.LotNumber, credential.Key);
+
                 var values = new Dictionary<string, string>
                 {
                     { "lot_number", model.LotNumber },
                     { "captcha_output", model.CaptchaOutput },
                     { "pass_token", model.PassToken },
                     { "gen_time", model.GenTime },
-                    { "sign_token", sign_token }
+                    { "sign_token", signToken }
                 };
 
-                using var client = new HttpClient();
-                var content = new FormUrlEncodedContent(values);
-                var url = $"http://gcaptcha4.geetest.com/validate?captcha_id={credential.Id}";
-                var response = client.PostAsync(url, content).GetAwaiter().GetResult();
+                var client = _httpClientFactory.CreateClient("geetest");
+                using var content = new FormUrlEncodedContent(values);
+                var url = $"https://gcaptcha4.geetest.com/validate?captcha_id={Uri.EscapeDataString(credential.Id)}";
+                using var response = client.PostAsync(url, content).GetAwaiter().GetResult();
                 var responseString = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
 
-                var resultObj = JObject.Parse(responseString);
-                return resultObj["result"]?.ToString() == "success";
+                var resultObj = JsonNode.Parse(responseString);
+                return resultObj?["result"]?.GetValue<string>() == "success";
             }
             catch (Exception ex) when (ex is not ConfigurationException)
             {
@@ -70,16 +70,11 @@ namespace CnGalWebSite.IdentityServer.Services.Geetest
             }
         }
 
-        private string HmacSha256HMAC(string message, string secret)
+        private static string HmacSha256HexLower(string message, string secret)
         {
-            var encoding = new UTF8Encoding();
-            byte[] keyByte = encoding.GetBytes(secret);
-            byte[] messageBytes = encoding.GetBytes(message);
-            using (var hmacsha256 = new HMACSHA256(keyByte))
-            {
-                byte[] hashmessage = hmacsha256.ComputeHash(messageBytes);
-                return BitConverter.ToString(hashmessage).Replace("-", "").ToLower();
-            }
+            var keyBytes = Encoding.UTF8.GetBytes(secret);
+            var messageBytes = Encoding.UTF8.GetBytes(message);
+            return Convert.ToHexStringLower(HMACSHA256.HashData(keyBytes, messageBytes));
         }
     }
 }

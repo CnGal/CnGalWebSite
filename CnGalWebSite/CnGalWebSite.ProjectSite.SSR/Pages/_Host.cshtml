@@ -20,7 +20,7 @@
                 RemoteIpAddress = ip
             };
 
-    var mobile = HttpContext.Request.IsMobileBrowser();
+    var mobile = HttpContext.Request.Headers.UserAgent.ToString().IsMobileBrowser();
 }
 
 <!DOCTYPE html>

@@ -9,8 +9,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using System.Security.Policy;
-using IdentityModel.Client;
-using static IdentityModel.OidcConstants;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Blazored.LocalStorage;

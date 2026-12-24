@@ -35,7 +35,7 @@
 
     public async Task OnSave()
     {
-        var model = Newtonsoft.Json.JsonConvert.DeserializeObject<List<ManualLotteryModel>>(ImportString);
+        var model = System.Text.Json.JsonSerializer.Deserialize<List<ManualLotteryModel>>(ImportString, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
         foreach(var item in model)
         {

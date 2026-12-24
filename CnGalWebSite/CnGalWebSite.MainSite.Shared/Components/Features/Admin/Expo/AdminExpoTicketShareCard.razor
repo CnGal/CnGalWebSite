@@ -1,0 +1,155 @@
+@using CnGalWebSite.DataModel.ViewModel.Expo
+@inject NavigationManager NavigationManager
+
+<div class="ticket-share-card">
+    @if (ShareLink?.TicketInfo is { } info)
+    {
+        <div class="ticket-share-card__summary">
+            @if (!string.IsNullOrWhiteSpace(info.ActivityName))
+            {
+                <span class="admin-badge admin-badge--primary">@info.ActivityName</span>
+            }
+            @if (info.Number != 0)
+            {
+                <span class="admin-badge admin-badge--success">#@info.Number</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(info.Nickname))
+            {
+                <span class="ticket-share-card__meta">昵称：@info.Nickname</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(info.SeatInfo))
+            {
+                <span class="ticket-share-card__meta">座位：@info.SeatInfo</span>
+            }
+            @if (IsHidden)
+            {
+                <span class="admin-badge admin-badge--hidden">隐藏状态</span>
+            }
+        </div>
+    }
+
+    @if (IsLoading)
+    {
+        <div class="ticket-share-card__loading" role="status">
+            <CgProgressRing Size="sm" />
+            <span>正在生成分享链接…</span>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="ticket-share-card__error">
+            <CgAlert Variant="error">@ErrorMessage</CgAlert>
+        </div>
+    }
+    else if (ShareLink is not null && BuildAbsoluteUrl(NavigationManager.BaseUri, ShareLink.ShareUrl) is { } fullShareUrl)
+    {
+        <div class="ticket-share-card__fields">
+            <div class="ticket-share-card__field">
+                <span class="ticket-share-card__label">访问链接</span>
+                <div class="ticket-share-card__value-row">
+                    <a id="@_shareUrlElementId"
+                       class="ticket-share-card__link"
+                       href="@fullShareUrl"
+                       target="_blank"
+                       rel="noopener noreferrer">@fullShareUrl</a>
+                    <div class="ticket-share-card__actions">
+                        <span class="ticket-share-card__copy">
+                            <button type="button"
+                                    class="ticket-share-card__icon-btn"
+                                    command="--copy"
+                                    commandfor="@_shareUrlElementId"
+                                    aria-label="复制票根访问链接"
+                                    title="复制访问链接">
+                                <span class="ticket-share-card__icon ticket-share-card__icon--copy" aria-hidden="true">
+                                    <CgMdiIcon Name="mdiContentCopy" />
+                                </span>
+                                <span class="ticket-share-card__icon ticket-share-card__icon--done" aria-hidden="true">
+                                    <CgMdiIcon Name="mdiCheck" />
+                                </span>
+                            </button>
+                            <span class="ticket-share-card__copy-tip" role="status"></span>
+                        </span>
+                        <a class="ticket-share-card__icon-btn"
+                           href="@fullShareUrl"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           aria-label="在新窗口打开票根页面"
+                           title="新窗口打开">
+                            <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ticket-share-card__field">
+                <span class="ticket-share-card__label">加密 ID</span>
+                <div class="ticket-share-card__value-row">
+                    <code id="@_encryptedIdElementId" class="ticket-share-card__code">@ShareLink.EncryptedId</code>
+                    <div class="ticket-share-card__actions">
+                        <span class="ticket-share-card__copy">
+                            <button type="button"
+                                    class="ticket-share-card__icon-btn"
+                                    command="--copy"
+                                    commandfor="@_encryptedIdElementId"
+                                    aria-label="复制票根加密 ID"
+                                    title="复制加密 ID">
+                                <span class="ticket-share-card__icon ticket-share-card__icon--copy" aria-hidden="true">
+                                    <CgMdiIcon Name="mdiContentCopy" />
+                                </span>
+                                <span class="ticket-share-card__icon ticket-share-card__icon--done" aria-hidden="true">
+                                    <CgMdiIcon Name="mdiCheck" />
+                                </span>
+                            </button>
+                            <span class="ticket-share-card__copy-tip" role="status"></span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (IsHidden)
+        {
+            <p class="ticket-share-card__hint">
+                <CgMdiIcon Name="mdiInformationOutline" aria-hidden="true" />
+                <span>访问令牌 60 分钟内有效，过期后请刷新链接。</span>
+            </p>
+        }
+    }
+    else if (ShareLink is not null)
+    {
+        <div class="ticket-share-card__error">
+            <CgAlert Variant="error">票根分享链接无效，请刷新链接后重试。</CgAlert>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly string _shareUrlElementId = $"cg-ticket-share-url-{Guid.NewGuid():N}";
+    private readonly string _encryptedIdElementId = $"cg-ticket-encrypted-id-{Guid.NewGuid():N}";
+
+    [Parameter]
+    public ExpoTicketShareLinkModel? ShareLink { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public bool IsHidden { get; set; }
+
+    internal static string? BuildAbsoluteUrl(string baseUri, string? shareUrl)
+    {
+        // 先用站点地址解析，避免 Linux 将 /ticket/... 当作绝对文件路径。
+        if (string.IsNullOrWhiteSpace(shareUrl)
+            || !Uri.TryCreate(baseUri, UriKind.Absolute, out var site)
+            || !Uri.TryCreate(site, shareUrl, out var url)
+            || (url.Scheme != Uri.UriSchemeHttps && url.Scheme != Uri.UriSchemeHttp))
+        {
+            return null;
+        }
+
+        return url.AbsoluteUri;
+    }
+}

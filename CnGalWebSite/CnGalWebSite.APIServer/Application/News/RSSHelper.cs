@@ -1,84 +1,71 @@
-using CnGalWebSite.APIServer.Application.Files;
-using CnGalWebSite.DataModel.Helper;
+﻿using CnGalWebSite.APIServer.Configuration;
 using CnGalWebSite.DataModel.Model;
-using CnGalWebSite.DataModel.ViewModel.Files;
 using CnGalWebSite.DrawingBed.Helper.Services;
-using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Xml;
-using static Microsoft.ApplicationInsights.MetricDimensionNames.TelemetryContext;
+using System.Xml.Linq;
 
 namespace CnGalWebSite.APIServer.Application.News
 {
     public class RSSHelper : IRSSHelper
     {
-        private readonly HttpClient _httpClient;
+        private static readonly XNamespace DcNamespace = "http://purl.org/dc/elements/1.1/";
+        private static readonly XmlReaderSettings SafeXmlReaderSettings = new()
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+        };
+
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly IOptions<BilibiliFeedOptions> _bilibiliFeedOptions;
         private readonly IOptions<HeyBoxFeedOptions> _heyBoxFeedOptions;
         private readonly IOptions<RssOptions> _rssOptions;
-        private readonly IFileService _fileService;
         private readonly IFileUploadService _fileUploadService;
         private readonly ILogger<RSSHelper> _logger;
 
-        public RSSHelper(HttpClient httpClient, IOptions<BilibiliFeedOptions> bilibiliFeedOptions, IOptions<HeyBoxFeedOptions> heyBoxFeedOptions, IOptions<RssOptions> rssOptions, IFileService fileService, IFileUploadService fileUploadService, ILogger<RSSHelper> logger)
+        public RSSHelper(
+            IHttpClientFactory httpClientFactory,
+            IOptions<BilibiliFeedOptions> bilibiliFeedOptions,
+            IOptions<HeyBoxFeedOptions> heyBoxFeedOptions,
+            IOptions<RssOptions> rssOptions,
+            IFileUploadService fileUploadService,
+            ILogger<RSSHelper> logger)
         {
-            _httpClient = httpClient;
+            _httpClientFactory = httpClientFactory;
             _bilibiliFeedOptions = bilibiliFeedOptions;
             _heyBoxFeedOptions = heyBoxFeedOptions;
             _rssOptions = rssOptions;
-            _fileService = fileService;
             _fileUploadService = fileUploadService;
             _logger = logger;
         }
+
+        private HttpClient CreateReadClient() => _httpClientFactory.CreateClient(ApiHttpClients.ExternalRead);
 
         public async Task<List<OriginalRSS>> GetOriginalWeibo(long id, DateTime fromTime)
         {
             try
             {
+                var xmlStr = await CreateReadClient().GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
+                var parsed = ParseRssItems(xmlStr, OriginalRSSType.Weibo);
                 var model = new List<OriginalRSS>();
 
-                //获取最新微博数据
-                var xmlStr = await _httpClient.GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
-                //反序列化数据
-                var doc = new XmlDocument();
-                doc.LoadXml(xmlStr);
-
-                var items = doc.SelectSingleNode("rss").SelectSingleNode("channel").SelectNodes("item");
-                foreach (XmlNode item in items)
+                foreach (var weibo in parsed)
                 {
-                    var weibo = new OriginalRSS
-                    {
-                        Type = OriginalRSSType.Weibo
-                    };
-
-                    var pubDate = (XmlElement)item.SelectSingleNode("pubDate");
-                    weibo.PublishTime = DateTime.Parse(pubDate.InnerText).ToUniversalTime();
-
-                    //微博时间是否早于起始时间
                     if (weibo.PublishTime <= fromTime)
                     {
-                        return model;
+                        break;
                     }
-                    var title = (XmlElement)item.SelectSingleNode("title");
-                    weibo.Title = title.InnerText;
-
-                    var author = (XmlElement)item.SelectSingleNode("author");
-                    weibo.Author = author.InnerText;
-
-                    var description = (XmlElement)item.SelectSingleNode("description");
-                    weibo.Description = description.InnerText;
-                    var link = (XmlElement)item.SelectSingleNode("link");
-                    weibo.Link = link.InnerText;
 
                     model.Add(weibo);
                 }
 
-                //将图片上传到图床
                 foreach (var item in model)
                 {
                     item.Description = (await _fileUploadService.TransformImagesAsync(item.Description)).Text;
@@ -91,179 +78,56 @@ namespace CnGalWebSite.APIServer.Application.News
                 _logger.LogError(ex, "获取微博动态失败");
                 return [];
             }
-
         }
 
         public async Task<WeiboUserInfor> GetWeiboUserInfor(long id)
         {
-            var model = new WeiboUserInfor
+            var xmlStr = await CreateReadClient().GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
+            var (name, imageUrl) = ParseWeiboChannelInfo(xmlStr);
+
+            return new WeiboUserInfor
             {
-                WeiboId = id
+                WeiboId = id,
+                WeiboName = name,
+                Image = string.IsNullOrWhiteSpace(imageUrl) ? string.Empty : await _fileUploadService.TransformImageAsync(imageUrl),
             };
-
-
-
-            //获取最新微博数据
-            var xmlStr = await _httpClient.GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id.ToString());
-            //反序列化数据
-            var doc = new XmlDocument();
-            doc.LoadXml(xmlStr);
-
-            var item = (XmlElement)doc.SelectSingleNode("rss").SelectSingleNode("channel").SelectSingleNode("title");
-
-            model.WeiboName = item.InnerText.Replace("的微博", "");
-
-            //获取头像
-            item = (XmlElement)doc.SelectSingleNode("rss").SelectSingleNode("channel").SelectSingleNode("image").SelectSingleNode("url");
-            model.Image = await _fileUploadService.TransformImageAsync(item.InnerText);
-
-            return model;
         }
 
         public async Task<OriginalRSS> CorrectOriginalWeiboInfor(string Text, long id)
         {
             try
             {
-                var model = new OriginalRSS();
-
-                //获取最新微博数据
-                var xmlStr = await _httpClient.GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
-                //反序列化数据
-                var doc = new XmlDocument();
-                doc.LoadXml(xmlStr);
-
-                var items = doc.SelectSingleNode("rss").SelectSingleNode("channel").SelectNodes("item");
-                foreach (XmlNode item in items)
-                {
-                    var weibo = new OriginalRSS
-                    {
-                        Type = OriginalRSSType.Weibo
-                    };
-
-                    var pubDate = (XmlElement)item.SelectSingleNode("pubDate");
-                    weibo.PublishTime = DateTime.Parse(pubDate.InnerText).ToUniversalTime();
-
-                    var author = (XmlElement)item.SelectSingleNode("author");
-                    weibo.Author = author.InnerText;
-
-                    var title = (XmlElement)item.SelectSingleNode("title");
-                    weibo.Title = title.InnerText;
-
-                    var description = (XmlElement)item.SelectSingleNode("description");
-                    weibo.Description = description.InnerText;
-                    var link = (XmlElement)item.SelectSingleNode("link");
-                    weibo.Link = link.InnerText;
-
-                    if (weibo.Title.Contains(Text))
-                    {
-                        return weibo;
-                    }
-                }
+                var xmlStr = await CreateReadClient().GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
+                return ParseRssItems(xmlStr, OriginalRSSType.Weibo)
+                    .FirstOrDefault(w => !string.IsNullOrEmpty(w.Title) && w.Title.Contains(Text));
             }
             catch (Exception ex) when (ex is not ConfigurationException)
             {
                 return null;
             }
-
-
-            return null;
         }
 
         public async Task<OriginalRSS> GetOriginalWeibo(long id, string keyWord)
         {
-            var model = new OriginalRSS();
+            var xmlStr = await CreateReadClient().GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
+            var match = ParseRssItems(xmlStr, OriginalRSSType.Weibo)
+                .FirstOrDefault(w => !string.IsNullOrEmpty(w.Link) && w.Link.Contains(keyWord));
 
-            //获取最新微博数据
-            var xmlStr = await _httpClient.GetStringAsync(_rssOptions.GetOptional(RssOptions.SectionName).BaseAddress + "weibo/user/" + id);
-            //反序列化数据
-            var doc = new XmlDocument();
-            doc.LoadXml(xmlStr);
-
-            var items = doc.SelectSingleNode("rss").SelectSingleNode("channel").SelectNodes("item");
-            foreach (XmlNode item in items)
+            if (match != null)
             {
-                var weibo = new OriginalRSS
-                {
-                    Type = OriginalRSSType.Weibo
-                };
-
-                var pubDate = (XmlElement)item.SelectSingleNode("pubDate");
-                weibo.PublishTime = DateTime.Parse(pubDate.InnerText).ToUniversalTime();
-
-                var title = (XmlElement)item.SelectSingleNode("title");
-                weibo.Title = title.InnerText;
-
-                var author = (XmlElement)item.SelectSingleNode("author");
-                weibo.Author = author?.InnerText ?? string.Empty;
-
-                var description = (XmlElement)item.SelectSingleNode("description");
-                weibo.Description = description.InnerText;
-                var link = (XmlElement)item.SelectSingleNode("link");
-                weibo.Link = link.InnerText;
-
-                if (weibo.Link.Contains(keyWord))
-                {
-                    //将图片上传到图床
-
-                    weibo.Description = (await _fileUploadService.TransformImagesAsync(weibo.Description)).Text;
-
-
-                    return weibo;
-                }
+                match.Description = (await _fileUploadService.TransformImagesAsync(match.Description)).Text;
             }
 
-            return null;
+            return match;
         }
 
         public async Task<List<OriginalRSS>> GetOriginalBilibili()
         {
             try
             {
-                var model = new List<OriginalRSS>();
-
-                //获取最新B站数据
-                var xmlStr = await _httpClient.GetStringAsync(_bilibiliFeedOptions.GetOptional(BilibiliFeedOptions.SectionName).BilibiliFeedAddress);
-                //反序列化数据
-                var doc = new XmlDocument();
-                doc.LoadXml(xmlStr);
-
-                var items = doc.SelectSingleNode("rss").SelectSingleNode("channel").SelectNodes("item");
-                foreach (XmlNode item in items)
-                {
-                    var weibo = new OriginalRSS
-                    {
-                        Type = OriginalRSSType.Bilibili
-                    };
-
-                    var pubDate = (XmlElement)item.SelectSingleNode("pubDate");
-                    weibo.PublishTime = DateTime.Parse(pubDate.InnerText).ToUniversalTime();
-
-                    //B站动态RSS源时间无序，不再按时间过滤，改由调用方通过链接去重
-                    //if (weibo.PublishTime <= fromTime)
-                    //{
-                    //    continue;
-                    //}
-                    var title = (XmlElement)item.SelectSingleNode("title");
-                    weibo.Title = title.InnerText;
-
-                    var author = (XmlElement)item.SelectSingleNode("author");
-                    weibo.Author = author?.InnerText ?? string.Empty;
-
-                    var description = (XmlElement)item.SelectSingleNode("description");
-                    weibo.Description = description.InnerText;
-                    var link = (XmlElement)item.SelectSingleNode("link");
-                    weibo.Link = link.InnerText;
-
-                    model.Add(weibo);
-                }
-
-                //图床上传移至NewsService中去重后执行，避免对已存在条目做无效上传
-                //foreach (var item in model)
-                //{
-                //    item.Description = (await _fileUploadService.TransformImagesAsync(item.Description)).Text;
-                //}
-
-                return model;
+                var xmlStr = await CreateReadClient().GetStringAsync(_bilibiliFeedOptions.GetOptional(BilibiliFeedOptions.SectionName).BilibiliFeedAddress);
+                // B站动态RSS源时间无序，不再按时间过滤，改由调用方通过链接去重；图床上传移至 NewsService 中去重后执行
+                return ParseRssItems(xmlStr, OriginalRSSType.Bilibili);
             }
             catch (Exception ex) when (ex is not ConfigurationException)
             {
@@ -276,81 +140,119 @@ namespace CnGalWebSite.APIServer.Application.News
         {
             try
             {
-                var model = new List<OriginalRSS>();
-                //获取最新小黑盒数据
-                var jsonStr = await _httpClient.GetStringAsync(_heyBoxFeedOptions.GetOptional(HeyBoxFeedOptions.SectionName).HeyBoxFeedAddress);
+                var jsonStr = await CreateReadClient().GetStringAsync(_heyBoxFeedOptions.GetOptional(HeyBoxFeedOptions.SectionName).HeyBoxFeedAddress);
+                return ParseHeyBoxJson(jsonStr, fromTime);
+            }
+            catch (Exception ex) when (ex is not ConfigurationException)
+            {
+                _logger.LogError(ex, "获取小黑盒动态失败");
+                return [];
+            }
+        }
 
-                //反序列化数据
-                using var doc = JsonDocument.Parse(jsonStr);
-                var root = doc.RootElement;
+        internal static List<OriginalRSS> ParseRssItems(string xml, OriginalRSSType type)
+        {
+            var doc = LoadSafeXDocument(xml);
+            var channel = doc.Root?.Element("channel");
+            if (channel == null)
+            {
+                return [];
+            }
 
-                if (!root.TryGetProperty("data", out var dataArray))
+            var items = new List<OriginalRSS>();
+            foreach (var item in channel.Elements("item"))
+            {
+                var author = (string)item.Element("author")
+                    ?? (string)item.Element(DcNamespace + "creator")
+                    ?? string.Empty;
+
+                items.Add(new OriginalRSS
                 {
-                    return model;
+                    Type = type,
+                    PublishTime = ParsePublishTime((string)item.Element("pubDate")),
+                    Title = (string)item.Element("title") ?? string.Empty,
+                    Author = author,
+                    Description = (string)item.Element("description") ?? string.Empty,
+                    Link = (string)item.Element("link") ?? string.Empty,
+                });
+            }
+
+            return items;
+        }
+
+        internal static (string Name, string ImageUrl) ParseWeiboChannelInfo(string xml)
+        {
+            var doc = LoadSafeXDocument(xml);
+            var channel = doc.Root?.Element("channel");
+            var title = ((string)channel?.Element("title") ?? string.Empty).Replace("的微博", "");
+            var imageUrl = (string)channel?.Element("image")?.Element("url") ?? string.Empty;
+            return (title, imageUrl);
+        }
+
+        internal static List<OriginalRSS> ParseHeyBoxJson(string jsonStr, DateTime fromTime)
+        {
+            var model = new List<OriginalRSS>();
+            using var doc = JsonDocument.Parse(jsonStr);
+            var root = doc.RootElement;
+
+            if (!root.TryGetProperty("data", out var dataArray) || dataArray.ValueKind != JsonValueKind.Array)
+            {
+                return model;
+            }
+
+            foreach (var item in dataArray.EnumerateArray())
+            {
+                var heyBoxPost = new OriginalRSS
+                {
+                    Type = OriginalRSSType.HeyBox
+                };
+
+                if (item.TryGetProperty("create_at", out var createAt))
+                {
+                    heyBoxPost.PublishTime = ParsePublishTime(createAt.GetString());
                 }
 
-                foreach (var item in dataArray.EnumerateArray())
+                if (heyBoxPost.PublishTime <= fromTime)
                 {
-                    var heyBoxPost = new OriginalRSS
-                    {
-                        Type = OriginalRSSType.HeyBox
-                    };
+                    continue;
+                }
 
-                    // 解析发布时间
-                    if (item.TryGetProperty("create_at", out var createAt))
-                    {
-                        heyBoxPost.PublishTime = DateTime.Parse(createAt.GetString()).ToUniversalTime();
-                    }
+                if (item.TryGetProperty("title", out var title))
+                {
+                    heyBoxPost.Title = title.GetString() ?? string.Empty;
+                }
 
-                    // 小黑盒时间是否早于起始时间
-                    if (heyBoxPost.PublishTime <= fromTime)
-                    {
-                        continue;
-                    }
+                if (item.TryGetProperty("username", out var username))
+                {
+                    heyBoxPost.Author = username.GetString() ?? string.Empty;
+                }
 
-                    // 获取标题
-                    if (item.TryGetProperty("title", out var title))
-                    {
-                        heyBoxPost.Title = title.GetString();
-                    }
+                if (item.TryGetProperty("description", out var description))
+                {
+                    heyBoxPost.Description = description.GetString() ?? string.Empty;
+                }
 
-                    // 获取作者
-                    if (item.TryGetProperty("username", out var username))
-                    {
-                        heyBoxPost.Author = username.GetString();
-                    }
+                if (item.TryGetProperty("share_url", out var shareUrl))
+                {
+                    heyBoxPost.Link = shareUrl.GetString() ?? string.Empty;
+                }
 
-                    // 获取描述
-                    if (item.TryGetProperty("description", out var description))
+                if (item.TryGetProperty("imgs", out var imgs))
+                {
+                    var imgsStr = imgs.GetString();
+                    if (!string.IsNullOrWhiteSpace(imgsStr) && imgsStr != "[]")
                     {
-                        heyBoxPost.Description = description.GetString();
-                    }
-
-                    // 获取分享链接
-                    if (item.TryGetProperty("share_url", out var shareUrl))
-                    {
-                        heyBoxPost.Link = shareUrl.GetString();
-                    }
-
-                    // 处理图片数组
-                    if (item.TryGetProperty("imgs", out var imgs))
-                    {
-                        var imgsStr = imgs.GetString();
-                        if (!string.IsNullOrWhiteSpace(imgsStr) && imgsStr != "[]")
+                        try
                         {
-                            try
+                            using var imgDoc = JsonDocument.Parse(imgsStr);
+                            if (imgDoc.RootElement.ValueKind == JsonValueKind.Array)
                             {
-                                using var imgDoc = JsonDocument.Parse(imgsStr);
-                                var imgArray = imgDoc.RootElement;
-                                var imageUrls = new List<string>();
+                                var imageUrls = imgDoc.RootElement.EnumerateArray()
+                                    .Select(u => u.GetString())
+                                    .Where(u => !string.IsNullOrWhiteSpace(u))
+                                    .ToList();
 
-                                foreach (var imgUrl in imgArray.EnumerateArray())
-                                {
-                                    imageUrls.Add(imgUrl.GetString());
-                                }
-
-                                // 将图片添加到描述中
-                                if (imageUrls.Any())
+                                if (imageUrls.Count > 0)
                                 {
                                     heyBoxPost.Description += "\n\n";
                                     foreach (var imgUrl in imageUrls)
@@ -359,27 +261,46 @@ namespace CnGalWebSite.APIServer.Application.News
                                     }
                                 }
                             }
-                            catch
-                            {
-                                // 图片解析失败，忽略
-                            }
+                        }
+                        catch
+                        {
+                            // 图片解析失败，忽略
                         }
                     }
-
-                    model.Add(heyBoxPost);
                 }
 
-                // 配图由 NewsService 按链接去重后转存，避免重复下载旧动态的图片。
-                return model;
-            }
-            catch (Exception ex) when (ex is not ConfigurationException)
-            {
-                _logger.LogError(ex, "获取小黑盒动态失败");
-                return [];
+                model.Add(heyBoxPost);
             }
 
-
+            return model;
         }
 
+        private static XDocument LoadSafeXDocument(string xml)
+        {
+            using var stringReader = new StringReader(xml);
+            using var xmlReader = XmlReader.Create(stringReader, SafeXmlReaderSettings);
+            return XDocument.Load(xmlReader);
+        }
+
+        private static DateTime ParsePublishTime(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return DateTime.MinValue;
+            }
+
+            if (DateTimeOffset.TryParse(
+                raw,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var dto))
+            {
+                return dto.UtcDateTime;
+            }
+
+            return DateTime.TryParse(raw, CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out var fallback)
+                ? fallback.ToUniversalTime()
+                : DateTime.MinValue;
+        }
     }
 }
