@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel.Base;
+using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.APIServer.Application.Entries;
 using CnGalWebSite.APIServer.Application.AiContent;
 using CnGalWebSite.APIServer.Application.Examines;
@@ -34,7 +36,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [ApiController]
     [Route("api/peripheries/[action]")]
-    public class PeripheriesAPIController : ControllerBase
+    public class PeripheriesAPIController : SectionEditController<Periphery, CreatePeripheryViewModel>
     {
         private static readonly SortMap<Periphery, PeripherySortField> ListSorting =
             new SortMap<Periphery, PeripherySortField>(PeripherySortField.Id, PeripherySortField.Id)
@@ -67,7 +69,8 @@ namespace CnGalWebSite.APIServer.Controllers
 
         public PeripheriesAPIController(IPeripheryService peripheryService, IEntryService entryService, IEditRecordService editRecordService, IQueryService queryService,
         IRepository<PeripheryRelevanceUser, long> userOwnedPeripheryRepository, IUserService userService, IRepository<ApplicationUser, string> userRepository,
-        IExamineService examineService, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<Periphery, long> peripheryRepository, IRepository<Examine, long> examineRepository, RecordHistoryService recordHistory, IAiContentService aiContentService)
+        IExamineService examineService, IAppHelper appHelper, IRepository<Entry, int> entryRepository, IRepository<Periphery, long> peripheryRepository, IRepository<Examine, long> examineRepository, RecordHistoryService recordHistory, IAiContentService aiContentService, EditRecordUnitOfWork work)
+            : base(work, appHelper, editRecordService, EditLayout.Periphery)
         {
             
             _entryRepository = entryRepository;
@@ -115,44 +118,13 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
 
-            List<Examine> examineQuery = null;
-            //读取审核信息
-            if (user != null)
+            var states = user == null ? null :
+                await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Periphery, periphery.Id, user.Id);
+            if (states != null)
             {
-                examineQuery = await _examineRepository.GetAll()
-                               .Where(s => s.PeripheryId == periphery.Id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditPeripheryMain || s.Operation == Operation.EditPeripheryImages || s.Operation == Operation.EditPeripheryRelatedEntries || s.Operation == Operation.EditPeripheryRelatedPeripheries))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation,
-                                   Context = s.Context
-                               })
-                               .ToListAsync();
-            }
-            //读取当前登入用户审核信息 获取待审核的内容
-            Examine examine = null;
-            if (user != null)
-            {
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryMain);
-                if (examine != null)
-                {
-                    await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
-                }
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryImages);
-                if (examine != null)
-                {
-                    await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
-                }
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryRelatedEntries);
-                if (examine != null)
-                {
-                    await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
-                }
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryRelatedPeripheries);
-                if (examine != null)
-                {
-                    await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
-                }
+                foreach (var section in EditLayout.Periphery.Sections)
+                    if (states[section.Operation] == EditState.Preview)
+                        await _peripheryService.UpdatePeripheryDataAsync(periphery, states.Pending(section.Operation));
             }
 
             //建立视图模型
@@ -160,28 +132,12 @@ namespace CnGalWebSite.APIServer.Controllers
             model.Entries = await _aiContentService.ApplyToEntryCardsAsync(model.Entries, aiMode, HttpContext.RequestAborted);
 
 
-            if (user != null)
+            if (states != null)
             {
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryMain);
-                if (examine != null)
-                {
-                    model.MainState = EditState.Preview;
-                }
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryImages);
-                if (examine != null)
-                {
-                    model.ImagesState = EditState.Preview;
-                }
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryRelatedEntries);
-                if (examine != null)
-                {
-                    model.RelatedEntriesState = EditState.Preview;
-                }
-                examine = examineQuery.Find(s => s.Operation == Operation.EditPeripheryRelatedPeripheries);
-                if (examine != null)
-                {
-                    model.RelatedPeripheriesState = EditState.Preview;
-                }
+                model.MainState = states[Operation.EditPeripheryMain];
+                model.ImagesState = states[Operation.EditPeripheryImages];
+                model.RelatedEntriesState = states[Operation.EditPeripheryRelatedEntries];
+                model.RelatedPeripheriesState = states[Operation.EditPeripheryRelatedPeripheries];
             }
 
             //获取所有关联词条
@@ -213,64 +169,6 @@ namespace CnGalWebSite.APIServer.Controllers
             else
             {
                 model.PeripheryOverviewModels.Add(_peripheryService.GetGameOverviewPeripheryListModel(user, periphery, ownedPeripheries, false));
-            }
-
-
-
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.PeripheryId == periphery.Id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-            //获取各部分状态
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.ImagesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryImages))
-                    {
-                        model.ImagesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.ImagesState = EditState.Normal;
-                    }
-                }
-
-                if (model.RelatedEntriesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryRelatedEntries))
-                    {
-                        model.RelatedEntriesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelatedEntriesState = EditState.Normal;
-                    }
-                }
-                if (model.RelatedPeripheriesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditPeripheryRelatedPeripheries))
-                    {
-                        model.RelatedPeripheriesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelatedPeripheriesState = EditState.Normal;
-                    }
-                }
             }
 
             //增加阅读人数
@@ -380,33 +278,50 @@ namespace CnGalWebSite.APIServer.Controllers
 
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditPeripheryMainViewModel>> EditMainAsync(long id)
+        protected override Task<Target> FindTargetAsync(long id) =>
+            _peripheryRepository.GetAll().Where(s => s.Id == id && !s.IsHidden)
+                .Select(s => new Target(s.Name, null)).SingleOrDefaultAsync();
+
+        protected override Task ReplayAsync(Periphery value, Examine record) => _peripheryService.UpdatePeripheryDataAsync(value, record);
+
+        protected override List<KeyValuePair<object, Operation>> Differences(Periphery before, Periphery after, bool creating) =>
+            _peripheryService.ExaminesCompletion(before, after, creating);
+
+        protected override IQueryable<Periphery> EditQuery(long id, Operation? part)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            var query = _peripheryRepository.GetAll().Where(s => s.Id == id && !s.IsHidden);
+            if (part is null or Operation.EditPeripheryImages)
+                query = query.Include(s => s.Pictures);
+            if (part is null or Operation.EditPeripheryRelatedEntries)
+                query = query.Include(s => s.RelatedEntries);
+            if (part is null or Operation.EditPeripheryRelatedPeripheries)
+                query = query.Include(s => s.PeripheryRelationToPeripheryNavigation)
+                    .Include(s => s.PeripheryRelationFromPeripheryNavigation).ThenInclude(s => s.ToPeripheryNavigation).ThenInclude(s => s.PeripheryRelationFromPeripheryNavigation);
+            return query;
+        }
 
-            //获取周边
-            var periphery = await _peripheryRepository.FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (periphery == null)
+        protected override Task<BaseEditModel> ProjectAsync(Periphery periphery, Operation part) =>
+            Task.FromResult<BaseEditModel>(part switch
             {
-                return NotFound();
-            }
+                Operation.EditPeripheryMain => ProjectMain(periphery),
+                Operation.EditPeripheryImages => ProjectImages(periphery),
+                Operation.EditPeripheryRelatedEntries => ProjectEntries(periphery),
+                Operation.EditPeripheryRelatedPeripheries => ProjectPeripheries(periphery),
+                _ => throw new ArgumentOutOfRangeException(nameof(part))
+            });
 
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryMain)))
+        protected override async Task<Result> PrepareAsync(Periphery value, BaseEditModel input) =>
+            input switch
             {
-                return NotFound();
-            }
+                EditPeripheryMainViewModel model => await PrepareMain(value, model),
+                EditPeripheryImagesViewModel model => PrepareImages(value, model),
+                EditPeripheryRelatedEntriesViewModel model => await PrepareEntries(value, model),
+                EditPeripheryRelatedPeripheriesViewModel model => await PreparePeripheries(value, model),
+                _ => throw new ArgumentOutOfRangeException(nameof(input))
+            };
 
-            //获取审核记录
-            var examine = await _examineService.GetUserPeripheryActiveExamineAsync(periphery.Id, user.Id, Operation.EditPeripheryMain);
-            if (examine != null)
-            {
-                await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
-            }
-
-
+        private EditPeripheryMainViewModel ProjectMain(Periphery periphery)
+        {
             var model = new EditPeripheryMainViewModel
             {
                 Id = periphery.Id,
@@ -434,80 +349,19 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditMainAsync(EditPeripheryMainViewModel model)
+        private async Task<Result> PrepareMain(Periphery newPeriphery, EditPeripheryMainViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryMain)))
-            {
-                return new Result { Error = "当前周边该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //检查周边是否重名
+            model.Name = model.Name?.Trim();
             if (await _peripheryRepository.GetAll().AnyAsync(s => s.Name == model.Name && s.Id != model.Id))
             {
                 return new Result { Successful = false, Error = "该周边的名称与其他周边重复" };
             }
-
-            //查找当前周边
-            var currentPeriphery = await _peripheryRepository.FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newPeriphery = await _peripheryRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == model.Id);
-
-            if (currentPeriphery == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的周边", Successful = false };
-            }
-
             _peripheryService.SetDataFromEditPeripheryMainViewModel(newPeriphery, model);
-
-            var examines = _peripheryService.ExaminesCompletion(currentPeriphery, newPeriphery);
-
-            if (examines.Any(s => s.Value == Operation.EditPeripheryMain) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditPeripheryMain);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentPeriphery, user, examine.Key, Operation.EditPeripheryMain, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditPeripheryImagesViewModel>> EditImagesAsync(long id)
+        private EditPeripheryImagesViewModel ProjectImages(Periphery periphery)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-
-            //获取周边
-            var periphery = await _peripheryRepository.GetAll().Include(s => s.Pictures).FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (periphery == null)
-            {
-                return NotFound();
-            }
-
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryImages)))
-            {
-                return NotFound();
-            }
-
-
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserPeripheryActiveExamineAsync(periphery.Id, user.Id, Operation.EditPeripheryImages);
-            if (examine != null)
-            {
-                await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
-            }
             //处理图片
             var Images = new List<EditImageAloneModel>();
             foreach (var item in periphery.Pictures)
@@ -523,29 +377,15 @@ namespace CnGalWebSite.APIServer.Controllers
             var model = new EditPeripheryImagesViewModel
             {
                 Name = periphery.Name,
-                Id = id,
+                Id = periphery.Id,
                 Images = Images
             };
 
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditImagesAsync(EditPeripheryImagesViewModel model)
+        private Result PrepareImages(Periphery newPeriphery, EditPeripheryImagesViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryImages)))
-            {
-                return new Result { Error = "当前周边该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-            //检查图片链接 是否包含外链
             foreach (var item in model.Images)
             {
                 if (item.Image.Contains("image.cngal.org") == false && item.Image.Contains("pic.cngal.top") == false)
@@ -553,75 +393,21 @@ namespace CnGalWebSite.APIServer.Controllers
                     return new Result { Successful = false, Error = "相册中不能添加外部图片：" + item.Image };
                 }
             }
-            //检查是否重复
             foreach (var item in model.Images)
             {
                 if (model.Images.Count(s => s.Image == item.Image) > 1)
                 {
                     return new Result { Error = "图片链接不能重复，重复的链接：" + item.Image, Successful = false };
-
                 }
             }
-
-
-            //查找当前周边
-            var currentPeriphery = await _peripheryRepository.GetAll()
-                .Include(s => s.Pictures).FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newPeriphery = await _peripheryRepository.GetAll().AsNoTracking()
-                .Include(s => s.Pictures).FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (currentPeriphery == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的周边", Successful = false };
-            }
-
             _peripheryService.SetDataFromEditPeripheryImagesViewModel(newPeriphery, model);
-
-            var examines = _peripheryService.ExaminesCompletion(currentPeriphery, newPeriphery);
-
-            if (examines.Any(s => s.Value == Operation.EditPeripheryImages) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditPeripheryImages);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentPeriphery, user, examine.Key, Operation.EditPeripheryImages, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditPeripheryRelatedEntriesViewModel>> EditRelatedEntries(long id)
+        private EditPeripheryRelatedEntriesViewModel ProjectEntries(Periphery periphery)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var periphery = await _peripheryRepository.GetAll().AsNoTracking()
-                .Include(s => s.RelatedEntries)
-                .FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (periphery == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryRelatedEntries)))
-            {
-                return NotFound();
-            }
-            var model = new EditPeripheryRelatedEntriesViewModel
-            {
-                Id = periphery.Id,
-                Name = periphery.Name,
-            };
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserPeripheryActiveExamineAsync(periphery.Id, user.Id, Operation.EditPeripheryRelatedEntries);
-            if (examine != null)
-            {
-                await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
+            var model = new EditPeripheryRelatedEntriesViewModel { Id = periphery.Id, Name = periphery.Name };
 
-            }
             //处理附加信息
             var roles = new List<RelevancesModel>();
             var staffs = new List<RelevancesModel>();
@@ -675,26 +461,9 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditRelatedEntries(EditPeripheryRelatedEntriesViewModel model)
+        private async Task<Result> PrepareEntries(Periphery newPeriphery, EditPeripheryRelatedEntriesViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryRelatedEntries)))
-            {
-                return new Result { Error = "当前周边该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-
-            //预处理 建立词条关联信息
-            //判断关联是否存在
             var entryIds = new List<int>();
-
             var entryNames = new List<string>();
             entryNames.AddRange(model.Games.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             entryNames.AddRange(model.Groups.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
@@ -708,65 +477,15 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Successful = false, Error = ex.Message };
             }
-            //获取词条文章
             var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
-
-            //查找当前周边
-            var currentPeriphery = await _peripheryRepository.GetAll()
-                .Include(s => s.RelatedEntries).FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newPeriphery = await _peripheryRepository.GetAll().AsNoTracking()
-                .Include(s => s.RelatedEntries).FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (currentPeriphery == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的周边", Successful = false };
-            }
-
             _peripheryService.SetDataFromEditPeripheryRelatedEntriesViewModel(newPeriphery, model, entries);
-
-            var examines = _peripheryService.ExaminesCompletion(currentPeriphery, newPeriphery);
-
-            if (examines.Any(s => s.Value == Operation.EditPeripheryRelatedEntries) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditPeripheryRelatedEntries);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentPeriphery, user, examine.Key, Operation.EditPeripheryRelatedEntries, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<EditPeripheryRelatedPeripheriesViewModel>> EditRelatedPeripheries(long id)
+        private EditPeripheryRelatedPeripheriesViewModel ProjectPeripheries(Periphery periphery)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //获取词条
-            var periphery = await _peripheryRepository.GetAll().AsNoTracking().Include(s => s.PeripheryRelationFromPeripheryNavigation).ThenInclude(s => s.ToPeripheryNavigation).ThenInclude(s => s.PeripheryRelationFromPeripheryNavigation).FirstOrDefaultAsync(s => s.Id == id && s.IsHidden != true);
-            if (periphery == null)
-            {
-                return NotFound();
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryRelatedPeripheries)))
-            {
-                return NotFound();
-            }
-            var model = new EditPeripheryRelatedPeripheriesViewModel
-            {
-                Id = periphery.Id,
-                Name = periphery.Name,
-            };
-            //获取用户的审核信息
-            var examine = await _examineService.GetUserPeripheryActiveExamineAsync(periphery.Id, user.Id, Operation.EditPeripheryRelatedPeripheries);
-            if (examine != null)
-            {
-                await _peripheryService.UpdatePeripheryDataAsync(periphery, examine);
+            var model = new EditPeripheryRelatedPeripheriesViewModel { Id = periphery.Id, Name = periphery.Name };
 
-            }
             //处理附加信息
             var peripheries = new List<RelevancesModel>();
 
@@ -784,26 +503,9 @@ namespace CnGalWebSite.APIServer.Controllers
             return model;
         }
 
-        [HttpPost]
-        public async Task<ActionResult<Result>> EditRelatedPeripheries(EditPeripheryRelatedPeripheriesViewModel model)
+        private async Task<Result> PreparePeripheries(Periphery newPeriphery, EditPeripheryRelatedPeripheriesViewModel model)
         {
-            //获取当前用户ID
-            var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //检查是否超过编辑上限
-            if (await _examineRepository.CountAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == null) > ToolHelper.MaxEditorCount)
-            {
-                return new Result { Successful = false, Error = "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑，长时间未更新请联系管理员" };
-            }
-            //判断是否为锁定状态
-            if (await _examineRepository.GetAll().AsNoTracking().AnyAsync(s => s.ApplicationUserId != user.Id && s.Id == model.Id && s.IsPassed == null && (s.Operation == Operation.EditPeripheryRelatedPeripheries)))
-            {
-                return new Result { Error = "当前周边该部分已经被另一名用户编辑，正在等待审核,请等待审核结束后再进行编辑", Successful = false };
-            }
-
-            //预处理 建立周边关联信息
-            //判断关联是否存在
             var peripheryIds = new List<long>();
-
             var peripheryNames = new List<string>();
             peripheryNames.AddRange(model.Peripheries.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName));
             try
@@ -814,40 +516,46 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return new Result { Successful = false, Error = ex.Message };
             }
-            //获取词条文章
             var peripheries = await _peripheryRepository.GetAll().Where(s => peripheryIds.Contains(s.Id)).ToListAsync();
-
-            //查找当前周边
-            var currentPeriphery = await _peripheryRepository.GetAll()
-                .Include(s => s.PeripheryRelationFromPeripheryNavigation).ThenInclude(s => s.ToPeripheryNavigation).ThenInclude(s => s.PeripheryRelationFromPeripheryNavigation)
-                .Include(s => s.PeripheryRelationToPeripheryNavigation)
-                .FirstOrDefaultAsync(s => s.Id == model.Id);
-            var newPeriphery = await _peripheryRepository.GetAll().AsNoTracking()
-                .Include(s => s.PeripheryRelationFromPeripheryNavigation).ThenInclude(s => s.ToPeripheryNavigation).ThenInclude(s => s.PeripheryRelationFromPeripheryNavigation)
-                .Include(s => s.PeripheryRelationToPeripheryNavigation)
-                .FirstOrDefaultAsync(s => s.Id == model.Id);
-            if (currentPeriphery == null)
-            {
-                return new Result { Error = $"无法找到ID为{model.Id}的周边", Successful = false };
-            }
-
             _peripheryService.SetDataFromEditPeripheryRelatedPerpheriesViewModel(newPeriphery, model, peripheries);
-
-            var examines = _peripheryService.ExaminesCompletion(currentPeriphery, newPeriphery);
-
-            if (examines.Any(s => s.Value == Operation.EditPeripheryRelatedPeripheries) == false)
-            {
-                return new Result { Successful = true };
-            }
-            var examine = examines.FirstOrDefault(s => s.Value == Operation.EditPeripheryRelatedPeripheries);
-
-            //保存并尝试应用审核记录
-            await _editRecordService.SaveAndApplyEditRecord(currentPeriphery, user, examine.Key, Operation.EditPeripheryRelatedPeripheries, model.Note);
-
-
-            return new Result { Successful = true };
-
+            return null;
         }
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditPeripheryMainViewModel>> EditMainAsync(long id) =>
+            ReadPartAsync<EditPeripheryMainViewModel>(id, Operation.EditPeripheryMain);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditMainAsync(EditPeripheryMainViewModel model) =>
+            SavePartAsync(model, Operation.EditPeripheryMain);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditPeripheryImagesViewModel>> EditImagesAsync(long id) =>
+            ReadPartAsync<EditPeripheryImagesViewModel>(id, Operation.EditPeripheryImages);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditImagesAsync(EditPeripheryImagesViewModel model) =>
+            SavePartAsync(model, Operation.EditPeripheryImages);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditPeripheryRelatedEntriesViewModel>> EditRelatedEntries(long id) =>
+            ReadPartAsync<EditPeripheryRelatedEntriesViewModel>(id, Operation.EditPeripheryRelatedEntries);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditRelatedEntries(EditPeripheryRelatedEntriesViewModel model) =>
+            SavePartAsync(model, Operation.EditPeripheryRelatedEntries);
+
+        [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<ActionResult<EditPeripheryRelatedPeripheriesViewModel>> EditRelatedPeripheries(long id) =>
+            ReadPartAsync<EditPeripheryRelatedPeripheriesViewModel>(id, Operation.EditPeripheryRelatedPeripheries);
+
+        [HttpPost]
+        public Task<ActionResult<Result>> EditRelatedPeripheries(EditPeripheryRelatedPeripheriesViewModel model) =>
+            SavePartAsync(model, Operation.EditPeripheryRelatedPeripheries);
 
         [AllowAnonymous]
         [HttpGet("{id}")]

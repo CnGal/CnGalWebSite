@@ -1,3 +1,5 @@
+@attribute [Authorize]
+@inject ICurrentUserAccessor CurrentUser
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @page "/favoritefolders/edit/{Id:long}"
 @page "/favoritefolders/create"
@@ -21,86 +23,104 @@
 
 @implements IAsyncDisposable
 
-<CgPageMeta Title="@(Session.IsCreateMode ? "创建收藏夹" : "编辑收藏夹")" />
+<CgPageMeta Title="@(Id == 0 ? "创建收藏夹" : "编辑收藏夹")" />
 
-@if (Session.IsLoading)
+@if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
-    <section class="cg-ff-edit-loading" aria-label="加载中">
-        <div class="cg-ff-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.ErrorMessage is not null)
 {
-    <section class="cg-ff-edit-error">
-        <h1>加载失败</h1>
-        <p>@Session.ErrorMessage</p>
-        <CgButton Variant="primary" OnClick="@(() => NavigationManager.NavigateTo("/"))">返回首页</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.ErrorMessage" ReEditId="ReEditId" />
 }
 else
 {
-    <article class="cg-ff-edit-page">
-        <div class="cg-ff-edit-layout">
-            <CgEditSidebar Class="cg-ff-edit-sidebar" Items="GetNavItems()"
-                           IsCreate="Session.IsCreateMode" IsSubmitting="Session.IsSaving"
-                           HeaderIcon="mdiHeartMultiple" Hint="完成后点击保存" BusyText="保存中..."
-                           SubmitText="@(Session.IsCreateMode ? "创建" : "保存")"
-                           ShowSpinner="false" DisableCancelWhileSubmitting="false"
-                           OnSubmit="Session.SubmitAsync" OnCancel="Session.Cancel" />
-
-            <main class="cg-ff-edit-main">
-                <section id="basic-info" class="cg-ff-edit-section">
-                    <h2>
-                        <CgMdiIcon Name="mdiTextBoxOutline" aria-hidden="true" />
-                        基本信息
-                    </h2>
-
-                    <CgFormGroup Label="名称">
-                        <CgInput @bind-Value="Session.Name" Placeholder="请输入收藏夹名称" />
-                    </CgFormGroup>
-
-                    <CgFormGroup Label="简介">
-                        <CgTextarea @bind-Value="Session.BriefIntroduction" Placeholder="请输入收藏夹简介" />
-                    </CgFormGroup>
-
-                    <CgFormGroup Label="主图">
-                        <CgImageUpload @bind-Value="Session.MainImage"
-                                       Text="上传主图"
-                                       ShowCropper
-                                       Type="ImageAspectType._16_9" />
-                    </CgFormGroup>
-
-                    <div class="cg-ff-edit-checkboxes">
-                        <CgCheckbox Label="默认收藏夹" @bind-Value="Session.IsDefault" />
-                        <CgCheckbox Label="向他人公开" @bind-Value="Session.ShowPublicly" />
-                        <CgCheckbox Label="不展示在个人主页中" @bind-Value="Session.IsHidden" />
-                    </div>
-                </section>
-
-                @if (!Session.IsCreateMode)
-                {
-                    <section id="manage-objects" class="cg-ff-edit-section">
+    <article @key="Session" class="cg-ff-edit-page">
+        <CgEditLayout>
+            <Sidebar>
+                <CgEditSidebar Class="cg-ff-edit-sidebar" Items="GetNavItems()"
+                               Recovery="Session.Recovery"
+                               ReadOnly="Session.Locked"
+                               DisableSubmit="Session.Locked" IsCreate="Session.IsCreateMode" IsSubmitting="Session.IsSaving"
+                               HeaderIcon="mdiHeartMultiple" Hint="完成后点击保存" BusyText="保存中..."
+                               SubmitText="@(Id == 0 ? "创建" : "保存")"
+                               ShowSpinner="false" DisableCancelWhileSubmitting="false"
+                               OnRefresh="@(() => NavigationManager.Refresh(true))"
+                               OnSubmit="Session.SubmitAsync" OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
+                <fieldset class="cg-ff-edit-fields" aria-label="收藏夹内容" disabled="@Session.Locked" data-readonly="@(Session.Locked ? "true" : "false")">
+                    <section id="basic-info" class="cg-editor-section">
                         <h2>
-                            <CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" />
-                            管理收藏
+                            <CgMdiIcon Name="mdiTextBoxOutline" aria-hidden="true" />
+                            <span>基本信息</span>
+                            @if (Session.Locked)
+                            {
+                                <span class="cg-ff-edit-readonly-badge" title="其他用户的修改正在审核，本次未恢复收藏夹。">
+                                    <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                                    <span>只读</span>
+                                </span>
+                            }
                         </h2>
-                        <FavoriteFolderObjectManager FolderId="Id" />
+
+                        <CgFormGroup Label="名称">
+                            <CgInput @bind-Value="Session.Name" Placeholder="请输入收藏夹名称" />
+                        </CgFormGroup>
+
+                        <CgFormGroup Label="简介">
+                            <CgTextarea @bind-Value="Session.BriefIntroduction" Placeholder="请输入收藏夹简介" />
+                        </CgFormGroup>
+
+                        <CgFormGroup Label="主图">
+                            <CgImageUpload @bind-Value="Session.MainImage"
+                                           Text="上传主图"
+                                           ShowCropper
+                                           Type="ImageAspectType._16_9" />
+                        </CgFormGroup>
+
+                        <div class="cg-ff-edit-checkboxes">
+                            <CgCheckbox Label="默认收藏夹" @bind-Value="Session.IsDefault" />
+                            <CgCheckbox Label="向他人公开" @bind-Value="Session.ShowPublicly" />
+                            <CgCheckbox Label="不展示在个人主页中" @bind-Value="Session.IsHidden" />
+                        </div>
                     </section>
-                }
-            </main>
-        </div>
+
+                    @if (!Session.IsCreateMode)
+                    {
+                        <section id="manage-objects" class="cg-editor-section">
+                            <h2>
+                                <CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" />
+                                <span>管理收藏</span>
+                                @if (Session.Locked)
+                                {
+                                    <span class="cg-ff-edit-readonly-badge" title="其他用户的修改正在审核，当前只读。">
+                                        <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                                        <span>只读</span>
+                                    </span>
+                                }
+                            </h2>
+                            <FavoriteFolderObjectManager FolderId="Id" />
+                        </section>
+                    }
+                </fieldset>
+            </ChildContent>
+        </CgEditLayout>
     </article>
 }
 
 @code {
     [Parameter] public long Id { get; set; }
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
     private EditSessionHost<FavoriteFolderEditSession>? _sessions;
     private FavoriteFolderEditSession Session => _sessions!.Current;
-    protected override Task OnParametersSetAsync()
+    private long _routeVersion;
+    protected override async Task OnParametersSetAsync()
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
-        return _sessions.SetAsync($"{Id}", () => new FavoriteFolderEditSession(Id, FavoriteFolderQueryService, FavoriteFolderCommandService, NavigationManager, ToastService));
+        var version = ++_routeVersion;
+        var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"{userId}:{Id}:{ReEditId}", () => new FavoriteFolderEditSession(Id, FavoriteFolderQueryService, FavoriteFolderCommandService, NavigationManager, ToastService) { ReEditId = ReEditId });
     }
 
     public ValueTask DisposeAsync() => _sessions?.DisposeAsync() ?? ValueTask.CompletedTask;

@@ -1,0 +1,71 @@
+.cg-edit-section {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-3);
+    min-width: 0;
+    scroll-margin-top: calc(var(--cg-header-height) + var(--cg-spacing-4));
+}
+
+.cg-edit-section__fields {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    scroll-margin-top: inherit;
+}
+
+.cg-edit-section__fields[aria-invalid="true"] {
+    outline: 2px solid var(--cg-color-error);
+    outline-offset: 2px;
+    border-radius: var(--cg-radius-lg);
+}
+
+/* ── 分区标题右侧状态徽章（只读 / 冲突 / 重编） ── */
+.cg-edit-section__badge {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    padding: 3px var(--cg-spacing-3);
+    border-radius: var(--cg-radius-full);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.4;
+    white-space: nowrap;
+    user-select: none;
+    z-index: 5;
+}
+
+.cg-edit-section--badged:has(> .cg-edit-section__fields > section) > .cg-edit-section__badge {
+    position: absolute;
+    top: calc(var(--cg-spacing-8) + 3px);
+    right: var(--cg-spacing-8);
+}
+
+.cg-edit-section--badged:has(> .cg-edit-section__fields > section) > .cg-edit-section__fields ::deep > section > h2 {
+    padding-inline-end: 6rem;
+}
+
+.cg-edit-section__badge--lock {
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    color: var(--cg-color-editor-warning-text);
+}
+
+.cg-edit-section__badge--recovered {
+    background: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
+    color: var(--cg-color-error);
+}
+
+.cg-edit-section__badge ::deep .cg-mdi-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+    .cg-edit-section--badged:has(> .cg-edit-section__fields > section) > .cg-edit-section__badge {
+        top: calc(var(--cg-spacing-5) + 3px);
+        right: var(--cg-spacing-5);
+    }
+}

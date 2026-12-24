@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Space;
 using CnGalWebSite.SDK.MainSite.Abstractions;
@@ -16,23 +17,18 @@ public sealed class SpaceCommandService(
 
     protected override ILogger Logger => logger;
 
-    public async Task<SdkResult<SpaceEditViewModel>> GetSpaceEditAsync(CancellationToken cancellationToken = default)
+    public async Task<SdkResult<SpaceEditViewModel>> GetSpaceEditAsync(CancellationToken cancellationToken = default, long? reEditId = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            // 并发获取个人资料和个人主页数据
-            var userDataTask = GetFromJsonAsync<EditUserDataViewModel>("api/space/edituserdata", cancellationToken);
-            var mainPageTask = GetFromJsonAsync<EditUserMainPageViewModel>("api/space/editmainpage", cancellationToken);
-
-            await Task.WhenAll(userDataTask, mainPageTask);
-
-            var model = new SpaceEditViewModel
-            {
-                UserData = userDataTask.Result ?? new(),
-                MainPage = mainPageTask.Result ?? new()
-            };
-
+            var form = await GetFromJsonAsync<EditFormResponse<EditParts>>(
+                "api/space/GetEditForm" + (reEditId.HasValue ? $"?reEditId={reEditId}" : ""), cancellationToken);
+            if (form?.Data?.EditUserMain is not { } profile || form.Data.UserMainPage is not { } page ||
+                string.IsNullOrWhiteSpace(profile.Id) || profile.Id != page.Id || form.Recovery?.RecordId != reEditId ||
+                reEditId.HasValue && form.Recovery!.Parts.EditUserMain == null && form.Recovery.Parts.UserMainPage == null)
+                return SdkResult<SpaceEditViewModel>.Fail("INVALID_PROFILE", "资料或个人主页不完整，请重新加载。");
+            var model = new SpaceEditViewModel { UserData = profile, MainPage = page, Recovery = form.Recovery };
             return SdkResult<SpaceEditViewModel>.Ok(model);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -52,15 +48,15 @@ public sealed class SpaceCommandService(
 
             // 顺序提交：先保存个人资料（含 SteamId 等），再保存个人主页，避免并发导致数据覆盖
             var userDataResult = await PostAsJsonAsync<EditUserDataViewModel, Result>("api/space/edituserdata", model.UserData, cancellationToken);
-            if (userDataResult is { Successful: false })
+            if (userDataResult?.Successful != true)
             {
-                errors.Add(userDataResult.Error ?? "保存个人资料失败");
+                errors.Add(userDataResult?.Error ?? "保存个人资料失败");
             }
 
             var mainPageResult = await PostAsJsonAsync<EditUserMainPageViewModel, Result>("api/space/editmainpage", model.MainPage, cancellationToken);
-            if (mainPageResult is { Successful: false })
+            if (mainPageResult?.Successful != true)
             {
-                errors.Add(mainPageResult.Error ?? "保存个人主页失败");
+                errors.Add(mainPageResult?.Error ?? "保存个人主页失败");
             }
 
             if (errors.Count > 0)

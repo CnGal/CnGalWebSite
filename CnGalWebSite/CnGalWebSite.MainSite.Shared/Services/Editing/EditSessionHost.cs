@@ -10,6 +10,7 @@ public sealed class EditSessionHost<TSession>(Action changed) : IAsyncDisposable
     private bool _disposed;
     private Task? _disposal;
 
+    public bool HasCurrent => _current != null && !_disposed;
     public TSession Current => _current ?? throw new InvalidOperationException("No edit session has been created");
 
     public async Task SetAsync(string key, Func<TSession> create)

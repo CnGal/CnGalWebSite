@@ -1,3 +1,4 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.Extensions
@@ -5,7 +6,17 @@
 @inject IFileCommandService FileCommandService
 
 <section class="entry-editor-section" id="section-main">
-    <h2><CgMdiIcon Name="mdiFileDocumentOutline" Class="entry-section-icon" aria-hidden="true"/>主要信息</h2>
+    <h2>
+        <CgMdiIcon Name="mdiFileDocumentOutline" Class="entry-section-icon" aria-hidden="true"/>
+        <span>主要信息</span>
+        @if (TypeLocked && Sections?.Locked(Operation.EstablishMain) != true)
+        {
+            <span class="entry-type-lock-badge" title="切换类型会重置附加信息或关联信息，请在这些分区解锁后再切换。">
+                <CgMdiIcon Name="mdiLockOutline" aria-hidden="true"/>
+                <span>类型只读</span>
+            </span>
+        }
+    </h2>
     <p>编辑词条类型、名称、样式模板与主视觉资源。</p>
 
     @if (Model != null)
@@ -15,7 +26,7 @@
                 @foreach (var type in _entryTypes)
                 {
                     var isActive = Model.Type == type;
-                    <button type="button"
+                    <button type="button" disabled="@TypeLocked" aria-pressed="@(isActive ? "true" : "false")"
                             class="entry-type-btn @(isActive ? "active" : "")"
                             @onclick="() => OnTypeChanged(type)">
                         <CgMdiIcon Name="@GetEntryTypeIcon(type)" Class="entry-type-icon" aria-hidden="true"/>
@@ -24,10 +35,7 @@
                 }
             </div>
         </CgFormGroup>
-
-
         <CgGrid MinWidth="150px">
-
             <CgFormGroup Label="主图">
                 <CgImageUpload @bind-Value="Model.MainPicture"
                                Text="上传主图"
@@ -42,7 +50,6 @@
                                Type="ImageAspectType._1_1"
                               />
             </CgFormGroup>
-
             <CgFormGroup Label="背景图">
                 <CgImageUpload @bind-Value="Model.BackgroundPicture"
                                Text="上传大背景图"
@@ -57,16 +64,17 @@
             </CgFormGroup>
         </CgGrid>
 
- <CgGrid>
+        <CgGrid>
             <CgFormGroup Label="样式模板">
                 <CgEnumSelect TEnum="EntryStyleTemplate"
                               Value="@Model.Template"
                               ValueChanged="OnTemplateChanged"/>
-            </CgFormGroup> <CgFormGroup Label="名称同步">
-            <CgCheckbox Value="@_syncDisplayName"
-                        ValueChanged="OnSyncDisplayNameChanged"
-                        Label="显示名称与唯一名称保持一致"/>
-        </CgFormGroup>
+            </CgFormGroup>
+            <CgFormGroup Label="名称同步">
+                <CgCheckbox Value="@_syncDisplayName"
+                            ValueChanged="OnSyncDisplayNameChanged"
+                            Label="显示名称与唯一名称保持一致"/>
+            </CgFormGroup>
         </CgGrid>
         <CgGrid>
             <CgFormGroup Label="唯一名称">
@@ -92,6 +100,9 @@
 </section>
 
 @code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
+    private bool TypeLocked => Sections?.Locked(Operation.EstablishAddInfor) == true ||
+        Sections?.Locked(Operation.EstablishRelevances) == true;
     [Parameter] public EditMainViewModel Model { get; set; } = default!;
 
     [Parameter] public EventCallback<EntryType> TypeChanged { get; set; }
@@ -129,6 +140,7 @@
 
     private async Task OnTypeChanged(EntryType newType)
     {
+        if (TypeLocked || Sections?.Locked(Operation.EstablishMain) == true) return;
         Model.Type = newType;
         await TypeChanged.InvokeAsync(newType);
     }

@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.Extensions;
 using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components;
@@ -16,6 +17,10 @@ public sealed class VideoEditSession(IVideoCommandService VideoCommandService,
 
     public long? Id { get; set; }
 
+    public string UserId { get; init; } = "";
+    public long? ReEditId { get; init; }
+    public SectionEditor<CreateVideoViewModel>? Sections { get; private set; }
+
     public bool IsCreate => Id is null or <= 0;
 
     public bool IsLoading => Draft.IsLoading;
@@ -27,11 +32,11 @@ public sealed class VideoEditSession(IVideoCommandService VideoCommandService,
 
     private string DraftKey => IsCreate ? "VideoDraft_Create" : $"VideoDraft_Edit_{Id}";
 
-    public bool HasDraftRecovered => Draft.HasDraftRecovered;
+    public bool HasDraftRecovered => Draft.HasDraftRecovered || Sections?.HasLocal == true;
 
     private EditDraftController<CreateVideoViewModel>? _draft;
     public EditDraftController<CreateVideoViewModel> Draft => _draft ??= new(
-        DraftKey, LocalStorage, ToastService, () => Model?.Data, data => Model!.Data = data);
+        DraftKey + "_" + UserId, LocalStorage, ToastService, () => Model?.Data, data => Model!.Data = data);
     public event Action? Changed { add => Draft.Changed += value; remove => Draft.Changed -= value; }
     public Task InitializeAsync() => Draft.InitializeAsync(LoadCoreAsync);
     public Task LoadDataAsync() => Draft.LoadAsync(LoadCoreAsync);
@@ -43,19 +48,37 @@ public sealed class VideoEditSession(IVideoCommandService VideoCommandService,
         try
         {
             SdkResult<VideoEditViewModel> result;
+            if (IsCreate && ReEditId.HasValue)
+            {
+                LoadErrorMessage = "驳回记录需要有效的对象编号。";
+                return;
+            }
             if (IsCreate)
             {
                 result = await VideoCommandService.GetVideoCreateTemplateAsync(Draft.Token);
             }
             else
             {
-                result = await VideoCommandService.GetVideoEditAsync(Id!.Value, Draft.Token);
+                result = await VideoCommandService.GetVideoEditAsync(Id!.Value, Draft.Token, ReEditId);
             }
 
             if (result.Success && result.Data != null)
             {
                 Model = result.Data;
-                Model.Data = await Draft.RestoreAsync(result.Data.Data);
+                Draft.Token.ThrowIfCancellationRequested();
+                if (Model.Form is { } form)
+                {
+                    if (ReEditId != null)
+                        Draft.Key = $"ReEdit_{UserId}_videos_{Id}_{form.Recovery.MainRecordId ?? ReEditId}";
+                    Sections = new(EditLayout.Video, form, UserId, Draft, ToastService, async statesOnly =>
+                    {
+                        var refresh = await VideoCommandService.GetVideoEditAsync(Id!.Value, Draft.Token, ReEditId, statesOnly);
+                        return refresh.Data?.Form ?? throw new InvalidOperationException(refresh.Error?.Message ?? "无法刷新分区，请重试。");
+                    }, (data, batch) => VideoCommandService.SubmitEditAsync(new() { Data = data, Submission = batch }, Draft.Token));
+                    Model.Data = await Sections.InitializeAsync();
+                }
+                else if (IsCreate) Model.Data = await Draft.RestoreAsync(result.Data.Data);
+                else throw new InvalidOperationException("编辑服务版本不匹配。");
 
                 // 加载候选列表
                 var metaResult = await VideoCommandService.GetVideoEditMetaOptionsAsync(Draft.Token);
@@ -82,6 +105,13 @@ public sealed class VideoEditSession(IVideoCommandService VideoCommandService,
     {
         if (Model == null) return;
 
+        if (Sections != null)
+        {
+            if (await Sections.SubmitAsync() is long submitted)
+                NavigationManager.NavigateTo($"/videos/index/{submitted}");
+            return;
+        }
+        if (!IsCreate) return;
         var validationResult = Model.Data.Validate();
         if (!validationResult.Successful)
         {

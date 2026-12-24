@@ -42,14 +42,14 @@
     // ── 导航项定义 ──
     private static readonly CgEditNavItem[] _navItems =
     [
-        new("section-main", "主要信息", "mdiFileDocumentOutline"),
-        new("section-addinfo", "附加信息", "mdiInformationOutline"),
-        new("section-images", "相册", "mdiImageOutline"),
-        new("section-mainpage", "正文主页", "mdiBookOpenVariant"),
-        new("section-relevances", "关联信息", "mdiHub"),
-        new("section-tags", "标签", "mdiTagOutline"),
-        new("section-audio", "音频", "mdiMusicNoteOutline"),
-        new("section-website", "专题页设置", "mdiEarth"),
+        new("section-main", "主要信息", "mdiFileDocumentOutline", Operation.EstablishMain),
+        new("section-addinfo", "附加信息", "mdiInformationOutline", Operation.EstablishAddInfor),
+        new("section-images", "相册", "mdiImageOutline", Operation.EstablishImages),
+        new("section-mainpage", "正文主页", "mdiBookOpenVariant", Operation.EstablishMainPage),
+        new("section-relevances", "关联信息", "mdiHub", Operation.EstablishRelevances),
+        new("section-tags", "标签", "mdiTagOutline", Operation.EstablishTags),
+        new("section-audio", "音频", "mdiMusicNoteOutline", Operation.EstablishAudio),
+        new("section-website", "专题页设置", "mdiEarth", Operation.EstablishWebsite),
     ];
 
 }

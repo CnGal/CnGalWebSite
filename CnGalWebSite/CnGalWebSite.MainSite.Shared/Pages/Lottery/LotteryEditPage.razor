@@ -19,37 +19,30 @@
 
 @if (Session.IsLoading)
 {
-    <section class="lottery-edit-loading" aria-label="加载中">
-        <div class="lottery-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.LoadErrorMessage != null)
 {
-    <section class="lottery-edit-error">
-        <h1>加载失败</h1>
-        <p>@Session.LoadErrorMessage</p>
-        <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.LoadErrorMessage" OnRetry="Session.LoadDataAsync" />
 }
 else if (Session.Model != null)
 {
     <article class="lottery-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <div class="lottery-edit-layout">
-            <LotteryEditorSidebar IsCreate="Session.IsCreate"
-                                  IsSubmitting="Session.IsSubmitting"
-                                  HasDraftRecovered="Session.HasDraftRecovered"
-                                  OnDiscardDraft="Session.DiscardDraft"
-                                  OnSubmit="Session.SubmitAsync"
-                                  OnCancel="Session.Cancel" />
-
-            <main class="lottery-edit-main">
+        <CgEditLayout>
+            <Sidebar>
+                <LotteryEditorSidebar IsCreate="Session.IsCreate"
+                                      IsSubmitting="Session.IsSubmitting"
+                                      HasDraftRecovered="Session.HasDraftRecovered"
+                                      OnDiscardDraft="Session.DiscardDraft"
+                                      OnSubmit="Session.SubmitAsync"
+                                      OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
                 <LotteryMainEditor Model="Session.Model" EntryGameItems="Session.EntryGameItems" />
                 <LotteryIntroEditor Model="Session.Model" />
                 <LotteryAwardsEditor Model="Session.Model" ToastService="ToastService" />
-            </main>
-        </div>
-
+            </ChildContent>
+        </CgEditLayout>
     </article>
 }
 

@@ -1,3 +1,6 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel;
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Favorites;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using Microsoft.AspNetCore.Components;
@@ -8,6 +11,9 @@ namespace CnGalWebSite.MainSite.Shared.Services.Editing;
 public sealed class FavoriteFolderEditSession(long id, IFavoriteFolderQueryService query,
     IFavoriteFolderCommandService command, NavigationManager navigation, ICgToastService toast) : IEditSession
 {
+    public long? ReEditId { get; init; }
+    public EditRecovery? Recovery { get; private set; }
+    public bool Locked { get; private set; }
     public bool IsCreateMode => id == 0;
     public bool IsLoading { get; private set; } = true;
     public bool IsSaving { get; private set; }
@@ -30,15 +36,28 @@ public sealed class FavoriteFolderEditSession(long id, IFavoriteFolderQueryServi
     {
         try
         {
-            if (IsCreateMode) return;
-            var result = await query.GetFavoriteFolderForEditAsync(id, _lifetime.Token);
+            if (IsCreateMode)
+            {
+                if (ReEditId.HasValue) ErrorMessage = "缺少收藏夹编号。";
+                return;
+            }
+            var result = await query.GetFolderFormAsync(id, ReEditId, _lifetime.Token);
             _lifetime.Token.ThrowIfCancellationRequested();
             if (!result.Success || result.Data is null)
             {
                 ErrorMessage = result.Error?.Message ?? "获取编辑数据失败";
                 return;
             }
-            var data = result.Data;
+            var form = result.Data;
+            if (form.Data?.Id != id || form.Recovery?.RecordId != ReEditId ||
+                form.Sections is not [{ Operation: Operation.EditFavoriteFolderMain, State: EditState.Normal or EditState.Preview or EditState.Locked }])
+            {
+                ErrorMessage = "收藏夹编辑数据不完整，请重新加载。";
+                return;
+            }
+            Locked = form.Sections[0].State == EditState.Locked;
+            Recovery = form.Recovery;
+            var data = Locked ? form.Data : Recovery?.Parts?.EditFavoriteFolderMain ?? form.Data;
             Name = data.Name ?? string.Empty;
             BriefIntroduction = data.BriefIntroduction ?? string.Empty;
             MainImage = data.MainImage ?? string.Empty;
@@ -50,7 +69,7 @@ public sealed class FavoriteFolderEditSession(long id, IFavoriteFolderQueryServi
         finally { IsLoading = false; }
     }
 
-    public Task SubmitAsync() => IsSaving || _submitted || _disposed ? _saving : _saving = SaveAsync();
+    public Task SubmitAsync() => Locked || IsSaving || _submitted || _disposed ? _saving : _saving = SaveAsync();
     private async Task SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(Name))
@@ -62,6 +81,19 @@ public sealed class FavoriteFolderEditSession(long id, IFavoriteFolderQueryServi
         Changed?.Invoke();
         try
         {
+            var pendingPublic = false;
+            if (!IsCreateMode)
+            {
+                var latest = await query.GetFolderFormAsync(id, ReEditId, _lifetime.Token);
+                _lifetime.Token.ThrowIfCancellationRequested();
+                if (!latest.Success || latest.Data?.Data?.Id != id || latest.Data.Recovery?.RecordId != ReEditId ||
+                    latest.Data.Sections is not [{ Operation: Operation.EditFavoriteFolderMain, State: EditState.Normal or EditState.Preview }])
+                {
+                    toast.Show("暂未提交", latest.Error?.Message ?? "收藏夹已锁定或状态不可用，输入保留在本页。", "warning");
+                    return;
+                }
+                pendingPublic = !ShowPublicly && latest.Data.Sections[0].State == EditState.Preview && latest.Data.Data.ShowPublicly;
+            }
             var result = IsCreateMode
                 ? await command.CreateFavoriteFolderAsync(new CreateFavoriteFolderViewModel
                 {
@@ -77,7 +109,9 @@ public sealed class FavoriteFolderEditSession(long id, IFavoriteFolderQueryServi
             if (result.Success)
             {
                 _submitted = true;
-                toast.Show(IsCreateMode ? "创建收藏夹成功" : "保存收藏夹成功", variant: "success");
+                if (pendingPublic)
+                    toast.Show("已保存非公开内容", "之前的公开申请仍在待审，审核通过后将公开。可在编辑记录中撤销原申请。", "warning");
+                else toast.Show(IsCreateMode ? "创建收藏夹成功" : "保存收藏夹成功", variant: "success");
                 Cancel();
             }
             else toast.Show(result.Error?.Message ?? "保存失败", variant: "error");

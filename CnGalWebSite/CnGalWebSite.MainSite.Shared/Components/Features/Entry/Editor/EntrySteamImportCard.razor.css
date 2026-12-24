@@ -9,6 +9,11 @@
     font-size: var(--cg-font-size-xs);
 }
 
+.entry-edit-sidebar__card-body {
+    flex: 1;
+    min-width: 0;
+}
+
 .entry-edit-sidebar__card h3 {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-bold);
@@ -45,15 +50,34 @@
     color: var(--cg-color-text-muted);
 }
 
-.entry-edit-sidebar__card-link {
+.entry-edit-sidebar__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-md);
+    background: transparent;
     color: var(--cg-color-brand-purple);
-    font-weight: var(--cg-font-weight-semibold);
     cursor: pointer;
-    text-decoration: none;
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), opacity var(--cg-transition-fast);
 }
 
-.entry-edit-sidebar__card-link:hover {
-    text-decoration: underline;
+.entry-edit-sidebar__icon-btn:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-brand-purple) 12%, transparent);
+}
+
+.entry-edit-sidebar__icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.entry-edit-sidebar__icon-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
 }
 
 .steam-import-dialog__desc {
@@ -67,4 +91,10 @@
     color: var(--cg-color-error);
     font-size: var(--cg-font-size-sm);
     margin-top: var(--cg-spacing-3);
+}
+
+@media (max-width: 1024px) {
+    .entry-edit-sidebar__card {
+        margin-bottom: var(--cg-spacing-2);
+    }
 }

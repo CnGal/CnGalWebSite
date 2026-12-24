@@ -14,10 +14,10 @@
     // ── 导航项定义（视频编辑 4 个 section）──
     private static readonly CgEditNavItem[] _navItems =
     [
-        new("section-main", "主要信息", "mdiVideoOutline"),
-        new("section-images", "预览图", "mdiImageOutline"),
-        new("section-relevances", "关联信息", "mdiHub"),
-        new("section-mainpage", "正文", "mdiBookOpenVariant"),
+        new("section-main", "主要信息", "mdiVideoOutline", Operation.EditVideoMain),
+        new("section-images", "预览图", "mdiImageOutline", Operation.EditVideoImages),
+        new("section-relevances", "关联信息", "mdiHub", Operation.EditVideoRelevanes),
+        new("section-mainpage", "正文", "mdiBookOpenVariant", Operation.EditVideoMainPage),
     ];
 
 }

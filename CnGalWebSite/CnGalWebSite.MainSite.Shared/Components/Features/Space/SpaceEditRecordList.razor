@@ -95,6 +95,8 @@ else if (_model?.Items.Count > 0)
                 </div>
 
                 <div class="cg-edit-record-aside">
+                    <ReEditAction RecordId="record.Id" Operation="record.Operation" ObjectId="@record.RelatedId"
+                                  Author="@record.UserInfor?.Id" Passed="record.IsPassed" IconOnly="true" />
                     <ExamineStatusBadge IsPassed="@record.IsPassed" />
                     <CgMdiIcon Name="mdiChevronRight" Class="cg-edit-record-chevron" aria-hidden="true" />
                 </div>

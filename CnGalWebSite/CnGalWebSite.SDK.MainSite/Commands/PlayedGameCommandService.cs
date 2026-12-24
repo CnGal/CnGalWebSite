@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.ViewModel.PlayedGames;
 using CnGalWebSite.SDK.MainSite.Abstractions;
 using CnGalWebSite.SDK.MainSite.Infrastructure;
@@ -14,6 +15,18 @@ public sealed class PlayedGameCommandService(
 {
 
     protected override ILogger Logger => logger;
+
+    public async Task<SdkResult<GameReEditForm>> GetReEditFormAsync(long recordId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var form = await GetFromJsonAsync<GameReEditForm>($"api/playedgame/GetReEditForm/{recordId}", cancellationToken);
+            return form?.Recovery?.RecordId == recordId && form.Data?.GameId > 0
+                ? SdkResult<GameReEditForm>.Ok(form) : SdkResult<GameReEditForm>.Fail("INVALID_GAME", "游玩记录不可用。");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception ex) { return SdkFailure.FromException<GameReEditForm>(ex, "GAME_REEDIT_EXCEPTION", "无法恢复游玩记录。"); }
+    }
 
     public async Task<SdkResult<EditGameRecordModel>> GetEditDataAsync(int gameId, CancellationToken cancellationToken = default)
     {

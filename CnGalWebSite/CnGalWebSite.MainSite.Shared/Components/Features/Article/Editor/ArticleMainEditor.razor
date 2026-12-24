@@ -1,3 +1,4 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel.Articles
 @using CnGalWebSite.Extensions
@@ -12,6 +13,7 @@
 
     @if (Model != null)
     {
+        <CgEditSection Part="Operation.EditArticleMain">
         <CgFormGroup Label="类型">
             <div class="article-type-selector">
                 @foreach (var type in VisibleArticleTypes)
@@ -40,15 +42,19 @@
 
 
 
+        </CgEditSection>
+        <CgEditSection Part="Operation.EditArticleMainPage">
         <CgAlert Variant="info">
             你可以在这里自由发挥撰写文章内容，支持 Markdown 语法。
         </CgAlert>
-        <CgMarkdownEditor @bind-Value="MainPageModel.Context"
+        <CgMarkdownEditor Disabled="@(Sections?.Locked(Operation.EditArticleMainPage) == true)" @bind-Value="MainPageModel.Context"
                            Placeholder="支持 Markdown 语法..." />
+        </CgEditSection>
     }
 </section>
 
 @code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
     [Parameter] public EditArticleMainViewModel Model { get; set; } = default!;
     [Parameter] public EditArticleMainPageViewModel MainPageModel { get; set; } = default!;
     [Parameter] public bool IsAdmin { get; set; }

@@ -1,3 +1,4 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.DataModel.ViewModel.Entries
 
@@ -10,12 +11,13 @@
         <CgAlert Variant="info">
             可以在这里填写遗漏的信息、游戏的剧情、人物的性格……总之，你可以在最大范围内自由发挥，不过需要遵守排版规范哦~
         </CgAlert>
-        <CgMarkdownEditor @bind-Value="Model.Context"
+        <CgMarkdownEditor Disabled="@(Sections?.Locked(Operation.EstablishMainPage) == true)" @bind-Value="Model.Context"
                            Placeholder="支持 Markdown 语法..." />
     }
 </section>
 
 @code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
     [Parameter]
     public EditMainPageViewModel Model { get; set; } = default!;
 }

@@ -13,6 +13,8 @@
                 查看编辑记录 <span aria-hidden="true">→</span>
             </a>
         }
+        <ReEditAction RecordId="_record.Id" Operation="_record.Operation" ObjectId="@_record.ObjectId.ToString()"
+                      Author="@_record.UserId" Passed="_record.IsPassed" />
     </RecordObjectSummary>
     <RecordMetadata Model="_record" />
 

@@ -1,0 +1,58 @@
+@inject ICurrentUserAccessor CurrentUser
+
+@if (_link == "#game-record")
+{
+    @if (IconOnly)
+    {
+        <button type="button" class="record-object__icon-action" title="重新编辑" aria-label="重新编辑" @onclick="OpenGameAsync">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+        </button>
+    }
+    else
+    {
+        <CgButton Variant="primary" Size="sm" OnClick="OpenGameAsync">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <span>重新编辑</span>
+        </CgButton>
+    }
+    <SpaceGameRecordEditModal @ref="_modal" UserId="@Author" />
+}
+else if (_link != null)
+{
+    @if (IconOnly)
+    {
+        <a class="record-object__icon-action" href="@_link" title="重新编辑" aria-label="重新编辑">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+        </a>
+    }
+    else
+    {
+        <CgButton Variant="primary" Size="sm" Href="@_link">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <span>重新编辑</span>
+        </CgButton>
+    }
+}
+
+@code {
+    [Parameter] public long RecordId { get; set; }
+    [Parameter] public string? ObjectId { get; set; }
+    [Parameter] public Operation Operation { get; set; }
+    [Parameter] public string? Author { get; set; }
+    [Parameter] public bool? Passed { get; set; }
+    [Parameter] public bool IconOnly { get; set; }
+    private SpaceGameRecordEditModal? _modal;
+    private string? _link;
+    private long _version;
+    protected override async Task OnParametersSetAsync()
+    {
+        var version = ++_version;
+        _link = null;
+        if (Passed != false) return;
+        var user = await CurrentUser.GetCurrentUserIdAsync();
+        if (version != _version) return;
+        long.TryParse(ObjectId, out var id);
+        _link = RecordPresentation.ReEditUrl(Operation, id, RecordId, Passed, Author, user);
+    }
+    private Task OpenGameAsync() => _modal!.OpenRejectedAsync(RecordId);
+}

@@ -1,3 +1,5 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+@implements IDisposable
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.MainSite.Shared.Services
@@ -11,17 +13,26 @@
 {
     <div class="entry-edit-sidebar__card entry-edit-sidebar__card--steam">
         <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
-        <div>
+        <div class="entry-edit-sidebar__card-body">
             <h3>Steam 导入</h3>
-            <p>从商店页面<a class="entry-edit-sidebar__card-link" @onclick="OpenDialog">导入信息</a></p>
+            <p>从商店页面导入信息</p>
         </div>
+        <button type="button"
+                class="entry-edit-sidebar__icon-btn"
+                disabled="@Unavailable"
+                title="从 Steam 导入信息"
+                aria-label="导入信息"
+                aria-haspopup="dialog"
+                @onclick="OpenDialog">
+            <CgMdiIcon Name="mdiImport" aria-hidden="true" />
+        </button>
     </div>
 
     <CgModal IsOpen="@_dialogOpen" Title="导入 Steam 信息" OnClose="CloseDialog">
         <ChildContent>
             <p class="steam-import-dialog__desc">自动抓取 Steam 商店页面的信息，请注意"制作组"和"发行商"需要根据站内信息进行修改。</p>
             <CgFormGroup Label="Steam App ID">
-                <CgInput @bind-Value="_steamId" Placeholder="在 Steam 商店页面 URL 中查找" />
+                <CgInput @bind-Value="_steamId" AriaLabel="Steam App ID" Placeholder="在 Steam 商店页面 URL 中查找" />
             </CgFormGroup>
             @if (!string.IsNullOrWhiteSpace(_errorMessage))
             {
@@ -30,12 +41,19 @@
         </ChildContent>
         <Footer>
             <CgButton Variant="outline" OnClick="CloseDialog" Disabled="@_isLoading">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="ImportSteamAsync" Disabled="@_isLoading">确定导入</CgButton>
+            <CgButton Variant="primary" Async OnClick="ImportSteamAsync" Disabled="@(_isLoading || Unavailable)">确定导入</CgButton>
         </Footer>
     </CgModal>
 }
 
 @code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
+    private static readonly Operation[] Targets = [Operation.EstablishMain, Operation.EstablishAddInfor, Operation.EstablishImages, Operation.EstablishMainPage];
+    private bool _disposed;
+    public void Dispose() => _disposed = true;
+    private bool CanEdit(Operation op) => !_disposed && Sections?.Busy != true && Sections?.Locked(op) != true;
+    private bool Unavailable => !Targets.Any(CanEdit);
+
     [Parameter]
     public EstablishEntryViewModel Model { get; set; } = default!;
 
@@ -63,6 +81,8 @@
 
     private async Task ImportSteamAsync()
     {
+        if (Unavailable) return;
+        var target = Model;
         if (string.IsNullOrWhiteSpace(_steamId))
         {
             _errorMessage = "请输入 Steam App ID";
@@ -84,14 +104,16 @@
                 return;
             }
 
+            if (_disposed || target != Model) return;
             var data = result.Data;
 
             var main = Model.Main;
-            if (main != null)
+            if (CanEdit(Operation.EstablishMain) && main != null)
             {
                 if (string.IsNullOrWhiteSpace(main.MainPicture) && !string.IsNullOrWhiteSpace(data.MainImage))
                 {
                     var uploadResult = await FileCommandService.TransformImageUrlAsync(data.MainImage);
+                    if (!CanEdit(Operation.EstablishMain) || main != Model.Main) return;
                     if (uploadResult.Success && !string.IsNullOrWhiteSpace(uploadResult.Data))
                     {
                         main.MainPicture = uploadResult.Data;
@@ -115,7 +137,7 @@
             }
 
             var addInfor = Model.AddInfor;
-            if (addInfor != null)
+            if (CanEdit(Operation.EstablishAddInfor) && addInfor != null)
             {
                 if (string.IsNullOrWhiteSpace(addInfor.Publisher) && !string.IsNullOrWhiteSpace(data.Publishers))
                 {
@@ -150,11 +172,13 @@
             }
 
             var images = Model.Images;
-            if (images != null && data.Screenshots.Count > 0)
+            if (CanEdit(Operation.EstablishImages) && images != null && data.Screenshots.Count > 0)
             {
                 foreach (var url in data.Screenshots)
                 {
+                    if (!CanEdit(Operation.EstablishImages) || images != Model.Images) break;
                     var uploadResult = await FileCommandService.TransformImageUrlAsync(url);
+                    if (!CanEdit(Operation.EstablishImages) || images != Model.Images) break;
                     if (uploadResult.Success && !string.IsNullOrWhiteSpace(uploadResult.Data))
                     {
                         images.Images.Add(new EditImageAloneModel
@@ -164,11 +188,11 @@
                     }
                 }
 
-                images.Images.RemoveAll(i => string.IsNullOrWhiteSpace(i.Image));
+                if (CanEdit(Operation.EstablishImages) && images == Model.Images) images.Images.RemoveAll(i => string.IsNullOrWhiteSpace(i.Image));
             }
 
             var mainPage = Model.MainPage;
-            if (mainPage != null)
+            if (CanEdit(Operation.EstablishMainPage) && mainPage != null)
             {
                 if (string.IsNullOrWhiteSpace(mainPage.Context) && !string.IsNullOrWhiteSpace(data.MainPageMarkdown))
                 {
@@ -177,7 +201,9 @@
             }
 
             _dialogOpen = false;
-            ToastService.Show("导入成功", "已从 Steam 导入游戏信息", "success");
+            if (_disposed || target != Model) return;
+            var skipped = Targets.Where(op => !CanEdit(op)).Select(op => Sections!.Layout[op].Label);
+            ToastService.Show("导入成功", skipped.Any() ? $"已跳过只读分区 {string.Join("、", skipped)}" : "已从 Steam 导入游戏信息", "success");
             await OnModelChanged.InvokeAsync();
         }
         catch (Exception ex)
@@ -187,7 +213,7 @@
         finally
         {
             _isLoading = false;
-            StateHasChanged();
+            if (!_disposed) StateHasChanged();
         }
     }
 }

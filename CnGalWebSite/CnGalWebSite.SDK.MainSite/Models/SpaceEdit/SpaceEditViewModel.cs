@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.ViewModel.Space;
 
 namespace CnGalWebSite.SDK.MainSite.Models.SpaceEdit;
@@ -7,6 +8,9 @@ namespace CnGalWebSite.SDK.MainSite.Models.SpaceEdit;
 /// </summary>
 public sealed class SpaceEditViewModel
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public EditRecovery? Recovery { get; set; }
+
     /// <summary>
     /// 个人资料编辑数据（用户名、头像、签名、隐私设置等）。
     /// </summary>

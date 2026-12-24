@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Favorites;
 using CnGalWebSite.SDK.MainSite.Models;
@@ -24,6 +25,7 @@ public interface IFavoriteFolderQueryService
     /// <summary>
     /// 获取收藏夹编辑数据
     /// </summary>
+    Task<SdkResult<EditFormResponse<EditFavoriteFolderViewModel>>> GetFolderFormAsync(long id, long? reEditId, CancellationToken cancellationToken = default);
     Task<SdkResult<EditFavoriteFolderViewModel>> GetFavoriteFolderForEditAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>

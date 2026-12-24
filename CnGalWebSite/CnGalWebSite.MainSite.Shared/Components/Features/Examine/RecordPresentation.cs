@@ -1,4 +1,5 @@
-﻿using CnGalWebSite.DataModel.Model;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.SDK.MainSite.Models;
 using CnGalWebSite.Extensions;
@@ -32,6 +33,18 @@ public static class RecordPresentation
             string.IsNullOrWhiteSpace(userId) ? null : "/space/index/" + Uri.EscapeDataString(userId),
         _ => null
     };
+
+    public static string? ReEditUrl(Operation operation, long objectId, long recordId, bool? passed,
+        string? author, string? currentUser)
+    {
+        if (passed != false || string.IsNullOrWhiteSpace(currentUser) || currentUser != author || recordId <= 0) return null;
+        if (operation is Operation.EditUserMain or Operation.UserMainPage) return $"/space/edit?reEditId={recordId}";
+        if (operation == Operation.EditPlayedGameMain) return "#game-record";
+        if (objectId <= 0) return null;
+        var domain = operation == Operation.EditFavoriteFolderMain ? "favoritefolders" :
+            EditLayout.All.SingleOrDefault(l => l.Sections.Any(s => s.Operation == operation))?.Domain;
+        return domain == null ? null : $"/{domain}/edit/{objectId}?reEditId={recordId}";
+    }
 
     public static bool CanProcess(ExamineViewModel model) => model.IsAdmin && model.IsPassed is null && model.PrepositionExamineId <= 0;
 

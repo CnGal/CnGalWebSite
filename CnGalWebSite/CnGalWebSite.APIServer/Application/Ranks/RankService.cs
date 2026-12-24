@@ -204,7 +204,7 @@ namespace CnGalWebSite.APIServer.Application.Ranks
 
         public async Task<List<UserEditRankIsShow>> GetUserRankListForEdit(ApplicationUser user)
         {
-            await UpdateUserRanks(user);
+            // 编辑预览和无变化提交只读取已有头衔。等级刷新由积分变化后的流程处理。
             var ranks = await _rankUserRepository.GetAll().Include(s => s.Rank).Where(s => s.ApplicationUserId == user.Id && s.Rank.IsHidden == false).OrderByDescending(s => s.Rank.Priority).AsNoTracking()
                 .Select(s => new UserEditRankIsShow
                 {

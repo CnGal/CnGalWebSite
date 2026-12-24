@@ -1,8 +1,16 @@
-﻿namespace CnGalWebSite.DataModel.Model
+﻿using System.Text.Json.Serialization;
+
+namespace CnGalWebSite.DataModel.Model
 {
     public class Result
     {
         public bool Successful { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string Code { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string Outcome { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public System.Collections.Generic.Dictionary<Operation, string> Outcomes { get; set; }
         public string Error { get; set; }
     }
     public class UploadImageResult

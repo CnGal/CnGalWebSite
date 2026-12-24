@@ -16,8 +16,14 @@
 
     @if (_loadError is not null)
     {
-        <CgAlert>@_loadError</CgAlert>
-        <button type="button" @onclick="InitializeAsync">重试</button>
+        <CgAlert Variant="warning">
+            <div class="cg-markdown-editor__fallback">
+                <span>@_loadError</span>
+                <CgButton Variant="secondary" Size="sm" OnClick="InitializeAsync">重试</CgButton>
+            </div>
+        </CgAlert>
+        <CgTextarea AriaLabel="Markdown 原文" Rows="12" Monospace Disabled="Disabled" Value="@Value"
+                    ValueChanged="text => OnEditorValueChanged(text ?? string.Empty, _valueVersion)" />
     }
     <div @ref="_containerRef" style="@(_loading ? "display:none" : null)"></div>
 
@@ -82,7 +88,7 @@
             _loading = false;
             StateHasChanged();
         }
-        catch (JSException ex) { _loadError = "编辑器加载失败，请重试"; Logger.LogWarning(ex, "CgMarkdownEditor mount failed"); }
+        catch (JSException ex) { _loadError = "编辑器加载失败，已切换到 Markdown 原文。"; Logger.LogWarning(ex, "CgMarkdownEditor mount failed"); }
         finally { _loading = false; if (!_disposed) StateHasChanged(); }
     }
 
@@ -108,7 +114,7 @@
     [JSInvokable]
     public async Task OnEditorValueChanged(string value, long revision)
     {
-        if (_disposed || revision != _valueVersion) return;
+        if (Disabled || _disposed || revision != _valueVersion) return;
         _lastKnownValue = value;
         Value = value;
         await ValueChanged.InvokeAsync(value);

@@ -1,0 +1,48 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+
+@{
+    var conflict = Sections?.Conflict(Part) == true;
+    var recovered = !Locked && !conflict && Sections?.Recovered(Part) == true;
+    var hasBadge = Locked || conflict || recovered;
+}
+
+<div class="cg-edit-section @(hasBadge ? "cg-edit-section--badged" : "")">
+    @if (Locked)
+    {
+        <span class="cg-edit-section__badge cg-edit-section__badge--lock"
+              title="@($"{Label} · 只读：其他用户的修改正在审核，本次不会提交此分区")">
+            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+            <span>只读</span>
+        </span>
+    }
+    else if (conflict)
+    {
+        <span class="cg-edit-section__badge cg-edit-section__badge--lock"
+              title="@($"{Label} · 服务器内容已更新，请在左侧边栏选择保留输入或使用当前版本")">
+            <CgMdiIcon Name="mdiAlertOutline" aria-hidden="true" />
+            <span>冲突</span>
+        </span>
+    }
+    else if (recovered)
+    {
+        <span class="cg-edit-section__badge cg-edit-section__badge--recovered"
+              title="@($"已载入驳回稿 · {Label}")">
+            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <span>重编</span>
+        </span>
+    }
+    <fieldset class="cg-edit-section__fields" disabled="@(Locked || Sections?.Busy == true)" data-section="@Part"
+              aria-label="@(Sections == null ? null : Label)"
+              aria-invalid="@(Sections?.InvalidPart == Part ? "true" : null)"
+              data-readonly="@(Locked ? "true" : "false")">
+        @ChildContent
+    </fieldset>
+</div>
+
+@code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
+    [Parameter, EditorRequired] public Operation Part { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private bool Locked => Sections?.Locked(Part) == true;
+    private string Label => Sections!.Layout[Part].Label;
+}

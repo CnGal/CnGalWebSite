@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <Using Include="CnGalWebSite.Extensions" />
+    <Compile Remove="Fixtures/EditorHost/**" />
+    <None Remove="Fixtures/EditorHost/bin/**;Fixtures/EditorHost/obj/**" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,6 +2,14 @@
     width: 100%;
 }
 
+.cg-markdown-editor__fallback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-2);
+}
+
 /* ── 加载态 ── */
 .cg-markdown-editor__loading {
     display: flex;

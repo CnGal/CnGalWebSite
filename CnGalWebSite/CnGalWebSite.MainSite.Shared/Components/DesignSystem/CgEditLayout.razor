@@ -1,0 +1,20 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+
+<CascadingValue TValue="IEditSections" Value="Sections!">
+    <div class="cg-edit-layout">
+        @Sidebar
+        <div class="cg-edit-layout__main">
+            @if (Sections != null)
+            {
+                <CgEditStatus />
+            }
+            @ChildContent
+        </div>
+    </div>
+</CascadingValue>
+
+@code {
+    [Parameter] public IEditSections? Sections { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? Sidebar { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

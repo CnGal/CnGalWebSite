@@ -1,5 +1,26 @@
 /* EntryMainEditor 独有样式 */
 
+.entry-type-lock-badge {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    padding: 3px var(--cg-spacing-3);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    color: var(--cg-color-editor-warning-text);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.entry-type-lock-badge ::deep .cg-mdi-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
 /* ── 类型选择器：四按钮一行 ── */
 .entry-type-selector {
     display: grid;
@@ -26,7 +47,7 @@
     user-select: none;
 }
 
-.entry-type-btn:hover {
+.entry-type-btn:hover:not(:disabled) {
     border-color: var(--cg-color-primary);
     color: var(--cg-color-primary);
     background: color-mix(in srgb, var(--cg-color-primary) 6%, var(--cg-color-surface));
@@ -35,6 +56,11 @@
 .entry-type-btn:focus-visible {
     outline: 2px solid var(--cg-color-focus-ring);
     outline-offset: 2px;
+}
+
+.entry-type-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .entry-type-btn.active {

@@ -1,0 +1,56 @@
+@using CnGalWebSite.DataModel.ViewModel.Editing
+
+@if (Recovery is { } recovery)
+{
+    <section class="cg-recovery-note" aria-label="驳回记录">
+        <div class="cg-recovery-note__header">
+            <strong>
+                <CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />
+                @if (recovery.MainRecordId.HasValue)
+                {
+                    <span>恢复首次创建 · 主记录 #@recovery.MainRecordId</span>
+                }
+                else
+                {
+                    <span>驳回记录</span>
+                }
+            </strong>
+            <a href="@($"/examine?Id={recovery.RecordId}")">查看原记录 #@recovery.RecordId</a>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(recovery.Comments) || !string.IsNullOrWhiteSpace(recovery.Note))
+        {
+            <dl>
+                @if (!string.IsNullOrWhiteSpace(recovery.Comments))
+                {
+                    <dt>审核批注</dt>
+                    <dd>@recovery.Comments</dd>
+                }
+                @if (!string.IsNullOrWhiteSpace(recovery.Note))
+                {
+                    <dt>原提交说明</dt>
+                    <dd>@recovery.Note</dd>
+                }
+            </dl>
+        }
+        @if (RestoredSections is { Count: > 0 })
+        {
+            <div class="cg-recovery-note__sections">
+                已载入驳回稿
+                @foreach (var label in RestoredSections)
+                {
+                    <span>@label</span>
+                }
+            </div>
+        }
+        else if (RestoredSections == null && !Locked)
+        {
+            <p>已载入驳回稿。如有变化，提交后会更新该部分已有的待审稿。</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public EditRecovery? Recovery { get; set; }
+    [Parameter] public bool Locked { get; set; }
+    [Parameter] public IReadOnlyList<string>? RestoredSections { get; set; }
+}

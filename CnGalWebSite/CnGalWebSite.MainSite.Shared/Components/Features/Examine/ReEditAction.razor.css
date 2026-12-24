@@ -1,0 +1,33 @@
+.record-object__icon-action {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-md);
+    background: transparent;
+    color: var(--cg-color-primary);
+    cursor: pointer;
+    text-decoration: none;
+    transition: background var(--cg-transition-fast);
+}
+
+.record-object__icon-action:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-primary);
+    text-decoration: none;
+}
+
+.record-object__icon-action:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+}
+
+.record-object__icon-action ::deep .cg-mdi-icon {
+    width: 18px;
+    height: 18px;
+}

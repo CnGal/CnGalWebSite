@@ -10,6 +10,36 @@ PORT = 5361
 MEDIA = f"http://127.0.0.1:{PORT}/fixture-image.svg"
 STATE = {}
 COUNTS = {}
+SECTION_WRITES = []
+EDIT_PARTS = dict(main="EstablishMain", addInfor="EstablishAddInfor", mainPage="EstablishMainPage",
+                  images="EstablishImages", relevances="EstablishRelevances", tags="EstablishTags",
+                  audio="EstablishAudio", website="EstablishWebsite")
+
+
+def edit_form(query):
+    record_id = int(query.get("reeditid", 0))
+    locks = set(EDIT_PARTS) if record_id == 1005 else {"images"}
+    result = {"mode": "Existing", "sections": [
+        {"operation": op, "revision": "v1",
+         "state": "Locked" if name in locks else "Preview" if name == "main" else "Normal"}
+        for name, op in EDIT_PARTS.items()
+    ]}
+    if query.get("statesonly") == "true":
+        return result
+    data = {name: {"id": 42} for name in EDIT_PARTS}
+    data.update(id=42, name="待审稿", type=0)
+    data["main"].update(name="正式稿" if "main" in locks else "待审稿", displayName="游戏")
+    data["images"]["images"] = [{"image": MEDIA, "note": "正式相册"}]
+    data["mainPage"]["context"] = "正式正文"
+    result["data"] = data
+    if record_id:
+        result["recovery"] = {
+            "recordId": record_id, "comments": "检查标题 <b>原文</b>", "note": "上次说明",
+            "targets": ["EstablishMain"], "parts": {} if "main" in locks else {
+                "establishMain": {"id": 42, "name": "驳回稿", "displayName": "游戏"}}
+        }
+    return result
+
 
 
 def legacy_content(new=False):
@@ -244,6 +274,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path.lower()
+        if path == "/__section_writes":
+            return self.send(SECTION_WRITES)
+        if path == "/api/entries/geteditform/42":
+            return self.send(edit_form({k.lower(): v[0] for k, v in parse_qs(urlparse(self.path).query).items()}))
         if path == "/__fixture":
             return self.send({"fixture": "cngal-examine-local"})
         if path == "/fixture-image.svg":
@@ -285,6 +319,8 @@ class Handler(BaseHTTPRequestHandler):
             start = (page - 1) * size
             return self.send({"data": result[start:start + size], "totalCount": len(result),
                               "currentPage": page, "maxResultCount": size})
+        if path == "/api/comments/getcomments/3/42":
+            return self.send({"items": []})
         if path == "/api/entries/getentryview/42":
             return self.send({
                 "id": 42, "name": "图片注释测试", "type": 1,
@@ -347,7 +383,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/__reset":
             STATE.clear()
             COUNTS.clear()
+            SECTION_WRITES.clear()
             return self.send({"fixture": "cngal-examine-local"})
+        if path.startswith("/api/entries/edit"):
+            SECTION_WRITES.append(dict(path=path, version=self.headers.get("If-Match"), body=data))
+            return self.send({"successful": True, "outcome": "Pending" if path.endswith("/editmain") else "Unchanged"})
         if path == "/api/examines/proc":
             record_id = data["id"]
             COUNTS[record_id] = COUNTS.get(record_id, 0) + 1

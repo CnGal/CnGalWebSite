@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.ViewModel.PlayedGames;
 using CnGalWebSite.SDK.MainSite.Models;
 
@@ -8,6 +9,7 @@ public interface IPlayedGameCommandService
     /// <summary>
     /// 获取游玩记录编辑数据（GET api/playedgame/EditGameRecord/{gameId}）。
     /// </summary>
+    Task<SdkResult<GameReEditForm>> GetReEditFormAsync(long recordId, CancellationToken cancellationToken = default);
     Task<SdkResult<EditGameRecordModel>> GetEditDataAsync(int gameId, CancellationToken cancellationToken = default);
 
     /// <summary>

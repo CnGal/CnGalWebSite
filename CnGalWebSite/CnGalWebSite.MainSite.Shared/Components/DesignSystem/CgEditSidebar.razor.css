@@ -1,5 +1,4 @@
-﻿
-/* ── 侧边栏容器 ── */
+﻿/* ── 侧边栏容器 ── */
 .cg-edit-sidebar {
     width: 280px;
     min-width: 280px;
@@ -44,8 +43,9 @@
 /* ── 统一提示卡片基础样式 ── */
 .cg-edit-sidebar__card {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--cg-spacing-3);
+    gap: var(--cg-spacing-2) var(--cg-spacing-3);
     padding: var(--cg-spacing-3) var(--cg-spacing-4);
     border-radius: var(--cg-radius-md);
     border: 1px solid transparent;
@@ -57,6 +57,11 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
+}
+
+.cg-edit-sidebar__card-body {
+    flex: 1;
+    min-width: 0;
 }
 
 .cg-edit-sidebar__card h3 {
@@ -72,11 +77,12 @@
     margin: 0;
 }
 
-.cg-edit-sidebar__card span {
+.cg-edit-sidebar__card > span {
     flex: 1;
+    min-width: 0;
 }
 
-/* ── primary 变体（编辑/创建模式） ── */
+/* ── primary 变体（编辑/创建模式与只读提示） ── */
 .cg-edit-sidebar__card--primary {
     background: color-mix(in oklab, var(--cg-color-primary) 6%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
@@ -94,7 +100,7 @@
     color: var(--cg-color-text-muted);
 }
 
-/* ── warning 变体（草稿恢复） ── */
+/* ── warning 变体（草稿恢复与只读锁定） ── */
 .cg-edit-sidebar__card--warning {
     background: color-mix(in oklab, var(--cg-color-warning) 6%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-warning) 20%, transparent);
@@ -105,7 +111,37 @@
     color: var(--cg-color-warning);
 }
 
-/* ── error 变体（Staff 人物提示） ── */
+.cg-edit-sidebar__card--warning h3 {
+    color: var(--cg-color-warning);
+}
+
+.cg-edit-sidebar__card--warning p {
+    color: var(--cg-color-text-muted);
+}
+
+.cg-edit-sidebar__recovery-meta {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: var(--cg-spacing-2);
+    border-top: 1px solid color-mix(in oklab, var(--cg-color-error) 16%, transparent);
+    overflow-wrap: anywhere;
+}
+
+.cg-edit-sidebar__card .cg-edit-sidebar__recovery-meta p {
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-secondary);
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.cg-edit-sidebar__recovery-meta strong {
+    color: var(--cg-color-text);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+/* ── error 变体（Staff 人物提示与驳回记录） ── */
 .cg-edit-sidebar__card--error {
     background: color-mix(in oklab, var(--cg-color-error) 6%, var(--cg-color-surface));
     border-color: color-mix(in oklab, var(--cg-color-error) 20%, transparent);
@@ -116,22 +152,69 @@
     color: var(--cg-color-error);
 }
 
-/* ── 卡片内操作按钮 ── */
-.cg-edit-sidebar__card-action {
-    background: none;
-    border: 1px solid color-mix(in oklab, var(--cg-color-warning) 30%, transparent);
-    border-radius: var(--cg-radius-sm);
-    padding: var(--cg-spacing-1) var(--cg-spacing-2);
-    font-size: var(--cg-font-size-xs);
-    color: var(--cg-color-warning);
-    cursor: pointer;
-    font-weight: var(--cg-font-weight-semibold);
-    transition: all var(--cg-transition-fast);
-    white-space: nowrap;
+.cg-edit-sidebar__card--error h3 {
+    color: var(--cg-color-error);
 }
 
-.cg-edit-sidebar__card-action:hover {
+.cg-edit-sidebar__card--error p {
+    color: var(--cg-color-text-muted);
+}
+
+/* ── 卡片内无边框图标按钮 ── */
+.cg-edit-sidebar__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-md);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), opacity var(--cg-transition-fast);
+}
+
+.cg-edit-sidebar__icon-btn--primary {
+    color: var(--cg-color-primary);
+}
+
+.cg-edit-sidebar__icon-btn--primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+}
+
+.cg-edit-sidebar__icon-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.cg-edit-sidebar__icon-btn--warning {
+    color: var(--cg-color-warning);
+}
+
+.cg-edit-sidebar__icon-btn--warning:hover:not(:disabled) {
     background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+}
+
+.cg-edit-sidebar__icon-btn--error {
+    color: var(--cg-color-error);
+}
+
+.cg-edit-sidebar__icon-btn--error:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
+}
+
+.cg-edit-sidebar__icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.cg-edit-sidebar__icon-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
 }
 
 /* ── 导航列表 ── */
@@ -161,6 +244,11 @@
     color: var(--cg-color-text);
 }
 
+.cg-edit-nav-item:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+}
+
 .cg-edit-nav-item--active {
     background: linear-gradient(135deg, var(--cg-color-primary), var(--cg-color-primary-hover));
     color: var(--cg-color-on-primary);
@@ -185,14 +273,76 @@
     color: var(--cg-color-on-primary);
 }
 
+.cg-edit-nav-item__badge {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px var(--cg-spacing-2);
+    border-radius: var(--cg-radius-full);
+    font-size: 0.6875rem;
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.3;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.cg-edit-nav-item__badge--lock {
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    color: var(--cg-color-editor-warning-text);
+}
+
+.cg-edit-nav-item__badge--recovered {
+    background: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
+    color: var(--cg-color-error);
+}
+
+.cg-edit-nav-item .cg-edit-nav-item__badge ::deep .cg-mdi-icon {
+    width: 12px;
+    height: 12px;
+    color: currentColor;
+}
+
+.cg-edit-nav-item--active .cg-edit-nav-item__badge {
+    background: rgba(255, 255, 255, 0.22);
+    color: var(--cg-color-on-primary);
+}
+
+/* ── 底部提交区 ── */
+.cg-edit-sidebar__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-3);
+    margin-top: var(--cg-spacing-6);
+    padding-top: var(--cg-spacing-4);
+    border-top: 1px solid var(--cg-color-border);
+}
+
+.cg-edit-sidebar__note {
+    min-width: 0;
+}
+
+.cg-edit-sidebar__note ::deep .cg-textarea {
+    min-height: 56px;
+    max-height: 8rem;
+    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    border-radius: var(--cg-radius-md);
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.5;
+}
+
+.cg-edit-sidebar__notice {
+    margin: 0;
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-muted);
+    line-height: 1.5;
+}
+
 /* ── 底部操作按钮 ── */
 .cg-edit-sidebar__actions {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-2);
-    margin-top: var(--cg-spacing-6);
-    padding-top: var(--cg-spacing-4);
-    border-top: 1px solid var(--cg-color-border);
 }
 
 .cg-edit-sidebar__actions ::deep .cg-btn {
@@ -229,7 +379,9 @@
         width: 100%;
         min-width: 100%;
         height: auto;
-        position: relative;
+        max-height: none;
+        position: static;
+        top: auto;
         border-right: none;
         border-bottom: 1px solid var(--cg-color-border);
         border-radius: 0;
@@ -256,9 +408,13 @@
         border-radius: var(--cg-radius-md);
     }
 
-    .cg-edit-sidebar__actions {
-        flex-direction: row;
+    .cg-edit-sidebar__footer {
         margin-top: var(--cg-spacing-3);
         padding-top: var(--cg-spacing-3);
+        gap: var(--cg-spacing-2);
+    }
+
+    .cg-edit-sidebar__actions {
+        flex-direction: row;
     }
 }

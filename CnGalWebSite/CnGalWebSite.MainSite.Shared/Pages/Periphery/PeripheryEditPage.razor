@@ -1,3 +1,4 @@
+@inject ICurrentUserAccessor CurrentUser
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @inject IJSRuntime JS
 @page "/peripheries/createperiphery"
@@ -16,57 +17,63 @@
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
 
-<CgPageMeta Title="@(Session.IsCreate ? "创建周边" : "编辑周边")" />
+<CgPageMeta Title="@(Id is null or <= 0 ? "创建周边" : "编辑周边")" />
 
-@if (Session.IsLoading)
+@if (_sessions?.HasCurrent != true || Session.IsLoading)
 {
-    <section class="periphery-edit-loading" aria-label="加载中">
-        <div class="periphery-edit-loading-spinner"></div>
-        <p>正在获取数据...</p>
-    </section>
+    <CgEditPageState />
 }
 else if (Session.LoadErrorMessage != null)
 {
-    <section class="periphery-edit-error">
-        <h1>加载失败</h1>
-        <p>@Session.LoadErrorMessage</p>
-        <CgButton Variant="primary" OnClick="Session.LoadDataAsync">重试</CgButton>
-    </section>
+    <CgEditPageState ErrorMessage="@Session.LoadErrorMessage" ReEditId="ReEditId" OnRetry="Session.LoadDataAsync" />
 }
 else if (Session.Model != null)
 {
-    <article class="periphery-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <div class="periphery-edit-layout">
-            <PeripheryEditorSidebar IsCreate="Session.IsCreate"
-                                    IsSubmitting="Session.IsSubmitting"
-                                    HasDraftRecovered="Session.HasDraftRecovered"
-                                    OnDiscardDraft="Session.DiscardDraft"
-                                    OnSubmit="Session.SubmitAsync"
-                                    OnCancel="Session.Cancel" />
-
-            <main class="periphery-edit-main">
-                <PeripheryMainEditor Model="Session.Model.Data.Main" />
-                <PeripheryImagesEditor Model="Session.Model.Data.Images" />
-                <PeripheryRelatedEntriesEditor Model="Session.Model.Data.Entries" MetaOptions="Session.Model.MetaOptions" />
-                <PeripheryRelatedPeripheriesEditor Model="Session.Model.Data.Peripheries" MetaOptions="Session.Model.MetaOptions" />
-            </main>
-        </div>
-
+    <article @key="Session" class="periphery-edit-page" @ref="_editRoot" data-cg-edit-root>
+        <CgEditLayout Sections="Session.Sections">
+            <Sidebar>
+                <PeripheryEditorSidebar IsCreate="Session.IsCreate"
+                                        IsSubmitting="Session.IsSubmitting"
+                                        HasDraftRecovered="Session.HasDraftRecovered"
+                                        OnDiscardDraft="Session.DiscardDraft"
+                                        OnSubmit="Session.SubmitAsync"
+                                        OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
+                <CgEditSection Part="Operation.EditPeripheryMain" @key="Session.Model.Data.Main">
+                    <PeripheryMainEditor Model="Session.Model.Data.Main" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EditPeripheryImages" @key="Session.Model.Data.Images">
+                    <PeripheryImagesEditor Model="Session.Model.Data.Images" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EditPeripheryRelatedEntries" @key="Session.Model.Data.Entries">
+                    <PeripheryRelatedEntriesEditor Model="Session.Model.Data.Entries" MetaOptions="Session.Model.MetaOptions" />
+                </CgEditSection>
+                <CgEditSection Part="Operation.EditPeripheryRelatedPeripheries" @key="Session.Model.Data.Peripheries">
+                    <PeripheryRelatedPeripheriesEditor Model="Session.Model.Data.Peripheries" MetaOptions="Session.Model.MetaOptions" />
+                </CgEditSection>
+            </ChildContent>
+        </CgEditLayout>
     </article>
 }
 
 @code {
     [Parameter] public long? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
     private EditSessionHost<PeripheryEditSession>? _sessions;
     private PeripheryEditSession Session => _sessions!.Current;
     private ElementReference _editRoot;
-    protected override Task OnParametersSetAsync()
+    private long _routeVersion;
+    protected override async Task OnParametersSetAsync()
     {
         _sessions ??= new(() => InvokeAsync(StateHasChanged));
-        return _sessions.SetAsync($"{Id}", () =>
+        var version = ++_routeVersion;
+        var userId = await CurrentUser.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"{userId}:{ReEditId}:{Id}", () =>
         {
-            var session = new PeripheryEditSession(PeripheryCommandService, NavigationManager, LocalStorage, ToastService) { Id = Id };
+            var session = new PeripheryEditSession(PeripheryCommandService, NavigationManager, LocalStorage, ToastService) { UserId = userId, ReEditId = ReEditId, Id = Id };
             session.Draft.Dispatch = work => InvokeAsync(work);
             session.Draft.FlushInputs = () => CgMarkdownEditor.FlushAllAsync(JS, _editRoot);
             return session;

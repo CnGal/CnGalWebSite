@@ -1,4 +1,6 @@
-﻿using CnGalWebSite.DataModel.Sorting;
+﻿using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.APIServer.Application.Examines;
+using CnGalWebSite.DataModel.Sorting;
 
 using CnGalWebSite.APIServer.Application.Articles.Dtos;
 using CnGalWebSite.APIServer.Application.Helper;
@@ -811,7 +813,7 @@ namespace CnGalWebSite.APIServer.Application.Articles
             }
 
             //第三部分 主页
-            if (newArticle.MainPage != currentArticle.MainPage)
+            if (!MarkdownContentComparer.AreEquivalent(newArticle.MainPage, currentArticle.MainPage))
             {
                 //序列化
                 var resulte = newArticle.MainPage;
@@ -834,83 +836,13 @@ namespace CnGalWebSite.APIServer.Application.Articles
         public async Task<ArticleEditState> GetArticleEditState(ApplicationUser user, long id)
         {
             var model = new ArticleEditState();
-            //获取该词条的各部分编辑状态
-            //读取审核信息
-            List<Examine> examineQuery = null;
             if (user != null)
             {
-                examineQuery = await _examineRepository.GetAll().AsNoTracking()
-                               .Where(s => s.ArticleId == id && s.ApplicationUserId == user.Id && s.IsPassed == null
-                               && (s.Operation == Operation.EditArticleMain || s.Operation == Operation.EditArticleMainPage || s.Operation == Operation.EditArticleRelevanes))
-                               .Select(s => new Examine
-                               {
-                                   Operation = s.Operation
-                               })
-                               .ToListAsync();
+                var states = await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Article, id, user.Id, statesOnly: true);
+                model.MainState = states[Operation.EditArticleMain];
+                model.MainPageState = states[Operation.EditArticleMainPage];
+                model.RelevancesState = states[Operation.EditArticleRelevanes];
             }
-
-            if (user != null)
-            {
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleMain))
-                {
-                    model.MainState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleMainPage))
-                {
-                    model.MainPageState = EditState.Preview;
-                }
-                if (examineQuery.Any(s => s.Operation == Operation.EditArticleRelevanes))
-                {
-                    model.RelevancesState = EditState.Preview;
-                }
-
-            }
-            //获取各部分状态
-            var examiningList = new List<Operation>();
-            if (user != null)
-            {
-                examiningList = await _examineRepository.GetAll().Where(s => s.ArticleId == id && s.ApplicationUserId != user.Id && s.IsPassed == null).Select(s => s.Operation).ToListAsync();
-
-            }
-            if (user != null)
-            {
-                if (model.MainState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditArticleMain))
-                    {
-                        model.MainState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainState = EditState.Normal;
-                    }
-                }
-                if (model.MainPageState != EditState.Preview)
-                {
-
-                    if (examiningList.Any(s => s == Operation.EditArticleMainPage))
-                    {
-                        model.MainPageState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.MainPageState = EditState.Normal;
-                    }
-                }
-                if (model.RelevancesState != EditState.Preview)
-                {
-                    if (examiningList.Any(s => s == Operation.EditArticleRelevanes))
-                    {
-                        model.RelevancesState = EditState.Locked;
-                    }
-                    else
-                    {
-                        model.RelevancesState = EditState.Normal;
-                    }
-                }
-
-            }
-
             return model;
         }
 

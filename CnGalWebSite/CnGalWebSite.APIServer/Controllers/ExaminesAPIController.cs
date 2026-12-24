@@ -213,8 +213,15 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<ExamineProcResultModel>> ProcAsync(Models.ExaminedViewModel model)
         {
-            // ProcCoreAsync 每次都会重新查询审核记录与目标对象，因此可以安全地重试死锁。
-            var result = await _unitOfWork.RunAsync(() => ProcCoreAsync(model), result => result.Value?.Successful == true, retryOnDeadlock: true);
+            // 在事务外只解析不可变的目标外键，事务的首次读与编辑提交锁定同一行。
+            var target = await SectionQuery.Headers(_examineRepository.GetAll().AsNoTracking()
+                .Where(e => e.Id == model.Id)).SingleOrDefaultAsync();
+            if (target == null) return NotFound();
+            var result = await _unitOfWork.RunAsync(async () =>
+            {
+                await _unitOfWork.LockTargetAsync(target);
+                return await ProcCoreAsync(model);
+            }, result => result.Value?.Successful == true, retryOnDeadlock: true);
             if (result.Value?.Successful == true && model.IsPassed)
             {
                 await _unitOfWork.AfterCommitAsync(async () =>

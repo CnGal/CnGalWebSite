@@ -1,3 +1,4 @@
+using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.DataReositories;
 using CnGalWebSite.DataModel.Helper;
@@ -108,9 +109,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
 
         public async Task<bool> IsEntryLockedAsync(long entryId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s =>
-                s.EntryId == entryId && s.ApplicationUserId != userId && s.IsPassed == null &&
-                s.Operation == operation) != null;
+            return await SectionQuery.LockedAsync(_examineRepository.GetAll(), entryId, userId, operation);
         }
 
         public string GetImagePath(string image, string defaultStr)
@@ -129,7 +128,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
         }
 
 
-        public async Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context)
+        public async Task<ApplicationUser> GetAPICurrentUserAsync(HttpContext context, bool createIfMissing = true)
         {
             var id = context.User?.Claims?.GetUserId();
             if (string.IsNullOrWhiteSpace(id))
@@ -155,8 +154,16 @@ namespace CnGalWebSite.APIServer.Application.Helper
                 return user;
             }
 
-            //新用户
+            // 首次登录可能直接进入编辑页。只读请求使用已认证身份，不在预览事务里创建账号。
             var (email, name) = context.User.Claims.GetExternalUserInfor();
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email)) return null;
+            if (!createIfMissing)
+            {
+                if (context.User.Identity?.IsAuthenticated != true) return null;
+                return new ApplicationUser { Id = id, UserName = name, Email = email };
+            }
+
+            //新用户
             //if (await _userRepository.AnyAsync(s => s.Email == email))
             //{
             //    email = null;
@@ -181,9 +188,14 @@ namespace CnGalWebSite.APIServer.Application.Helper
             {
                 await _userRepository.InsertAsync(user);
             }
-            catch
+            catch (DbUpdateException ex)
             {
-                // 插入失败说明同时并发的请求已经插入了
+                // 首次提交的多个分区可能同时初始化账号。移除失败的插入，避免后续 SaveChanges 重试。
+                var attempted = ex.Entries.FirstOrDefault(e => e.Entity == user);
+                if (attempted == null) throw;
+                attempted.State = EntityState.Detached;
+                user = await _userRepository.FirstOrDefaultAsync(s => s.Id == id);
+                if (user == null) throw;
             }
 
             return user;
@@ -261,10 +273,7 @@ namespace CnGalWebSite.APIServer.Application.Helper
 
         public async Task<bool> IsTagLockedAsync(int tagId, string userId, Operation operation)
         {
-            return await _examineRepository.GetAll().AsNoTracking().AnyAsync(s =>
-                       s.TagId == tagId && s.ApplicationUserId != userId && s.IsPassed == null &&
-                       s.Operation == operation) !=
-                   false;
+            return await SectionQuery.LockedAsync(_examineRepository.GetAll(), tagId, userId, operation);
         }
 
         public async Task ArticleReaderNumUpAsync(long articleId)

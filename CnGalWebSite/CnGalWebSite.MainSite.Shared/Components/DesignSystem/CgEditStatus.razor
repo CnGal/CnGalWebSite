@@ -1,0 +1,15 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+
+@if (Sections is { Warnings.Count: > 0 } state)
+{
+    <div class="cg-edit-status">
+        @foreach (var warning in state.Warnings)
+        {
+            <CgAlert Variant="warning">@warning</CgAlert>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] private IEditSections? Sections { get; set; }
+}

@@ -1,0 +1,23 @@
+@page "/entries/edit/42"
+@using CnGalWebSite.MainSite.Shared.Components.DesignSystem
+@using CnGalWebSite.MainSite.Shared.Pages.Entry
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <link rel="stylesheet" href="_content/CnGalWebSite.MainSite.Shared/styles/design-tokens.css" />
+    <link rel="stylesheet" href="EditorHost.styles.css" />
+</head>
+<body>
+    @* 模拟主站吸顶页头和内容区留白，测试侧栏和窄屏布局。 *@
+    <div class="fixture-header" aria-hidden="true"></div>
+    <div class="fixture-content">
+        <EntryEditPage Id="42" />
+    </div>
+    <CgToast @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

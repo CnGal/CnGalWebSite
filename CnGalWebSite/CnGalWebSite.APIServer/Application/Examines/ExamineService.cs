@@ -4157,6 +4157,25 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 resulte = text.ToString();
             }
 
+            // 作者提交待审稿后可能获得直接编辑权限。沿用原记录及其前置关系，避免旧稿继续待审。
+            if (isAdmin && !isCreating)
+            {
+                var pending = entry switch
+                {
+                    Entry e => await GetUserEntryActiveExamineAsync(e.Id, user.Id, operation),
+                    Article a => await GetUserArticleActiveExamineAsync(a.Id, user.Id, operation),
+                    Video v => await GetUserVideoActiveExamineAsync(v.Id, user.Id, operation),
+                    Tag t => await GetUserTagActiveExamineAsync(t.Id, user.Id, operation),
+                    Periphery p => await GetUserPeripheryActiveExamineAsync(p.Id, user.Id, operation),
+                    ApplicationUser u when u.Id == user.Id => await GetUserInforActiveExamineAsync(user.Id, operation),
+                    FavoriteFolder f => await GetUserFavoriteFolderActiveExamineAsync(f.Id, user.Id, operation),
+                    PlayedGame g => await GetUserPlayedGameActiveExamineAsync(g.Id, user.Id, operation),
+                    _ => null
+                };
+                if (pending != null)
+                    return await UpdatePendingRecordAsync(pending, resulte, note, user);
+            }
+
             //添加到数据库
             if (entry is Entry)
             {
@@ -4250,30 +4269,55 @@ namespace CnGalWebSite.APIServer.Application.Examines
             }
         }
 
-        private async Task<Examine> UpdatePendingRecordAsync(Examine examine, string context)
+        private async Task<Examine> UpdatePendingRecordAsync(Examine examine, string context, string note = null,
+            ApplicationUser approvedBy = null)
         {
             if (_dbContext.RecordReadDepth > 0)
                 throw new InvalidOperationException("审核预览和历史回放不能保存数据。");
 
             var applyTime = DateTime.Now.ToCstTime();
             // 查询之后可能已被审核；状态检查必须与内容更新在同一条 SQL 中执行。
-            var count = await _dbContext.Examines.Where(e => e.Id == examine.Id && e.IsPassed == null)
-                .ExecuteUpdateAsync(update => update
-                    .SetProperty(e => e.Context, context)
-                    .SetProperty(e => e.ApplyTime, applyTime));
+            note ??= examine.Note;
+            var count = await _dbContext.Examines.Where(e => e.Id == examine.Id && e.IsPassed == null &&
+                e.ApplicationUserId == examine.ApplicationUserId && e.Operation == examine.Operation)
+                .ExecuteUpdateAsync(update =>
+                {
+                    update.SetProperty(e => e.Note, note)
+                        .SetProperty(e => e.Context, context)
+                        .SetProperty(e => e.ApplyTime, applyTime);
+                    if (approvedBy != null)
+                        update.SetProperty(e => e.IsPassed, true)
+                            .SetProperty(e => e.PassedTime, applyTime)
+                            .SetProperty(e => e.PassedAdminName, approvedBy.UserName);
+                });
             if (count == 0)
-                throw new InvalidOperationException("该记录已经被审核，不能修改审核状态");
+                throw new InvalidOperationException("该记录已经被审核，不能修改审核状态") { Data = { ["SECTION_CHANGED"] = true } };
 
             examine.Context = context;
+            examine.Note = note;
             examine.ApplyTime = applyTime;
+            if (approvedBy != null)
+            {
+                examine.IsPassed = true;
+                examine.PassedTime = applyTime;
+                examine.PassedAdminName = approvedBy.UserName;
+            }
             var tracked = _dbContext.Entry(examine);
             if (tracked.State != EntityState.Detached)
             {
-                // ExecuteUpdate 不同步跟踪器，后续 SaveChanges 不能再次无条件写入这两列。
+                // ExecuteUpdate 不同步跟踪器，后续 SaveChanges 不能再次无条件写入这些列。
+                tracked.Property(e => e.Note).OriginalValue = note;
+                tracked.Property(e => e.Note).IsModified = false;
                 tracked.Property(e => e.Context).OriginalValue = context;
                 tracked.Property(e => e.Context).IsModified = false;
                 tracked.Property(e => e.ApplyTime).OriginalValue = applyTime;
                 tracked.Property(e => e.ApplyTime).IsModified = false;
+                if (approvedBy != null)
+                {
+                    tracked.Property(e => e.IsPassed).OriginalValue = true;
+                    tracked.Property(e => e.PassedTime).OriginalValue = applyTime;
+                    tracked.Property(e => e.PassedAdminName).OriginalValue = approvedBy.UserName;
+                }
             }
             return examine;
         }
@@ -4302,10 +4346,10 @@ namespace CnGalWebSite.APIServer.Application.Examines
             {
                 //查找是否在之前有审核
                 //获取审核记录
-                examine = await _examineRepository.FirstOrDefaultAsync(s => s.EntryId == entry.Id && s.ApplicationUserId == user.Id && s.Operation == operation && s.IsPassed == null);
+                examine = await GetUserEntryActiveExamineAsync(entry.Id, user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -4412,10 +4456,10 @@ namespace CnGalWebSite.APIServer.Application.Examines
             {
                 //查找是否在之前有审核
                 //获取审核记录
-                examine = await _examineRepository.FirstOrDefaultAsync(s => s.ArticleId == article.Id && s.ApplicationUserId == user.Id && s.Operation == operation && s.IsPassed == null);
+                examine = await GetUserArticleActiveExamineAsync(article.Id, user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -4580,7 +4624,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 examine = await GetUserTagActiveExamineAsync(tag.Id, user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -4741,7 +4785,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 examine = await GetUserInforActiveExamineAsync(user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -4849,7 +4893,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 examine = await GetUserPeripheryActiveExamineAsync(periphery.Id, user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -5099,10 +5143,10 @@ namespace CnGalWebSite.APIServer.Application.Examines
             {
                 //查找是否在之前有审核
                 //获取审核记录
-                examine = await _examineRepository.FirstOrDefaultAsync(s => s.VideoId == video.Id && s.ApplicationUserId == user.Id && s.Operation == operation && s.IsPassed == null);
+                examine = await GetUserVideoActiveExamineAsync(video.Id, user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -5155,7 +5199,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 examine = await GetUserFavoriteFolderActiveExamineAsync(favoriteFolder.Id, user.Id, operation);
                 if (examine != null)
                 {
-                    examine = await UpdatePendingRecordAsync(examine, examineStr);
+                    examine = await UpdatePendingRecordAsync(examine, examineStr, note);
                 }
                 else
                 {
@@ -5504,54 +5548,63 @@ namespace CnGalWebSite.APIServer.Application.Examines
         #endregion
 
         #region 获取用户待审核记录
+        private async Task<Examine> LatestPendingAsync(IQueryable<Examine> query)
+        {
+            var records = await query.AsNoTracking().OrderByDescending(e => e.ApplyTime)
+                .ThenByDescending(e => e.Id).Take(2).ToListAsync();
+            if (records.Count > 1)
+                _logger.LogWarning("发现重复待审记录，采用最新记录 #{Id}", records[0].Id);
+            return records.FirstOrDefault();
+        }
+
         public async Task<Examine> GetUserEntryActiveExamineAsync(int entryId, string userId, Operation operation)
         {
-            return await _examineRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.EntryId == entryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.EntryId == entryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserArticleActiveExamineAsync(long articleId, string userId, Operation operation)
         {
-            return await _examineRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.ArticleId == articleId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.ArticleId == articleId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserTagActiveExamineAsync(int tagId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s => s.TagId == tagId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.TagId == tagId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserInforActiveExamineAsync(string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s => s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserDisambigActiveExamineAsync(int disambigId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s => s.DisambigId == disambigId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.DisambigId == disambigId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserPeripheryActiveExamineAsync(long peripheryId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s => s.PeripheryId == peripheryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.PeripheryId == peripheryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserPlayedGameActiveExamineAsync(long peripheryId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s => s.PlayedGameId == peripheryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.PlayedGameId == peripheryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserUserCertificationActiveExamineAsync( string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s =>s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s =>s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserVideoActiveExamineAsync(long videoId, string userId, Operation operation)
         {
-            return await _examineRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.VideoId == videoId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.VideoId == videoId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         public async Task<Examine> GetUserFavoriteFolderActiveExamineAsync(long peripheryId, string userId, Operation operation)
         {
-            return await _examineRepository.FirstOrDefaultAsync(s => s.FavoriteFolderId == peripheryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null);
+            return await LatestPendingAsync(_examineRepository.GetAll().Where(s => s.FavoriteFolderId == peripheryId && s.ApplicationUserId == userId && s.Operation == operation && s.IsPassed == null));
         }
 
         #endregion
