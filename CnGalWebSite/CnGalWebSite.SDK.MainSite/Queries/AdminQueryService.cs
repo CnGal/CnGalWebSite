@@ -324,6 +324,12 @@ public sealed class AdminQueryService(HttpClient httpClient, ILogger<AdminQueryS
             $"api/expo/EditTicket?id={id}", dto => dto,
             "ADMIN_EXPO_TICKET", "展会票根", id, cancellationToken);
 
+    public Task<SdkResult<ExpoTicketShareLinkModel>> GenerateExpoTicketShareLinkAsync(
+        long ticketId, CancellationToken cancellationToken = default)
+        => GetSingleAsync<ExpoTicketShareLinkModel, ExpoTicketShareLinkModel>(
+            $"api/expo/GenerateTicketShareLink?ticketId={ticketId}", dto => dto,
+            "ADMIN_EXPO_TICKET_SHARE_LINK", "展会票根分享链接", ticketId, cancellationToken);
+
     // ─── 展会扩展管理 ───
 
     public Task<SdkResult<QueryResultModel<ExpoGameOverviewModel, ExpoGameSortField>>> GetExpoGamesAsync(

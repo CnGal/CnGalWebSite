@@ -1,0 +1,309 @@
+/* ─── 全屏电子票根舞台 ─── */
+
+.expo-ticket-stage {
+    --ticket-stage-pad: clamp(1rem, 3vw, 2.5rem);
+    --ticket-toolbar-space: 4rem;
+
+    position: relative;
+    min-block-size: 100dvh;
+    inline-size: 100%;
+    padding: calc(var(--ticket-toolbar-space) + var(--ticket-stage-pad)) var(--ticket-stage-pad) var(--ticket-stage-pad);
+    background: linear-gradient(45deg, #ff38b5 0%, #ec7afe 100%);
+    color: var(--cg-color-on-dark);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.expo-ticket-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1.5" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="2" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="0.8" fill="white" opacity="0.1"/><circle cx="10" cy="60" r="1.2" fill="white" opacity="0.1"/><circle cx="15" cy="80" r="2.2" fill="white" opacity="0.1"/><circle cx="85" cy="20" r="1.8" fill="white" opacity="0.1"/><circle cx="40" cy="60" r="0.9" fill="white" opacity="0.1"/><circle cx="60" cy="40" r="2.5" fill="white" opacity="0.1"/><circle cx="90" cy="50" r="1.0" fill="white" opacity="0.1"/><circle cx="30" cy="0" r="1.6" fill="white" opacity="0.1"/><circle cx="0" cy="30" r="0.7" fill="white" opacity="0.1"/><circle cx="70" cy="95" r="1.3" fill="white" opacity="0.1"/><circle cx="5" cy="5" r="1.9" fill="white" opacity="0.1"/><circle cx="95" cy="95" r="0.6" fill="white" opacity="0.1"/><circle cx="50" cy="85" r="2.1" fill="white" opacity="0.1"/><circle cx="20" cy="10" r="0.8" fill="white" opacity="0.1"/><circle cx="80" cy="65" r="1.4" fill="white" opacity="0.1"/><circle cx="35" cy="35" r="2.3" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ─── 顶部悬浮操作栏 ─── */
+
+.expo-ticket-toolbar {
+    position: fixed;
+    inset-block-start: var(--cg-spacing-4);
+    inset-inline: var(--cg-spacing-4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-3);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.expo-ticket-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cg-spacing-2);
+    min-block-size: 44px;
+    padding: 0 var(--cg-spacing-4);
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in srgb, #000000 32%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cg-color-on-dark) 28%, transparent);
+    backdrop-filter: blur(10px);
+    color: var(--cg-color-on-dark);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    text-decoration: none;
+    transition: background var(--cg-transition-fast), transform var(--cg-transition-fast);
+}
+
+.expo-ticket-pill ::deep .cg-mdi-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.expo-ticket-pill:hover {
+    color: var(--cg-color-on-dark);
+    background: color-mix(in srgb, #000000 48%, transparent);
+    text-decoration: none;
+}
+
+.expo-ticket-pill:focus-visible {
+    outline: 2px solid var(--cg-color-on-dark);
+    outline-offset: 2px;
+}
+
+/* ─── 票根图片画布（零 JS 保持原图比例） ─── */
+
+.expo-ticket-artboard {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-inline-size: calc(100dvw - 2 * var(--ticket-stage-pad));
+    max-block-size: calc(100dvh - var(--ticket-toolbar-space) - 2 * var(--ticket-stage-pad));
+}
+
+.expo-ticket-artboard__image {
+    display: block;
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: 100%;
+    max-block-size: calc(100dvh - var(--ticket-toolbar-space) - 2 * var(--ticket-stage-pad));
+    border-radius: var(--cg-radius-lg);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+    object-fit: contain;
+}
+
+/* ─── 无独立票根图片时的兜底卡片 ─── */
+
+.expo-ticket-fallback {
+    position: relative;
+    z-index: 1;
+    inline-size: min(440px, 100%);
+    padding: var(--cg-spacing-6);
+    border-radius: var(--cg-radius-xl);
+    background-color: color-mix(in srgb, #140a1f 74%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cg-color-on-dark) 26%, transparent);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cg-spacing-4);
+    text-align: center;
+    overflow: hidden;
+}
+
+.expo-ticket-fallback__bg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.expo-ticket-fallback::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(15, 23, 42, 0.82) 100%);
+    z-index: 1;
+}
+
+.expo-ticket-fallback > :not(.expo-ticket-fallback__bg) {
+    position: relative;
+    z-index: 2;
+}
+
+.expo-ticket-fallback__foreground {
+    display: block;
+    max-inline-size: 85%;
+    max-block-size: 220px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+}
+
+.expo-ticket-fallback__body {
+    inline-size: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-3);
+}
+
+.expo-ticket-fallback__title {
+    margin: 0;
+    font-size: clamp(1.25rem, 1rem + 1.5vw, 1.875rem);
+    font-weight: var(--cg-font-weight-bold);
+    color: var(--cg-color-on-dark);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.expo-ticket-fallback__desc {
+    margin: 0;
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.6;
+    color: var(--cg-color-on-dark-secondary);
+}
+
+.expo-ticket-fallback__meta {
+    margin: var(--cg-spacing-2) 0 0;
+    padding-top: var(--cg-spacing-3);
+    border-top: 1px solid color-mix(in srgb, var(--cg-color-on-dark) 22%, transparent);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: var(--cg-spacing-3);
+}
+
+.expo-ticket-fallback__meta dt {
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-on-dark-muted);
+    margin-bottom: var(--cg-spacing-1);
+}
+
+.expo-ticket-fallback__meta dd {
+    margin: 0;
+    font-size: var(--cg-font-size-md);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-on-dark);
+    overflow-wrap: anywhere;
+}
+
+/* ─── 错误 / 不存在 / 加载态 ─── */
+
+.expo-ticket-empty-shell {
+    min-block-size: 100dvh;
+    padding: var(--cg-spacing-6) var(--cg-page-gutter);
+    background: var(--cg-color-bg);
+    display: grid;
+    place-items: center;
+}
+
+.expo-ticket-empty-card {
+    inline-size: min(440px, 100%);
+    padding: var(--cg-spacing-8) var(--cg-spacing-6);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border);
+    box-shadow: var(--cg-shadow-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cg-spacing-3);
+    text-align: center;
+}
+
+.expo-ticket-empty-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cg-color-warning);
+}
+
+.expo-ticket-empty-card__icon ::deep .cg-mdi-icon {
+    width: 64px;
+    height: 64px;
+}
+
+.expo-ticket-empty-card__title {
+    margin: 0;
+    font-size: var(--cg-font-size-xl);
+    font-weight: var(--cg-font-weight-bold);
+    color: var(--cg-color-text);
+}
+
+.expo-ticket-empty-card__desc {
+    margin: 0;
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.6;
+    color: var(--cg-color-text-muted);
+}
+
+.expo-ticket-home-btn {
+    margin-top: var(--cg-spacing-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cg-spacing-2);
+    min-block-size: 44px;
+    padding: 0 var(--cg-spacing-5);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-primary);
+    color: var(--cg-color-on-primary);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    text-decoration: none;
+    transition: background var(--cg-transition-fast);
+}
+
+.expo-ticket-home-btn ::deep .cg-mdi-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.expo-ticket-home-btn:hover {
+    background: var(--cg-color-primary-hover);
+    color: var(--cg-color-on-primary);
+    text-decoration: none;
+}
+
+.expo-ticket-home-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    .expo-ticket-toolbar {
+        inset-block-start: var(--cg-spacing-3);
+        inset-inline: var(--cg-spacing-3);
+    }
+
+    .expo-ticket-pill {
+        padding: 0 var(--cg-spacing-3);
+        font-size: var(--cg-font-size-xs);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .expo-ticket-pill,
+    .expo-ticket-home-btn {
+        transition: none;
+    }
+}
+
+@media print {
+    .expo-ticket-toolbar {
+        display: none;
+    }
+
+    .expo-ticket-stage {
+        padding: 0;
+        background: transparent;
+    }
+}
