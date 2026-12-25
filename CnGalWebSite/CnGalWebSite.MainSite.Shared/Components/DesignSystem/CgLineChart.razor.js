@@ -14,6 +14,7 @@ function render(canvas, labels, datasets, title) {
     ctx.scale(dpr, dpr);
     const W = rect.width;
     const H = rect.height;
+    if (W <= 0 || H <= 0) return;
 
     // Clear
     ctx.clearRect(0, 0, W, H);
@@ -28,6 +29,7 @@ function render(canvas, labels, datasets, title) {
     const padL = 60, padR = 20, padT = 16, padB = 50;
     const chartW = W - padL - padR;
     const chartH = H - padT - padB;
+    if (chartW <= 0 || chartH <= 0) return;
 
     const computedStyle = getComputedStyle(document.body);
     const fontFamily = computedStyle.getPropertyValue('--cg-font-family').trim() || 'system-ui, sans-serif';

@@ -285,3 +285,16 @@
     font-size: var(--cg-font-size-xs);
     padding: var(--cg-spacing-2) var(--cg-spacing-1);
 }
+
+/* html2canvas@1.4.1 不支持解析 oklab()，导出快照时将 AI 遮罩降级为纯 rgb/rgba 色值 */
+.sedai-card.sedai-card--capturing ::deep .cg-ai-mask {
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.sedai-card.sedai-card--capturing ::deep .cg-ai-mask__badge {
+    background: rgba(15, 23, 42, 0.88);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: none;
+}

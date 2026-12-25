@@ -1,6 +1,9 @@
 ﻿.cg-popup-menu {
     position: relative;
     display: inline-block;
+}
+
+.cg-popup-menu:has(.cg-popup-menu-panel) {
     z-index: var(--cg-z-dropdown);
 }
 

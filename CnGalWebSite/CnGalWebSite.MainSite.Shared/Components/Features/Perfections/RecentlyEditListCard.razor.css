@@ -164,8 +164,9 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.recently-edit-list__error-icon {
-    font-size: var(--cg-font-size-2xl);
+.recently-edit-list__error ::deep .recently-edit-list__error-icon {
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
 .recently-edit-list__empty {
@@ -179,8 +180,9 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.recently-edit-list__empty-icon {
-    font-size: var(--cg-font-size-2xl);
+.recently-edit-list__empty ::deep .recently-edit-list__empty-icon {
+    width: 1.75rem;
+    height: 1.75rem;
     opacity: 0.5;
 }
 

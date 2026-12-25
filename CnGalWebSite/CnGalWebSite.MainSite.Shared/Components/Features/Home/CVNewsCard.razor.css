@@ -99,7 +99,7 @@
 }
 
 /* ── Responsive ── */
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .cv-news {
         padding: var(--cg-spacing-4);
         border-radius: var(--cg-radius-lg);

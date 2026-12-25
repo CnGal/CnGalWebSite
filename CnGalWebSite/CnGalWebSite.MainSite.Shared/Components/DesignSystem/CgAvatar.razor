@@ -1,4 +1,8 @@
-﻿<span class="cg-avatar cg-avatar--@Size @(Ring ? "cg-avatar--ring" : string.Empty) @Class">
+﻿@using System.Globalization
+
+<span class="cg-avatar cg-avatar--@Size @(Ring ? "cg-avatar--ring" : string.Empty) @Class"
+      role="@(string.IsNullOrWhiteSpace(Src) && !string.IsNullOrWhiteSpace(Alt) ? "img" : null)"
+      aria-label="@(string.IsNullOrWhiteSpace(Src) && !string.IsNullOrWhiteSpace(Alt) ? Alt : null)">
     @if (!string.IsNullOrWhiteSpace(Src))
     {
         <img class="cg-avatar__img" src="@Src" alt="@Alt" loading="lazy" decoding="async" />
@@ -9,7 +13,9 @@
     }
     else
     {
-        <CgMdiIcon Name="mdiAccountOutline" Size="sm" aria-hidden="true" />
+        <span class="cg-avatar__fallback" aria-hidden="true">
+            <CgMdiIcon Name="mdiAccountOutline" Size="sm" aria-hidden="true" />
+        </span>
     }
 </span>
 
@@ -27,6 +33,12 @@
     private static string GetInitial(string name)
     {
         var trimmed = name.Trim();
-        return trimmed.Length > 0 ? trimmed[..1].ToUpperInvariant() : "?";
+        if (trimmed.Length == 0)
+        {
+            return "?";
+        }
+
+        var element = StringInfo.GetNextTextElement(trimmed);
+        return string.IsNullOrEmpty(element) ? "?" : element.ToUpperInvariant();
     }
 }

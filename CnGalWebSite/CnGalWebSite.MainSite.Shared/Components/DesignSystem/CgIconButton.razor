@@ -1,24 +1,24 @@
 ﻿@if (!string.IsNullOrWhiteSpace(Href))
 {
-    <a class="@CssClass"
+    <a @attributes="ForwardedAttributes"
+       class="@CssClass"
        href="@(Disabled ? null : Href)"
        aria-label="@AriaLabel"
        title="@EffectiveTitle"
        aria-disabled="@(Disabled ? "true" : null)"
-       tabindex="@(Disabled ? -1 : null)"
-       @attributes="ForwardedAttributes">
+       tabindex="@(Disabled ? -1 : null)">
         <CgMdiIcon Name="@Icon" Size="@IconSize" aria-hidden="true" />
     </a>
 }
 else
 {
-    <button class="@CssClass"
+    <button @attributes="ForwardedAttributes"
+            class="@CssClass"
             type="@Type"
             disabled="@Disabled"
             aria-label="@AriaLabel"
             title="@EffectiveTitle"
-            @onclick="OnClick"
-            @attributes="ForwardedAttributes">
+            @onclick="OnClick">
         <CgMdiIcon Name="@Icon" Size="@IconSize" aria-hidden="true" />
     </button>
 }

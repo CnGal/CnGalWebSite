@@ -461,6 +461,7 @@
 .admin-content {
     flex: 1;
     padding: var(--cg-spacing-6);
+    isolation: isolate;
 }
 
 /* ─── Global Page Wrappers ─── */
@@ -846,5 +847,11 @@
 
     .admin-content {
         padding: var(--cg-spacing-4);
+    }
+}
+
+@media (max-width: 639px) {
+    .admin-topbar__brand span {
+        display: none;
     }
 }

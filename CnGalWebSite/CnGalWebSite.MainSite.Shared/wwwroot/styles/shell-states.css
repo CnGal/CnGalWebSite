@@ -70,5 +70,6 @@ html[data-ai-guide="show"]:not([data-ai-menu="open"]) [data-cg-ai-guide] {
 /* ── AI 弹出菜单固定展开态（轻触点击展开） ── */
 html[data-ai-menu="open"] .floating-action-toolbar__panel--ai {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
 }

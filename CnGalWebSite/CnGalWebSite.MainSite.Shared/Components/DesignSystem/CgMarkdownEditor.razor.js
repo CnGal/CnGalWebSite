@@ -108,10 +108,16 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
 
     return ensureVditorLoaded().then(function () {
         if (lifetime.signal.aborted || !containerElement.isConnected) throw new Error("Editor disconnected during initialization");
-        const isDarkTheme = () => document.documentElement.dataset.theme === 'dark';
+        const isDarkTheme = () => document?.documentElement?.dataset?.theme === 'dark';
         const dark = isDarkTheme();
-        const responsiveHeight = Math.min(720, Math.max(400, Math.round(window.innerHeight * 0.65)));
-        const initialMode = window.innerWidth < 768 ? 'ir' : 'sv';
+        const viewportH = typeof window !== 'undefined' && Number.isFinite(window.innerHeight) && window.innerHeight > 0
+            ? window.innerHeight
+            : 900;
+        const viewportW = typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && window.innerWidth > 0
+            ? window.innerWidth
+            : 1024;
+        const responsiveHeight = Math.min(720, Math.max(400, Math.round(viewportH * 0.65)));
+        const initialMode = viewportW < 768 ? 'ir' : 'sv';
         _vditor = new Vditor(containerElement, {
             value: initialValue || '',
             placeholder: placeholder || '',
@@ -179,7 +185,7 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
                 _ready = true;
                 const syncTheme = () => {
                     if (!_vditor || lifetime.signal.aborted) return;
-                    const nowDark = document.documentElement.dataset.theme === 'dark';
+                    const nowDark = isDarkTheme();
                     try {
                         _vditor.setTheme(
                             nowDark ? 'dark' : 'classic',
@@ -188,7 +194,10 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
                         );
                     } catch { }
                 };
-                document.addEventListener('cg-theme-change', syncTheme, { signal: lifetime.signal });
+                document?.addEventListener?.('cg-theme-change', syncTheme, { signal: lifetime.signal });
+                if (isDarkTheme() !== dark) {
+                    syncTheme();
+                }
                 if (_vditor) _disabled ? _vditor.disabled() : _vditor.enable();
                 // 应用在初始化完成前排队的 setValue 调用
                 if (_pendingValue !== undefined && _vditor) {

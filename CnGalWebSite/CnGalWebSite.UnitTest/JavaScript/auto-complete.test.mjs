@@ -102,3 +102,41 @@ test('a listbox outside a modal keeps its CSS placement', () => {
     assert.deepEqual(menu.dataset, {});
     controller.dispose();
 });
+
+test('a listbox outside a modal flips upward near viewport bottom when browser APIs exist', t => {
+    const prevWindow = globalThis.window;
+    const prevObserver = globalThis.ResizeObserver;
+    t.after(() => {
+        globalThis.window = prevWindow;
+        globalThis.ResizeObserver = prevObserver;
+    });
+
+    const win = new EventTarget();
+    win.innerHeight = 600;
+    globalThis.window = win;
+    globalThis.ResizeObserver = class {
+        observe() {}
+        disconnect() {}
+    };
+
+    const field = {
+        closest: () => null,
+        getBoundingClientRect: () => ({ top: 480, bottom: 520 })
+    };
+    const menu = {
+        closest: selector => selector === '[data-cg-autocomplete]' ? field : null,
+        dataset: {},
+        style: {
+            setProperty(name, value) { this[name] = value; },
+            removeProperty(name) { delete this[name]; }
+        }
+    };
+
+    const lifetime = new AbortController();
+    const controller = mount(menu, { signal: lifetime.signal });
+    controller.update();
+    assert.equal(menu.dataset.placement, 'top');
+    assert.equal(menu.style['--cg-autocomplete-space'], '468px');
+    lifetime.abort();
+    controller.dispose();
+});

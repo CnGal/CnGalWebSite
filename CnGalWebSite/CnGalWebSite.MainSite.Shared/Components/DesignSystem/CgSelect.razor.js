@@ -10,12 +10,14 @@ export function mount(host, { signal }) {
 
     const modalContent = field.closest('.cg-modal-content');
     const forceDropUp = host.dataset.cgDropup === 'true';
+    const win = typeof window !== 'undefined' ? window : null;
 
     function update() {
+        if (!modalContent && !win) return;
         const anchor = field.getBoundingClientRect();
         const bounds = modalContent
             ? modalContent.getBoundingClientRect()
-            : { top: VIEWPORT_MARGIN, bottom: window.innerHeight - VIEWPORT_MARGIN };
+            : { top: VIEWPORT_MARGIN, bottom: win.innerHeight - VIEWPORT_MARGIN };
 
         const above = Math.max(0, anchor.top - bounds.top - 6);
         const below = Math.max(0, bounds.bottom - anchor.bottom - 6);
@@ -31,19 +33,19 @@ export function mount(host, { signal }) {
         }
     }
 
-    const observer = new ResizeObserver(update);
-    observer.observe(field);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    observer?.observe(field);
     if (modalContent) {
-        observer.observe(modalContent);
+        observer?.observe(modalContent);
         modalContent.addEventListener('scroll', update, { passive: true, signal });
     }
-    window.addEventListener('resize', update, { passive: true, signal });
-    window.addEventListener('scroll', update, { passive: true, capture: true, signal });
+    win?.addEventListener('resize', update, { passive: true, signal });
+    win?.addEventListener('scroll', update, { passive: true, capture: true, signal });
 
     return {
         update,
         dispose() {
-            observer.disconnect();
+            observer?.disconnect();
         }
     };
 }

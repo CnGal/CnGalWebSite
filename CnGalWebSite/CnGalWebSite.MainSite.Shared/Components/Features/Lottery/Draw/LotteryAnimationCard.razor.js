@@ -6,8 +6,8 @@ function slotMachineTrigger(luckyNum) {
     let slot2 = root.querySelector("div.slot2 > ul");
     let slot3 = root.querySelector("div.slot3 > ul");
     let slot4 = root.querySelector("div.slot4 > ul");
-    // Blazor CSS Isolation 无法作用于 JS 动态创建的 li，需内联样式
-    var liCss = 'display:block;width:106px;height:163px;font-size:72px;text-align:center;line-height:163px';
+    // Blazor CSS Isolation 无法作用于 JS 动态创建的 li，需内联样式（显式锁深色文字防暗黑主题发白）
+    var liCss = 'display:block;width:106px;height:163px;font-size:72px;text-align:center;line-height:163px;color:#0f172a';
     if (slot1.querySelectorAll('li').length > 1) {
         let lis1 = Array.prototype.slice.call(slot1.querySelectorAll('li')).slice(0, 30);
         let lis2 = Array.prototype.slice.call(slot2.querySelectorAll('li')).slice(0, 30);

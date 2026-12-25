@@ -10,7 +10,7 @@
             可以在这里上传周边的实物照片、包装图片等。
         </CgAlert>
 
-        <CgImageCardGrid Items="Model.Images" AspectRatio="1 / 1" CardMinWidth="180px" />
+        <CgImageCardGrid Items="@(Model.Images ??= [])" AspectRatio="1 / 1" CardMinWidth="180px" />
     }
 </section>
 

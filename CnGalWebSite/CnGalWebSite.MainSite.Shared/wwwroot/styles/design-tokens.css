@@ -26,10 +26,10 @@
         --cg-color-border-control: var(--cg-control-border);
         --cg-color-border-muted: var(--cg-color-border-subtle);
 
-        /* ── 文字阶梯（均满足 WCAG AA ≥ 4.5:1） ── */
+        /* ── 文字阶梯（全表面均满足 WCAG AA ≥ 4.5:1） ── */
         --cg-color-text: #0f172a;
         --cg-color-text-muted: #475569;
-        --cg-color-text-subtle: #64748b;
+        --cg-color-text-subtle: #5b6b7f;
         --cg-color-text-primary: var(--cg-color-text);
         --cg-color-text-secondary: var(--cg-color-text-muted);
 
@@ -43,7 +43,7 @@
         --cg-color-primary-border: color-mix(in oklab, var(--cg-color-primary) 26%, var(--cg-color-border));
         --cg-color-link: var(--cg-color-primary);
 
-        --cg-color-secondary: #db2777;
+        --cg-color-secondary: #c71f6a;
         --cg-color-secondary-hover: #be185d;
         --cg-color-secondary-solid: #db2777;
         --cg-color-secondary-solid-hover: #be185d;
@@ -66,7 +66,7 @@
         --cg-color-warning-bg: #fffbeb;
         --cg-color-warning-border: #fde68a;
 
-        --cg-color-error: #dc2626;
+        --cg-color-error: #cf2222;
         --cg-color-danger: var(--cg-color-error);
         --cg-color-error-solid: #dc2626;
         --cg-color-error-solid-hover: #b91c1c;
@@ -224,6 +224,7 @@
         --cg-color-brand-zhihu: #1f1f1f;
         --cg-color-brand-weibo: #e6162d;
         --cg-color-brand-purple: #7c3aed;
+        --cg-color-brand-purple-solid: #7c3aed;
         --cg-color-brand-teal: #0d9488;
 
         /* ── 分类标签色 ── */
@@ -292,10 +293,10 @@
         --cg-control-border-hover: #4e6685;
         --cg-color-border-control: var(--cg-control-border);
 
-        /* ── 暗黑文字阶梯 ── */
+        /* ── 暗黑文字阶梯（全表面均满足 WCAG AA ≥ 4.5:1） ── */
         --cg-color-text: #e6edf3;
         --cg-color-text-muted: #9aa7b8;
-        --cg-color-text-subtle: #7d8a9b;
+        --cg-color-text-subtle: #8b99ab;
 
         /* ── 暗黑语义色彩解耦（文字亮清透，实心填充深稳重，全部 ≥ 4.5:1） ── */
         --cg-color-primary: #60a5fa;
@@ -376,8 +377,9 @@
         --cg-heatmap-lv3: #16a34a;
         --cg-heatmap-lv4: #4ade80;
 
-        /* ── 品牌色（暗底反白适配） ── */
+        /* ── 品牌色（暗底反白/提亮适配） ── */
         --cg-color-brand-zhihu: #e6edf3;
+        --cg-color-brand-purple: #a78bfa;
 
         /* ── 分类标签色 ── */
         --cg-color-badge-entry: #0c2d48;
@@ -408,7 +410,136 @@
         --cg-rank-verify: #fdba74;
     }
 
-    @media (max-width: 767px) {
+    /* 无 JS 或未显式设置 data-theme="light" 时，跟随系统深色偏好，避免 color-scheme: light dark 与浅色 Token 错配 */
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            color-scheme: dark;
+
+            --cg-color-bg: #0d1117;
+            --cg-color-surface: #161d27;
+            --cg-color-surface-subtle: #111822;
+            --cg-color-surface-elevated: #1e2938;
+            --cg-color-surface-hover: #212d3d;
+            --cg-color-surface-active: #29384d;
+            --cg-color-surface-disabled: #131a24;
+            --cg-color-surface-glass: color-mix(in oklab, var(--cg-color-surface) 80%, transparent);
+
+            --cg-color-border-subtle: #243041;
+            --cg-color-border: #304156;
+            --cg-control-border: #33455d;
+            --cg-control-border-hover: #4e6685;
+            --cg-color-border-control: var(--cg-control-border);
+
+            --cg-color-text: #e6edf3;
+            --cg-color-text-muted: #9aa7b8;
+            --cg-color-text-subtle: #8b99ab;
+
+            --cg-color-primary: #60a5fa;
+            --cg-color-primary-hover: #93c5fd;
+            --cg-color-primary-solid: #2563eb;
+            --cg-color-primary-solid-hover: #2e6ef0;
+            --cg-color-on-primary: #ffffff;
+
+            --cg-color-secondary: #f472b6;
+            --cg-color-secondary-hover: #f9a8d4;
+            --cg-color-secondary-solid: #be185d;
+            --cg-color-secondary-solid-hover: #db2777;
+            --cg-color-on-secondary: #ffffff;
+
+            --cg-color-info-text: #93c5fd;
+            --cg-color-info-bg: #172554;
+            --cg-color-info-border: #1e3a8a;
+
+            --cg-color-success: #4ade80;
+            --cg-color-success-solid: #15803d;
+            --cg-color-success-text: #86efac;
+            --cg-color-success-bg: #0f291e;
+            --cg-color-success-border: #166534;
+
+            --cg-color-warning: #fbbf24;
+            --cg-color-warning-solid: #b45309;
+            --cg-color-warning-text: #fde68a;
+            --cg-color-warning-bg: #2c1e08;
+            --cg-color-warning-border: #78350f;
+
+            --cg-color-error: #f87171;
+            --cg-color-error-solid: #dc2626;
+            --cg-color-error-solid-hover: #b91c1c;
+            --cg-color-error-text: #fca5a5;
+            --cg-color-error-bg: #2d1215;
+            --cg-color-error-border: #7f1d1d;
+
+            --cg-diff-add-bg: color-mix(in oklab, var(--cg-color-success) 14%, var(--cg-color-surface));
+            --cg-diff-add-strong: color-mix(in oklab, var(--cg-color-success) 26%, var(--cg-color-surface));
+            --cg-diff-del-bg: color-mix(in oklab, var(--cg-color-error) 14%, var(--cg-color-surface));
+            --cg-diff-del-strong: color-mix(in oklab, var(--cg-color-error) 26%, var(--cg-color-surface));
+
+            --cg-shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.45);
+            --cg-shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 6px 16px -2px rgb(0 0 0 / 0.55);
+            --cg-shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 36px -6px rgb(0 0 0 / 0.65);
+            --cg-shadow-card-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 12px 28px -6px rgb(0 0 0 / 0.65);
+            --cg-shadow-popover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(0 0 0 / 0.35), 0 8px 20px -4px rgb(0 0 0 / 0.55), 0 18px 40px -8px rgb(0 0 0 / 0.65);
+            --cg-shadow-modal: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.4), 0 20px 44px -8px rgb(0 0 0 / 0.72), 0 32px 72px -14px rgb(0 0 0 / 0.8);
+
+            --cg-control-bg: #121923;
+            --cg-control-shadow: inset 0 1px 2px rgb(0 0 0 / 0.28), 0 1px 0 rgb(255 255 255 / 0.03);
+            --cg-control-shadow-hover: inset 0 1px 2px rgb(0 0 0 / 0.22), 0 1px 0 rgb(255 255 255 / 0.05);
+            --cg-btn-primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 8px -2px color-mix(in oklab, var(--cg-color-primary-solid) 45%, transparent);
+            --cg-btn-primary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 4px 12px -2px color-mix(in oklab, var(--cg-color-primary-solid) 55%, transparent), 0 2px 4px rgb(0 0 0 / 0.5);
+            --cg-btn-secondary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.35);
+            --cg-btn-secondary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 8px -1px rgb(0 0 0 / 0.45);
+            --cg-btn-danger-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 8px -2px color-mix(in oklab, var(--cg-color-error-solid) 42%, transparent);
+            --cg-btn-danger-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -2px color-mix(in oklab, var(--cg-color-error-solid) 52%, transparent), 0 2px 4px rgb(0 0 0 / 0.5);
+
+            --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 28%, transparent);
+
+            --cg-color-hover-overlay: rgb(255 255 255 / 0.06);
+            --cg-color-overlay: rgb(2 6 14 / 0.72);
+            --cg-color-scrim: rgb(2 6 14 / 0.8);
+            --cg-atmosphere-opacity: 0.1;
+
+            --cg-color-amber: #fbbf24;
+            --cg-color-emerald: #34d399;
+            --cg-color-emerald-subtle: color-mix(in oklab, var(--cg-color-emerald) 16%, var(--cg-color-surface));
+
+            --cg-heatmap-lv0: #1e293b;
+            --cg-heatmap-lv1: #14532d;
+            --cg-heatmap-lv2: #166534;
+            --cg-heatmap-lv3: #16a34a;
+            --cg-heatmap-lv4: #4ade80;
+
+            --cg-color-brand-zhihu: #e6edf3;
+            --cg-color-brand-purple: #a78bfa;
+
+            --cg-color-badge-entry: #0c2d48;
+            --cg-color-badge-entry-text: #7cc4fa;
+            --cg-color-badge-article: #3d1236;
+            --cg-color-badge-article-text: #f9a8d4;
+            --cg-color-badge-tag: #1c1a3d;
+            --cg-color-badge-tag-text: #a5b4fc;
+            --cg-color-badge-video: #3d2900;
+            --cg-color-badge-video-text: #fcd34d;
+            --cg-color-badge-periphery: #0d3321;
+            --cg-color-badge-periphery-text: #6ee7b7;
+
+            --cg-rank-lv10: #fca5a5;
+            --cg-rank-lv9: #f9a8d4;
+            --cg-rank-lv8: #d8b4fe;
+            --cg-rank-lv7: #c4b5fd;
+            --cg-rank-lv6: #a5b4fc;
+            --cg-rank-lv5: #93c5fd;
+            --cg-rank-lv4: #7dd3fc;
+            --cg-rank-lv3: #67e8f9;
+            --cg-rank-lv2: #5eead4;
+            --cg-rank-lv1: #86efac;
+            --cg-rank-lv0: #cbd5e1;
+            --cg-rank-judges: #7dd3fc;
+            --cg-rank-editor: #86efac;
+            --cg-rank-verify: #fdba74;
+        }
+    }
+
+    @media (width < 768px) {
         :root:has(.cg-bottom-nav) {
             --cg-bottom-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
         }

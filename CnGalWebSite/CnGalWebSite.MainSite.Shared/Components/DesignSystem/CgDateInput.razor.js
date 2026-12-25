@@ -6,8 +6,10 @@ export function mount(host, { signal }) {
     if (!field || !panel) return { update() {}, dispose() {} };
 
     const modalContent = field.closest('.cg-modal-content');
+    const win = typeof window !== 'undefined' ? window : null;
 
     function update() {
+        if (!modalContent && !win) return;
         const anchor = field.getBoundingClientRect();
         const panelRect = panel.getBoundingClientRect();
         const panelWidth = panelRect.width || 304;
@@ -17,9 +19,9 @@ export function mount(host, { signal }) {
             ? modalContent.getBoundingClientRect()
             : {
                 top: VIEWPORT_MARGIN,
-                bottom: window.innerHeight - VIEWPORT_MARGIN,
+                bottom: win.innerHeight - VIEWPORT_MARGIN,
                 left: VIEWPORT_MARGIN,
-                right: window.innerWidth - VIEWPORT_MARGIN
+                right: win.innerWidth - VIEWPORT_MARGIN
             };
 
         const spaceBelow = bounds.bottom - anchor.bottom - 6;
@@ -31,20 +33,20 @@ export function mount(host, { signal }) {
         panel.dataset.placementX = overflowsRight && fitsEndAligned ? 'end' : 'start';
     }
 
-    const observer = new ResizeObserver(update);
-    observer.observe(field);
-    observer.observe(panel);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    observer?.observe(field);
+    observer?.observe(panel);
     if (modalContent) {
-        observer.observe(modalContent);
+        observer?.observe(modalContent);
         modalContent.addEventListener('scroll', update, { passive: true, signal });
     }
-    window.addEventListener('resize', update, { passive: true, signal });
-    window.addEventListener('scroll', update, { passive: true, capture: true, signal });
+    win?.addEventListener('resize', update, { passive: true, signal });
+    win?.addEventListener('scroll', update, { passive: true, capture: true, signal });
 
     return {
         update,
         dispose() {
-            observer.disconnect();
+            observer?.disconnect();
         }
     };
 }

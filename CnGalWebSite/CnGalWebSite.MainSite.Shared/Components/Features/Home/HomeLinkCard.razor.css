@@ -148,7 +148,7 @@
 
 .home-card-community-icon.is-pink {
     background: color-mix(in oklab, var(--cg-color-brand-bilibili) 16%, var(--cg-color-surface));
-    color: var(--cg-color-brand-bilibili);
+    color: color-mix(in oklab, var(--cg-color-brand-bilibili) 68%, var(--cg-color-text));
 }
 
 .home-card-community-icon.is-red {
@@ -173,13 +173,13 @@
 }
 
 .home-card--community a:hover .home-card-community-icon.is-purple {
-    background: var(--cg-color-brand-purple);
+    background: var(--cg-color-brand-purple-solid);
     color: var(--cg-color-on-dark);
 }
 
 .home-card--community a:hover .home-card-community-icon.is-pink {
-    background: var(--cg-color-brand-bilibili);
-    color: var(--cg-color-on-dark);
+    background: var(--cg-color-secondary-solid);
+    color: var(--cg-color-on-secondary);
 }
 
 .home-card--community a:hover .home-card-community-icon.is-red {

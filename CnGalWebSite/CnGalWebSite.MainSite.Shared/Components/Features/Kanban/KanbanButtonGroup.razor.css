@@ -35,6 +35,12 @@
         box-shadow var(--cg-transition-fast);
 }
 
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .kanban-action-btn {
+        background: var(--cg-color-surface);
+    }
+}
+
 .kanban-action-btn:hover,
 .kanban-action-btn:focus-visible {
     border-color: color-mix(in oklab, var(--cg-color-primary) 55%, var(--cg-color-border));

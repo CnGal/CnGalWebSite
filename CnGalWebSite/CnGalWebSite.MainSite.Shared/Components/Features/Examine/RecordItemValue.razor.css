@@ -96,6 +96,8 @@
     padding: 0;
     opacity: 1;
     background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     color: var(--cg-color-text-muted);
 }
 .record-value__picture ::deep .cg-image-gallery__preview-fullscreen-btn .cg-mdi-icon { color: inherit; }

@@ -4,6 +4,7 @@
     <HeaderActions>
         <CgImageUpload Multiple
                        ShowPreview="false"
+                       Disabled="@Disabled"
                        Text="@UploadText"
                        OnImageUploaded="OnImageUploaded" />
     </HeaderActions>
@@ -14,17 +15,19 @@
                 @foreach (var item in Items.OrderByDescending(s => s.Priority))
                 {
                     var current = item;
-                    <div class="cg-image-card">
+                    <div class="cg-image-card" @key="current">
                         <div class="cg-image-card__actions">
                             <CgIconButton Icon="mdiPencilOutline"
                                           Size="sm"
                                           Variant="ghost"
+                                          Disabled="@Disabled"
                                           AriaLabel="编辑图片"
                                           Title="编辑"
                                           OnClick="() => EditImage(current)" />
                             <CgIconButton Icon="mdiDeleteOutline"
                                           Size="sm"
                                           Variant="danger"
+                                          Disabled="@Disabled"
                                           AriaLabel="删除图片"
                                           Title="删除"
                                           OnClick="() => DeleteImage(current)" />
@@ -42,7 +45,7 @@
         }
         else
         {
-            <p class="cg-editor-empty">暂无图片，请点击“@UploadText”添加。</p>
+            <p class="cg-image-grid__empty">暂无图片，请点击“@UploadText”添加。</p>
         }
     </ChildContent>
 </CgFormSection>
@@ -74,11 +77,12 @@
 </CgModal>
 
 @code {
-    [Parameter, EditorRequired] public List<EditImageAloneModel> Items { get; set; } = default!;
+    [Parameter, EditorRequired] public List<EditImageAloneModel>? Items { get; set; }
     [Parameter] public string Title { get; set; } = "图片列表";
     [Parameter] public string UploadText { get; set; } = "上传图片到图床";
     [Parameter] public string AspectRatio { get; set; } = "16 / 9";
     [Parameter] public string CardMinWidth { get; set; } = "200px";
+    [Parameter] public bool Disabled { get; set; }
 
     private bool _editDialogOpen;
     private EditImageAloneModel? _editingItem;
@@ -86,11 +90,13 @@
 
     private void OnImageUploaded(string url)
     {
+        if (Disabled || Items is null) return;
         Items.Add(new EditImageAloneModel { Image = url });
     }
 
     private void EditImage(EditImageAloneModel item)
     {
+        if (Disabled) return;
         _editTarget = item;
         _editingItem = new EditImageAloneModel
         {
@@ -104,7 +110,8 @@
 
     private void DeleteImage(EditImageAloneModel item)
     {
-        Items.Remove(item);
+        if (Disabled) return;
+        Items?.Remove(item);
     }
 
     private void SaveEdit()

@@ -9,7 +9,7 @@
     inset-inline: 0;
     z-index: var(--cg-z-bottom-nav);
     /* --cg-bottom-nav-height 已包含 env(safe-area-inset-bottom)，禁止重复累加 */
-    height: var(--cg-bottom-nav-height);
+    min-height: var(--cg-bottom-nav-height);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--cg-color-surface-glass);
     backdrop-filter: blur(14px) saturate(160%);

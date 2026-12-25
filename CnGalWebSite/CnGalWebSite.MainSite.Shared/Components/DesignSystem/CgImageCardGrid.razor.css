@@ -82,6 +82,27 @@
     box-shadow: var(--cg-shadow-sm);
 }
 
+.cg-image-card .cg-image-card__actions ::deep .cg-icon-btn--ghost:hover:not(:disabled) {
+    background: var(--cg-color-surface-hover);
+    border-color: var(--cg-color-border);
+}
+
+.cg-image-card .cg-image-card__actions ::deep .cg-icon-btn--danger:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-error) 16%, var(--cg-color-surface-elevated));
+    border-color: var(--cg-color-error-border);
+}
+
+.cg-image-grid__empty {
+    margin: 0;
+    padding: var(--cg-spacing-5);
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-muted);
+    text-align: center;
+    background: var(--cg-color-surface-subtle);
+    border: 1.5px dashed var(--cg-control-border);
+    border-radius: var(--cg-radius-lg);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cg-image-card,
     .cg-image-card__preview img {

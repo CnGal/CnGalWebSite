@@ -19,13 +19,15 @@
     /* ── Resize 把手 ── */
     --cg-kanban-resize-handle-size: 20px;
 
-    /* ── 过渡 ── */
-    --cg-kanban-transition: var(--cg-transition-normal);
-
     position: fixed;
     z-index: var(--cg-kanban-z-index);
     user-select: none;
     cursor: grab;
+}
+
+/* 打开菜单时临时提升至 dropdown 层级，避免向上展开的菜单被吸顶顶栏裁剪 */
+.kanban-live2d:has(.cg-popup-menu-panel) {
+    z-index: var(--cg-z-dropdown);
 }
 
 .kanban-live2d--hidden {
@@ -69,6 +71,7 @@
     padding: 0;
     transition:
         color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
         background-color var(--cg-transition-fast),
         transform var(--cg-transition-fast);
     z-index: calc(var(--cg-kanban-z-index) + 2);
@@ -90,4 +93,11 @@
     width: 14px;
     height: 14px;
     flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kanban-resize-handle:hover,
+    .kanban-resize-handle:focus-visible {
+        transform: none;
+    }
 }

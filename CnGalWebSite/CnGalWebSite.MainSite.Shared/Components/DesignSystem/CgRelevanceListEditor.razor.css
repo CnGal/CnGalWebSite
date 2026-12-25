@@ -197,3 +197,11 @@
     border: 1.5px dashed var(--cg-control-border);
     border-radius: var(--cg-radius-lg);
 }
+
+@media (pointer: coarse) {
+    .cg-relevance-editor__add,
+    .cg-relevance-editor__remove {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}

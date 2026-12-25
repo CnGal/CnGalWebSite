@@ -392,9 +392,7 @@ export function install(blazor) {
             setAiMenuState('closed');
         }
         const clickedFabGroup = event.target.closest?.('.floating-action-toolbar__group');
-        if (!clickedFabGroup) {
-            closeFabPanels();
-        }
+        closeFabPanels(clickedFabGroup);
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {

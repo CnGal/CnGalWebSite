@@ -14,7 +14,7 @@
         {
             <h4 class="cg-relevance-editor__title">@Title</h4>
         }
-        <span class="cg-relevance-editor__count">@Items.Count 项</span>
+        <span class="cg-relevance-editor__count">@(Items?.Count ?? 0) 项</span>
         <button type="button"
                 class="cg-relevance-editor__add"
                 @onclick="AddItem"
@@ -25,7 +25,7 @@
         </button>
     </div>
 
-    @if (Items.Any())
+    @if (Items is { Count: > 0 })
     {
         <div class="cg-relevance-editor__list" style="--_item-min-width: @ItemMinWidth;">
             @foreach (var item in Items)
@@ -42,7 +42,7 @@
                             class="cg-relevance-editor__remove"
                             title="移除"
                             aria-label="移除"
-                            disabled="@Disabled"
+                            disabled="@(Disabled && !AllowRemoveWhenDisabled)"
                             @onclick="() => RemoveItem(current)">
                         <CgMdiIcon Name="mdiCloseCircleOutline" aria-hidden="true" />
                     </button>
@@ -68,7 +68,8 @@
     [Parameter] public bool HideEmptyState { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool DisableAdd { get; set; }
-    [Parameter, EditorRequired] public List<RelevancesModel> Items { get; set; } = default!;
+    [Parameter] public bool AllowRemoveWhenDisabled { get; set; }
+    [Parameter, EditorRequired] public List<RelevancesModel>? Items { get; set; }
     [Parameter] public IEnumerable<string> AutoCompleteItems { get; set; } = [];
     [Parameter] public EventCallback OnItemsChanged { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
@@ -79,14 +80,14 @@
 
     private async Task AddItem()
     {
-        if (Disabled || DisableAdd) return;
+        if (Disabled || DisableAdd || Items is null) return;
         Items.Add(new RelevancesModel());
         await OnItemsChanged.InvokeAsync();
     }
 
     private async Task RemoveItem(RelevancesModel item)
     {
-        if (Disabled) return;
+        if ((Disabled && !AllowRemoveWhenDisabled) || Items is null) return;
         Items.Remove(item);
         await OnItemsChanged.InvokeAsync();
     }

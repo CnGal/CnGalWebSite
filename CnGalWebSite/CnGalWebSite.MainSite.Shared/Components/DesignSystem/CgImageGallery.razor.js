@@ -1,4 +1,4 @@
-﻿import { observeContent } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
+import { observeContent } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
 import { createDialog } from '/_content/CnGalWebSite.MainSite.Shared/scripts/dialog.js';
 
 export function mount(root, { signal }) {

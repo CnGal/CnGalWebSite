@@ -15,7 +15,7 @@
     var isExpanded = _expandedKeys.Contains(node.Key);
     var isSelected = SelectedKeys.Contains(node.Key);
 
-    <li class="cg-tree__node" role="treeitem" aria-expanded="@(isLeaf ? null : isExpanded)">
+    <li class="cg-tree__node" role="treeitem" aria-expanded="@(isLeaf ? null : (isExpanded ? "true" : "false"))">
         <div class="cg-tree__row @(isSelected ? "cg-tree__row--selected" : "")"
              style="padding-left: @(depth * 20 + 8)px">
 
@@ -49,11 +49,18 @@
             }
 
             @* 文本 *@
-            <button type="button"
-                    class="cg-tree__text"
-                    @onclick="() => OnTextClicked(node.Key, isLeaf, isSelected)">
-                @node.Text
-            </button>
+            @if (Selectable || !isLeaf)
+            {
+                <button type="button"
+                        class="cg-tree__text"
+                        @onclick="() => OnTextClicked(node.Key, isLeaf, isSelected)">
+                    @node.Text
+                </button>
+            }
+            else
+            {
+                <span class="cg-tree__text cg-tree__text--static">@node.Text</span>
+            }
         </div>
 
         @if (!isLeaf && isExpanded)

@@ -10,7 +10,7 @@
             可以在这里上传游戏的宣传图，不涉及<strong>剧透、侵权、违法</strong>的游戏 CG 和角色立绘等图片
         </CgAlert>
 
-        <CgImageCardGrid Items="Model.Images" AspectRatio="16 / 9" CardMinWidth="200px" />
+        <CgImageCardGrid Items="@(Model.Images ??= [])" AspectRatio="16 / 9" CardMinWidth="200px" />
     }
 </section>
 

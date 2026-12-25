@@ -95,7 +95,7 @@
     height: 3.25rem;
     border-radius: var(--cg-radius-full);
     background-color: color-mix(in oklab, var(--_brand) 14%, var(--cg-color-surface));
-    color: var(--_brand);
+    color: color-mix(in oklab, var(--_brand) 72%, var(--cg-color-text));
     border: 1px solid color-mix(in oklab, var(--_brand) 25%, var(--cg-color-border-subtle));
     text-decoration: none;
     box-shadow: var(--cg-shadow-sm);

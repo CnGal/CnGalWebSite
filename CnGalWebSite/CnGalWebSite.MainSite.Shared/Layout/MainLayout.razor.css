@@ -683,7 +683,7 @@
     margin: 0;
 }
 
-.cg-footer-intro__report {
+.cg-footer-intro .cg-footer-intro__report {
     font-size: var(--cg-font-size-xs);
 }
 

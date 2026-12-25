@@ -6,6 +6,9 @@
     box-shadow: var(--cg-shadow-sm);
     color: var(--cg-color-text);
     text-decoration: none;
+}
+
+.cg-card--container {
     container-type: inline-size;
 }
 

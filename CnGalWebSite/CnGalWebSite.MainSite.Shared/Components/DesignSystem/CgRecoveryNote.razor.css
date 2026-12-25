@@ -1,4 +1,4 @@
-﻿.cg-recovery-note {
+.cg-recovery-note {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-2);

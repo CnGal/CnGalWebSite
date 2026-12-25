@@ -63,14 +63,12 @@ function render(canvas, labels, datasets, title) {
     // Layout — guard against zero-size canvas (e.g. during first render before CSS applies)
     if (W <= 0 || H <= 0) return;
 
-    const padL = 44, padR = 20, padT = 8, padB = 48;
+    const padL = 44, padR = 20, padT = 16, padB = 48;
     const chartW = Math.max(0, W - padL - padR);
     const chartH = Math.max(0, H - padT - padB);
     if (chartW <= 0 || chartH <= 0) return;
 
-    // Background
-    ctx.fillStyle = computedStyle.getPropertyValue('--cg-color-surface').trim() || '#ffffff';
-    ctx.fillRect(0, 0, W, H);
+    // 画布背景保持透明，复用外层容器的 CSS 表面底色（与折线图、环形图一致）
 
     // 标题由 DOM .cg-bar-chart__title 渲染，避免画布内重复绘制
 

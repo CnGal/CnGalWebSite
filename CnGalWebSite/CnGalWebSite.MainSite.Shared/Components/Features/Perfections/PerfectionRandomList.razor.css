@@ -17,9 +17,10 @@
     gap: var(--cg-spacing-2);
 }
 
-.perfection-random-list__title-icon {
+.perfection-random-list__title-group ::deep .perfection-random-list__title-icon {
     color: var(--cg-color-primary);
-    font-size: var(--cg-font-size-xl);
+    width: 1.5rem;
+    height: 1.5rem;
     flex-shrink: 0;
 }
 

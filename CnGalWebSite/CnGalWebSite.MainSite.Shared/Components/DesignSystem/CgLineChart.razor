@@ -26,6 +26,7 @@
             <button type="button"
                     class="cg-line-chart__action-btn"
                     @onclick="ToggleExpand"
+                    aria-pressed="@(IsExpanded ? "true" : "false")"
                     aria-label="@(IsExpanded ? "还原宽度" : "横跨多列")"
                     title="@(IsExpanded ? "还原宽度" : "横跨多列")">
                 <CgMdiIcon Name="@(IsExpanded ? "mdiFullscreenExit" : "mdiFullscreen")" Size="md" aria-hidden="true" />

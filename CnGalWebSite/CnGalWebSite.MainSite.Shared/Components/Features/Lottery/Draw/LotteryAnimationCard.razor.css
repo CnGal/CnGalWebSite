@@ -47,6 +47,7 @@
     overflow: hidden;
     position: absolute;
     background-color: #faf9fa;
+    color: #0f172a;
     top: 103px;
     border: 1px solid var(--cg-color-primary);
 }
@@ -58,7 +59,7 @@
     font-size: 72px;
     text-align: center;
     line-height: 163px;
-    color: #0f172a;
+    color: inherit;
 }
 
 .slot1 { left: 185px; }

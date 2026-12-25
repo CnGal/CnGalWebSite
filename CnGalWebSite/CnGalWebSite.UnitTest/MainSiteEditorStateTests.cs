@@ -703,6 +703,116 @@ public class MainSiteEditorStateTests
     }
 
     [Test]
+    public async Task RelevanceListEditorAllowsRemoveWhenDisabledAndNotifies()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var items = new List<RelevancesModel> { new() { DisplayName = "旧标签" } };
+        var changedCount = 0;
+        var (_, id) = await renderer.MountAsync<CgRelevanceListEditor>(new Dictionary<string, object?>
+        {
+            ["Title"] = "标签列表",
+            ["Items"] = items,
+            ["Disabled"] = true,
+            ["AllowRemoveWhenDisabled"] = true,
+            ["OnItemsChanged"] = EventCallback.Factory.Create(this, () => { changedCount++; }),
+        });
+
+        // index 0 is add button (disabled), index 1 is remove button (enabled)
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs(), index: 0);
+        Assert.That(items, Has.Count.EqualTo(1));
+
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs(), index: 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(items, Is.Empty);
+            Assert.That(changedCount, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task AvatarRendersSurrogateInitialAndFallbackSemantics()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, emojiId) = await renderer.MountAsync<CgAvatar>(new Dictionary<string, object?>
+        {
+            ["Name"] = "🎮玩家",
+            ["Alt"] = "玩家头像",
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Text(emojiId).Trim(), Is.EqualTo("🎮"));
+            Assert.That(renderer.Attribute(emojiId, "role"), Is.EqualTo("img"));
+            Assert.That(renderer.Attribute(emojiId, "aria-label"), Is.EqualTo("玩家头像"));
+        });
+
+        var (_, iconId) = await renderer.MountAsync<CgAvatar>(new Dictionary<string, object?>
+        {
+            ["Ring"] = true,
+            ["Alt"] = "默认头像",
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Attributes(iconId, "class").Select(v => v?.ToString()), Does.Contain("cg-avatar__fallback"));
+            Assert.That(renderer.Attribute(iconId, "role"), Is.EqualTo("img"));
+        });
+    }
+
+    [Test]
+    public async Task TreeViewEmitsStringAriaExpandedAndStaticLeafSpan()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var items = new List<CgTreeView.CgTreeViewItem>
+        {
+            new()
+            {
+                Key = "root",
+                Text = "根分类",
+                Children = [new() { Key = "leaf", Text = "末级标签" }]
+            }
+        };
+
+        var (_, id) = await renderer.MountAsync<CgTreeView>(new Dictionary<string, object?>
+        {
+            ["Items"] = items,
+            ["Selectable"] = false,
+        });
+
+        Assert.That(renderer.Attribute(id, "aria-expanded"), Is.EqualTo("false"));
+
+        // 展开根节点后，aria-expanded 应为 "true"，且不可选叶子节点渲染静态 span 类而非 button
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs(), index: 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Attributes(id, "aria-expanded").ToList(), Is.EqualTo(new object?[] { "true" }));
+            Assert.That(renderer.Attributes(id, "class").Select(v => v?.ToString()), Does.Contain("cg-tree__text cg-tree__text--static"));
+        });
+    }
+
+    [Test]
+    public async Task ErrorStateSupportsHeadingLevelThreeAndScopedAlert()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, id) = await renderer.MountAsync<CgErrorState>(new Dictionary<string, object?>
+        {
+            ["Title"] = "区块加载失败",
+            ["Message"] = "请稍后再试",
+            ["HeadingLevel"] = 3,
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Attributes(id, "role").ToList(), Is.EqualTo(new object?[] { "alert" }));
+            Assert.That(renderer.SubtreeText(id), Does.Contain("区块加载失败").And.Contain("请稍后再试"));
+        });
+    }
+
+    [Test]
     public async Task PageCorrectionNotifiesUrlOwnerAfterDataShrinks()
     {
         using var services = new ServiceCollection().AddLogging().BuildServiceProvider();

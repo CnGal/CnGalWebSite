@@ -30,6 +30,7 @@
                                Items="@Model.Tags"
                                AutoCompleteItems="@_options.Names"
                                Disabled="@(_options.Names.Count == 0)"
+                               AllowRemoveWhenDisabled="true"
                                HideEmptyState="@(_options.Names.Count == 0)"
                                OnItemsChanged="StateHasChanged">
             <FooterContent>

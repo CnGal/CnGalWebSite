@@ -40,7 +40,7 @@
     border-top: 1px solid var(--cg-color-border);
 }
 
-.cg-kanban-settings-shop-link__btn {
+.cg-kanban-settings-shop-link ::deep .cg-kanban-settings-shop-link__btn {
     width: 100%;
 }
 

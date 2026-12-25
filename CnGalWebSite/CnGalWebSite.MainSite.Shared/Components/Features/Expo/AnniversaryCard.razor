@@ -6,9 +6,9 @@
 @inject IMainSiteAuthRequestService AuthRequestService
 
 <div class="cg-anniversary-card">
-    <div class="title-card">
+    <h1 class="title-card">
         <span>CnGal 11周年庆直播抽奖</span>
-    </div>
+    </h1>
     <div class="cg-anniversary-card__brief">
         点击下方按钮抽取幸运号码，8月1日19时(周六晚)在B站直播间 ·
         <a href="https://live.bilibili.com/4622426" target="_blank" rel="noopener">4622426</a> 进行抽奖。更多精彩奖品，敬请期待！
@@ -20,9 +20,9 @@
 
     @if (_model is not null)
     {
-        <div class="title-card">
+        <h2 class="title-card">
             <span>奖品一览</span>
-        </div>
+        </h2>
         <div class="cg-anniversary-card__awards">
             <LotteryAwardList Awards="_model.Awards" Bare="true" DesktopColumns="4" CompactMobile="true" />
         </div>

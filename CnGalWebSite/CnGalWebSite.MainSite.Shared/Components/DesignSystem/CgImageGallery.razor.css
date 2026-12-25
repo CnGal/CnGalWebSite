@@ -450,7 +450,7 @@
 }
 
 /* ── 响应式 ── */
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .cg-image-gallery__thumbnail {
         width: 64px;
         height: 48px;

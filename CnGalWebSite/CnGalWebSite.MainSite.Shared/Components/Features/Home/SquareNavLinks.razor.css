@@ -152,7 +152,7 @@
 }
 
 .square-nav-item:hover .square-nav-icon--purple {
-    background: var(--cg-color-brand-purple);
+    background: var(--cg-color-brand-purple-solid);
     color: var(--cg-color-on-dark);
 }
 

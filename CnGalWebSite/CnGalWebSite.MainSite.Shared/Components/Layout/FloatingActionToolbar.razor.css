@@ -91,8 +91,9 @@
     color: var(--cg-color-text);
     box-shadow: var(--cg-shadow-lg);
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity var(--cg-transition-fast);
+    transition: opacity var(--cg-transition-fast), visibility var(--cg-transition-fast);
 }
 
 .floating-action-toolbar__panel::after {
@@ -104,12 +105,13 @@
     width: calc(var(--floating-action-toolbar-panel-gap) + 2px);
 }
 
-/* 触屏通过 [data-open] 点击切换，键盘通过 :focus-within 展开 */
+/* 触屏与键盘通过 [data-open] 点击切换；仅焦点已进入面板内部时保活，避免聚焦触发按钮阻断 Escape/二次点击收起 */
 .floating-action-toolbar__group[data-open] .floating-action-toolbar__panel,
-.floating-action-toolbar__group:focus-within .floating-action-toolbar__panel,
+.floating-action-toolbar__panel:focus-within,
 .floating-action-toolbar__group:has(dialog[open]) .floating-action-toolbar__panel,
 .floating-action-toolbar__group:has(.cg-modal-fallback) .floating-action-toolbar__panel {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
 }
 
@@ -117,6 +119,7 @@
 @media (hover: hover) and (pointer: fine) {
     .floating-action-toolbar__group:hover .floating-action-toolbar__panel {
         opacity: 1;
+        visibility: visible;
         pointer-events: auto;
     }
 

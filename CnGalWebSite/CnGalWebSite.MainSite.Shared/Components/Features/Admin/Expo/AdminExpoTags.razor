@@ -66,9 +66,7 @@
                             var index = _editModel.Games.IndexOf(game);
                             <div class="admin-tag-row">
                                 <CgInput @bind-Value="_editModel.Games[index].Name" Placeholder="游戏词条名称" />
-                                <CgButton Variant="ghost-danger" OnClick="() => _editModel.Games.RemoveAt(index)" Class="admin-tag-remove">
-                                    <CgMdiIcon Name="mdiClose" />
-                                </CgButton>
+                                <CgIconButton Icon="mdiClose" Variant="danger" AriaLabel="移除游戏" OnClick="() => _editModel.Games.RemoveAt(index)" Class="admin-tag-remove" />
                             </div>
                         }
                         <CgButton Variant="outline" Size="sm" OnClick="() => _editModel.Games.Add(new ExpoGameTagOverviewModel())">

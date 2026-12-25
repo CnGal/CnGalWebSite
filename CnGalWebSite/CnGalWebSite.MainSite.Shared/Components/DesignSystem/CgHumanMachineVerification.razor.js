@@ -1,4 +1,4 @@
-﻿import '/_content/CnGalWebSite.MainSite.Shared/scripts/geetest-loader.js';
+import '/_content/CnGalWebSite.MainSite.Shared/scripts/geetest-loader.js';
 import { own } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
 
 export function create(root, callback) {

@@ -16,7 +16,8 @@
                                EmptySubject="子标签"
                                Items="@Model.Tags"
                                AutoCompleteItems="@TagItems"
-                               Placeholder="输入标签唯一名称" />
+                               Placeholder="输入标签唯一名称"
+                               OnItemsChanged="StateHasChanged" />
 
         <EntryTagTreeCard TreeItems="@TagTreeItems"
                           Tags="@Model.Tags"

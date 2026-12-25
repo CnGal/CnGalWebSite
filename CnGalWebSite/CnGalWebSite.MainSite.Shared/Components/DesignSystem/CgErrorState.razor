@@ -1,4 +1,4 @@
-﻿<section class="cg-error-state @(Compact ? "cg-error-state--compact" : string.Empty) @Class" role="alert">
+﻿<section class="cg-error-state @(Compact ? "cg-error-state--compact" : string.Empty) @Class">
     <div class="cg-error-state__icon" aria-hidden="true">
         <CgMdiIcon Name="@Icon" Size="@(Compact ? "lg" : "xl")" aria-hidden="true" />
     </div>
@@ -6,13 +6,17 @@
     {
         <h1 class="cg-error-state__title">@Title</h1>
     }
+    else if (HeadingLevel == 3)
+    {
+        <h3 class="cg-error-state__title">@Title</h3>
+    }
     else
     {
         <h2 class="cg-error-state__title">@Title</h2>
     }
     @if (!string.IsNullOrWhiteSpace(Message))
     {
-        <p class="cg-error-state__message">@Message</p>
+        <p class="cg-error-state__message" role="alert">@Message</p>
     }
     <div class="cg-error-state__actions">
         @if (OnRetry.HasDelegate)

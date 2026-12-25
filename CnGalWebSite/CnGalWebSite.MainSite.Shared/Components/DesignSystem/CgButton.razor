@@ -1,24 +1,24 @@
 ﻿@if (!string.IsNullOrEmpty(Href))
 {
-    <a class="@CssClass"
+    <a @attributes="ForwardedAttributes"
+       class="@CssClass"
        href="@(IsDisabled ? null : Href)"
        aria-disabled="@(IsDisabled ? "true" : null)"
-       tabindex="@(IsDisabled ? -1 : null)"
-       @attributes="ForwardedAttributes">
+       tabindex="@(IsDisabled ? -1 : null)">
         @ChildContent
     </a>
 }
 else
 {
-    <button class="@CssClass"
+    <button @attributes="ForwardedAttributes"
+            class="@CssClass"
             type="@Type"
             disabled="@IsDisabled"
             aria-disabled="@(IsDisabled ? "true" : null)"
-            @onclick="HandleClickAsync"
-            @attributes="ForwardedAttributes">
+            @onclick="HandleClickAsync">
         @if (_isLoading)
         {
-            <CgProgressRing Size="sm" />
+            <CgProgressRing Size="sm" Decorative="true" />
         }
         @ChildContent
     </button>

@@ -160,7 +160,7 @@
 
 ### 5.1 级联层与 Token-first（MUST）
 
-- 全局样式严格遵循 5 层 CSS Cascade Layers 声明顺序：`@layer reset, tokens, base, surfaces, components;`，入口按序加载于 `MainSite/Components/App.razor`（以及 `EditorHost/App.razor`）：
+- 全局样式严格遵循 CSS Cascade Layers 声明顺序：`@layer reset, tokens, base, surfaces, components;`（其中 `components` 预留给可选全局组件工具类；各组件 Blazor 隔离样式 `.razor.css` 有意保持未分层以自然高于 `surfaces`，而 `shell-states.css` 置于隔离样式包之后且不进 `@layer`，从而稳定覆写组件默认样式），入口按序加载于 `MainSite/Components/App.razor`（以及 `EditorHost/App.razor`）：
   1. `wwwroot/styles/design-tokens.css`：声明 `@layer` 顺序与明暗双主题全部 `:root` / `[data-theme="light"]` / `[data-theme="dark"]` 变量。
   2. `wwwroot/styles/base.css`：Reset、`box-sizing`、排版、`:focus-visible` 与 `.visually-hidden`。
   3. `wwwroot/styles/surfaces.css`：通用表面与交互卡片工具类。

@@ -53,6 +53,7 @@
 }
 
 .title-card {
+    margin: 0;
     display: flex;
     justify-content: center;
     font-size: var(--cg-font-size-2xl);

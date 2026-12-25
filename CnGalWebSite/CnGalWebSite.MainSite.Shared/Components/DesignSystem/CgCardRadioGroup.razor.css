@@ -142,10 +142,22 @@
 
 @media (min-width: 640px) {
     .cg-card-radio-group {
-        grid-template-columns: repeat(auto-fill, minmax(var(--_min-col, 100px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_min-col, 100px)), 1fr));
     }
 
     .cg-card-radio-group--fixed {
         grid-template-columns: repeat(var(--_cols, 4), minmax(0, 1fr));
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-card-radio-group__btn.is-active {
+        border-color: Highlight;
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+
+    .cg-card-radio-group__check {
+        border: 1px solid Highlight;
     }
 }

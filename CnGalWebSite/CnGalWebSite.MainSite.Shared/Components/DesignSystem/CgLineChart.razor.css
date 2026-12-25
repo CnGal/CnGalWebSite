@@ -66,3 +66,10 @@
     outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
+
+@media (pointer: coarse) {
+    .cg-line-chart__action-btn {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}

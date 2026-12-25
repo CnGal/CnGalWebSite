@@ -21,6 +21,9 @@ else
     /// <summary>启用交互悬停物理效果（带 Href 时自动启用）。</summary>
     [Parameter] public bool Interactive { get; set; }
 
+    /// <summary>显式启用 inline-size 容器查询（仅在需要 @container 响应时开启，避免自适应宽度容器中固有宽度坍缩）。</summary>
+    [Parameter] public bool ContainerQuery { get; set; }
+
     [Parameter] public string? Href { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -36,6 +39,10 @@ else
             if (IsInteractive)
             {
                 cls += " cg-card--interactive";
+            }
+            if (ContainerQuery)
+            {
+                cls += " cg-card--container";
             }
             if (!string.IsNullOrWhiteSpace(Class))
             {

@@ -10,7 +10,7 @@
             可以在这里上传不涉及<strong>剧透、侵权、违法</strong>的视频截图
         </CgAlert>
 
-        <CgImageCardGrid Items="Model.Images" AspectRatio="16 / 9" CardMinWidth="200px" />
+        <CgImageCardGrid Items="@(Model.Images ??= [])" AspectRatio="16 / 9" CardMinWidth="200px" />
     }
 </section>
 

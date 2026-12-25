@@ -118,6 +118,10 @@
     outline-offset: 1px;
 }
 
+.cg-tree__text--static {
+    cursor: default;
+}
+
 /* ── checkbox 对齐 ── */
 ::deep .cg-tree__row .cg-checkbox {
     flex-shrink: 0;
