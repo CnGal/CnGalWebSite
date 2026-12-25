@@ -31,20 +31,20 @@ public sealed class TagQueryService(
         }
 
         var result = await GetAsync<List<TagTreeModel>>(
-            "api/tags/GetTagsTreeView",
+            "api/tags/GetTagsTreeView?flat=true",
             "TAG_TREE",
             "标签树",
             cancellationToken);
 
-        if (result.Success && result.Data is not null)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            memoryCache.Set(cacheKey, result.Data, CacheDuration, cacheRead);
-        }
+        if (!result.Success)
+            return SdkResult<IReadOnlyList<TagTreeModel>>.Fail(result.Error!.Code, result.Error!.Message, result.Error!.StatusCode);
+        if (result.Data is null)
+            return SdkResult<IReadOnlyList<TagTreeModel>>.Fail("TAG_TREE_EMPTY_RESPONSE", "未返回标签树数据");
 
-        return result.Success
-            ? SdkResult<IReadOnlyList<TagTreeModel>>.Ok(result.Data!)
-            : SdkResult<IReadOnlyList<TagTreeModel>>.Fail(result.Error!.Code, result.Error!.Message, result.Error!.StatusCode);
+        cancellationToken.ThrowIfCancellationRequested();
+        var roots = TagTreeModel.FromFlat(result.Data);
+        memoryCache.Set(cacheKey, roots, CacheDuration, cacheRead);
+        return memoryCache.Complete<IReadOnlyList<TagTreeModel>>(roots, cacheRead);
     }
 
     public async Task<SdkResult<TagIndexViewModel>> GetTagDetailAsync(int id, CancellationToken cancellationToken = default, AiContentMode aiMode = AiContentMode.None)

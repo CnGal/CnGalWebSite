@@ -104,7 +104,9 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
             // 先保存主要信息，标签校验才能使用本次编辑后的词条类型。
             var main = parts.FirstOrDefault(p => p.Operation == Operation.EstablishMain);
             var mainWrite = main == null ? null : SendPartAsync(main);
-            var mainTypeChanged = submission.MainTypeChanged || data is EstablishEntryViewModel entry && entry.Main.Type != entry.Tags.Type;
+            // 主要信息已保存而标签重试时，标签分区仍可能保留旧类型。优先使用编辑器对当前基线的判断。
+            var mainTypeChanged = submission.MainTypeChanged ??
+                (data is EstablishEntryViewModel entry && entry.Main.Type != entry.Tags.Type);
             submission.Results = await Task.WhenAll(parts.Select(async p =>
             {
                 if (mainWrite != null)

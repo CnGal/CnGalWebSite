@@ -92,7 +92,7 @@
                 //获取所有文章
                 ArticleItems = await _httpService.GetAsync<List<string>>("api/articles/GetAllArticles");
                 //获取所有标签
-                TagTree = await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView") ?? [];
+                TagTree = TagTreeModel.FromFlat(await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView?flat=true") ?? []);
                 //获取所有视频
                 VideoItems = await _httpService.GetAsync<List<string>>("api/videos/GetNames");
                 //获取所有抽奖

@@ -214,12 +214,34 @@ public class EntryEditFailureTests
         Assert.That(calls.Last(), Is.EqualTo("EditTags"));
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task FailedMainSkipsTagsOnlyWhenMainTypeChanged(bool typeChanged)
+    [TestCase("""[{"id":1,"title":"游戏"},{"id":5,"title":"分类","parentId":1}]""")]
+    [TestCase("""[{"id":1,"title":"游戏","children":[{"id":5,"title":"分类"}]}]""")]
+    public async Task TagQueryRequestsFlatNodesAndAcceptsLegacyTrees(string response)
+    {
+        string? path = null;
+        using var fixture = new Fixture((request, _) =>
+        {
+            path = request.RequestUri!.PathAndQuery;
+            return Task.FromResult(Json(HttpStatusCode.OK, response));
+        });
+        var service = new TagQueryService(fixture.Client, fixture.Cache, NullLogger<TagQueryService>.Instance);
+        var result = await service.GetTagTreeAsync();
+        Assert.That(path, Is.EqualTo("/api/tags/GetTagsTreeView?flat=true"));
+        Assert.That(result.Success, Is.True, result.Error?.Message);
+        Assert.That(result.Data!.Single().Children.Single().Title, Is.EqualTo("分类"));
+    }
+
+    [TestCase(true, true, true)]
+    [TestCase(true, false, true)]
+    [TestCase(false, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(null, true, true)]
+    [TestCase(null, false, false)]
+    public async Task FailedMainSkipsTagsOnlyWhenMainTypeChanged(bool? typeChanged, bool staleTagType, bool skipTags)
     {
         var form = Form();
-        if (typeChanged) form.Data.Main.Type = EntryType.Role;
+        form.Data.Main.Type = EntryType.Role;
+        form.Data.Tags.Type = staleTagType ? EntryType.Game : EntryType.Role;
         var calls = new System.Collections.Concurrent.ConcurrentQueue<string>();
         using var fixture = new Fixture((request, _) =>
         {
@@ -237,9 +259,9 @@ public class EntryEditFailureTests
         var tagOutcome = batch.Results.Single(r => r.Operation == Operation.EstablishTags);
         Assert.Multiple(() =>
         {
-            Assert.That(calls.Contains("EditTags"), Is.EqualTo(!typeChanged));
-            Assert.That(tagOutcome.Successful, Is.EqualTo(!typeChanged));
-            if (typeChanged) Assert.That(tagOutcome.Code, Is.EqualTo("MAIN_FAILED"));
+            Assert.That(calls.Contains("EditTags"), Is.EqualTo(!skipTags));
+            Assert.That(tagOutcome.Successful, Is.EqualTo(!skipTags));
+            if (skipTags) Assert.That(tagOutcome.Code, Is.EqualTo("MAIN_FAILED"));
         });
     }
 

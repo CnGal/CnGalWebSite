@@ -69,7 +69,7 @@ else
                 //获取词条信息
                 Model = await _httpService.GetAsync<EditEntryTagViewModel>("api/entries/edittags/" + Id);
                 //获取所有标签
-                TagTree = await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView") ?? [];
+                TagTree = TagTreeModel.FromFlat(await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView?flat=true") ?? []);
 
                 isReady = true;
                 StateHasChanged();

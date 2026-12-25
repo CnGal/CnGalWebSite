@@ -6,36 +6,44 @@ namespace CnGalWebSite.APIServer.Application.Tags;
 
 internal static class TagTreeQuery
 {
-    public static async Task<List<TagTreeModel>> ReadAsync(IQueryable<Tag> tags)
+    public static async Task<List<TagTreeModel>> ReadAsync(IQueryable<Tag> tags, int maxDepth = int.MaxValue) =>
+        TagTreeModel.FromFlat(await ReadNodesAsync(tags, maxDepth));
+
+    public static async Task<List<TagTreeModel>> ReadNodesAsync(IQueryable<Tag> tags, int maxDepth = int.MaxValue)
     {
         var rows = await tags.AsNoTracking()
             .Where(t => !t.IsHidden && !string.IsNullOrWhiteSpace(t.Name))
-            .Select(t => new { t.Id, t.Name, ParentId = EF.Property<int?>(t, "ParentCodeNavigationId") })
+            .Select(t => new TagTreeModel
+            {
+                Id = t.Id,
+                Title = t.Name,
+                ParentId = EF.Property<int?>(t, "ParentCodeNavigationId")
+            })
             .ToListAsync();
-        var nodes = rows.ToDictionary(t => t.Id, t => new TagTreeModel { Id = t.Id, Title = t.Name });
-        var roots = new List<TagTreeModel>();
-        // 只从真正的根节点返回树。隐藏父节点的子树和环都不会成为可选标签。
-        foreach (var row in rows)
+        var children = rows.ToLookup(t => t.ParentId);
+        // 只从真正的根节点逐层展开。隐藏父节点的子树和环都不会成为可选标签。
+        var nodes = children[null].ToList();
+        var start = 0;
+        for (var depth = 1; start < nodes.Count && depth < maxDepth; depth++)
         {
-            var node = nodes[row.Id];
-            if (row.ParentId is int parentId)
-            {
-                if (nodes.TryGetValue(parentId, out var parent))
-                    parent.Children.Add(node);
-                continue;
-            }
-            node.Icon = row.Id switch
-            {
-                1 => "mdi-gamepad-square",
-                2 => "mdi-account",
-                3 => "mdi-star",
-                4 => "mdi-group",
-                _ => "mdi-tag-multiple-outline"
-            };
-            roots.Add(node);
+            var end = nodes.Count;
+            for (var i = start; i < end; i++)
+                nodes.AddRange(children[nodes[i].Id]);
+            start = end;
         }
-        foreach (var node in nodes.Values)
-            node.Icon ??= node.Children.Count > 0 ? "mdi-tag-multiple" : "mdi-tag-outline";
-        return roots;
+        foreach (var node in nodes)
+        {
+            node.Icon = node.ParentId != null
+                ? children.Contains(node.Id) ? "mdi-tag-multiple" : "mdi-tag-outline"
+                : node.Id switch
+                {
+                    1 => "mdi-gamepad-square",
+                    2 => "mdi-account",
+                    3 => "mdi-star",
+                    4 => "mdi-group",
+                    _ => "mdi-tag-multiple-outline"
+                };
+        }
+        return nodes;
     }
 }

@@ -154,8 +154,14 @@ namespace CnGalWebSite.APIServer.Controllers
         /// </summary>
         [HttpGet]
         [AllowAnonymous]
-        public async Task<ActionResult<List<TagTreeModel>>> GetTagsTreeViewAsync() =>
-            await TagTreeQuery.ReadAsync(_tagRepository.GetAll());
+        public async Task<ActionResult<List<TagTreeModel>>> GetTagsTreeViewAsync([FromQuery] bool flat = false)
+        {
+            var tags = _tagRepository.GetAll();
+            if (flat) return await TagTreeQuery.ReadNodesAsync(tags);
+
+            // 兼容旧客户端。根数组加每层对象和 Children 数组共 1 + 2 * 15 层，低于 MVC 的 32 层限制。
+            return await TagTreeQuery.ReadAsync(tags, maxDepth: 15);
+        }
 
         [HttpPost]
         public async Task<ActionResult<Result>> CreateTagAsync(CreateTagViewModel model)

@@ -273,6 +273,46 @@ public class SectionEditTests
     }
 
     [Test]
+    public async Task DeepTagTreesRoundTripWithoutExposingHiddenDescendants()
+    {
+        var parent = await db.Tags.SingleAsync(t => t.Id == 1);
+        for (var i = 1; i <= 48; i++)
+        {
+            parent = new Tag { Name = $"第{i}级", ParentCodeNavigation = parent };
+            db.Add(parent);
+        }
+        db.Add(new Tag { Name = "隐藏子标签", ParentCodeNavigation = new Tag { Name = "隐藏分类", IsHidden = true } });
+        db.Add(new Tag { Name = "角色标签", ParentCodeNavigation = await db.Tags.FindAsync(2) });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var api = services.Get<TagsAPIController>();
+        var mvc = new JsonOptions().JsonSerializerOptions;
+        var legacy = (await api.GetTagsTreeViewAsync()).Value!;
+        var legacyJson = System.Text.Json.JsonSerializer.Serialize(legacy, mvc);
+        var legacyTree = TagTreeModel.FromFlat(System.Text.Json.JsonSerializer.Deserialize<List<TagTreeModel>>(legacyJson, mvc)!);
+        Assert.That(new EntryTagOptions(legacyTree, EntryType.Role).Names, Is.EquivalentTo(new[] { "角色标签" }));
+        Assert.That(new EntryTagOptions(legacyTree, EntryType.Game).Names, Has.Count.EqualTo(14));
+
+        var flat = (await api.GetTagsTreeViewAsync(flat: true)).Value!;
+        Assert.That(flat.All(node => node.Children.Count == 0), Is.True);
+        Assert.That(flat.Select(node => node.Title), Does.Not.Contain("隐藏子标签"));
+        var json = System.Text.Json.JsonSerializer.Serialize(flat, mvc);
+        var tree = TagTreeModel.FromFlat(System.Text.Json.JsonSerializer.Deserialize<List<TagTreeModel>>(json,
+            CnGalWebSite.SDK.MainSite.Infrastructure.SdkJsonSerializerOptions.Default)!);
+        var game = new EntryTagOptions(tree, EntryType.Game);
+        Assert.That(game.Names, Is.EquivalentTo(Enumerable.Range(1, 48).Select(i => $"第{i}级")));
+        var node = game.Root;
+        for (var i = 1; i <= 48; i++)
+        {
+            node = node.Children.Single();
+            Assert.That(node.Title, Is.EqualTo($"第{i}级"));
+        }
+        var valid = await services.Get<EntriesAPIController>().EditTagsAsync(new() { Id = 42, Tags = [new() { DisplayName = "第48级" }] });
+        Assert.That(valid.Value?.Outcome, Is.EqualTo("Pending"), valid.Value?.Error);
+    }
+
+    [Test]
     public async Task EntryTagTreeExcludesRootsHiddenBranchesAndUnrelatedTypesAtAnyDepth()
     {
         var root = await db.Tags.SingleAsync(t => t.Id == 1);
