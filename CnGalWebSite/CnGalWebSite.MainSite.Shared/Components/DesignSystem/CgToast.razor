@@ -8,7 +8,9 @@
     {
         <div data-toast-template data-variant="@variant" hidden>
             <div class="cg-toast cg-toast--@variant" role="@(variant == "error" ? "alert" : "status")">
-                <CgMdiIcon Name="@GetVariantIcon(variant)" Class="cg-toast__icon" aria-hidden="true" />
+                <span class="cg-toast__icon-wrap" aria-hidden="true">
+                    <CgMdiIcon Name="@GetVariantIcon(variant)" Class="cg-toast__icon" aria-hidden="true" />
+                </span>
                 <div class="cg-toast__content"><div class="cg-toast__title"></div><div class="cg-toast__detail"></div></div>
                 <button type="button" class="cg-toast__close" data-toast-dismiss aria-label="关闭通知">
                     <CgMdiIcon Name="mdiClose" Size="sm" aria-hidden="true" />

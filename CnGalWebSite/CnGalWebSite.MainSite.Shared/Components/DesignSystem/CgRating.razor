@@ -1,4 +1,4 @@
-﻿@* 星级评分组件（1-10 分） *@
+﻿@* 星级评分组件（1-10 分，圆润 SVG 星标） *@
 
 <div class="cg-rating @(Disabled ? "cg-rating--disabled" : "")">
     @if (!string.IsNullOrEmpty(Label))
@@ -15,6 +15,7 @@
                     disabled="@Disabled"
                     aria-label="@starIndex 分"
                     @onclick="() => OnStarClick(starIndex)">
+                <CgMdiIcon Name="mdiStar" Class="cg-rating__star-icon" aria-hidden="true" />
             </button>
         }
     </div>

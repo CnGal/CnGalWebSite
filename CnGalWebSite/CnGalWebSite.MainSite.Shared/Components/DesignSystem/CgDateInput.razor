@@ -1,13 +1,13 @@
 ﻿@* CgDateInput — 自定义日期/时间选择器（4 种模式） *@
-<div class="cg-date-input">
+<div class="cg-date-input" @onkeydown="OnKeyDown">
     <button type="button"
             class="cg-date-input__trigger"
             disabled="@Disabled"
             aria-haspopup="dialog"
-            aria-expanded="@_isOpen"
+            aria-expanded="@(_isOpen ? "true" : "false")"
             @onclick="TogglePanel">
         <span class="@(_hasValue ? "cg-date-input__value" : "cg-date-input__value cg-date-input__value--placeholder")">@DisplayText</span>
-        <CgMdiIcon Name="@TriggerIcon" Size="18" />
+        <CgMdiIcon Name="@TriggerIcon" Class="cg-date-input__icon" aria-hidden="true" />
     </button>
 
     @if (_isOpen)
@@ -17,7 +17,8 @@
                 aria-label="关闭"
                 @onclick="ClosePanel"></button>
 
-        <div class="cg-date-input__panel" role="dialog" aria-modal="false">
+        <cg-date-panel class="cg-date-input__panel-host">
+            <div class="cg-date-input__panel" role="dialog" aria-modal="false">
             @* ── 日历部分（Date / DateTime / MonthDay） ── *@
             @if (Mode != CgDateInputMode.Time)
             {
@@ -193,6 +194,7 @@
                 }
             </div>
         </div>
+        </cg-date-panel>
     }
 </div>
 
@@ -299,6 +301,14 @@
         _isOpen = false;
         _showMonthPicker = false;
         _showYearPicker = false;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (_isOpen && args.Key == "Escape")
+        {
+            ClosePanel();
+        }
     }
 
     // ── 月份 / 年份选择器 ──

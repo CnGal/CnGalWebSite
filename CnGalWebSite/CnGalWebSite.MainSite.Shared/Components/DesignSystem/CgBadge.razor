@@ -1,4 +1,8 @@
 ﻿<span class="@CssClass" @attributes="ForwardedAttributes">
+    @if (Dot)
+    {
+        <span class="cg-badge__dot" aria-hidden="true"></span>
+    }
     @if (!string.IsNullOrWhiteSpace(Icon))
     {
         <CgMdiIcon Name="@Icon" Size="xs" aria-hidden="true" />
@@ -15,6 +19,9 @@
 
     /// <summary>尺寸："sm" | "md"</summary>
     [Parameter] public string Size { get; set; } = "md";
+
+    /// <summary>是否显示语义状态圆点</summary>
+    [Parameter] public bool Dot { get; set; }
 
     [Parameter] public string? Icon { get; set; }
     [Parameter] public string? Class { get; set; }

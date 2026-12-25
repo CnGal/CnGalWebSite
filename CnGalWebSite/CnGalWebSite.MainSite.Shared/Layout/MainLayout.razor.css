@@ -199,15 +199,21 @@
     border-radius: var(--cg-radius-full);
     border: 1px solid var(--cg-color-border-subtle);
     background-color: var(--cg-color-surface-subtle);
+    box-shadow: var(--cg-control-shadow);
     color: var(--cg-color-text-muted);
     text-decoration: none;
-    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    transition:
+        background-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast);
     flex-shrink: 0;
 }
 
 .cg-topbar__search:hover {
-    background-color: var(--cg-color-surface-hover);
+    background-color: var(--cg-color-surface);
     border-color: var(--cg-color-primary-border);
+    box-shadow: var(--cg-control-shadow-hover);
     color: var(--cg-color-primary);
     text-decoration: none;
 }
@@ -262,19 +268,26 @@
     gap: 0.35rem;
     height: var(--cg-control-height);
     border-radius: var(--cg-radius-full);
-    border: 1px solid var(--cg-color-border-subtle);
-    padding: 0 0.9rem;
+    border: 1px solid var(--cg-control-border);
+    padding: 0 0.95rem;
     color: var(--cg-color-text);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
     text-decoration: none;
-    background-color: var(--cg-color-surface-subtle);
-    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    background-color: var(--cg-color-surface);
+    box-shadow: var(--cg-btn-secondary-shadow);
+    transition:
+        background-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
 }
 
 .cg-auth-login:hover {
     background-color: var(--cg-color-primary-subtle);
     border-color: var(--cg-color-primary-border);
+    box-shadow: var(--cg-btn-secondary-shadow-hover);
     color: var(--cg-color-primary);
     text-decoration: none;
 }

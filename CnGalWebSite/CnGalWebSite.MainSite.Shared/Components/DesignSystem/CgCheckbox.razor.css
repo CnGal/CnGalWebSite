@@ -1,44 +1,166 @@
 ﻿.cg-checkbox {
     display: inline-flex;
     align-items: center;
-    gap: var(--cg-spacing-2);
-    min-height: 2rem;
+    gap: 0.625rem;
+    min-height: var(--cg-control-height);
     padding-block: 0.25rem;
     cursor: pointer;
     color: var(--cg-color-text-primary);
 }
 
+/* ── 现代自定义圆角复选框（appearance: none） ── */
 .cg-checkbox-input {
-    width: 1.125rem;
-    height: 1.125rem;
+    position: relative;
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 1.1875rem;
+    height: 1.1875rem;
     margin: 0;
-    accent-color: var(--cg-color-primary-solid);
-    cursor: pointer;
     flex-shrink: 0;
+    border: 1.5px solid var(--cg-control-border-hover);
+    border-radius: 0.375rem;
+    background-color: var(--cg-control-bg);
+    box-shadow: var(--cg-control-shadow);
+    cursor: pointer;
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+}
+
+.cg-checkbox-input::after {
+    content: "";
+    width: 0.34rem;
+    height: 0.62rem;
+    border-right: 2px solid var(--cg-color-on-primary);
+    border-bottom: 2px solid var(--cg-color-on-primary);
+    transform: translateY(-1px) rotate(45deg) scale(0);
+    opacity: 0;
+    transition:
+        transform var(--cg-duration-fast) var(--cg-ease-spring),
+        opacity var(--cg-duration-fast) var(--cg-ease-out);
+}
+
+.cg-checkbox:hover:not(.cg-checkbox--disabled) .cg-checkbox-input:not(:checked) {
+    border-color: var(--cg-color-primary);
+    background-color: color-mix(in oklab, var(--cg-color-primary) 5%, var(--cg-control-bg));
+}
+
+.cg-checkbox-input:checked {
+    border-color: var(--cg-color-primary-solid);
+    background-color: var(--cg-color-primary-solid);
+    box-shadow: var(--cg-btn-primary-shadow);
+}
+
+.cg-checkbox-input:checked::after {
+    transform: translateY(-1px) rotate(45deg) scale(1);
+    opacity: 1;
 }
 
 .cg-checkbox-input:focus-visible {
     outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
+    box-shadow: var(--cg-focus-ring-shadow);
+}
+
+/* ── 现代拨动开关模式（Variant="switch"） ── */
+.cg-checkbox-input--switch {
+    display: inline-block;
+    width: 2.625rem;
+    height: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--cg-radius-full);
+    background-color: var(--cg-color-border);
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.14);
+}
+
+.cg-checkbox-input--switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: none;
+    border-radius: var(--cg-radius-full);
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.25), 0 1px 1px rgb(15 23 42 / 0.1);
+    transform: translateX(0);
+    opacity: 1;
+    transition:
+        transform var(--cg-duration-normal) var(--cg-ease-spring),
+        width var(--cg-duration-fast) var(--cg-ease-out);
+}
+
+.cg-checkbox:hover:not(.cg-checkbox--disabled) .cg-checkbox-input--switch:not(:checked) {
+    border-color: transparent;
+    background-color: var(--cg-control-border-hover);
+}
+
+.cg-checkbox-input--switch:checked {
+    border-color: transparent;
+    background-color: var(--cg-color-primary-solid);
+    box-shadow: inset 0 1px 1px rgb(15 23 42 / 0.15);
+}
+
+.cg-checkbox-input--switch:checked::after {
+    transform: translateX(1.125rem);
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-checkbox-input:not(.cg-checkbox-input--switch):active:not(:disabled) {
+        transform: scale(0.92);
+    }
+
+    .cg-checkbox-input--switch:active:not(:disabled)::after {
+        width: 1.325rem;
+    }
+
+    .cg-checkbox-input--switch:checked:active:not(:disabled)::after {
+        transform: translateX(0.925rem);
+    }
 }
 
 .cg-checkbox-label {
     font-size: var(--cg-font-size-sm);
-    line-height: 1.4;
+    line-height: 1.45;
     user-select: none;
 }
 
 .cg-checkbox--disabled {
-    opacity: 0.6;
+    opacity: 0.52;
     cursor: not-allowed;
 }
 
 .cg-checkbox--disabled .cg-checkbox-input {
     cursor: not-allowed;
+    box-shadow: none;
 }
 
 @media (pointer: coarse) {
     .cg-checkbox {
         min-height: 2.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-checkbox-input,
+    .cg-checkbox-input::after {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-checkbox-input {
+        -webkit-appearance: auto;
+        appearance: auto;
+    }
+
+    .cg-checkbox-input::after {
+        display: none;
     }
 }

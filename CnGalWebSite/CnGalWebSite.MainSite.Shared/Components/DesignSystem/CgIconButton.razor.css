@@ -13,7 +13,9 @@
     transition:
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
-        color var(--cg-transition-fast);
+        color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
 }
 
 .cg-icon-btn--sm {
@@ -24,6 +26,11 @@
 .cg-icon-btn--md {
     width: 2.5rem;
     height: 2.5rem;
+    border-radius: var(--cg-control-radius);
+}
+
+.cg-icon-btn--circle {
+    border-radius: var(--cg-radius-full);
 }
 
 .cg-icon-btn:focus-visible {
@@ -36,6 +43,13 @@
     opacity: 0.45;
     cursor: not-allowed;
     pointer-events: none;
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-icon-btn:active:not(:disabled):not(.cg-icon-btn--disabled) {
+        transform: scale(0.93);
+    }
 }
 
 .cg-icon-btn--ghost:hover:not(:disabled) {
@@ -44,24 +58,29 @@
 }
 
 .cg-icon-btn--subtle {
-    background: var(--cg-color-surface-hover);
+    background: var(--cg-color-surface-subtle);
+    border-color: var(--cg-color-border-subtle);
     color: var(--cg-color-text-muted);
 }
 
 .cg-icon-btn--subtle:hover:not(:disabled) {
     background: var(--cg-color-primary-subtle);
+    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
 }
 
 .cg-icon-btn--outline {
-    border-color: var(--cg-color-border-control);
+    background: var(--cg-color-surface);
+    border-color: var(--cg-control-border);
     color: var(--cg-color-text);
+    box-shadow: var(--cg-btn-secondary-shadow);
 }
 
 .cg-icon-btn--outline:hover:not(:disabled) {
     background: var(--cg-color-surface-hover);
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-control-border-hover);
     color: var(--cg-color-primary);
+    box-shadow: var(--cg-btn-secondary-shadow-hover);
 }
 
 .cg-icon-btn--primary {
@@ -70,6 +89,7 @@
 
 .cg-icon-btn--primary:hover:not(:disabled) {
     background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    color: var(--cg-color-primary-hover);
 }
 
 .cg-icon-btn--success {
@@ -77,7 +97,7 @@
 }
 
 .cg-icon-btn--success:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-success) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-success) 13%, transparent);
 }
 
 .cg-icon-btn--warning {
@@ -85,7 +105,7 @@
 }
 
 .cg-icon-btn--warning:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-warning) 13%, transparent);
 }
 
 .cg-icon-btn--danger {
@@ -93,7 +113,7 @@
 }
 
 .cg-icon-btn--danger:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-error) 13%, transparent);
 }
 
 @media (pointer: coarse) {

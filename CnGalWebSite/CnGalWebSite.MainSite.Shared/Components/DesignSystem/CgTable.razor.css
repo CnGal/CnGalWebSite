@@ -2,6 +2,9 @@
 .cg-table-wrap {
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface);
 }
 
 /* ── 表格主体 ── */
@@ -11,12 +14,13 @@
     border-spacing: 0;
     background: transparent;
     font-size: var(--cg-font-size-sm);
+    font-variant-numeric: tabular-nums;
 }
 
 /* ── 单元格通用 ── */
 ::deep .cg-table th,
 ::deep .cg-table td {
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    padding: 0.625rem var(--cg-spacing-3);
     text-align: left;
     vertical-align: middle;
 }
@@ -29,10 +33,10 @@
     background: var(--cg-color-surface-subtle);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text-secondary);
+    color: var(--cg-color-text-muted);
     white-space: nowrap;
     letter-spacing: 0.02em;
-    border-bottom: 1px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
 }
 
 /* ── 数据行（使用 border-bottom 以兼容高对比度模式） ── */
@@ -69,6 +73,6 @@
     padding: var(--cg-spacing-8) var(--cg-spacing-4);
     font-size: var(--cg-font-size-sm);
     background: var(--cg-color-surface-subtle);
-    border: 1px dashed var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
+    border: 1.5px dashed var(--cg-control-border);
+    border-radius: var(--cg-radius-lg);
 }

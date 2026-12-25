@@ -13,11 +13,19 @@
                 aria-pressed="@(isActive ? "true" : "false")"
                 class="cg-card-radio-group__btn @(isActive ? "is-active" : "")"
                 @onclick="() => SelectAsync(current)">
+            @if (isActive)
+            {
+                <span class="cg-card-radio-group__check" aria-hidden="true">
+                    <CgMdiIcon Name="mdiCheck" />
+                </span>
+            }
             @if (GetIcon is not null)
             {
-                <CgMdiIcon Name="@GetIcon(current)" Class="cg-card-radio-group__icon" aria-hidden="true" />
+                <span class="cg-card-radio-group__icon-wrap" aria-hidden="true">
+                    <CgMdiIcon Name="@GetIcon(current)" Class="cg-card-radio-group__icon" aria-hidden="true" />
+                </span>
             }
-            <span>@(GetLabel?.Invoke(current) ?? current?.ToString())</span>
+            <span class="cg-card-radio-group__label">@(GetLabel?.Invoke(current) ?? current?.ToString())</span>
         </button>
     }
 </div>

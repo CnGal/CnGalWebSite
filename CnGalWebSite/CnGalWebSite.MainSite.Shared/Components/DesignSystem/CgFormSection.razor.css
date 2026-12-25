@@ -1,6 +1,6 @@
-﻿/* ── CgFormSection — 扁平表单分区标题与操作栏 ── */
+﻿/* ── CgFormSection — 现代扁平表单分区标题与操作栏 ── */
 .cg-form-section {
-    margin-bottom: var(--cg-spacing-5);
+    margin-bottom: var(--cg-spacing-6);
 }
 
 .cg-form-section__header {
@@ -12,20 +12,32 @@
     flex-wrap: wrap;
 }
 
-/* ── 标题行图标 + 文字排列 ── */
+/* ── 标题行：柔色图标托盘 + 精细分隔线 ── */
 .cg-form-section__title-group {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: var(--cg-spacing-2);
-    border-bottom: 2px solid var(--cg-color-primary);
-    padding-bottom: var(--cg-spacing-2);
+    gap: var(--cg-spacing-3);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    padding-bottom: var(--cg-spacing-3);
     margin-top: var(--cg-spacing-2);
 }
 
+.cg-form-section__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+    flex-shrink: 0;
+}
+
 ::deep .cg-form-section__icon {
-    width: 20px;
-    height: 20px;
+    width: 1.125rem;
+    height: 1.125rem;
     color: var(--cg-color-primary);
     flex-shrink: 0;
 }

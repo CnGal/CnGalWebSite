@@ -9,9 +9,9 @@
     top: calc(var(--cg-header-height) + var(--cg-spacing-1));
     z-index: var(--cg-z-sticky);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
+    box-shadow: var(--cg-shadow-md);
     font-size: var(--cg-font-size-sm);
     font-variant-numeric: tabular-nums;
 }

@@ -89,6 +89,8 @@
         :root {
             --cg-color-border: CanvasText;
             --cg-color-border-subtle: CanvasText;
+            --cg-control-border: ButtonBorder;
+            --cg-control-border-hover: Highlight;
             --cg-color-border-control: ButtonBorder;
             --cg-focus-outline-color: Highlight;
         }

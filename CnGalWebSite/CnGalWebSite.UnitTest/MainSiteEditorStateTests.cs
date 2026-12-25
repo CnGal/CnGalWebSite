@@ -651,6 +651,58 @@ public class MainSiteEditorStateTests
     }
 
     [Test]
+    public async Task AutoCompleteSupportsKeyboardNavigationAndClear()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (host, root) = await renderer.MountAsync<AutoCompleteHost>();
+        var component = renderer.ChildId<CgAutoComplete>(root);
+
+        await renderer.EventAsync(component, "oncginputcommit", new ChangeEventArgs { Value = "Item2" });
+        await renderer.EventAsync(component, "onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        await renderer.EventAsync(component, "onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        await renderer.EventAsync(component, "onkeydown", new KeyboardEventArgs { Key = "Enter" });
+        Assert.That(host.Value, Is.EqualTo("Item20"));
+
+        await renderer.EventAsync(component, "onclick", new MouseEventArgs());
+        Assert.That(host.Value, Is.EqualTo(""));
+    }
+
+    [Test]
+    public async Task CheckboxSwitchVariantEmitsSwitchRoleAndTogglesValue()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var toggled = false;
+        var (_, id) = await renderer.MountAsync<CgCheckbox>(new Dictionary<string, object?>
+        {
+            ["Label"] = "名称同步",
+            ["Variant"] = "switch",
+            ["Value"] = false,
+            ["ValueChanged"] = EventCallback.Factory.Create<bool>(this, v => { toggled = v; }),
+        });
+
+        Assert.That(renderer.Attribute(id, "role"), Is.EqualTo("switch"));
+        await renderer.EventAsync(id, "onchange", new ChangeEventArgs { Value = true });
+        Assert.That(toggled, Is.True);
+    }
+
+    [TestCase("soft", "cg-btn--soft")]
+    [TestCase("soft-danger", "cg-btn--soft-danger")]
+    [TestCase("text", "cg-btn--text")]
+    public async Task ButtonRendersModernizedVariantClasses(string variant, string expectedClass)
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, id) = await renderer.MountAsync<CgButton>(new Dictionary<string, object?>
+        {
+            ["Variant"] = variant,
+        });
+
+        Assert.That(renderer.Attribute(id, "class")?.ToString(), Does.Contain(expectedClass));
+    }
+
+    [Test]
     public async Task PageCorrectionNotifiesUrlOwnerAfterDataShrinks()
     {
         using var services = new ServiceCollection().AddLogging().BuildServiceProvider();

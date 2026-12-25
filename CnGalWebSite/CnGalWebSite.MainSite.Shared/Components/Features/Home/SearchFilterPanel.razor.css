@@ -109,7 +109,7 @@
 .search-filter-panel__tag {
     display: inline-flex;
     align-items: center;
-    padding: 0.3125rem 0.75rem;
+    padding: 0.3125rem 0.8rem;
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-medium);
     color: var(--cg-color-text-muted);
@@ -117,7 +117,12 @@
     border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-full);
     cursor: pointer;
-    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    transition:
+        background-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
     white-space: nowrap;
     line-height: 1.4;
     min-height: 32px;
@@ -126,7 +131,7 @@
 
 .search-filter-panel__tag:hover {
     background: var(--cg-color-surface-hover);
-    border-color: var(--cg-color-border);
+    border-color: var(--cg-control-border-hover);
     color: var(--cg-color-text);
     text-decoration: none;
 }
@@ -137,14 +142,16 @@
 }
 
 .search-filter-panel__tag--active {
-    background: var(--cg-color-primary-solid);
+    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
     color: var(--cg-color-on-primary);
-    border-color: var(--cg-color-primary-solid);
+    border-color: color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
+    font-weight: var(--cg-font-weight-semibold);
+    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .search-filter-panel__tag--active:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
+    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
+    border-color: color-mix(in oklab, black 14%, var(--cg-color-primary-solid-hover));
     color: var(--cg-color-on-primary);
     text-decoration: none;
 }

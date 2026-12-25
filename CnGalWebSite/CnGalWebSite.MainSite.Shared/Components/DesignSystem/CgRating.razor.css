@@ -20,40 +20,46 @@
 }
 
 .cg-rating__star {
-    width: 24px;
-    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
     border: none;
     border-radius: var(--cg-radius-sm);
-    padding: 2px;
+    padding: 0;
     cursor: pointer;
     background: transparent;
-    position: relative;
-    transition: transform var(--cg-transition-fast);
+    color: var(--cg-color-border);
+    transition:
+        color var(--cg-transition-fast),
+        transform var(--cg-duration-fast) var(--cg-ease-spring),
+        filter var(--cg-transition-fast);
 }
 
-.cg-rating__star::before {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 100%;
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    background-color: var(--cg-color-border);
-    transition: background-color var(--cg-transition-fast);
+::deep .cg-rating__star-icon {
+    width: 1.375rem;
+    height: 1.375rem;
 }
 
-.cg-rating__star--filled::before {
-    background-color: var(--cg-color-amber);
+.cg-rating__star--filled {
+    color: var(--cg-color-amber);
 }
 
-/* 悬停第 N 颗星时，同步高亮 1..N 预览区间 */
-.cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover::before,
-.cg-rating:not(.cg-rating--disabled) .cg-rating__star:has(~ .cg-rating__star:hover)::before {
-    background-color: color-mix(in oklab, var(--cg-color-amber) 85%, white);
+/* 悬停第 N 颗星时，同步高亮 1..N 预览区间并附带暖微光 */
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover,
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:has(~ .cg-rating__star:hover) {
+    color: color-mix(in oklab, var(--cg-color-amber) 88%, #fef08a);
+    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--cg-color-amber) 45%, transparent));
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .cg-rating__star:not(:disabled):hover {
-        transform: scale(1.16);
+        transform: scale(1.18);
+    }
+
+    .cg-rating__star:not(:disabled):active {
+        transform: scale(0.95);
     }
 }
 
@@ -63,16 +69,21 @@
 }
 
 .cg-rating__value {
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-amber) 12%, var(--cg-color-surface-subtle));
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-bold);
     font-variant-numeric: tabular-nums;
-    color: var(--cg-color-text);
-    min-width: 1.5em;
-    text-align: center;
+    color: var(--cg-color-warning-text);
 }
 
 .cg-rating--disabled {
-    opacity: 0.65;
+    opacity: 0.72;
 }
 
 .cg-rating--disabled .cg-rating__star {
@@ -81,18 +92,22 @@
 
 @media (pointer: coarse) {
     .cg-rating__star {
-        width: 32px;
-        height: 32px;
-        padding: 4px;
+        width: 2rem;
+        height: 2rem;
+    }
+
+    ::deep .cg-rating__star-icon {
+        width: 1.5rem;
+        height: 1.5rem;
     }
 }
 
 @media (forced-colors: active) {
-    .cg-rating__star::before {
-        background-color: GrayText;
+    .cg-rating__star {
+        color: GrayText;
     }
 
-    .cg-rating__star--filled::before {
-        background-color: Highlight;
+    .cg-rating__star--filled {
+        color: Highlight;
     }
 }

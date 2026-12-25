@@ -74,10 +74,12 @@
 .publish-times-toggle-group {
     display: flex;
     flex: 1;
-    padding: 2px;
+    padding: 0.25rem;
+    gap: 0.25rem;
     border-radius: var(--cg-radius-full);
     border: 1px solid var(--cg-color-border-subtle);
     background: var(--cg-color-surface-subtle);
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
 @media (min-width: 640px) {
@@ -123,13 +125,16 @@
 }
 
 .publish-times-toggle--active {
-    background: var(--cg-color-primary-solid);
-    color: var(--cg-color-on-primary);
+    background: var(--cg-color-surface-elevated);
+    border: 1px solid var(--cg-color-border-subtle);
+    color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
+    box-shadow: var(--cg-btn-secondary-shadow);
 }
 
 .publish-times-toggle--active:hover {
-    background: var(--cg-color-primary-solid-hover);
-    color: var(--cg-color-on-primary);
+    background: var(--cg-color-surface-elevated);
+    color: var(--cg-color-primary);
 }
 
 ::deep .publish-times-toggle .cg-mdi-icon {
@@ -161,22 +166,29 @@
     justify-content: center;
     gap: var(--cg-spacing-1);
     min-height: var(--cg-control-height);
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    border: 1px solid var(--cg-color-border-control);
+    padding: var(--cg-spacing-2) var(--cg-spacing-4);
+    border: 1px solid var(--cg-control-border);
     border-radius: var(--cg-radius-full);
     background: var(--cg-color-surface);
-    color: var(--cg-color-primary);
+    color: var(--cg-color-text);
+    box-shadow: var(--cg-btn-secondary-shadow);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-medium);
+    font-weight: var(--cg-font-weight-semibold);
     cursor: pointer;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast);
     font-family: var(--cg-font-family);
     white-space: nowrap;
 }
 
 .publish-times-nav-btn:hover {
     background: var(--cg-color-primary-subtle);
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-color-primary-border);
+    color: var(--cg-color-primary);
+    box-shadow: var(--cg-btn-secondary-shadow-hover);
 }
 
 .publish-times-nav-btn:focus-visible {

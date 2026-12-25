@@ -1,11 +1,11 @@
 ﻿/* ═══════════════════════════════════════════
-   CgDataTable — 数据表格
+   CgDataTable — 现代数据表格
    ═══════════════════════════════════════════ */
 
 /* ── 容器 ── */
 .cg-datatable {
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-sm);
     /* overflow: hidden; 已移除以避免下拉框被截断 */
@@ -50,7 +50,7 @@
     align-items: center;
     gap: var(--cg-spacing-3);
     padding: var(--cg-spacing-4) var(--cg-spacing-5);
-    border-bottom: 1px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
     flex-wrap: wrap;
 }
 
@@ -73,7 +73,7 @@
     flex-wrap: wrap;
 }
 
-/* ── 搜索框 ── */
+/* ── 现代胶囊搜索框 ── */
 .cg-datatable__search {
     position: relative;
     display: flex;
@@ -82,24 +82,34 @@
 
 ::deep .cg-datatable__search-icon {
     position: absolute;
-    left: var(--cg-spacing-2);
-    width: 18px;
-    height: 18px;
+    left: 0.7rem;
+    width: 1.05rem;
+    height: 1.05rem;
     color: var(--cg-color-text-muted);
     pointer-events: none;
+    transition: color var(--cg-transition-fast);
+}
+
+.cg-datatable__search:focus-within ::deep .cg-datatable__search-icon {
+    color: var(--cg-color-primary);
 }
 
 .cg-datatable__search-input {
-    padding: 0.35rem var(--cg-spacing-3) 0.35rem calc(var(--cg-spacing-2) + 22px);
-    border: 1px solid var(--cg-color-border-control);
+    padding: 0.375rem 0.85rem 0.375rem 2.15rem;
+    border: 1px solid var(--cg-control-border);
     border-radius: var(--cg-radius-full);
-    min-height: var(--cg-control-height-sm);
+    min-height: 2.125rem;
     font-size: var(--cg-font-size-sm);
     font-family: var(--cg-font-family);
     color: var(--cg-color-text);
     background-color: var(--cg-color-surface-subtle);
-    width: 210px;
-    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    box-shadow: var(--cg-control-shadow);
+    width: 215px;
+    transition:
+        border-color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        width var(--cg-duration-normal) var(--cg-ease-out);
 }
 
 @media (pointer: coarse) and (max-width: 767px) {
@@ -113,15 +123,26 @@
     color: var(--cg-color-text-muted);
 }
 
-.cg-datatable__search-input:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 55%, var(--cg-color-border-control));
+.cg-datatable__search-input:hover:not(:focus) {
+    border-color: var(--cg-control-border-hover);
+    box-shadow: var(--cg-control-shadow-hover);
+}
+
+.cg-datatable__search-input:focus {
+    border-color: var(--cg-color-primary);
+    background-color: var(--cg-control-bg);
+    box-shadow: var(--cg-focus-ring-shadow);
+}
+
+@media (min-width: 768px) {
+    .cg-datatable__search-input:focus {
+        width: 250px;
+    }
 }
 
 .cg-datatable__search-input:focus-visible {
     outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: var(--cg-focus-outline-offset);
-    border-color: var(--cg-color-primary);
-    background-color: var(--cg-color-surface);
 }
 
 /* ── 表格滚动区 ── */
@@ -146,16 +167,16 @@
     vertical-align: middle;
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text-secondary);
+    color: var(--cg-color-text-muted);
     white-space: nowrap;
     letter-spacing: 0.03em;
-    border-bottom: 1px solid var(--cg-color-border);
-    background: var(--cg-color-section-bg);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface-subtle);
     user-select: none;
 }
 
 .cg-datatable__th:has(> .cg-datatable__sort-btn) {
-    padding: 0;
+    padding: 0.3rem 0.35rem;
 }
 
 .cg-datatable__sort-btn {
@@ -163,29 +184,32 @@
     align-items: center;
     gap: var(--cg-spacing-1);
     width: 100%;
-    min-height: 24px;
-    padding: var(--cg-spacing-3) var(--cg-spacing-3);
+    min-height: 1.875rem;
+    padding: 0.35rem 0.5rem;
     border: none;
+    border-radius: var(--cg-radius-md);
     background: transparent;
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
     cursor: pointer;
     text-align: left;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.cg-datatable__sort-btn:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
 }
 
 .cg-datatable__sort-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: -2px;
 }
 
 .cg-datatable__th--sortable {
     cursor: pointer;
     transition: color var(--cg-transition-fast);
-}
-
-.cg-datatable__th--sortable:hover {
-    color: var(--cg-color-primary);
 }
 
 .cg-datatable__th--sorted {
@@ -209,6 +233,10 @@
     color: var(--cg-color-text-muted);
     opacity: 0.45;
     transition: opacity var(--cg-transition-fast), color var(--cg-transition-fast), transform var(--cg-transition-fast);
+}
+
+.cg-datatable__sort-btn:hover ::deep .cg-datatable__sort-icon {
+    opacity: 0.85;
 }
 
 ::deep .cg-datatable__sort-icon--active {
@@ -245,6 +273,8 @@
     justify-content: center;
     gap: var(--cg-spacing-2);
     padding: var(--cg-spacing-10) var(--cg-spacing-4);
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
 }
 
 /* ── 空状态 ── */
@@ -272,13 +302,18 @@
     justify-content: flex-end;
     gap: var(--cg-spacing-4);
     padding: var(--cg-spacing-3) var(--cg-spacing-5);
-    border-top: 1px solid var(--cg-color-border);
-    background: var(--cg-color-section-bg);
+    border-top: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface-subtle);
     flex-wrap: wrap;
+}
+
+.cg-datatable__footer ::deep .cg-pagination {
+    padding: 0;
 }
 
 .cg-datatable__info {
     font-size: var(--cg-font-size-xs);
+    font-variant-numeric: tabular-nums;
     color: var(--cg-color-text-muted);
     margin-right: auto;
 }
@@ -286,7 +321,7 @@
 .cg-datatable__page-size {
     display: flex;
     align-items: center;
-    gap: var(--cg-spacing-1);
+    gap: var(--cg-spacing-2);
 }
 
 .cg-datatable__page-size-label {
@@ -295,29 +330,28 @@
     white-space: nowrap;
 }
 
-/* 收窄并统一 CgSelect 在 page-size 场景下的高度与下拉选项尺寸 */
+/* 收窄并统一 CgSelect 在 page-size 场景下的紧凑尺寸 */
 ::deep .cg-datatable__page-size .cg-select {
     min-width: auto;
     width: auto;
 }
 
 ::deep .cg-datatable__page-size .cg-select__trigger {
-    min-height: 36px;
-    height: 36px;
-    padding: 0 var(--cg-spacing-3);
-    font-size: var(--cg-font-size-sm);
+    min-height: 2.125rem;
+    height: 2.125rem;
+    padding: 0 0.55rem 0 0.7rem;
+    font-size: var(--cg-font-size-xs);
     font-variant-numeric: tabular-nums;
-    min-width: 82px;
+    min-width: 5.25rem;
 }
 
 ::deep .cg-datatable__page-size .cg-select__menu {
     min-width: 100%;
-    padding: 4px;
 }
 
 ::deep .cg-datatable__page-size .cg-select__option {
-    padding: 0.35rem 0.65rem;
-    font-size: var(--cg-font-size-sm);
+    padding: 0.35rem 0.6rem;
+    font-size: var(--cg-font-size-xs);
     font-variant-numeric: tabular-nums;
 }
 
@@ -328,11 +362,11 @@
     }
 
     .cg-datatable__search-input {
-        width: 140px;
+        width: 150px;
     }
 
     .cg-datatable__footer {
-        padding: var(--cg-spacing-2) var(--cg-spacing-3);
+        padding: var(--cg-spacing-3);
         gap: var(--cg-spacing-2);
     }
 

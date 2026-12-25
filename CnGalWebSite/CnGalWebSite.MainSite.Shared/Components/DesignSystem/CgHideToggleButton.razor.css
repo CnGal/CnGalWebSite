@@ -4,7 +4,7 @@
     justify-content: center;
     gap: var(--cg-spacing-2);
     min-height: var(--cg-control-height-sm);
-    padding: 0.4rem var(--cg-spacing-4);
+    padding: 0.4rem 0.9rem;
     border-radius: var(--cg-radius-full);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
@@ -14,15 +14,17 @@
     transition:
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
-        color var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-warning);
-    background: transparent;
-    color: var(--cg-color-warning);
+        color var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+    border: 1px solid var(--cg-color-warning-border);
+    background: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
     white-space: nowrap;
 }
 
 .cg-hide-toggle-btn:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-warning) 16%, var(--cg-color-surface));
+    border-color: color-mix(in oklab, var(--cg-color-warning) 42%, transparent);
 }
 
 .cg-hide-toggle-btn:focus-visible {
@@ -31,8 +33,14 @@
 }
 
 .cg-hide-toggle-btn:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-hide-toggle-btn:active:not(:disabled) {
+        transform: scale(0.97);
+    }
 }
 
 @media (pointer: coarse) {

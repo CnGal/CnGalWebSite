@@ -140,7 +140,7 @@
 
 ### 4.6 浏览器模块（MUST）
 
-- `wwwroot/CnGalWebSite.MainSite.Shared.lib.module.js` 是唯一初始化入口，负责注册 IME 事件、`cg-image-gallery`、`cg-carousel`、`cg-edit-nav`、组件生命周期与 `site-shell`。
+- `wwwroot/CnGalWebSite.MainSite.Shared.lib.module.js` 是唯一初始化入口，负责注册 IME 事件、`cg-image-gallery`、`cg-carousel`、`cg-autocomplete-menu`、`cg-select-menu`、`cg-date-panel`、`cg-edit-nav`、`cg-record-diff`、`cg-tabs`、组件生命周期与 `site-shell`。
 - 专用实现放在同名 `.razor.js`；自动挂载契约是 `mount(root, { signal }) => { update, dispose, suspend?, resume? }`，使用 Light DOM。
 - 异步初始化必须检查连接代次与取消信号；`update` 幂等，`dispose` 幂等并清理监听、观察器、定时器、动画及对象 URL。
 - 组件发现不得依赖全局扫描；局部内容变化使用 `observeContent` 等局部观察，并排除嵌套实例。`cg-owned` 只负责 DOM 移除时释放控制器。
@@ -167,15 +167,15 @@
   4. `wwwroot/styles/shell-states.css`：运行态全局状态覆写（如 `html[data-ai-mode]`、`html[data-ai-menu]`、AI 遮罩悬停解模糊等），置于隔离样式包之后且不进 `@layer`，确保稳定覆写组件默认样式。
 - 核心 Token 分类：
   - **三层表面与真毛玻璃**：`--cg-color-bg`、`--cg-color-surface`、`--cg-color-surface-subtle`、`--cg-color-surface-elevated`、`--cg-color-surface-hover`、`--cg-color-surface-active`、`--cg-color-surface-disabled`、`--cg-color-surface-glass`（`color-mix(in oklab, ...)`）。
-  - **三层边框**：`--cg-color-border-subtle`（装饰细线）、`--cg-color-border`（卡片边框）、`--cg-color-border-control`（控件边界，明暗模式均满足 WCAG ≥ 3:1）。
+  - **三层边框与控件边界**：`--cg-color-border-subtle`（装饰细线/卡片默认边框）、`--cg-color-border`（强调边界）、`--cg-control-border` / `--cg-control-border-hover`（控件精致中性边框与悬停加深，兼容旧别名 `--cg-color-border-control`）。
   - **文字阶梯**：`--cg-color-text`、`--cg-color-text-muted`、`--cg-color-text-subtle`（均满足 WCAG AA ≥ 4.5:1）。
   - **语义色解耦（文字强调色 vs 实心填充色 vs 浅底提示色）**：
     - 主色文字/链接 `--cg-color-primary`（亮 `#2563eb` / 暗 `#60a5fa`），实心按钮/激活胶囊填充 `--cg-color-primary-solid`（`#2563eb`，配 `--cg-color-on-primary: #ffffff` 对比度 `5.17:1`）及 `--cg-color-primary-solid-hover`；
     - 辅助/语义色同理拆分为 `--cg-color-{secondary|success|warning|error}-solid` 与 `--cg-color-{info|success|warning|error}-{bg|border|text}`；
     - 审核差异对比专用 `--cg-diff-{add|del}-{bg|strong|text|border}`。
-  - **间距、圆角、字号、字重与行高**：`--cg-spacing-1` 至 `--cg-spacing-12`、`--cg-radius-sm/md/lg/xl/full`、`--cg-font-size-xs` 至 `--cg-font-size-3xl`、`--cg-font-weight-normal/medium/semibold/bold`、`--cg-leading-tight/normal/relaxed`。
+  - **间距、圆角、字号、字重与行高**：`--cg-spacing-1` 至 `--cg-spacing-12`、`--cg-radius-sm/md/lg/xl/full`、`--cg-control-radius`（`0.625rem`，与 `14px` 卡片和 `20px` 弹窗同心协调）、`--cg-font-size-xs` 至 `--cg-font-size-3xl`、`--cg-font-weight-normal/medium/semibold/bold`、`--cg-leading-tight/normal/relaxed`。
   - **字体栈**：`--cg-font-family`（系统原生无衬线字体栈）与 `--cg-font-mono`（等宽字体栈）。
-  - **阴影与暗黑高光**：`--cg-shadow-sm/md/lg`、`--cg-shadow-card-hover`（暗黑模式自带 `inset 0 1px 0 rgb(255 255 255 / ...)` 顶边微高光）。
+  - **阴影、控件光影与焦点柔光环**：`--cg-shadow-sm/md/lg/card-hover/popover/modal`、`--cg-control-bg/shadow/shadow-hover`、`--cg-btn-{primary|secondary|danger}-shadow{-hover}`、`--cg-focus-ring-shadow` / `--cg-focus-ring-error`、`--cg-ease-spring`（暗黑模式自带 `inset 0 1px 0 rgb(255 255 255 / ...)` 顶边微高光）。
   - **统一控件、容器与 Z-Index 阶梯**：`--cg-control-height{-sm,,-lg}`、`--cg-header-height`（`4rem`）、`--cg-bottom-nav-height`（移动端仅存在 `.cg-bottom-nav` 时通过 `:has()` 激活）、`--cg-container-{narrow|prose|standard|wide|max}`、`--cg-z-{base|sticky|bottom-nav|fab|kanban|header|dropdown|nav-status|overlay}`。
   - **覆盖层、热力图、品牌与分类徽章**：`--cg-color-overlay`、`--cg-color-scrim`、`--cg-color-on-dark*`、`--cg-heatmap-lv0..4`、`--cg-color-brand-*`、`--cg-color-badge-*`、`--cg-rank-*`。
 - 组件样式与页面样式禁止硬编码重复色值，优先消费 `--cg-*` 变量；颜色混合统一使用 `color-mix(in oklab, ...)`，禁止 `in srgb`。
@@ -190,7 +190,7 @@
   - 禁止在生产业务样式中使用 `!important`（`.visually-hidden` 与已加注释豁免的第三方编辑器样式除外）；
   - 禁止裸 `vh`（如 `100vh`），视口高度统一使用 `dvh` / `svh`；
   - 禁止在 `:focus-visible` 上直接写 `outline: none` 吞掉焦点（整卡伪元素焦点需保留 `outline-color: transparent` 以兼容 Windows Forced Colors 高对比模式）。
-- **优先复用 DesignSystem 基元**：卡片使用 `CgCard`，语义标签使用 `CgBadge`，图标操作按钮使用 `CgIconButton`，空态/错误态/骨架屏分别使用 `CgEmptyState`、`CgErrorState`、`CgSkeleton`，页头使用 `CgPageHeader`，头像/分割线使用 `CgAvatar`、`CgDivider`，编辑器列表/单选卡/图集网格复用 `CgRelevanceListEditor`、`CgCardRadioGroup`、`CgImageCardGrid`。
+- **优先复用 DesignSystem 基元**：按钮使用 `CgButton`（支持 `primary`/`secondary`/`soft`/`soft-danger`/`outline`/`outline-primary`/`danger`/`ghost`/`ghost-danger`/`text`），纯图标动作使用 `CgIconButton`（支持 `Circle`），勾选与拨动开关使用 `CgCheckbox`（`Variant="checkbox" | "switch"`），卡片使用 `CgCard`，语义标签使用 `CgBadge`（支持 `Dot` 状态点），空态/错误态/骨架屏分别使用 `CgEmptyState`、`CgErrorState`、`CgSkeleton`，页头使用 `CgPageHeader`，头像/分割线使用 `CgAvatar`、`CgDivider`，编辑器列表/单选卡/图集网格复用 `CgRelevanceListEditor`、`CgCardRadioGroup`、`CgImageCardGrid`。
 
 ### 5.3 命名规范（MUST）
 

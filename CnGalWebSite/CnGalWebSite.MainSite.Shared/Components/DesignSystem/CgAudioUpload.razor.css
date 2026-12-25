@@ -17,34 +17,51 @@
     outline-offset: var(--cg-focus-outline-offset);
 }
 
-/* ── 上传按钮（与 CgButton / CgImageUpload 几何一致） ── */
+/* ── 上传按钮（与新 CgButton 光影和几何一致） ── */
 .cg-audio-upload__upload-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--cg-spacing-2);
+    gap: 0.425rem;
     min-height: var(--cg-control-height);
-    padding: 0.45rem var(--cg-spacing-4);
-    border: 1px solid transparent;
+    padding: 0.45rem 1.05rem;
+    border: 1px solid color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
     border-radius: var(--cg-control-radius);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-medium);
+    font-weight: var(--cg-font-weight-semibold);
     font-family: inherit;
     line-height: 1.25;
     cursor: pointer;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
-    background: var(--cg-color-primary-solid);
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
     color: var(--cg-color-on-primary);
+    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .cg-audio-upload__upload-btn:hover {
-    background: var(--cg-color-primary-solid-hover);
+    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
+    box-shadow: var(--cg-btn-primary-shadow-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-audio-upload__upload-btn:hover:not(.cg-audio-upload__upload-btn--disabled) {
+        transform: translateY(-1px);
+    }
+
+    .cg-audio-upload__upload-btn:active:not(.cg-audio-upload__upload-btn--disabled) {
+        transform: scale(0.98);
+    }
 }
 
 .cg-audio-upload__upload-btn--disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
     pointer-events: none;
+    box-shadow: none;
 }
 
 /* ── 消息提示 ── */

@@ -1,40 +1,82 @@
-﻿@* CgAutoComplete — 自定义下拉自动补全（类 CgSelect 风格） *@
+﻿@* CgAutoComplete — 现代可检索自动补全下拉（完整键盘导航、清空与空态提示） *@
 <div class="cg-autocomplete @ClassName"
      data-cg-autocomplete="true"
      @oncgfocusleave="OnFocusLeave"
      tabindex="-1">
     <input @key="_inputKey"
-           class="cg-autocomplete__input"
+           class="cg-autocomplete__input @(CanClear ? "cg-autocomplete__input--has-clear" : string.Empty)"
            type="text"
+           role="combobox"
+           aria-autocomplete="list"
+           aria-expanded="@(_isOpen ? "true" : "false")"
+           aria-controls="@(_isOpen ? _listboxId : null)"
+           aria-activedescendant="@(_isOpen && _activeIndex >= 0 && _activeIndex < _filtered.Count ? GetOptionId(_activeIndex) : null)"
            value="@_draft"
            placeholder="@Placeholder"
            disabled="@Disabled"
            data-cg-ime-input="true"
            @oncginputcommit="OnInput"
+           @onkeydown="OnKeyDownAsync"
            @onfocus="OpenDropdown"
            autocomplete="off"/>
 
-    @if (_isOpen && _filtered.Any())
+    @if (_isOpen && (_filtered.Any() || !string.IsNullOrWhiteSpace(_draft)))
     {
-        <cg-autocomplete-menu class="cg-autocomplete__menu" role="listbox">
-            @foreach (var item in _filtered)
+        <cg-autocomplete-menu id="@_listboxId" class="cg-autocomplete__menu" role="listbox">
+            @if (_filtered.Any())
             {
-                <div role="option">
-                    <button type="button"
-                            class="cg-autocomplete__option"
-                            @onpointerdown:preventDefault="true"
-                            @onclick="() => SelectOption(item)">
-                        @item
-                    </button>
-                </div>
+                @for (var i = 0; i < _filtered.Count; i++)
+                {
+                    var index = i;
+                    var item = _filtered[i];
+                    var isSelected = string.Equals(item, _boundValue, StringComparison.OrdinalIgnoreCase);
+                    <div id="@GetOptionId(index)" role="option" aria-selected="@(isSelected ? "true" : "false")">
+                        <button type="button"
+                                class="cg-autocomplete__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
+                                @onmouseenter="() => _activeIndex = index"
+                                @onpointerdown:preventDefault="true"
+                                @onclick="() => SelectOption(item)">
+                            <span class="cg-autocomplete__option-label">@item</span>
+                            @if (isSelected)
+                            {
+                                <CgMdiIcon Name="mdiCheck" Class="cg-autocomplete__check" aria-hidden="true" />
+                            }
+                        </button>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="cg-autocomplete__empty" role="status">无匹配候选项</div>
             }
         </cg-autocomplete-menu>
+    }
+
+    @* 尾部指示与清空按钮置于菜单之后，确保展开时候选项仍为首个交互点击节点 *@
+    @if (CanClear)
+    {
+        <button type="button"
+                class="cg-autocomplete__clear"
+                aria-label="清空输入"
+                tabindex="-1"
+                @onpointerdown:preventDefault="true"
+                @onclick="ClearAsync">
+            <CgMdiIcon Name="mdiCloseCircle" aria-hidden="true" />
+        </button>
+    }
+    else
+    {
+        <span class="cg-autocomplete__suffix" aria-hidden="true">
+            <CgMdiIcon Name="mdiMagnify" />
+        </span>
     }
 </div>
 
 @code {
     private const int MaxResults = 20;
+    private readonly string _listboxId = $"cg-ac-{Guid.NewGuid():N}";
     private bool _isOpen;
+    private int _activeIndex = -1;
     private List<string> _filtered = [];
     private int _inputKey;
     private string? _draft;
@@ -56,6 +98,10 @@
     [Parameter] public bool Disabled { get; set; }
 
     [Parameter] public string ClassName { get; set; } = string.Empty;
+
+    private bool CanClear => !Disabled && !string.IsNullOrEmpty(_draft);
+
+    private string GetOptionId(int index) => $"{_listboxId}-opt-{index}";
 
     protected override void OnParametersSet()
     {
@@ -84,6 +130,11 @@
                 .Take(MaxResults)
                 .ToList();
         }
+
+        if (_activeIndex >= _filtered.Count)
+        {
+            _activeIndex = _filtered.Count > 0 ? 0 : -1;
+        }
     }
 
     private async Task OnInput(ChangeEventArgs args)
@@ -91,9 +142,52 @@
         var text = args.Value?.ToString();
         _draft = text;
         _editing = true;
+        _activeIndex = -1;
         await SetValueAsync(RestrictToItems ? FindItem(text) : text);
         UpdateFiltered(text);
-        _isOpen = _filtered.Any();
+        _isOpen = _filtered.Any() || !string.IsNullOrWhiteSpace(text);
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        switch (args.Key)
+        {
+            case "Escape":
+                _isOpen = false;
+                _activeIndex = -1;
+                break;
+            case "ArrowDown":
+                if (!_isOpen)
+                {
+                    OpenDropdown();
+                }
+                if (_filtered.Count > 0)
+                {
+                    _activeIndex = _activeIndex < 0 ? 0 : (_activeIndex + 1) % _filtered.Count;
+                }
+                break;
+            case "ArrowUp":
+                if (!_isOpen)
+                {
+                    OpenDropdown();
+                }
+                if (_filtered.Count > 0)
+                {
+                    _activeIndex = _activeIndex <= 0 ? _filtered.Count - 1 : _activeIndex - 1;
+                }
+                break;
+            case "Enter":
+                if (_isOpen && _activeIndex >= 0 && _activeIndex < _filtered.Count)
+                {
+                    await SelectOption(_filtered[_activeIndex]);
+                }
+                break;
+        }
     }
 
     private void OpenDropdown()
@@ -104,7 +198,7 @@
         }
 
         UpdateFiltered(_draft);
-        _isOpen = _filtered.Any();
+        _isOpen = _filtered.Any() || !string.IsNullOrWhiteSpace(_draft);
     }
 
     private string? FindItem(string? text) => string.IsNullOrEmpty(text)
@@ -117,10 +211,27 @@
         await ValueChanged.InvokeAsync(value);
     }
 
+    private async Task ClearAsync()
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        _draft = null;
+        _editing = false;
+        _activeIndex = -1;
+        _inputKey++;
+        await SetValueAsync(null);
+        UpdateFiltered(null);
+        _isOpen = false;
+    }
+
     private async Task OnFocusLeave(CgFocusLeaveEventArgs args)
     {
         if (args.IsInternal) return;
         _isOpen = false;
+        _activeIndex = -1;
         if (RestrictToItems && _editing)
         {
             _draft = FindItem(_draft);
@@ -133,10 +244,10 @@
     private async Task SelectOption(string item)
     {
         _isOpen = false;
+        _activeIndex = -1;
         _draft = item;
         _editing = false;
         _inputKey++;
         await SetValueAsync(item);
     }
-
 }

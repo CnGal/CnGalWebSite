@@ -111,24 +111,31 @@
 }
 
 .entry-chip {
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-control-border);
     background: var(--cg-color-surface);
+    box-shadow: var(--cg-btn-secondary-shadow);
     color: var(--cg-color-text);
     text-decoration: none;
     border-radius: var(--cg-radius-full);
-    padding: 0.3rem 0.7rem;
+    padding: 0.3rem 0.75rem;
     font-size: var(--cg-font-size-xs);
     font-weight: 600;
-    transition: border-color var(--cg-transition-fast), color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    transition:
+        border-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast);
     min-height: 36px;
     display: inline-flex;
     align-items: center;
 }
 
 .entry-chip:hover {
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+    background: var(--cg-color-primary-subtle);
+    box-shadow: var(--cg-btn-secondary-shadow-hover);
+    text-decoration: none;
 }
 
 .entry-chip:focus-visible {
@@ -148,24 +155,33 @@
     align-items: center;
     gap: 0.4rem;
     min-height: 36px;
-    padding: 0.45rem 1rem;
+    padding: 0.45rem 1.05rem;
     border-radius: var(--cg-radius-full);
     font-size: 0.8rem;
     font-weight: 600;
     text-decoration: none;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-primary-solid);
-    background: var(--cg-color-primary-solid);
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+    border: 1px solid color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
+    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
     color: var(--cg-color-on-primary);
+    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .entry-edit-btn:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
+    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
+    border-color: color-mix(in oklab, black 14%, var(--cg-color-primary-solid-hover));
+    box-shadow: var(--cg-btn-primary-shadow-hover);
+    color: var(--cg-color-on-primary);
+    text-decoration: none;
 }
 
 .entry-edit-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
 
@@ -175,14 +191,17 @@
 }
 
 .entry-edit-btn--login {
-    background: transparent;
-    border-color: var(--cg-color-primary);
+    background: var(--cg-color-primary-subtle);
+    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
+    box-shadow: none;
 }
 
 .entry-edit-btn--login:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-surface));
     border-color: var(--cg-color-primary);
+    box-shadow: none;
+    color: var(--cg-color-primary-hover);
 }
 
 /* ═══════════════════════════════════════════════

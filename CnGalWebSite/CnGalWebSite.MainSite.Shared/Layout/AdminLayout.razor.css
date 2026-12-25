@@ -410,12 +410,17 @@
     height: 100%;
     background-color: var(--cg-color-surface-subtle);
     border: 1px solid var(--cg-color-border-subtle);
-    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    box-shadow: var(--cg-control-shadow);
+    transition:
+        border-color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast);
 }
 
 .admin-topbar__search:hover .admin-topbar__search-inner {
     border-color: var(--cg-color-primary-border);
-    background-color: var(--cg-color-surface-hover);
+    background-color: var(--cg-color-surface);
+    box-shadow: var(--cg-control-shadow-hover);
 }
 
 .admin-topbar__search-icon {

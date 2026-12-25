@@ -7,18 +7,22 @@
     padding: 0;
 }
 
+.cg-tree__children {
+    position: relative;
+}
+
 /* ── 单行 ── */
 .cg-tree__row {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-1);
-    min-height: 2rem;
-    padding-top: 4px;
-    padding-bottom: 4px;
+    min-height: 2.125rem;
+    padding-top: 3px;
+    padding-bottom: 3px;
     padding-right: var(--cg-spacing-2);
-    border-radius: var(--cg-radius-sm);
+    border-radius: var(--cg-radius-md);
     cursor: default;
-    transition: background-color var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
     user-select: none;
 }
 
@@ -27,7 +31,13 @@
 }
 
 .cg-tree__row--selected {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+}
+
+.cg-tree__row--selected .cg-tree__text {
+    color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
 }
 
 /* ── 展开/折叠 ── */
@@ -36,8 +46,8 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
+    width: 1.5rem;
+    height: 1.5rem;
     border: none;
     border-radius: var(--cg-radius-sm);
     background: transparent;
@@ -45,7 +55,7 @@
     cursor: pointer;
     padding: 0;
     transition:
-        transform var(--cg-transition-fast),
+        transform var(--cg-duration-fast) var(--cg-ease-spring),
         color var(--cg-transition-fast),
         background-color var(--cg-transition-fast);
 }
@@ -65,21 +75,21 @@
 }
 
 ::deep .cg-tree__toggle .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
 }
 
 .cg-tree__toggle-placeholder {
     display: inline-block;
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 /* ── 图标 ── */
 ::deep .cg-tree__icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
     color: var(--cg-color-primary);
     flex-shrink: 0;
 }
@@ -88,7 +98,7 @@
 .cg-tree__text {
     border: none;
     background: transparent;
-    padding: 0.125rem 0.25rem;
+    padding: 0.15rem 0.3rem;
     margin: 0;
     border-radius: var(--cg-radius-sm);
     font-family: inherit;

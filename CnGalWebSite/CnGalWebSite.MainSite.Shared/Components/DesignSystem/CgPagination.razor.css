@@ -3,12 +3,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--cg-spacing-1);
+    gap: 0.25rem;
     padding: var(--cg-spacing-4) 0;
     flex-wrap: wrap;
 }
 
-/* ── Base button (shared by page numbers and nav arrows) ── */
+/* ── Base button（无重边框轻盈鬼影态，降噪高级感） ── */
 .cg-pagination__btn {
     display: inline-flex;
     align-items: center;
@@ -16,10 +16,10 @@
     min-width: 2.25rem;
     min-height: 2.25rem;
     padding: 0 var(--cg-spacing-2);
-    border: 1px solid var(--cg-color-border-control);
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-surface);
-    color: var(--cg-color-text);
+    border: 1px solid transparent;
+    border-radius: var(--cg-control-radius);
+    background: transparent;
+    color: var(--cg-color-text-secondary);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-medium);
     font-variant-numeric: tabular-nums;
@@ -29,16 +29,22 @@
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast);
+        box-shadow var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
     user-select: none;
     text-decoration: none;
 }
 
 .cg-pagination__btn:hover:not(:disabled):not(.cg-pagination__btn--active) {
     background: var(--cg-color-surface-hover);
-    border-color: var(--cg-color-primary);
-    color: var(--cg-color-primary);
+    color: var(--cg-color-text);
     text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-pagination__btn:active:not(:disabled):not(.cg-pagination__btn--active) {
+        transform: scale(0.94);
+    }
 }
 
 .cg-pagination__btn:focus-visible {
@@ -48,17 +54,18 @@
 
 .cg-pagination__btn:disabled,
 .cg-pagination__btn--disabled {
-    opacity: 0.45;
+    opacity: 0.38;
     cursor: not-allowed;
     pointer-events: none;
 }
 
-/* ── Active page ── */
+/* ── Active page（精工立体主色胶囊） ── */
 .cg-pagination__btn--active {
-    background: var(--cg-color-primary-solid);
+    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
     color: var(--cg-color-on-primary);
-    border-color: var(--cg-color-primary-solid);
-    box-shadow: var(--cg-shadow-sm);
+    border-color: color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
+    font-weight: var(--cg-font-weight-semibold);
+    box-shadow: var(--cg-btn-primary-shadow);
     cursor: default;
 }
 
@@ -66,11 +73,16 @@
 .cg-pagination__nav {
     min-width: 2.25rem;
     padding: 0;
+    color: var(--cg-color-text-muted);
+}
+
+.cg-pagination__nav:hover:not(:disabled) {
+    color: var(--cg-color-primary);
 }
 
 ::deep .cg-pagination__nav .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
 /* ── Ellipsis ── */
@@ -78,10 +90,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 2rem;
+    min-width: 1.75rem;
     min-height: 2.25rem;
     font-size: var(--cg-font-size-sm);
-    color: var(--cg-color-text-muted);
+    color: var(--cg-color-text-subtle);
     user-select: none;
     letter-spacing: 2px;
 }
@@ -108,5 +120,11 @@
     .cg-pagination__btn {
         min-width: 2.75rem;
         min-height: 2.75rem;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-pagination__btn--active {
+        border-color: Highlight;
     }
 }

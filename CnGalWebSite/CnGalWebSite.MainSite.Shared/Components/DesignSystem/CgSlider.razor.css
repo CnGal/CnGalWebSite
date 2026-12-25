@@ -7,14 +7,14 @@
 }
 
 .cg-slider--disabled {
-    opacity: 0.5;
+    opacity: 0.48;
     pointer-events: none;
 }
 
 /* ── Label ── */
 .cg-slider__label {
     font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-medium);
+    font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-text-muted);
     user-select: none;
 }
@@ -22,12 +22,12 @@
 /* ── Track wrapper ── */
 .cg-slider__track-wrap {
     position: relative;
-    height: 24px;
+    height: 26px;
     display: flex;
     align-items: center;
 }
 
-/* Thin background track */
+/* Recessed background track */
 .cg-slider__track-wrap::before {
     content: '';
     position: absolute;
@@ -36,8 +36,9 @@
     top: 50%;
     transform: translateY(-50%);
     height: 6px;
-    border-radius: 3px;
-    background: var(--cg-color-border);
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-surface-active);
+    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.12);
     pointer-events: none;
 }
 
@@ -48,8 +49,8 @@
     top: 50%;
     transform: translateY(-50%);
     height: 6px;
-    border-radius: 3px;
-    background: var(--cg-color-primary);
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-primary-solid);
     pointer-events: none;
     transition: width 60ms ease-out;
 }
@@ -59,7 +60,7 @@
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 24px;
+    height: 26px;
     background: transparent;
     cursor: pointer;
     position: relative;
@@ -73,65 +74,68 @@
     border-radius: var(--cg-radius-sm);
 }
 
-/* ── Thumb – WebKit ── */
+/* ── Sculpted Thumb – WebKit ── */
 .cg-slider__input::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 18px;
     height: 18px;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-primary);
-    border: 2px solid var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
+    background: #ffffff;
+    border: 2.5px solid var(--cg-color-primary-solid);
+    box-shadow: 0 1px 4px rgb(15 23 42 / 0.22);
     cursor: pointer;
     transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .cg-slider__input:hover::-webkit-slider-thumb {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    transform: scale(1.14);
+    box-shadow: 0 0 0 5px var(--cg-color-focus-ring), 0 1px 4px rgb(15 23 42 / 0.25);
 }
 
 .cg-slider__input:active::-webkit-slider-thumb {
-    transform: scale(1.1);
+    transform: scale(1.06);
+    box-shadow: 0 0 0 7px var(--cg-color-focus-ring), 0 1px 4px rgb(15 23 42 / 0.28);
 }
 
-/* ── Thumb – Firefox ── */
+/* ── Sculpted Thumb – Firefox ── */
 .cg-slider__input::-moz-range-thumb {
     width: 18px;
     height: 18px;
+    box-sizing: border-box;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-primary);
-    border: 2px solid var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
+    background: #ffffff;
+    border: 2.5px solid var(--cg-color-primary-solid);
+    box-shadow: 0 1px 4px rgb(15 23 42 / 0.22);
     cursor: pointer;
     transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .cg-slider__input:hover::-moz-range-thumb {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    transform: scale(1.14);
+    box-shadow: 0 0 0 5px var(--cg-color-focus-ring), 0 1px 4px rgb(15 23 42 / 0.25);
 }
 
 .cg-slider__input::-moz-range-track {
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--cg-radius-full);
     background: transparent;
     border: none;
 }
 
-/* ── Make native track transparent so fill shows through ── */
 .cg-slider__input::-webkit-slider-runnable-track {
     background: transparent;
 }
 
-/* ── Value badge ── */
+/* ── Value pill ── */
 .cg-slider__value {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
-    padding: 0.15rem 0.5rem;
+    background: var(--cg-color-primary-subtle);
+    border: 1px solid var(--cg-color-primary-border);
+    padding: 0.125rem 0.55rem;
     border-radius: var(--cg-radius-full);
     width: fit-content;
     align-self: flex-end;

@@ -1,12 +1,12 @@
 ﻿.cg-alert {
+    --_alert-accent: var(--cg-color-primary);
     display: flex;
     gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-3) var(--cg-spacing-4);
-    border-radius: var(--cg-radius-md);
+    padding: 0.75rem var(--cg-spacing-4);
+    border-radius: var(--cg-radius-lg);
     font-size: var(--cg-font-size-sm);
     line-height: 1.6;
     border: 1px solid transparent;
-    border-left: 4px solid transparent;
     align-items: var(--cg-alert-align, center);
     /* 提示条后若有内容则留出间距；父容器已有 gap 时可通过该变量归零。 */
     margin-block-end: var(--cg-alert-margin-bottom, var(--cg-spacing-4));
@@ -16,15 +16,30 @@
     margin-block-end: 0;
 }
 
-::deep .cg-alert__icon {
-    width: 20px;
-    height: 20px;
+.cg-alert__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: var(--cg-radius-md);
+    background: color-mix(in oklab, var(--_alert-accent) 14%, transparent);
+    color: var(--_alert-accent);
     flex-shrink: 0;
-    margin-top: 2px;
+}
+
+::deep .cg-alert__icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
 }
 
 .cg-alert--titled {
     align-items: flex-start;
+}
+
+.cg-alert--titled .cg-alert__icon-wrap {
+    margin-top: 1px;
 }
 
 .cg-alert__content {
@@ -35,37 +50,37 @@
 
 .cg-alert__title {
     font-weight: var(--cg-font-weight-semibold);
-    margin-bottom: var(--cg-spacing-1);
+    margin-bottom: 0.125rem;
 }
 
 /* ── info ── */
 .cg-alert--info {
+    --_alert-accent: var(--cg-color-primary);
     background-color: var(--cg-color-info-bg);
     border-color: var(--cg-color-info-border);
-    border-left-color: var(--cg-color-primary);
     color: var(--cg-color-info-text);
 }
 
 /* ── success ── */
 .cg-alert--success {
+    --_alert-accent: var(--cg-color-success);
     background-color: var(--cg-color-success-bg);
     border-color: var(--cg-color-success-border);
-    border-left-color: var(--cg-color-success);
     color: var(--cg-color-success-text);
 }
 
 /* ── warning ── */
 .cg-alert--warning {
+    --_alert-accent: var(--cg-color-warning);
     background-color: var(--cg-color-warning-bg);
     border-color: var(--cg-color-warning-border);
-    border-left-color: var(--cg-color-warning);
     color: var(--cg-color-warning-text);
 }
 
 /* ── error ── */
 .cg-alert--error {
+    --_alert-accent: var(--cg-color-error);
     background-color: var(--cg-color-error-bg);
     border-color: var(--cg-color-error-border);
-    border-left-color: var(--cg-color-error);
     color: var(--cg-color-error-text);
 }
