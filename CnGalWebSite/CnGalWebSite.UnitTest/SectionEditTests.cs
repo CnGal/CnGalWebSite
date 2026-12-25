@@ -373,6 +373,7 @@ public class SectionEditTests
         db.ChangeTracker.Clear();
         var api = services.Get<EntriesAPIController>();
         var form = (await api.GetEditFormAsync(50, main.Id)).Value!;
+        Assert.That(form.Data.Tags.Type, Is.EqualTo(EntryType.Role));
         var request = new ResumeCreationRequest
         {
             GroupRevision = form.GroupRevision, Parts = form.Recovery.Parts,
@@ -386,6 +387,33 @@ public class SectionEditTests
         var resumed = (await api.ResumeCreationAsync(50, request)).Value!;
         Assert.That(resumed.Successful, Is.True, resumed.Error);
         Assert.That(resumed.Outcomes[Operation.EstablishTags], Is.EqualTo("Pending"));
+    }
+
+    [Test]
+    public async Task ChangingEntryTypeIsBlockedWhenTagsSectionIsLocked()
+    {
+        db.Add(Record(EditLayout.Entry, Operation.EstablishTags, rejected: false));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<EntriesAPIController>();
+        var main = (await api.EditMainAsync(42)).Value!;
+        main.Type = EntryType.Role;
+        var result = (await api.EditMainAsync(main)).Value!;
+        Assert.That(result.Successful, Is.False);
+        Assert.That(result.Code, Is.EqualTo("SECTION_LOCKED"));
+    }
+
+    [Test]
+    public void EntryTagOptionsHandlesNullRootsAndReusesEmptyTree()
+    {
+        var first = new EntryTagOptions(null, EntryType.Game);
+        var second = new EntryTagOptions([], EntryType.Role);
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Root, Is.Null);
+            Assert.That(first.Names, Is.Empty);
+            Assert.That(ReferenceEquals(first.Tree, second.Tree), Is.True);
+        });
     }
 
     [Test]

@@ -50,6 +50,7 @@
 
     private List<string> lastTags = new List<string>();
     private List<string> selectedItems = new List<string>();
+    private List<TagTreeModel> _boundTreeItems;
 
     protected override async Task OnInitializedAsync()
     {
@@ -57,13 +58,11 @@
         {
             if (TreeItems != null)
             {
-                Items = TreeItems;
-                AddLastTags(Items);
-                Refresh();
+                ApplyTreeItems(TreeItems);
                 return;
             }
             //获取所有标签
-            Items = await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView");
+            Items = await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView") ?? [];
 
             //遍历寻找最后一级的标签
             foreach (var item in Items)
@@ -76,6 +75,30 @@
         catch (Exception ex)
         {
             await ErrorHandler.ProcessError(ex, "获取树形标签数据失败");
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (TreeItems != null && !ReferenceEquals(_boundTreeItems, TreeItems))
+        {
+            ApplyTreeItems(TreeItems);
+        }
+    }
+
+    private void ApplyTreeItems(List<TagTreeModel> treeItems)
+    {
+        _boundTreeItems = treeItems;
+        Items = treeItems;
+        lastTags.Clear();
+        AddLastTags(Items);
+        if (Model != null)
+        {
+            selectedItems = Model.Where(s => string.IsNullOrWhiteSpace(s.DisplayName) == false).Select(s => s.DisplayName).ToList();
+        }
+        else
+        {
+            selectedItems.Clear();
         }
     }
 

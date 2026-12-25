@@ -2936,13 +2936,14 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 .FirstOrDefaultAsync(s => s.Id == examine.PlayedGameId);
             if (game == null) return false;
 
+            var entry = game.Entry != null && (!game.Entry.IsHidden || model.IsAdmin) ? game.Entry : null;
             model.Type = ExaminedNormalListModelType.PlayedGame;
             model.ObjectId = game.Id;
-            model.PlayedGameEntryId = game.Entry?.Id;
-            model.ObjectName = game.Entry == null ? "游玩记录" :
-                string.IsNullOrWhiteSpace(game.Entry.DisplayName) ? game.Entry.Name : game.Entry.DisplayName;
-            model.ObjectBriefIntroduction = game.Entry?.BriefIntroduction;
-            model.Image = _appHelper.GetImagePath(game.Entry?.MainPicture ?? "", "app.png");
+            model.PlayedGameEntryId = entry?.Id;
+            model.ObjectName = entry == null ? "游玩记录" :
+                string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.Name : entry.DisplayName;
+            model.ObjectBriefIntroduction = entry?.BriefIntroduction;
+            model.Image = _appHelper.GetImagePath(entry?.MainPicture ?? "", "app.png");
             model.EditOverview = _appHelper.GetJsonStringView(examine.Context);
             model.AfterModel = PlayedGamePreview(submitted);
 

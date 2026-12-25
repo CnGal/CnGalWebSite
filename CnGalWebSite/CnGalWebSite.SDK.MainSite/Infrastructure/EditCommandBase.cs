@@ -104,12 +104,18 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
             // 先保存主要信息，标签校验才能使用本次编辑后的词条类型。
             var main = parts.FirstOrDefault(p => p.Operation == Operation.EstablishMain);
             var mainWrite = main == null ? null : SendPartAsync(main);
+            var mainTypeChanged = submission.MainTypeChanged || data is EstablishEntryViewModel entry && entry.Main.Type != entry.Tags.Type;
             submission.Results = await Task.WhenAll(parts.Select(async p =>
             {
                 if (mainWrite != null)
                 {
                     if (p == main) return await mainWrite;
-                    if (p.Operation == Operation.EstablishTags) await mainWrite;
+                    if (p.Operation == Operation.EstablishTags)
+                    {
+                        var mainResult = await mainWrite;
+                        if (mainTypeChanged && !mainResult.Successful)
+                            return new(p.Operation, null, "MAIN_FAILED", "主要信息未提交成功，暂未提交标签。");
+                    }
                 }
                 if (linkWrite != null)
                 {

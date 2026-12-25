@@ -7,6 +7,8 @@ namespace CnGalWebSite.DataModel.ViewModel.Tags;
 /// <summary>词条只能添加对应顶级标签下的子孙标签。组织对应「制作组」。</summary>
 public sealed class EntryTagOptions
 {
+    private static readonly List<TagTreeModel> EmptyTree = [];
+
     public TagTreeModel Root { get; }
     public List<TagTreeModel> Tree { get; }
     public HashSet<string> Names { get; } = [];
@@ -22,8 +24,8 @@ public sealed class EntryTagOptions
             EntryType.ProductionGroup => 4,
             _ => 0
         };
-        Root = rootId == 0 ? null : roots.FirstOrDefault(tag => tag.Id == rootId);
-        Tree = Root?.Children ?? [];
+        Root = rootId == 0 || roots == null ? null : roots.FirstOrDefault(tag => tag.Id == rootId);
+        Tree = Root?.Children ?? EmptyTree;
         CollectNames(Tree);
     }
 

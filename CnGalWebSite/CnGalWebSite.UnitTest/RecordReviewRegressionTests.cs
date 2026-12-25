@@ -14,6 +14,7 @@ using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.SDK.MainSite.Models;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
@@ -138,6 +139,61 @@ public class RecordReviewRegressionTests
         Assert.That(detail.AfterModel.Texts.Single().Informations.First().DisplayValue, Is.EqualTo("待审感想"));
         Assert.That(detail.BeforeModel.Texts.Count, Is.EqualTo(visible && !hidden ? 1 : 0));
         if (!visible || hidden) Assert.That(JsonConvert.SerializeObject(detail), Does.Not.Contain("已有感想"));
+    }
+
+    [TestCase(true, true, false, false)]
+    [TestCase(false, true, false, false)]
+    [TestCase(true, false, false, false)]
+    [TestCase(true, true, true, false)]
+    [TestCase(true, true, false, true)]
+    public async Task PlayedGameExamineDetailRespectsVisibilityAndHiddenEntry(
+        bool showGames, bool isPublic, bool gameHidden, bool entryHidden)
+    {
+        await using var db = Context();
+        var author = await db.Users.SingleAsync(u => u.Id == AuthorId);
+        author.IsShowGameRecord = showGames;
+        var viewer = new ApplicationUser { Id = "other-viewer", UserName = "other-viewer" };
+        var reviewer = new ApplicationUser { Id = "reviewer", UserName = "reviewer" };
+        db.Users.AddRange(viewer, reviewer);
+        db.Add(new Examine
+        {
+            Id = 199, ApplicationUserId = AuthorId, Operation = Operation.EditPlayedGameMain, IsPassed = true,
+            Context = """{"PlayImpressions":"我的游玩感想","ShowPublicly":true}""",
+            PlayedGame = new PlayedGame
+            {
+                Id = 75, ApplicationUserId = AuthorId, ShowPublicly = isPublic, IsHidden = gameHidden,
+                Entry = new Entry { Id = 42, Name = "隐藏或公开词条", DisplayName = "词条标题", IsHidden = entryHidden }
+            }
+        });
+        await db.SaveChangesAsync();
+
+        var publiclyVisible = showGames && isPublic && !gameHidden && !entryHidden;
+        var anonymous = await ApprovalServices(db, null, isAdmin: false).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+        var other = await ApprovalServices(db, viewer, isAdmin: false).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+        var self = await ApprovalServices(db, author, isAdmin: false).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+        var admin = await ApprovalServices(db, reviewer, isAdmin: true).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+
+        Assert.Multiple(() =>
+        {
+            if (publiclyVisible)
+            {
+                Assert.That(anonymous.Value?.PlayedGameEntryId, Is.EqualTo(42));
+                Assert.That(other.Value?.PlayedGameEntryId, Is.EqualTo(42));
+            }
+            else
+            {
+                Assert.That(anonymous.Result, Is.InstanceOf<NotFoundResult>());
+                Assert.That(other.Result, Is.InstanceOf<NotFoundResult>());
+            }
+
+            Assert.That(self.Value, Is.Not.Null);
+            Assert.That(self.Value!.PlayedGameEntryId, Is.EqualTo(entryHidden ? (int?)null : 42));
+            Assert.That(self.Value.ObjectName, Is.EqualTo(entryHidden ? "游玩记录" : "词条标题"));
+
+            Assert.That(admin.Value, Is.Not.Null);
+            Assert.That(admin.Value!.PlayedGameEntryId, Is.EqualTo(42));
+            Assert.That(admin.Value.ObjectName, Is.EqualTo("词条标题"));
+        });
     }
 
     private sealed class NoCaseDb(DbContextOptions<AppDbContext> options) : AppDbContext(options)
@@ -690,14 +746,16 @@ public class RecordReviewRegressionTests
         Assert.That(await db.Entries.Where(e => e.Id == entryId).Select(e => e.Booking.LotteryId).SingleAsync(), Is.EqualTo(expectedId));
     }
 
-    private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser actor)
+    private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser? actor, bool isAdmin = true)
     {
         var helper = DispatchProxy.Create<IAppHelper, ReviewApprovalProxy>();
         ((ReviewApprovalProxy)helper).Actor = actor;
+        var users = DispatchProxy.Create<IUserService, ReviewApprovalProxy>();
+        ((ReviewApprovalProxy)users).IsAdmin = isAdmin;
         return new(db, new Dictionary<Type, object>
         {
             [typeof(IAppHelper)] = helper,
-            [typeof(IUserService)] = DispatchProxy.Create<IUserService, ReviewApprovalProxy>(),
+            [typeof(IUserService)] = users,
             [typeof(IRankService)] = DispatchProxy.Create<IRankService, ReviewApprovalProxy>()
         });
     }
@@ -705,12 +763,15 @@ public class RecordReviewRegressionTests
 
 public class ReviewApprovalProxy : DispatchProxy
 {
-    public ApplicationUser Actor { get; set; } = null!;
+    public ApplicationUser? Actor { get; set; }
+    public bool IsAdmin { get; set; } = true;
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
     {
         "GetAPICurrentUserAsync" => Task.FromResult(Actor),
         "IsEntryLockedAsync" => Task.FromResult(false),
-        "CheckCurrentUserRole" => true,
+        "CheckCurrentUserRole" => IsAdmin,
+        "GetImagePath" => args![0] as string ?? "",
+        "GetJsonStringView" => args![0] as string ?? "",
         "UpdateUserIntegral" or "UpdateUserRanks" => Task.CompletedTask,
         _ => throw new InvalidOperationException("Unexpected approval dependency: " + method.Name)
     };

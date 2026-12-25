@@ -24,7 +24,10 @@ test('a modal listbox fits the larger visible space after scrolling and resizing
     const menu = {
         closest: selector => selector === '[data-cg-autocomplete]' ? field : null,
         dataset: {},
-        style: { setProperty(name, value) { this[name] = value; } }
+        style: {
+            setProperty(name, value) { this[name] = value; },
+            removeProperty(name) { delete this[name]; }
+        }
     };
     const lifetime = new AbortController();
     const controller = mount(menu, { signal: lifetime.signal });
@@ -43,12 +46,53 @@ test('a modal listbox fits the larger visible space after scrolling and resizing
     assert.equal(menu.dataset.placement, 'top');
     assert.equal(menu.style['--cg-autocomplete-space'], '100px');
 
+    // 极矮弹窗中两侧可见空间都不足，应回退为默认向下展开而不压扁菜单。
+    top = 124;
+    bottom = 188;
+    resize();
+    assert.equal(menu.dataset.placement, undefined);
+    assert.equal(menu.style['--cg-autocomplete-space'], undefined);
+
+    // 恢复足够空间后重新按较大可见空间定位。
+    top = 260;
+    bottom = 320;
+    resize();
+    assert.equal(menu.dataset.placement, 'top');
+    assert.equal(menu.style['--cg-autocomplete-space'], '160px');
+
     lifetime.abort();
     controller.dispose();
     assert.equal(observed.size, 0);
     top = 110;
     content.dispatchEvent(new Event('scroll'));
     assert.equal(menu.dataset.placement, 'top');
+});
+
+test('a modal scroll listener registers as passive', t => {
+    const originalObserver = globalThis.ResizeObserver;
+    t.after(() => { globalThis.ResizeObserver = originalObserver; });
+    globalThis.ResizeObserver = class {
+        observe() {}
+        disconnect() {}
+    };
+
+    let listenerOptions;
+    const content = {
+        getBoundingClientRect: () => ({ top: 0, bottom: 400 }),
+        addEventListener(type, _listener, options) { if (type === 'scroll') listenerOptions = options; }
+    };
+    const field = {
+        closest: selector => selector === '.cg-modal-content' ? content : null,
+        getBoundingClientRect: () => ({ top: 300, bottom: 340 })
+    };
+    const menu = {
+        closest: selector => selector === '[data-cg-autocomplete]' ? field : null,
+        dataset: {},
+        style: { setProperty() {}, removeProperty() {} }
+    };
+    const controller = mount(menu, { signal: new AbortController().signal });
+    assert.equal(listenerOptions?.passive, true);
+    controller.dispose();
 });
 
 test('a listbox outside a modal keeps its CSS placement', () => {

@@ -79,7 +79,8 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
                     {
                         var refresh = await EntryCommandService.GetEntryEditAsync(Id!.Value, Draft.Token, ReEditId, statesOnly);
                         return refresh.Data?.Form ?? throw new InvalidOperationException(refresh.Error?.Message ?? "无法刷新分区，请重试。");
-                    }, (data, batch) => EntryCommandService.SubmitEditAsync(new() { Data = data, Submission = batch }, Draft.Token));
+                    }, (data, batch) => EntryCommandService.SubmitEditAsync(new() { Data = data, Submission = batch }, Draft.Token),
+                    (working, baseline, op) => op == Operation.EstablishTags ? ValidateTags(working, baseline.Tags) : null);
                     Model.Data = await Sections.InitializeAsync();
                 }
                 else if (IsCreate) Model.Data = await Draft.RestoreAsync(result.Data.Data);
@@ -115,23 +116,23 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
 
     public Task DiscardDraft() => Draft.DiscardAsync();
 
+    private Result ValidateTags(EstablishEntryViewModel data, EditEntryTagViewModel? existingTags)
+    {
+        var options = new EntryTagOptions(Model?.MetaOptions.TagTreeItems ?? [], data.Main.Type);
+        var existing = existingTags?.Tags.Select(tag => tag.DisplayName) ?? [];
+        var invalid = options.Unavailable(data.Tags.Tags.Select(tag => tag.DisplayName).Except(existing));
+        if (invalid.Length == 0) return new() { Successful = true };
+        return new()
+        {
+            Error = options.Root == null
+                ? "未能加载当前类型的标签，请刷新页面后重试。"
+                : $"请移除或替换不属于「{options.Root.Title}」分类的新增标签「{string.Join("」、「", invalid)}」。"
+        };
+    }
+
     private async Task SubmitCoreAsync()
     {
         if (Model == null) return;
-
-        if (Sections?.Locked(Operation.EstablishTags) != true && Sections?.Conflict(Operation.EstablishTags) != true)
-        {
-            var options = new EntryTagOptions(Model.MetaOptions.TagTreeItems, Model.Data.Main.Type);
-            var existing = Model.Form?.Data.Tags.Tags.Select(tag => tag.DisplayName) ?? [];
-            var invalid = options.Unavailable(Model.Data.Tags.Tags.Select(tag => tag.DisplayName).Except(existing));
-            if (invalid.Length > 0)
-            {
-                ToastService.Show("标签校验失败", options.Root == null
-                    ? "未能加载当前类型的标签，请刷新页面后重试。"
-                    : $"请移除或替换不属于「{options.Root.Title}」分类的新增标签「{string.Join("」、「", invalid)}」。", "error");
-                return;
-            }
-        }
 
         if (Sections != null)
         {
@@ -140,6 +141,12 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
             return;
         }
         if (!IsCreate) return;
+        var tagValidation = ValidateTags(Model.Data, null);
+        if (!tagValidation.Successful)
+        {
+            ToastService.Show("标签校验失败", tagValidation.Error ?? "请检查标签填写是否正确", "error");
+            return;
+        }
         var validationResult = Model.Data.Validate();
         if (!validationResult.Successful)
         {

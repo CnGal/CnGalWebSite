@@ -49,15 +49,19 @@ public sealed class RecordChangeRow
     public static IReadOnlyList<RecordChangeGroup> Groups(RecordDiff diff) =>
         diff.Items.Where(item => item.Changed).GroupBy(item => item.Item.Group).Select(group =>
         {
-            var totals = group.CountBy(item => item.Item.Label).ToDictionary();
+            static string? MergeableRelationTitle(RecordDiffItem item) =>
+                item is { Change: RecordChangeKind.Added, Item.Kind: RecordPreviewKind.Relation, Item.Properties.Count: 0 }
+                    ? RelationTitle(item.Item) : null;
+
+            var totals = group.Where(item => MergeableRelationTitle(item) is null)
+                .CountBy(item => item.Item.Label).ToDictionary();
             var numbers = new Dictionary<string, int>();
             var rows = new List<RecordChangeRow>();
             List<RecordPreviewItem>? additions = null;
             foreach (var item in group)
             {
                 // 只合并相邻的同类新增关联，保留原顺序、重复项和每个对象的链接。
-                if (item is { Change: RecordChangeKind.Added, Item.Kind: RecordPreviewKind.Relation, Item.Properties.Count: 0 }
-                    && RelationTitle(item.Item) is { } title)
+                if (MergeableRelationTitle(item) is { } title)
                 {
                     if (additions is null || RelationTitle(additions[0]) != title)
                     {

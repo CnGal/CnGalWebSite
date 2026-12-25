@@ -185,24 +185,62 @@ public class EntryEditFailureTests
         var form = Form();
         form.Data.Main.Type = EntryType.Role;
         var calls = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var mainStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var imagesStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseMain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var fixture = new Fixture(async (request, token) =>
         {
             var name = request.RequestUri!.Segments.Last();
             calls.Enqueue(name);
-            if (name == "EditMain") await releaseMain.Task.WaitAsync(token);
+            if (name == "EditImages") imagesStarted.TrySetResult();
+            if (name == "EditMain")
+            {
+                mainStarted.TrySetResult();
+                await releaseMain.Task.WaitAsync(token);
+            }
             return Json(HttpStatusCode.OK, """{"successful":true,"outcome":"Pending"}""");
         });
         var batch = new EditSubmission(form.Mode, null, form.Sections,
-            new HashSet<Operation> { Operation.EstablishMain, Operation.EstablishTags, Operation.EstablishImages });
+            new HashSet<Operation> { Operation.EstablishMain, Operation.EstablishTags, Operation.EstablishImages },
+            mainTypeChanged: true);
         var submit = fixture.Command.SubmitEditAsync(new() { Data = form.Data, Submission = batch });
         try
         {
+            await Task.WhenAll(mainStarted.Task, imagesStarted.Task).WaitAsync(TimeSpan.FromSeconds(5));
             Assert.That(calls, Is.EquivalentTo(new[] { "EditMain", "EditImages" }));
         }
-        finally { releaseMain.SetResult(); }
+        finally { releaseMain.TrySetResult(); }
         Assert.That((await submit).Success, Is.True);
         Assert.That(calls.Last(), Is.EqualTo("EditTags"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task FailedMainSkipsTagsOnlyWhenMainTypeChanged(bool typeChanged)
+    {
+        var form = Form();
+        if (typeChanged) form.Data.Main.Type = EntryType.Role;
+        var calls = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var fixture = new Fixture((request, _) =>
+        {
+            var name = request.RequestUri!.Segments.Last();
+            calls.Enqueue(name);
+            return Task.FromResult(name == "EditMain"
+                ? Json(HttpStatusCode.OK, """{"successful":false,"code":"SECTION_LOCKED","error":"已锁定"}""")
+                : Json(HttpStatusCode.OK, """{"successful":true,"outcome":"Pending"}"""));
+        });
+        var batch = new EditSubmission(form.Mode, null, form.Sections,
+            new HashSet<Operation> { Operation.EstablishMain, Operation.EstablishTags, Operation.EstablishImages },
+            mainTypeChanged: typeChanged);
+        var result = await fixture.Command.SubmitEditAsync(new() { Data = form.Data, Submission = batch });
+        Assert.That(result.Success, Is.False);
+        var tagOutcome = batch.Results.Single(r => r.Operation == Operation.EstablishTags);
+        Assert.Multiple(() =>
+        {
+            Assert.That(calls.Contains("EditTags"), Is.EqualTo(!typeChanged));
+            Assert.That(tagOutcome.Successful, Is.EqualTo(!typeChanged));
+            if (typeChanged) Assert.That(tagOutcome.Code, Is.EqualTo("MAIN_FAILED"));
+        });
     }
 
     [Test]
@@ -305,12 +343,17 @@ public class EntryEditFailureTests
         Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo("v1"));
     }
 
-    [Test]
-    public async Task ConflictingTypeDoesNotSubmitTypeDependentSections()
+    [TestCase(Operation.EstablishMain)]
+    [TestCase(Operation.EstablishTags)]
+    public async Task ConflictingTypeOrTagsDoesNotSubmitTypeDependentSectionsAndSkipsTagValidation(Operation conflicted)
     {
-        var storage = new BrowserStorage { Saved = new() { Owner = "author", Mode = EditMode.Existing,
-            Revisions = { [Operation.EstablishMain] = "v0" },
-            Parts = new() { EstablishMain = new() { Id = 7536, Name = "local", Type = EntryType.Role } } } };
+        var saved = new SectionDraft { Owner = "author", Mode = EditMode.Existing };
+        saved.Revisions[conflicted] = "v0";
+        if (conflicted == Operation.EstablishMain)
+            saved.Parts.EstablishMain = new() { Id = 7536, Name = "local", Type = EntryType.Role };
+        else
+            saved.Parts.EstablishTags = new() { Id = 7536, Tags = [new() { DisplayName = "游戏标签" }] };
+        var storage = new BrowserStorage { Saved = saved };
         var toast = new CgToastService();
         EstablishEntryViewModel? working = null;
         await using var draft = new EditDraftController<EstablishEntryViewModel>("key", storage.Create(), toast,
@@ -318,19 +361,31 @@ public class EntryEditFailureTests
         var server = Form();
         server.Data.Main.Type = EntryType.Game;
         EditSubmission? sent = null;
+        var validated = new List<Operation>();
         var editor = new SectionEditor<EstablishEntryViewModel>(EditLayout.Entry, server, "author", draft, toast,
             _ => Task.FromResult(server), (_, batch) =>
             {
                 sent = batch;
                 return Task.FromResult(SdkResult<long>.Fail("TEST", "Observed"));
+            },
+            (_, _, op) =>
+            {
+                validated.Add(op);
+                return op == Operation.EstablishTags ? new Result { Error = "不应阻断被排除的标签分区" } : null;
             });
         await draft.InitializeAsync(async () => working = await editor.InitializeAsync());
-        working!.MainPage.Context = "independent edit";
+        working!.Main.Type = EntryType.Role;
+        working.MainPage.Context = "independent edit";
         await draft.SubmitAsync(async () => await editor.SubmitAsync());
-        Assert.That(sent!.Allowed, Does.Contain(Operation.EstablishMainPage)
-            .And.Not.Contain(Operation.EstablishMain).And.Not.Contain(Operation.EstablishAddInfor)
-            .And.Not.Contain(Operation.EstablishRelevances).And.Not.Contain(Operation.EstablishTags));
-        Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo("v0"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(sent, Is.Not.Null);
+            Assert.That(sent!.Allowed, Does.Contain(Operation.EstablishMainPage)
+                .And.Not.Contain(Operation.EstablishMain).And.Not.Contain(Operation.EstablishAddInfor)
+                .And.Not.Contain(Operation.EstablishRelevances).And.Not.Contain(Operation.EstablishTags));
+            Assert.That(validated, Does.Not.Contain(Operation.EstablishTags));
+            Assert.That(storage.Saved!.Revisions[conflicted], Is.EqualTo("v0"));
+        });
     }
 
     [TestCase("other")]

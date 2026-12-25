@@ -157,7 +157,7 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
                 template.Type != restored.Type)
             {
                 template.Type = restored.Type;
-                foreach (var dependent in new[] { Operation.EstablishAddInfor, Operation.EstablishRelevances })
+                foreach (var dependent in new[] { Operation.EstablishAddInfor, Operation.EstablishRelevances, Operation.EstablishTags })
                     if (states[dependent] == EditState.Normal && !response.Recovery.Targets.Contains(dependent))
                         layout[dependent].Set(form, await ProjectAsync(current, dependent));
             }
@@ -355,14 +355,18 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             if (pending != null) tagged.Tags = [.. baseline.Tags];
             if (resumedType.HasValue) tagged.Type = resumedType.Value;
             else if (access.States[layout.Main] == EditState.Preview)
+            {
+                using var scope = new RecordReadScope(work.Db);
                 await ReplayAsync(proposed, access.States.Pending(layout.Main));
+            }
         }
         var validation = await PrepareAsync(proposed, input);
         if (validation != null)
             return await HasConflictAsync() ? Changed() : validation;
         if (op == Operation.EstablishMain && current is Entry entry && proposed is Entry next && entry.Type != next.Type &&
             (access.States[Operation.EstablishAddInfor] == EditState.Locked ||
-             access.States[Operation.EstablishRelevances] == EditState.Locked)) return Locked();
+             access.States[Operation.EstablishRelevances] == EditState.Locked ||
+             access.States[Operation.EstablishTags] == EditState.Locked)) return Locked();
 
         var changes = Differences(current, proposed, false);
         if (!changes.Any(e => e.Value == op))

@@ -9,11 +9,12 @@ public sealed record SectionOutcome(Operation Operation, string? Outcome, string
 }
 
 public sealed class EditSubmission(EditMode mode, string? groupRevision, IReadOnlyList<EditSectionState> sections,
-    IReadOnlySet<Operation> allowed)
+    IReadOnlySet<Operation> allowed, bool mainTypeChanged = false)
 {
     public EditMode Mode { get; } = mode;
     public string? GroupRevision { get; } = groupRevision;
     public IReadOnlyList<EditSectionState> Sections { get; } = sections;
     public IReadOnlySet<Operation> Allowed { get; } = allowed;
+    public bool MainTypeChanged { get; } = mainTypeChanged;
     public IReadOnlyList<SectionOutcome> Results { get; internal set; } = [];
 }

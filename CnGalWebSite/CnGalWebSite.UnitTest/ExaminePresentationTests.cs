@@ -423,6 +423,11 @@ public class ExaminePresentationTests
         });
         var rows = RecordChangeRow.Groups(RecordDiffBuilder.Build(new(), after)).Single().Rows;
 
+        var beforeAndAfter = RecordChangeRow.Groups(RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(new() { Relevances = [new() { tag = new() { Id = 2, Name = "同名" } }] }),
+            ExaminePreviewMapper.FromPreData(new() { Relevances = [new() { tag = new() { Id = 1, Name = "同名" } }] })))
+            .Single().Rows;
+
         Assert.Multiple(() =>
         {
             Assert.That(rows.Select(row => row.Title), Is.EqualTo(new[] { "标签", "词条", "标签" }));
@@ -430,6 +435,7 @@ public class ExaminePresentationTests
             Assert.That(rows.Sum(row => row.PlaceCount), Is.EqualTo(3));
             Assert.That(rows[0].AddedRelations!.Select(item => item.Url),
                 Is.EqualTo(new[] { "/tags/index/1", "/tags/index/2" }));
+            Assert.That(beforeAndAfter.Select(row => row.Title), Is.EqualTo(new[] { "标签", "标签" }));
             Assert.That(RecordChangeRow.Groups(RecordDiffBuilder.Build(after, new())).Single().Rows, Has.Count.EqualTo(5));
             Assert.That(RecordChangeRow.Groups(RecordDiffBuilder.Build(null, after)).Single().Rows, Has.Count.EqualTo(5));
         });
