@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listcomments"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -26,9 +26,9 @@
                  DefaultSortDesc="true"
                  @ref="_dataTable">
         <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="Id" SortField="CommentSortField.Id" Value="item => item.Id" Width="80px" />
-        <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="时间" SortField="CommentSortField.CommentTime" Value="item => item.CommentTime">
+        <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="时间" SortField="CommentSortField.CommentTime" Value="item => item.CommentTime" Width="150px">
             <ChildContent Context="item">
-                @item.CommentTime.ToString("yyyy-MM-dd HH:mm")
+                <span class="admin-comment-time">@item.CommentTime.ToString("yyyy-MM-dd HH:mm")</span>
             </ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="用户" SortField="CommentSortField.UserName" Value="item => item.UserName">
@@ -44,15 +44,17 @@
         <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="目标" SortField="CommentSortField.ObjectName" Value="item => item.ObjectName">
             <ChildContent Context="item">
                 @{ var url = GetObjectUrl(item); }
-                <span class="admin-badge admin-badge--type">@GetObjectTypeName(item.Type)</span>
-                @if (url is not null)
-                {
-                    <a class="admin-comment-object" href="@url">@item.ObjectName</a>
-                }
-                else
-                {
-                    <span class="admin-comment-object">@item.ObjectName</span>
-                }
+                <div class="admin-comment-target">
+                    <span class="admin-badge @GetObjectTypeBadgeClass(item.Type)">@GetObjectTypeName(item.Type)</span>
+                    @if (url is not null)
+                    {
+                        <a class="admin-comment-object" href="@url">@item.ObjectName</a>
+                    }
+                    else
+                    {
+                        <span class="admin-comment-object admin-comment-object--plain">@item.ObjectName</span>
+                    }
+                </div>
             </ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="状态" SortField="CommentSortField.IsHidden" Value="item => item.IsHidden">
@@ -71,31 +73,15 @@
         <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="操作" Sortable="false" Width="140px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--up"
-                            title="增加权重"
-                            @onclick="() => EditPriority(item, true)">
-                        <CgMdiIcon Name="mdiArrowUpBold" aria-hidden="true" />
-                    </button>
-                    <button class="admin-action-btn admin-action-btn--down"
-                            title="降低权重"
-                            @onclick="() => EditPriority(item, false)">
-                        <CgMdiIcon Name="mdiArrowDownBold" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => EditPriority(item, true)" />
+                    <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => EditPriority(item, false)" />
                     @if (item.IsHidden)
                     {
-                        <button class="admin-action-btn admin-action-btn--show"
-                                title="显示评论"
-                                @onclick="() => ToggleHidden(item, false)">
-                            <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                        </button>
+                        <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示评论" OnClick="() => ToggleHidden(item, false)" />
                     }
                     else
                     {
-                        <button class="admin-action-btn admin-action-btn--hide"
-                                title="隐藏评论"
-                                @onclick="() => ToggleHidden(item, true)">
-                            <CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" />
-                        </button>
+                        <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏评论" OnClick="() => ToggleHidden(item, true)" />
                     }
                 </div>
             </ChildContent>
@@ -169,6 +155,19 @@
             _ => null
         };
     }
+
+    private static string GetObjectTypeBadgeClass(CommentType type) => type switch
+    {
+        CommentType.CommentEntries => "admin-badge--entry",
+        CommentType.CommentArticle => "admin-badge--article",
+        CommentType.CommentVideo => "admin-badge--video",
+        CommentType.CommentPeriphery => "admin-badge--periphery",
+        CommentType.CommentUser => "admin-badge--tag",
+        CommentType.CommentVote => "admin-badge--info",
+        CommentType.CommentLottery => "admin-badge--warning",
+        CommentType.ReplyComment => "admin-badge--neutral",
+        _ => "admin-badge--neutral"
+    };
 
     private static string GetObjectTypeName(CommentType type)
     {

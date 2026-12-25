@@ -1,4 +1,4 @@
-@inject IArticlePageQueryService PageQuery
+﻿@inject IArticlePageQueryService PageQuery
 @inject PageResponseState PageResponse
 @inject IAiContentPreferenceService AiContentPreference
 @page "/articles/index/{Id:long}"
@@ -73,14 +73,14 @@ else if (_model is not null)
                                PendingEdits="_model.PendingEdits" EditUrl="@($"/articles/edit/{Id}")" />
         }
 
-        <main class="article-main-content">
+        <div class="article-main-content">
             @if (!string.IsNullOrWhiteSpace(_model.MainPage))
             {
                 <div class="article-prose">
                     <CgHtmlContent Content="@_model.MainPage" />
                 </div>
             }
-        </main>
+        </div>
 
         <footer class="article-footer-related">
             <EntrySection Title="关联词条" Icon="mdiLinkVariant" Show="_model.RelatedEntries.Count > 0">

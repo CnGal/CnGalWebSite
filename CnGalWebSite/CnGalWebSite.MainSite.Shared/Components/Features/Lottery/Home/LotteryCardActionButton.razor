@@ -1,4 +1,4 @@
-@rendermode InteractiveServer
+﻿@rendermode InteractiveServer
 
 @inject ILotteryCommandService LotteryCommandService
 @inject ICgToastService ToastService
@@ -10,24 +10,17 @@
     {
         <CgProgressRing Size="sm" />
     }
-    else if (IsEnded)
+    else if (IsEnded || _hasParticipated)
     {
-        <CgButton Href="@($"/lotteries/index/{LotteryId}")" class="lottery-card-action-btn lottery-card-action-btn--outline">
-            <CgMdiIcon Name="mdiGiftOpenOutline" />
-            <span>查看抽奖</span>
-        </CgButton>
-    }
-    else if (_hasParticipated)
-    {
-        <CgButton Href="@($"/lotteries/index/{LotteryId}")" class="lottery-card-action-btn lottery-card-action-btn--outline">
-            <CgMdiIcon Name="mdiGiftOpenOutline" />
+        <CgButton Href="@($"/lotteries/index/{LotteryId}")" Variant="outline-primary" Size="lg" Pill="true" Class="lottery-card-action-btn">
+            <CgMdiIcon Name="mdiGiftOpenOutline" aria-hidden="true" />
             <span>查看抽奖</span>
         </CgButton>
     }
     else
     {
-        <CgButton Variant="primary" Async OnClick="HandleParticipateAsync" class="lottery-card-action-btn">
-            <CgMdiIcon Name="mdiGiftOutline" />
+        <CgButton Variant="primary" Size="lg" Pill="true" Async OnClick="HandleParticipateAsync" Class="lottery-card-action-btn">
+            <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
             <span>参与抽奖</span>
         </CgButton>
     }

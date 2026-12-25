@@ -1,4 +1,4 @@
-@page "/favoritefolders/index/{Id:long}"
+﻿@page "/favoritefolders/index/{Id:long}"
 
 @using CnGalWebSite.SDK.MainSite.Abstractions
 @using CnGalWebSite.SDK.MainSite.Models
@@ -29,10 +29,10 @@ else if (_model != null)
 
         <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="目录" />
 
-        <section class="cg-ff-layout cg-ff-layout--desktop" aria-label="桌面详情布局">
-            <main class="cg-ff-main-col">
+        <section class="cg-ff-layout cg-ff-layout--desktop" aria-label="详情布局">
+            <div class="cg-ff-main-col">
                 <FavoriteFolderObjectList Model="_model" />
-            </main>
+            </div>
             <aside class="cg-ff-side-col">
                 <FavoriteFolderInfoCard Model="_model" />
             </aside>
@@ -50,9 +50,9 @@ else if (_isError)
 else
 {
     <section class="cg-ff-loading" aria-label="加载中">
-        <div class="cg-ff-loading-block"></div>
-        <div class="cg-ff-loading-block cg-ff-loading-block--wide"></div>
-        <div class="cg-ff-loading-block"></div>
+        <CgSkeleton Height="140px" Radius="var(--cg-radius-lg)" />
+        <CgSkeleton Height="220px" Radius="var(--cg-radius-lg)" />
+        <CgSkeleton Height="140px" Radius="var(--cg-radius-lg)" />
     </section>
 }
 

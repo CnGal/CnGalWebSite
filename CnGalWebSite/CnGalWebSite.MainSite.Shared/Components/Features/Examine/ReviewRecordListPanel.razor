@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.DataModel.ViewModel.EditRecords
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.Core.Models
@@ -53,17 +53,11 @@
     <CgDataTableColumn TItem="UserReviewEditRecordOverviewModel" TSort="UserReviewEditRecordSortField" Title="操作" Sortable="false" Width="120px">
         <ChildContent Context="item">
             <div class="examine-actions">
-                <button class="examine-action-btn examine-action-btn--view" title="查看" @onclick="() => LookItem(item)">
-                    <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                </button>
+                <CgIconButton Icon="mdiEyeOutline" Variant="primary" AriaLabel="@($"查看审阅记录 {item.ExamineId}")" Title="查看" OnClick="() => LookItem(item)" />
                 @if (item.ReviewedTime == null)
                 {
-                    <button class="examine-action-btn examine-action-btn--approve" title="已读" @onclick="() => ReadItem(item, EditRecordReviewState.Reviewed)">
-                        <CgMdiIcon Name="mdiEmailOpenOutline" aria-hidden="true" />
-                    </button>
-                    <button class="examine-action-btn examine-action-btn--ignore" title="忽略" @onclick="() => ReadItem(item, EditRecordReviewState.Ignored)">
-                        <CgMdiIcon Name="mdiBellOffOutline" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiEmailOpenOutline" Variant="success" AriaLabel="标记已读" Title="已读" OnClick="() => ReadItem(item, EditRecordReviewState.Reviewed)" />
+                    <CgIconButton Icon="mdiBellOffOutline" Variant="warning" AriaLabel="忽略" Title="忽略" OnClick="() => ReadItem(item, EditRecordReviewState.Ignored)" />
                 }
             </div>
         </ChildContent>

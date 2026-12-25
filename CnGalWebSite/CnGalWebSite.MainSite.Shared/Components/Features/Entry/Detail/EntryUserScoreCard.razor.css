@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════ */
 .entry-user-score-card {
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-3);
     display: flex;
@@ -17,6 +17,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--cg-spacing-2);
 }
 
 .entry-user-score-card__user {
@@ -26,10 +27,16 @@
     text-decoration: none;
     color: inherit;
     min-width: 0;
+    border-radius: var(--cg-radius-sm);
 }
 
 .entry-user-score-card__user:hover .entry-user-score-card__name {
     color: var(--cg-color-primary);
+}
+
+.entry-user-score-card__user:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .entry-user-score-card__avatar {
@@ -65,25 +72,31 @@
 }
 
 .entry-user-score-card__stars {
-    display: flex;
-    gap: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
 }
 
 .entry-user-score-card__star {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    background: var(--cg-color-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cg-color-border);
+}
+
+.entry-user-score-card__star ::deep .cg-mdi-icon {
+    width: 15px;
+    height: 15px;
 }
 
 .entry-user-score-card__star--filled {
-    background: var(--cg-color-primary);
+    color: var(--cg-color-amber);
 }
 
 .entry-user-score-card__total-num {
     font-size: var(--cg-font-size-base);
     font-weight: var(--cg-font-weight-bold);
+    font-variant-numeric: tabular-nums;
     color: var(--cg-color-primary);
 }
 
@@ -95,10 +108,10 @@
 }
 
 .entry-user-score-card__dims span {
-    font-size: 0.65rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
-    background: var(--cg-color-bg);
-    padding: 1px var(--cg-spacing-1);
+    background: var(--cg-color-surface-subtle);
+    padding: 2px var(--cg-spacing-2);
     border-radius: var(--cg-radius-sm);
 }
 
@@ -164,9 +177,9 @@
         font-size: var(--cg-font-size-sm);
     }
 
-    .entry-user-score-card__star {
-        width: 12px;
-        height: 12px;
+    .entry-user-score-card__star ::deep .cg-mdi-icon {
+        width: 17px;
+        height: 17px;
     }
 
     .entry-user-score-card__total-num {

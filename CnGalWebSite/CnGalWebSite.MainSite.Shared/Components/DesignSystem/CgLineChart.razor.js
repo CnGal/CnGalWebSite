@@ -1,4 +1,4 @@
-import { createCanvasController } from '/_content/CnGalWebSite.MainSite.Shared/scripts/canvas-controller.js';
+﻿import { createCanvasController } from '/_content/CnGalWebSite.MainSite.Shared/scripts/canvas-controller.js';
 /**
  * Admin chart rendering using Canvas 2D API.
  * Renders a simple line chart with multiple series.
@@ -25,18 +25,19 @@ function render(canvas, labels, datasets, title) {
     ];
 
     // Layout
-    const padL = 60, padR = 20, padT = 40, padB = 50;
+    const padL = 60, padR = 20, padT = 16, padB = 50;
     const chartW = W - padL - padR;
     const chartH = H - padT - padB;
 
     const computedStyle = getComputedStyle(document.body);
+    const fontFamily = computedStyle.getPropertyValue('--cg-font-family').trim() || 'system-ui, sans-serif';
     const textColor = computedStyle.getPropertyValue('--cg-color-text-primary').trim() || '#0f172a';
     const textMuted = computedStyle.getPropertyValue('--cg-color-text-muted').trim() || '#64748b';
     const borderColor = computedStyle.getPropertyValue('--cg-color-border').trim() || '#e2e8f0';
 
     if (!labels || labels.length === 0 || !datasets || datasets.length === 0) {
         ctx.fillStyle = textMuted;
-        ctx.font = '14px Inter, sans-serif';
+        ctx.font = `14px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.fillText('暂无数据', W / 2, H / 2);
         return;
@@ -64,13 +65,7 @@ function render(canvas, labels, datasets, title) {
 
     // Background removed to be transparent so CSS surface color shines through
 
-    // Title
-    if (title) {
-        ctx.fillStyle = textColor;
-        ctx.font = 'bold 14px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(title, W / 2, 24);
-    }
+    // 标题由 DOM .cg-line-chart__title 渲染，避免画布内重复绘制
 
     // Grid lines
     const gridLines = 5;
@@ -86,7 +81,7 @@ function render(canvas, labels, datasets, title) {
 
     // Y-axis labels
     ctx.fillStyle = textMuted;
-    ctx.font = '11px Inter, sans-serif';
+    ctx.font = `11px ${fontFamily}`;
     ctx.textAlign = 'right';
     for (let i = 0; i <= gridLines; i++) {
         const y = padT + (chartH / gridLines) * i;
@@ -98,7 +93,7 @@ function render(canvas, labels, datasets, title) {
     const maxXLabels = 10;
     const step = Math.max(1, Math.floor(labels.length / maxXLabels));
     ctx.fillStyle = textMuted;
-    ctx.font = '10px Inter, sans-serif';
+    ctx.font = `10px ${fontFamily}`;
     ctx.textAlign = 'center';
     for (let i = 0; i < labels.length; i += step) {
         const x = padL + (chartW / (labels.length - 1 || 1)) * i;
@@ -145,7 +140,7 @@ function render(canvas, labels, datasets, title) {
     if (datasets.length > 1) {
         const legendY = H - 14;
         let legendX = padL;
-        ctx.font = '11px Inter, sans-serif';
+        ctx.font = `11px ${fontFamily}`;
         for (let si = 0; si < datasets.length; si++) {
             const color = colors[si % colors.length];
             ctx.fillStyle = color;

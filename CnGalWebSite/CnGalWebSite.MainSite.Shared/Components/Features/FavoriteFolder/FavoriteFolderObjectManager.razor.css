@@ -1,4 +1,4 @@
-.cg-ff-obj-manager {
+﻿.cg-ff-obj-manager {
     min-height: 200px;
 }
 
@@ -60,8 +60,8 @@
 }
 
 .cg-ff-obj-manager-item-type.type-video {
-    background-color: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-    color: var(--cg-color-warning);
+    background-color: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-ff-obj-manager-item-type.type-tag {
@@ -101,7 +101,7 @@
     padding: var(--cg-spacing-1);
     border-radius: var(--cg-radius-sm);
     color: var(--cg-color-text-muted);
-    transition: all var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     display: flex;
     align-items: center;
     flex-shrink: 0;
@@ -110,6 +110,11 @@
 .cg-ff-obj-manager-item-move:hover {
     color: var(--cg-color-success);
     background-color: color-mix(in oklab, var(--cg-color-success) 10%, transparent);
+}
+
+.cg-ff-obj-manager-item-move:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-ff-obj-manager-item-move ::deep .cg-mdi-icon {
@@ -124,7 +129,7 @@
     padding: var(--cg-spacing-1);
     border-radius: var(--cg-radius-sm);
     color: var(--cg-color-text-muted);
-    transition: all var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     display: flex;
     align-items: center;
     flex-shrink: 0;
@@ -133,6 +138,11 @@
 .cg-ff-obj-manager-item-delete:hover {
     color: var(--cg-color-error);
     background-color: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
+}
+
+.cg-ff-obj-manager-item-delete:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-ff-obj-manager-item-delete ::deep .cg-mdi-icon {

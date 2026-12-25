@@ -19,7 +19,7 @@
     background: color-mix(in oklab, var(--cg-color-surface) 92%, var(--cg-color-bg));
     text-decoration: none;
     color: var(--cg-color-text);
-    transition: var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     align-items: center;
     min-height: 44px;
 }
@@ -27,6 +27,11 @@
 .entry-role-item:hover {
     border-color: var(--cg-color-primary);
     background: color-mix(in oklab, var(--cg-color-primary) 12%, var(--cg-color-surface));
+}
+
+.entry-role-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .entry-role-avatar {

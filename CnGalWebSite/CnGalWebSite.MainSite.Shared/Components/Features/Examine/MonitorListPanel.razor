@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.DataModel.ViewModel.EditRecords
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.Core.Models
@@ -41,12 +41,8 @@
     <CgDataTableColumn TItem="UserMonitorOverviewModel" TSort="UserMonitorSortField" Title="操作" Sortable="false" Width="100px">
         <ChildContent Context="item">
             <div class="examine-actions">
-                <button class="examine-action-btn examine-action-btn--view" title="查看" @onclick="() => LookItem(item)">
-                    <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                </button>
-                <button class="examine-action-btn examine-action-btn--delete" title="取消关注" @onclick="() => DeleteItem(item)">
-                    <CgMdiIcon Name="mdiHeartOffOutline" aria-hidden="true" />
-                </button>
+                <CgIconButton Icon="mdiEyeOutline" Variant="primary" AriaLabel="@($"查看 {item.EntryName}")" Title="查看" OnClick="() => LookItem(item)" />
+                <CgIconButton Icon="mdiHeartOffOutline" Variant="danger" AriaLabel="@($"取消关注 {item.EntryName}")" Title="取消关注" OnClick="() => DeleteItem(item)" />
             </div>
         </ChildContent>
     </CgDataTableColumn>

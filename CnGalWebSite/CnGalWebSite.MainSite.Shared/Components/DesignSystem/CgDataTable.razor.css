@@ -5,8 +5,9 @@
 /* ── 容器 ── */
 .cg-datatable {
     background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-md);
+    box-shadow: var(--cg-shadow-sm);
     /* overflow: hidden; 已移除以避免下拉框被截断 */
 }
 
@@ -89,17 +90,23 @@
 }
 
 .cg-datatable__search-input {
-    padding: var(--cg-spacing-1) var(--cg-spacing-3) var(--cg-spacing-1) calc(var(--cg-spacing-2) + 22px);
-    border: 1px solid transparent;
-    border-radius: var(--cg-radius-xl, 1.5rem);
-    height: 36px;
+    padding: 0.35rem var(--cg-spacing-3) 0.35rem calc(var(--cg-spacing-2) + 22px);
+    border: 1px solid var(--cg-color-border-control);
+    border-radius: var(--cg-radius-full);
+    min-height: var(--cg-control-height-sm);
     font-size: var(--cg-font-size-sm);
     font-family: var(--cg-font-family);
     color: var(--cg-color-text);
-    background-color: color-mix(in oklab, var(--cg-color-border) 40%, var(--cg-color-surface));
-    outline: none;
-    width: 200px;
-    transition: all var(--cg-transition-fast);
+    background-color: var(--cg-color-surface-subtle);
+    width: 210px;
+    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+}
+
+@media (pointer: coarse) and (max-width: 767px) {
+    .cg-datatable__search-input {
+        font-size: max(1rem, 1em);
+        min-height: 2.5rem;
+    }
 }
 
 .cg-datatable__search-input::placeholder {
@@ -107,17 +114,20 @@
 }
 
 .cg-datatable__search-input:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 50%, transparent);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 55%, var(--cg-color-border-control));
 }
 
-.cg-datatable__search-input:focus {
+.cg-datatable__search-input:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
     border-color: var(--cg-color-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cg-color-primary) 15%, transparent);
+    background-color: var(--cg-color-surface);
 }
 
 /* ── 表格滚动区 ── */
 .cg-datatable__scroll {
     overflow-x: auto;
+    overscroll-behavior-x: contain;
 }
 
 /* ── 表格 ── */
@@ -126,6 +136,7 @@
     border-collapse: separate;
     border-spacing: 0;
     font-size: var(--cg-font-size-sm);
+    font-variant-numeric: tabular-nums;
 }
 
 /* ── 表头 ── */
@@ -138,7 +149,7 @@
     color: var(--cg-color-text-secondary);
     white-space: nowrap;
     letter-spacing: 0.03em;
-    border-bottom: 2px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border);
     background: var(--cg-color-section-bg);
     user-select: none;
 }
@@ -195,10 +206,8 @@
 }
 
 ::deep .cg-datatable__sort-icon {
-    width: 16px !important;
-    height: 16px !important;
     color: var(--cg-color-text-muted);
-    opacity: 0.35;
+    opacity: 0.45;
     transition: opacity var(--cg-transition-fast), color var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
@@ -221,7 +230,7 @@
     padding: var(--cg-spacing-3) var(--cg-spacing-3);
     text-align: left;
     vertical-align: middle;
-    border-bottom: 1px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
     color: var(--cg-color-text);
 }
 
@@ -313,7 +322,7 @@
 }
 
 /* ── 响应式 ── */
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .cg-datatable__toolbar {
         padding: var(--cg-spacing-3);
     }

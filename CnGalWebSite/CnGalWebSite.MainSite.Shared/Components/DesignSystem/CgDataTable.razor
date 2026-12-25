@@ -68,13 +68,15 @@
                                                 @if (EqualityComparer<TSort?>.Default.Equals(_sortField, col.SortField))
                                                 {
                                                     <CgMdiIcon Name="@(_sortDesc ? "mdiArrowDown" : "mdiArrowUp")"
-                                                               class="cg-datatable__sort-icon cg-datatable__sort-icon--active"
+                                                               Size="sm"
+                                                               Class="cg-datatable__sort-icon cg-datatable__sort-icon--active"
                                                                aria-hidden="true" />
                                                 }
                                                 else
                                                 {
                                                     <CgMdiIcon Name="mdiSwapVertical"
-                                                               class="cg-datatable__sort-icon"
+                                                               Size="sm"
+                                                               Class="cg-datatable__sort-icon"
                                                                aria-hidden="true" />
                                                 }
                                             </span>

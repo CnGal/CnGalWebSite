@@ -1,0 +1,95 @@
+﻿/* ── CgImageCardGrid — 统一相册图片网格编辑器（支持触摸与键盘可达） ── */
+
+.cg-image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_card-min-width, 200px)), 1fr));
+    gap: var(--cg-spacing-4);
+}
+
+.cg-image-card {
+    position: relative;
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
+    overflow: hidden;
+    background: var(--cg-color-surface);
+    display: flex;
+    flex-direction: column;
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
+    box-shadow: var(--cg-shadow-sm);
+}
+
+.cg-image-card:hover {
+    border-color: color-mix(in oklab, var(--cg-color-primary) 40%, var(--cg-color-border));
+    box-shadow: var(--cg-shadow-card-hover);
+    transform: translateY(-2px);
+}
+
+.cg-image-card__preview {
+    width: 100%;
+    aspect-ratio: var(--_preview-aspect, 16 / 9);
+    overflow: hidden;
+    background-color: var(--cg-color-surface-subtle);
+}
+
+.cg-image-card__preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--cg-transition-normal);
+}
+
+.cg-image-card:hover .cg-image-card__preview img {
+    transform: scale(1.03);
+}
+
+.cg-image-card__note {
+    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-secondary);
+    border-top: 1px solid var(--cg-color-border-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cg-image-card__actions {
+    position: absolute;
+    top: var(--cg-spacing-2);
+    right: var(--cg-spacing-2);
+    display: flex;
+    gap: var(--cg-spacing-1);
+    opacity: 0;
+    transition: opacity var(--cg-transition-fast);
+    z-index: 2;
+}
+
+/* 桌面悬停与键盘聚焦均显示操作按钮；触屏端始终常显 */
+.cg-image-card:hover .cg-image-card__actions,
+.cg-image-card:focus-within .cg-image-card__actions {
+    opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .cg-image-card__actions {
+        opacity: 1;
+    }
+}
+
+.cg-image-card__actions ::deep .cg-icon-btn {
+    background: var(--cg-color-surface-elevated);
+    border: 1px solid var(--cg-color-border-subtle);
+    box-shadow: var(--cg-shadow-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-image-card,
+    .cg-image-card__preview img {
+        transition: border-color var(--cg-transition-fast);
+    }
+
+    .cg-image-card:hover,
+    .cg-image-card:hover .cg-image-card__preview img {
+        transform: none;
+    }
+}

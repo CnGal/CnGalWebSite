@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.Core.Models
 @using CnGalWebSite.DataModel.ViewModel.Tags
 @page "/admin/listtags"
@@ -54,23 +54,11 @@
                             <div class="admin-actions">
                                 @if (item.IsHidden)
                                 {
-                                    <button type="button"
-                                            class="admin-action-btn admin-action-btn--show"
-                                            title="显示"
-                                            aria-label="显示标签"
-                                            @onclick="() => ToggleHidden(item, false)">
-                                        <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                                    </button>
+                                    <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示标签" Title="显示" OnClick="() => ToggleHidden(item, false)" />
                                 }
                                 else
                                 {
-                                    <button type="button"
-                                            class="admin-action-btn admin-action-btn--hide"
-                                            title="隐藏"
-                                            aria-label="隐藏标签"
-                                            @onclick="() => ToggleHidden(item, true)">
-                                        <CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" />
-                                    </button>
+                                    <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏标签" Title="隐藏" OnClick="() => ToggleHidden(item, true)" />
                                 }
                             </div>
                         </ChildContent>
@@ -127,14 +115,7 @@
                         <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="操作" Sortable="false" Width="80px">
                             <ChildContent Context="item">
                                 <div class="admin-actions">
-                                    <button type="button"
-                                            class="admin-action-btn admin-action-btn--delete"
-                                            title="移除 AI 标签规则"
-                                            aria-label="移除 AI 标签规则"
-                                            disabled="@_removingTagIds.Contains(item.TagId)"
-                                            @onclick="() => RemoveAiTagAsync(item)">
-                                        <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                                    </button>
+                                    <CgIconButton Icon="mdiDeleteOutline" Variant="danger" AriaLabel="移除 AI 标签规则" Disabled="@_removingTagIds.Contains(item.TagId)" OnClick="() => RemoveAiTagAsync(item)" />
                                 </div>
                             </ChildContent>
                         </CgDataTableColumn>

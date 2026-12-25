@@ -1,4 +1,4 @@
-<div class="cg-grid" style="--cg-grid-min: @MinWidth; --cg-grid-cols: @Columns;">
+﻿<div class="cg-grid @(Columns.HasValue ? "cg-grid--capped" : null)" style="@GridStyle">
     @ChildContent
 </div>
 
@@ -7,14 +7,18 @@
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// 列数（默认 2）
+    /// 可选最大列数限制；不传时按 MinWidth 自适应排布（能放一行优先排在同一行）。
     /// </summary>
     [Parameter]
-    public int Columns { get; set; } = 2;
+    public int? Columns { get; set; }
 
     /// <summary>
     /// 每列最小宽度（默认 260px）
     /// </summary>
     [Parameter]
     public string MinWidth { get; set; } = "260px";
+
+    private string GridStyle => Columns.HasValue
+        ? $"--cg-grid-min: {MinWidth}; --cg-grid-cols: {Columns.Value};"
+        : $"--cg-grid-min: {MinWidth};";
 }

@@ -5,7 +5,7 @@
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     overflow: hidden;
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     box-shadow: var(--cg-shadow-sm);
     text-decoration: none;
     color: inherit;
@@ -15,8 +15,15 @@
 }
 
 .revenue-card:hover {
+    transform: translateY(-2px);
     box-shadow: var(--cg-shadow-card-hover);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 40%, transparent);
+    border-color: var(--cg-color-primary-border);
+    text-decoration: none;
+}
+
+.revenue-card:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .revenue-card__rank {
@@ -24,12 +31,13 @@
     top: var(--cg-spacing-2);
     left: var(--cg-spacing-2);
     z-index: 2;
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     padding: 0.125rem var(--cg-spacing-2);
     border-radius: var(--cg-radius-full);
     font-weight: var(--cg-font-weight-bold);
     font-size: var(--cg-font-size-xs);
+    font-variant-numeric: tabular-nums;
     box-shadow: var(--cg-shadow-sm);
 }
 
@@ -38,18 +46,19 @@
     width: 100%;
     aspect-ratio: 460 / 215;
     overflow: hidden;
-    background: var(--cg-color-bg);
+    background: var(--cg-color-surface-subtle);
 }
 
 .revenue-card__image {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform var(--cg-transition-normal);
+    display: block;
+    transition: transform var(--cg-duration-slow) var(--cg-ease-out);
 }
 
 .revenue-card:hover .revenue-card__image {
-    transform: scale(1.05);
+    transform: scale(1.03);
 }
 
 .revenue-card__image-wrap::after {
@@ -58,8 +67,8 @@
     bottom: 0;
     left: 0;
     right: 0;
-    height: 40%;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.25), transparent);
+    height: 36%;
+    background: linear-gradient(to top, rgb(15 23 42 / 0.28), transparent);
     pointer-events: none;
 }
 
@@ -69,12 +78,11 @@
     bottom: var(--cg-spacing-1);
     left: var(--cg-spacing-1);
     z-index: 1;
-    background: rgba(0, 0, 0, 0.6);
-    color: #fff;
-    padding: 0.125rem var(--cg-spacing-1);
-    border-radius: var(--cg-radius-md);
-    font-size: 0.625rem;
-    backdrop-filter: blur(4px);
+    background: var(--cg-color-scrim);
+    color: var(--cg-color-on-dark);
+    padding: 0.125rem var(--cg-spacing-2);
+    border-radius: var(--cg-radius-sm);
+    font-size: var(--cg-font-size-xs);
     max-width: calc(100% - var(--cg-spacing-2));
     white-space: nowrap;
     overflow: hidden;
@@ -86,19 +94,20 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cg-spacing-1);
-    font-size: 0.6875rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-primary);
     font-weight: var(--cg-font-weight-semibold);
     margin-top: 0;
-    padding: 0.125rem var(--cg-spacing-2);
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+    padding: 0.15rem var(--cg-spacing-2);
+    background: var(--cg-color-primary-subtle);
+    border: 1px solid var(--cg-color-primary-border);
     border-radius: var(--cg-radius-full);
     width: fit-content;
 }
 
 ::deep .revenue-card__date .cg-mdi-icon {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
 }
 
 .revenue-card__body {
@@ -107,6 +116,7 @@
     min-width: 0;
     padding: var(--cg-spacing-2);
     gap: var(--cg-spacing-2);
+    flex: 1;
 }
 
 .revenue-card__name {
@@ -120,15 +130,22 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     line-height: 1.45;
+    transition: color var(--cg-transition-fast);
+}
+
+.revenue-card:hover .revenue-card__name {
+    color: var(--cg-color-primary);
 }
 
 .revenue-card__stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--cg-spacing-1) var(--cg-spacing-2);
-    background: var(--cg-color-bg);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     padding: var(--cg-spacing-2);
     border-radius: var(--cg-radius-md);
+    font-variant-numeric: tabular-nums;
 }
 
 .revenue-card__stat-item {
@@ -139,7 +156,7 @@
 }
 
 .revenue-card__stat-label {
-    font-size: 0.625rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
 }
 
@@ -165,9 +182,10 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--cg-spacing-1);
-    border-top: 1px dashed var(--cg-color-border);
+    border-top: 1px dashed var(--cg-color-border-subtle);
     padding-top: var(--cg-spacing-2);
     margin-top: auto;
+    font-variant-numeric: tabular-nums;
 }
 
 .revenue-card__main-stat {
@@ -182,12 +200,12 @@
     width: 16px;
     height: 16px;
     color: var(--cg-color-primary);
-    opacity: 0.8;
+    opacity: 0.85;
     flex-shrink: 0;
 }
 
 .revenue-card__main-stat-label {
-    font-size: 0.6875rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     flex-shrink: 0;
 }
@@ -217,24 +235,12 @@
 }
 
 @media (min-width: 768px) {
-    .revenue-card {
-        border-radius: var(--cg-radius-lg);
-    }
-
-    .revenue-card:hover {
-        transform: translateY(-3px);
-    }
-
     .revenue-card__rank {
         top: 0;
         left: 0;
         padding: var(--cg-spacing-1) var(--cg-spacing-3);
         border-radius: 0 0 var(--cg-radius-lg) 0;
-        font-size: var(--cg-font-size-lg);
-    }
-
-    .revenue-card__image-wrap {
-        aspect-ratio: 460 / 215;
+        font-size: var(--cg-font-size-md);
     }
 
     .revenue-card__publisher {
@@ -243,26 +249,18 @@
         bottom: auto;
         left: auto;
         padding: var(--cg-spacing-1) var(--cg-spacing-2);
-        font-size: var(--cg-font-size-xs);
         max-width: 60%;
         text-align: left;
     }
 
     .revenue-card__date {
-        font-size: var(--cg-font-size-xs);
         margin-top: auto;
-        padding: 0.25rem 0.625rem;
-    }
-
-    ::deep .revenue-card__date .cg-mdi-icon {
-        width: 14px;
-        height: 14px;
+        padding: 0.2rem 0.625rem;
     }
 
     .revenue-card__body {
         padding: var(--cg-spacing-4);
         gap: var(--cg-spacing-3);
-        flex: 1;
     }
 
     .revenue-card__name {
@@ -277,10 +275,6 @@
 
     .revenue-card__stat-item {
         gap: var(--cg-spacing-1);
-    }
-
-    .revenue-card__stat-label {
-        font-size: var(--cg-font-size-xs);
     }
 
     .revenue-card__stat-value,
@@ -301,12 +295,8 @@
     }
 
     ::deep .revenue-card__main-stat .cg-mdi-icon {
-        width: 20px;
-        height: 20px;
-    }
-
-    .revenue-card__main-stat-label {
-        font-size: var(--cg-font-size-xs);
+        width: 18px;
+        height: 18px;
     }
 
     .revenue-card__main-stat-value,
@@ -315,5 +305,12 @@
         font-size: var(--cg-font-size-sm);
         margin-left: auto;
         text-align: right;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .revenue-card:hover,
+    .revenue-card:hover .revenue-card__image {
+        transform: none;
     }
 }

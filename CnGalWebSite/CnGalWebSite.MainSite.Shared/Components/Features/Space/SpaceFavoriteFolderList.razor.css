@@ -1,4 +1,4 @@
-/* ══════════════════════════════════════════
+﻿/* ══════════════════════════════════════════
    Toolbar & Create button
    ══════════════════════════════════════════ */
 .favorite-toolbar {
@@ -11,6 +11,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cg-spacing-2);
+    min-height: 40px;
     padding: var(--cg-spacing-2) var(--cg-spacing-4);
     border-radius: var(--cg-radius-full);
     border: 1px solid var(--cg-color-primary);
@@ -20,15 +21,20 @@
     font-weight: var(--cg-font-weight-semibold);
     text-decoration: none;
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast), transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .favorite-create-btn:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
     border-color: var(--cg-color-primary-hover);
     color: var(--cg-color-primary-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px color-mix(in oklab, var(--cg-color-primary) 15%, transparent);
+    box-shadow: var(--cg-shadow-sm);
+}
+
+.favorite-create-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .favorite-create-btn ::deep .cg-mdi-icon {
@@ -75,7 +81,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: var(--cg-spacing-10);
+    padding: var(--cg-spacing-8);
+    background: var(--cg-color-surface);
+    border: 1px dashed var(--cg-color-border);
+    border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text-muted);
     gap: var(--cg-spacing-2);
 }
@@ -83,7 +92,7 @@
 .favorite-empty ::deep .favorite-empty-icon {
     width: 48px;
     height: 48px;
-    opacity: 0.4;
+    opacity: 0.45;
 }
 
 /* ══════════════════════════════════════════
@@ -93,20 +102,25 @@
     display: flex;
     flex-direction: column;
     background: var(--cg-color-surface);
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 40%, transparent);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     overflow: hidden;
     text-decoration: none;
     color: inherit;
     height: 100%;
     box-shadow: var(--cg-shadow-sm);
-    transition: all var(--cg-transition-normal);
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
 }
 
 .favorite-card:hover {
-    box-shadow: var(--cg-shadow-card-hover, 0 12px 24px -6px rgba(0, 0, 0, 0.1));
-    border-color: color-mix(in oklab, var(--cg-color-primary) 50%, transparent);
-    transform: translateY(-4px);
+    box-shadow: var(--cg-shadow-card-hover);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
+    transform: translateY(-2px);
+}
+
+.favorite-card:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 /* ── Cover ── */
@@ -114,14 +128,14 @@
     position: relative;
     aspect-ratio: 460 / 215;
     overflow: hidden;
-    background: var(--cg-color-bg);
+    background: var(--cg-color-surface-subtle);
 }
 
 .favorite-card-cover::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to bottom, transparent 60%, rgba(0, 0, 0, 0.15) 100%);
+    background: linear-gradient(to bottom, transparent 60%, rgb(0 0 0 / 0.15) 100%);
     pointer-events: none;
     z-index: 1;
     transition: opacity var(--cg-transition-normal);
@@ -140,7 +154,7 @@
 }
 
 .favorite-card:hover .favorite-card-cover img {
-    transform: scale(1.05) translateZ(0);
+    transform: scale(1.03);
 }
 
 /* Placeholder (no image) */
@@ -151,8 +165,8 @@
     width: 100%;
     height: 100%;
     background: linear-gradient(135deg,
-        color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-bg)),
-        color-mix(in oklab, var(--cg-color-secondary) 8%, var(--cg-color-bg)));
+        color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface-subtle)),
+        color-mix(in oklab, var(--cg-color-secondary) 10%, var(--cg-color-surface-subtle)));
 }
 
 .favorite-card-placeholder ::deep .cg-mdi-icon {
@@ -170,11 +184,11 @@
     z-index: 2;
     padding: 2px var(--cg-spacing-2);
     border-radius: var(--cg-radius-sm);
-    background-color: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(4px);
-    color: #fff;
+    background-color: rgb(0 0 0 / 0.72);
+    color: var(--cg-color-on-primary);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-medium);
+    font-variant-numeric: tabular-nums;
 }
 
 /* ── Body ── */
@@ -207,6 +221,7 @@
     margin: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     line-height: 1.45;
@@ -228,21 +243,35 @@
     border-radius: var(--cg-radius-full);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-medium);
-    background-color: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
 }
 
 .favorite-badge--private {
-    background-color: color-mix(in oklab, var(--cg-color-warning) 10%, transparent);
-    color: var(--cg-color-warning);
+    background-color: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
 }
 
 .favorite-badge--hidden {
-    background-color: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
-    color: var(--cg-color-error);
+    background-color: var(--cg-color-error-bg);
+    color: var(--cg-color-error-text);
 }
 
 .favorite-badge ::deep .cg-mdi-icon {
     width: 14px;
     height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .favorite-create-btn,
+    .favorite-card,
+    .favorite-card-cover img {
+        transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    }
+
+    .favorite-create-btn:hover,
+    .favorite-card:hover,
+    .favorite-card:hover .favorite-card-cover img {
+        transform: none;
+    }
 }

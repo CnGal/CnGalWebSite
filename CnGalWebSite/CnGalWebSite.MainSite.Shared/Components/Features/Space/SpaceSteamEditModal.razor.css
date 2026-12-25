@@ -1,4 +1,4 @@
-.space-steam-edit {
+﻿.space-steam-edit {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-4);
@@ -100,8 +100,9 @@
 .space-steam-edit__error {
     text-align: center;
     padding: var(--cg-spacing-6);
-    color: var(--cg-color-error);
-    background: color-mix(in srgb, var(--cg-color-error) 10%, transparent);
+    color: var(--cg-color-error-text);
+    background: var(--cg-color-error-bg);
+    border: 1px solid var(--cg-color-error-border);
     border-radius: var(--cg-radius-md);
     font-size: var(--cg-font-size-sm);
 }

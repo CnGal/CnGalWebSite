@@ -1,17 +1,20 @@
-.lottery-card {
+﻿.lottery-card {
     display: flex;
     flex-direction: column;
-    border-radius: var(--cg-radius-xl);
+    border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border-subtle);
     overflow: hidden;
     box-shadow: var(--cg-shadow-sm);
     text-decoration: none;
     color: inherit;
-    transition: box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
+    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
 .lottery-card:hover {
-    box-shadow: var(--cg-shadow-md);
+    border-color: var(--cg-color-primary-border);
+    box-shadow: var(--cg-shadow-card-hover);
+    transform: translateY(-2px);
 }
 
 @media (min-width: 768px) {
@@ -25,13 +28,13 @@
     width: 100%;
     aspect-ratio: 460 / 215;
     overflow: hidden;
-    background: color-mix(in oklab, var(--cg-color-bg) 90%, white);
+    background: var(--cg-color-surface-subtle);
     flex-shrink: 0;
 }
 
 @media (min-width: 768px) {
     .lottery-card-image-wrapper {
-        width: 250px;
+        width: 240px;
         aspect-ratio: auto;
     }
 }
@@ -47,11 +50,11 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform var(--cg-transition-normal);
+    transition: transform var(--cg-duration-slow) var(--cg-ease-out);
 }
 
 .lottery-card-image-wrapper:hover .lottery-card-image {
-    transform: scale(1.05);
+    transform: scale(1.03);
 }
 
 .lottery-card-body {
@@ -60,6 +63,7 @@
     flex-direction: column;
     padding: var(--cg-spacing-4);
     gap: var(--cg-spacing-3);
+    min-width: 0;
 }
 
 @media (min-width: 768px) {
@@ -77,8 +81,8 @@
 }
 
 .lottery-card-title-link:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
-    outline-offset: 2px;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .lottery-card-title-link:hover .lottery-card-title {
@@ -106,6 +110,7 @@
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text);
     font-weight: var(--cg-font-weight-medium);
+    font-variant-numeric: tabular-nums;
 }
 
 .lottery-card-meta-item {
@@ -132,7 +137,7 @@
     flex-direction: column;
     gap: var(--cg-spacing-4);
     margin-top: auto;
-    border-top: 1px solid var(--cg-color-border);
+    border-top: 1px solid var(--cg-color-border-subtle);
     padding-top: var(--cg-spacing-4);
 }
 
@@ -174,62 +179,23 @@
     }
 }
 
-::deep .lottery-card-action {
-    width: 100%;
-}
-
-@media (min-width: 768px) {
-    ::deep .lottery-card-action {
-        width: auto;
-    }
-}
-
+::deep .lottery-card-action,
 ::deep .lottery-card-btn {
-    border-radius: var(--cg-radius-full);
-    padding: 0 var(--cg-spacing-6);
-    min-height: 44px;
-    font-size: var(--cg-font-size-base);
-    text-decoration: none !important;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    cursor: pointer;
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-primary) !important;
-    background: transparent !important;
-    border: 1px solid var(--cg-color-primary) !important;
-    transition: all var(--cg-transition-fast);
     width: 100%;
 }
 
 @media (min-width: 768px) {
+    ::deep .lottery-card-action,
     ::deep .lottery-card-btn {
         width: auto;
-        display: inline-flex;
     }
-}
-
-::deep .lottery-card-btn--outline {
-    color: var(--cg-color-primary) !important;
-    background: transparent !important;
-    border: 1px solid var(--cg-color-primary) !important;
-}
-
-::deep .lottery-card-btn--outline:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent) !important;
-}
-
-::deep .lottery-card-btn .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
 }
 
 .lottery-card-steam-link {
     color: var(--cg-color-primary);
     font-weight: var(--cg-font-weight-semibold);
     text-decoration: none;
-    transition: color var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     padding: var(--cg-spacing-1) var(--cg-spacing-2);
     margin: calc(var(--cg-spacing-1) * -1) calc(var(--cg-spacing-2) * -1);
     border-radius: var(--cg-radius-sm);
@@ -238,38 +204,12 @@
 .lottery-card-steam-link:hover {
     color: var(--cg-color-primary-hover);
     text-decoration: underline;
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: var(--cg-color-primary-subtle);
 }
 
-.lottery-card-login-btn {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    border-radius: var(--cg-radius-full);
-    padding: 0 var(--cg-spacing-6);
-    min-height: 44px;
-    font-size: var(--cg-font-size-base);
-    color: var(--cg-color-on-primary);
-    background: var(--cg-color-primary);
-    text-decoration: none;
-    font-weight: var(--cg-font-weight-semibold);
-    transition: background var(--cg-transition-fast);
-    width: 100%;
-}
-
-@media (min-width: 768px) {
-    .lottery-card-login-btn {
-        width: auto;
-        display: inline-flex;
+@media (prefers-reduced-motion: reduce) {
+    .lottery-card:hover,
+    .lottery-card-image-wrapper:hover .lottery-card-image {
+        transform: none;
     }
-}
-
-.lottery-card-login-btn:hover {
-    background: var(--cg-color-primary-hover);
-}
-
-::deep .lottery-card-login-btn .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
 }

@@ -3,25 +3,10 @@
     flex-direction: column;
     gap: var(--cg-spacing-3);
     width: min(17rem, calc(100vw - 6rem));
-    max-height: 55vh;
+    max-height: 55dvh;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
-}
-
-@supports not (scrollbar-color: auto) {
-    .kanban-toolbox-panel {
-        scrollbar-width: auto;
-    }
-
-    .kanban-toolbox-panel::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .kanban-toolbox-panel::-webkit-scrollbar-thumb {
-        background-color: var(--cg-scrollbar-thumb);
-        border-radius: var(--cg-radius-full);
-    }
 }
 
 .kanban-toolbox-panel__actions {
@@ -53,8 +38,8 @@
 }
 
 .kanban-toolbox-panel__login:focus-visible {
-    outline: 3px solid var(--cg-color-focus-ring);
-    outline-offset: 3px;
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .kanban-toolbox-panel__login ::deep .cg-mdi-icon {
@@ -62,4 +47,15 @@
     height: 1.15rem;
     flex-shrink: 0;
     color: var(--cg-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kanban-toolbox-panel__login {
+        transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    }
+
+    .kanban-toolbox-panel__login:hover,
+    .kanban-toolbox-panel__login:focus-visible {
+        transform: none;
+    }
 }

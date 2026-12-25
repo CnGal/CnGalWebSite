@@ -7,7 +7,7 @@
     padding: var(--cg-spacing-1) var(--cg-spacing-3);
     position: sticky;
     top: calc(var(--cg-header-height) + var(--cg-spacing-1));
-    z-index: 5;
+    z-index: var(--cg-z-sticky);
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
@@ -60,8 +60,8 @@
 .diff-bar__counts ::deep [data-filter="unknown"] { --ink: var(--cg-color-warning); }
 .diff-bar__counts ::deep [data-filter] span { font-weight: bold; margin-right: .2em; }
 .diff-bar__counts ::deep [data-filter][aria-pressed="true"] {
-    background: color-mix(in srgb, var(--ink) 11%, transparent);
-    border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+    background: color-mix(in oklab, var(--ink) 11%, transparent);
+    border-color: color-mix(in oklab, var(--ink) 26%, transparent);
     font-weight: var(--cg-font-weight-semibold);
 }
 @container comparison (width < 1024px) {

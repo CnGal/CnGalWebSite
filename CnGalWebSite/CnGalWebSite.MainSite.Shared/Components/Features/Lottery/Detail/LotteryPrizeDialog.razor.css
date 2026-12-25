@@ -1,0 +1,34 @@
+﻿.lottery-prize-dialog__loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cg-spacing-3);
+    padding: var(--cg-spacing-8);
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+}
+
+.lottery-prize-dialog__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+}
+
+.lottery-prize-dialog__label {
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
+    color: var(--cg-color-text-muted);
+}
+
+.lottery-prize-dialog__value {
+    display: block;
+    font-family: var(--cg-font-mono);
+    font-size: var(--cg-font-size-lg);
+    color: var(--cg-color-text);
+    word-break: break-all;
+    padding: var(--cg-spacing-3);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-md);
+    user-select: all;
+}

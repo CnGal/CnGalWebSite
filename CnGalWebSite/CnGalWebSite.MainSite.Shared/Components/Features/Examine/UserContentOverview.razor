@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.ViewModel.Admin
+﻿@using CnGalWebSite.DataModel.ViewModel.Admin
 @using CnGalWebSite.DataModel.ViewModel.EditRecords
 @using CnGalWebSite.DataModel.ViewModel.Search
 @using CnGalWebSite.DataModel.ViewModel.Space
@@ -50,11 +50,11 @@ else if (_model != null)
                         <span class="user-content-card__time">@item.ApplyTime.ToString("yyyy-MM-dd HH:mm")</span>
                     </div>
                     <div class="user-content-card__actions">
-                        <button class="examine-action-btn examine-action-btn--approve" title="已读" @onclick="() => OnReviewItem(item, EditRecordReviewState.Reviewed)">
-                            <CgMdiIcon Name="mdiEmailOpenOutline" aria-hidden="true" />
+                        <button type="button" class="user-content-action user-content-action--approve" title="已读" aria-label="标记已读" @onclick="() => OnReviewItem(item, EditRecordReviewState.Reviewed)">
+                            <CgMdiIcon Name="mdiEmailOpenOutline" Size="18" aria-hidden="true" />
                         </button>
-                        <button class="examine-action-btn examine-action-btn--ignore" title="忽略" @onclick="() => OnReviewItem(item, EditRecordReviewState.Ignored)">
-                            <CgMdiIcon Name="mdiBellOffOutline" aria-hidden="true" />
+                        <button type="button" class="user-content-action user-content-action--ignore" title="忽略" aria-label="忽略" @onclick="() => OnReviewItem(item, EditRecordReviewState.Ignored)">
+                            <CgMdiIcon Name="mdiBellOffOutline" Size="18" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
@@ -90,9 +90,7 @@ else if (_model != null)
                         <span class="user-content-card__time">@item.ApplyTime.ToString("yyyy-MM-dd HH:mm")</span>
                     </div>
                     <div class="user-content-card__actions">
-                        <a class="examine-action-btn examine-action-btn--view" href="/examine?id=@item.Id" title="查看">
-                            <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                        </a>
+                        <CgIconButton Icon="mdiEyeOutline" Variant="primary" Href="@($"/examine?id={item.Id}")" AriaLabel="@($"查看待审核记录 {item.Id}")" Title="查看" />
                     </div>
                 </div>
             }

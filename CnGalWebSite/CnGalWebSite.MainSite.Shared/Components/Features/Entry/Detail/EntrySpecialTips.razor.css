@@ -1,4 +1,4 @@
-.entry-special-tips {
+﻿.entry-special-tips {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -14,13 +14,13 @@
 }
 
 .entry-tip--warning {
-    color: #9a3412;
-    border-color: #fdba74;
-    background: #fff7ed;
+    color: var(--cg-color-warning-text);
+    border-color: var(--cg-color-warning-border);
+    background: var(--cg-color-warning-bg);
 }
 
 .entry-tip--danger {
-    color: var(--cg-color-editor-error-text);
-    border-color: var(--cg-color-editor-error-border);
-    background: var(--cg-color-editor-error-bg);
+    color: var(--cg-color-error-text);
+    border-color: var(--cg-color-error-border);
+    background: var(--cg-color-error-bg);
 }

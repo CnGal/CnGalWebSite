@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -56,12 +56,10 @@
         <CgDataTableColumn TItem="QuestionnaireOverviewModel" TSort="QuestionnaireSortField" Title="操作" Sortable="false" Width="160px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--info" title="统计" @onclick="() => OnStatisticsAsync(item)"><CgMdiIcon Name="mdiChartBar" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--info" title="回答列表" @onclick="() => OnResponsesAsync(item)"><CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" /></button>
-                    <button class="admin-action-btn @(item.IsHidden ? "admin-action-btn--restore" : "admin-action-btn--delete")" title="@(item.IsHidden ? "显示" : "隐藏")" @onclick="() => OnToggleHideAsync(item)">
-                        <CgMdiIcon Name="@(item.IsHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditAsync(item)" />
+                    <CgIconButton Icon="mdiChartBar" Variant="primary" AriaLabel="统计" OnClick="() => OnStatisticsAsync(item)" />
+                    <CgIconButton Icon="mdiFormatListBulleted" Variant="primary" AriaLabel="回答列表" OnClick="() => OnResponsesAsync(item)" />
+                    <CgIconButton Icon="@(item.IsHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" Variant="@(item.IsHidden ? "success" : "danger")" AriaLabel="@(item.IsHidden ? "显示" : "隐藏")" OnClick="() => OnToggleHideAsync(item)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
@@ -136,7 +134,7 @@
         @if (_statsModel != null)
         {
             <CgFormSection Flat>
-                <dl class="admin-stats-grid">
+                <dl class="admin-dl-stats">
                     <div><dt>问卷名称</dt><dd>@_statsModel.QuestionnaireName</dd></div>
                     <div><dt>总回答数</dt><dd>@_statsModel.TotalResponses</dd></div>
                     <div><dt>已完成</dt><dd>@_statsModel.CompletedResponses</dd></div>
@@ -166,7 +164,7 @@
         @if (_responsesModel != null)
         {
             <CgFormSection Flat>
-                <div style="max-height: 60vh; overflow-y: auto;">
+                <div class="admin-scroll-body">
                     <table class="admin-mini-table">
                         <thead><tr><th>用户</th><th>状态</th><th>提交时间</th><th>进度</th></tr></thead>
                         <tbody>

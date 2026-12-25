@@ -1,5 +1,6 @@
-/* ══════════════════════════════════════════════════�?   SquareTagCard �?随机标签卡片
-   ══════════════════════════════════════════════════�?*/
+﻿/* ═══════════════════════════════════════════════════
+   SquareTagCard — 随机标签卡片（实体卡片，无假毛玻璃）
+   ═══════════════════════════════════════════════════ */
 
 .square-tag-card {
     position: relative;
@@ -7,11 +8,9 @@
     flex-direction: column;
     gap: var(--cg-spacing-3);
     padding: var(--cg-spacing-4);
-    border-radius: var(--cg-radius-xl);
+    border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
+    border: 1px solid var(--cg-color-border-subtle);
     box-shadow: var(--cg-shadow-sm);
     color: inherit;
     overflow: hidden;
@@ -23,12 +22,11 @@
     height: 100%;
 }
 
-/* 渐变发光背景 */
 .square-tag-card::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at top left, color-mix(in oklab, var(--cg-color-primary) 8%, transparent) 0%, transparent 70%);
+    background: radial-gradient(circle at top left, color-mix(in oklab, var(--cg-color-primary) 7%, transparent) 0%, transparent 70%);
     opacity: 0;
     transition: opacity var(--cg-transition-normal);
     z-index: -1;
@@ -36,9 +34,9 @@
 }
 
 .square-tag-card:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 30%, var(--cg-color-border));
+    border-color: var(--cg-color-primary-border);
     box-shadow: var(--cg-shadow-card-hover);
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     text-decoration: none;
 }
 
@@ -46,22 +44,24 @@
     opacity: 1;
 }
 
-/* ── Title link ── */
-
 .square-tag-card-title-link {
     text-decoration: none;
     color: inherit;
+    border-radius: var(--cg-radius-sm);
 }
 
 .square-tag-card-title-link:hover {
     text-decoration: none;
 }
 
-/* ── Title ── */
+.square-tag-card-title-link:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
 
 .square-tag-card-title {
     margin: 0;
-    font-size: var(--cg-font-size-base);
+    font-size: var(--cg-font-size-md);
     font-weight: var(--cg-font-weight-bold);
     display: flex;
     align-items: center;
@@ -81,8 +81,6 @@
     color: var(--cg-color-primary);
 }
 
-/* ── Entry thumbnails ── */
-
 .square-tag-entries {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -97,14 +95,18 @@
     aspect-ratio: 460 / 215;
     border-radius: var(--cg-radius-md);
     overflow: hidden;
-    background: var(--cg-color-bg);
-    border: 1px solid var(--cg-color-border);
-    transition: border-color var(--cg-transition-fast), transform var(--cg-transition-fast);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
+    transition: border-color var(--cg-transition-fast);
 }
 
 .square-tag-entry:hover {
     border-color: var(--cg-color-primary);
-    transform: scale(1.04);
+}
+
+.square-tag-entry:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .square-tag-entry img {
@@ -112,14 +114,13 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.5s ease-in-out;
+    transition: transform var(--cg-duration-slow) var(--cg-ease-out);
 }
 
 .square-tag-entry:hover img {
-    transform: scale(1.08);
+    transform: scale(1.04);
 }
 
-/* 角色 / Staff 使用 1:1 头像比例，一行放 4 �?*/
 .square-tag-entries--portrait {
     grid-template-columns: repeat(4, 1fr);
 }
@@ -127,11 +128,6 @@
 .square-tag-entry--portrait {
     aspect-ratio: 1 / 1;
 }
-
-
-
-
-/* ── More link ── */
 
 .square-tag-card-more {
     display: inline-flex;
@@ -141,12 +137,18 @@
     font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-text-muted);
     text-decoration: none;
+    border-radius: var(--cg-radius-sm);
     margin-top: auto;
     transition: color var(--cg-transition-fast), gap var(--cg-transition-fast);
 }
 
 .square-tag-card-more:hover {
     text-decoration: none;
+}
+
+.square-tag-card-more:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .square-tag-card:hover .square-tag-card-more {
@@ -157,4 +159,11 @@
 .square-tag-card-more ::deep .cg-mdi-icon {
     width: 0.9rem;
     height: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .square-tag-card:hover,
+    .square-tag-entry:hover img {
+        transform: none;
+    }
 }

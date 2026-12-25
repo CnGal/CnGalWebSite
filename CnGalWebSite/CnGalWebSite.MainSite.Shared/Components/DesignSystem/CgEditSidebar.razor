@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.ViewModel.Editing
+﻿@using CnGalWebSite.DataModel.ViewModel.Editing
 @using CnGalWebSite.MainSite.Shared.Services.Editing
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.DataModel.ViewModel.Articles
@@ -226,7 +226,7 @@
         }
         <div class="cg-edit-sidebar__actions">
             <CgButton Variant="primary" Disabled="@(IsSubmitting || _submitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="SubmitAsync">
-                @if ((IsSubmitting || _submitting) && ShowSpinner) { <span class="cg-spinner"></span> }
+                @if ((IsSubmitting || _submitting) && ShowSpinner) { <CgProgressRing Size="sm" Color="currentColor" /> }
                 <span>@(IsSubmitting || _submitting ? BusyText : SubmitText)</span>
             </CgButton>
             <CgButton Variant="outline" Disabled="@((IsSubmitting || _submitting) && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>

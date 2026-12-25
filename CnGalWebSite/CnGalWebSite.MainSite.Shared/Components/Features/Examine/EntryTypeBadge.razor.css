@@ -1,4 +1,4 @@
-.entry-type-badge {
+﻿.entry-type-badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -11,33 +11,33 @@
 }
 
 .entry-type-badge--game {
-    color: var(--cg-color-success);
-    background: color-mix(in srgb, var(--cg-color-success) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-success) 25%, transparent);
+    color: var(--cg-color-success-text);
+    background: var(--cg-color-success-bg);
+    border-color: var(--cg-color-success-border);
 }
 
 .entry-type-badge--group {
-    color: var(--cg-color-primary);
-    background: color-mix(in srgb, var(--cg-color-primary) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-primary) 25%, transparent);
+    color: var(--cg-color-info-text);
+    background: var(--cg-color-info-bg);
+    border-color: var(--cg-color-info-border);
 }
 
 .entry-type-badge--role {
-    color: var(--cg-color-warning);
-    background: color-mix(in srgb, var(--cg-color-warning) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-warning) 25%, transparent);
+    color: var(--cg-color-warning-text);
+    background: var(--cg-color-warning-bg);
+    border-color: var(--cg-color-warning-border);
 }
 
 .entry-type-badge--staff {
-    color: var(--cg-color-error);
-    background: color-mix(in srgb, var(--cg-color-error) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-error) 25%, transparent);
+    color: var(--cg-color-badge-tag-text);
+    background: var(--cg-color-badge-tag);
+    border-color: color-mix(in oklab, var(--cg-color-badge-tag-text) 24%, transparent);
 }
 
 .entry-type-badge--other {
     color: var(--cg-color-text-muted);
-    background: color-mix(in srgb, var(--cg-color-text-muted) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-text-muted) 25%, transparent);
+    background: var(--cg-color-surface-hover);
+    border-color: var(--cg-color-border-subtle);
 }
 
 ::deep .entry-type-badge__icon {

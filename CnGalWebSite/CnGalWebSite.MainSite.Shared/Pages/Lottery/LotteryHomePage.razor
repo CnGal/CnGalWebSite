@@ -1,4 +1,4 @@
-@page "/lotteries/home"
+﻿@page "/lotteries/home"
 @page "/lotteries"
 @inject ILotteryQueryService LotteryQueryService
 @inject PageResponseState PageResponse
@@ -55,9 +55,9 @@ else if (_cards is not null)
 else
 {
     <section class="lottery-home-loading" aria-label="加载中">
-        <div class="lottery-home-loading-block lottery-home-loading-block--wide"></div>
-        <div class="lottery-home-loading-block"></div>
-        <div class="lottery-home-loading-block"></div>
+        <CgSkeleton Height="220px" Radius="var(--cg-radius-lg)" />
+        <CgSkeleton Height="160px" Radius="var(--cg-radius-lg)" />
+        <CgSkeleton Height="160px" Radius="var(--cg-radius-lg)" />
     </section>
 }
 

@@ -1,4 +1,4 @@
-@using CnGalWebSite.Core.Models
+﻿@using CnGalWebSite.Core.Models
 @using CnGalWebSite.MainSite.Shared.Components.DesignSystem
 
 <div class="cg-audio-playlist">
@@ -24,7 +24,7 @@
                      data-url="@item.Url" data-name="@item.Name" data-thumbnail="@(item.Thumbnail ?? "")"
                      data-cg-action="audio-select" role="button" tabindex="0">
                     <div class="cg-audio-item-icon">
-                        <CgMdiIcon Icon="mdiPlayBox" />
+                        <CgMdiIcon Name="mdiPlayBox" aria-hidden="true" />
                     </div>
                     <div class="cg-audio-item-name">
                         @index. @item.Name

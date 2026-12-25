@@ -1,10 +1,10 @@
-@if (_hasPath)
+﻿@if (_hasPath)
 {
     <svg class="@CssClass"
-         style="@Style"
+         style="@ComputedStyle"
          viewBox="0 0 24 24"
          fill="currentColor"
-         @attributes="AdditionalAttributes">
+         @attributes="ForwardedAttributes">
         <path d="@_path" />
     </svg>
 }
@@ -14,11 +14,111 @@
     private string _path = string.Empty;
 
     [Parameter] public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 图标尺寸：支持预设（"xs" | "sm" | "md" | "lg" | "xl"）、纯像素数字（如 "18"）或任意 CSS 长度（如 "1.25rem"）。
+    /// </summary>
+    [Parameter] public string? Size { get; set; }
+
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Style { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
-    private string CssClass => string.IsNullOrWhiteSpace(Class) ? "cg-mdi-icon" : $"cg-mdi-icon {Class}";
+    private string CssClass
+    {
+        get
+        {
+            var cls = "cg-mdi-icon";
+            if (!string.IsNullOrWhiteSpace(Class))
+            {
+                cls += " " + Class.Trim();
+            }
+            if (AdditionalAttributes is not null &&
+                AdditionalAttributes.TryGetValue("class", out var extra) &&
+                extra?.ToString() is { Length: > 0 } extraText)
+            {
+                cls += " " + extraText.Trim();
+            }
+            return cls;
+        }
+    }
+
+    private string? ComputedStyle
+    {
+        get
+        {
+            var resolvedSize = ResolveSize(Size);
+            var extraStyle = AdditionalAttributes is not null &&
+                             AdditionalAttributes.TryGetValue("style", out var s)
+                ? s?.ToString()
+                : null;
+
+            var parts = new List<string>(3);
+            if (!string.IsNullOrEmpty(resolvedSize))
+            {
+                parts.Add($"--cg-icon-size: {resolvedSize}");
+            }
+            if (!string.IsNullOrWhiteSpace(Style))
+            {
+                parts.Add(Style.Trim().TrimEnd(';'));
+            }
+            if (!string.IsNullOrWhiteSpace(extraStyle))
+            {
+                parts.Add(extraStyle.Trim().TrimEnd(';'));
+            }
+
+            return parts.Count == 0 ? null : string.Join("; ", parts);
+        }
+    }
+
+    private IReadOnlyDictionary<string, object>? ForwardedAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || AdditionalAttributes.Count == 0)
+            {
+                return null;
+            }
+
+            if (!AdditionalAttributes.ContainsKey("class") && !AdditionalAttributes.ContainsKey("style"))
+            {
+                return AdditionalAttributes;
+            }
+
+            var filtered = new Dictionary<string, object>(AdditionalAttributes.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in AdditionalAttributes)
+            {
+                if (!string.Equals(pair.Key, "class", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(pair.Key, "style", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered[pair.Key] = pair.Value;
+                }
+            }
+
+            return filtered;
+        }
+    }
+
+    private static string? ResolveSize(string? size)
+    {
+        if (string.IsNullOrWhiteSpace(size))
+        {
+            return null;
+        }
+
+        var trimmed = size.Trim();
+        return trimmed.ToLowerInvariant() switch
+        {
+            "xs" => "0.875rem",
+            "sm" => "1rem",
+            "md" => "1.25rem",
+            "lg" => "1.5rem",
+            "xl" => "2rem",
+            _ => double.TryParse(trimmed, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _)
+                ? $"{trimmed}px"
+                : trimmed
+        };
+    }
 
     protected override void OnParametersSet()
     {

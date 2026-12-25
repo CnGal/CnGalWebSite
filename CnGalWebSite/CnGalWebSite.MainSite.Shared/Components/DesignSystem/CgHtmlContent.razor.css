@@ -59,15 +59,26 @@
     text-wrap: pretty;
 }
 
+.cg-html-content ::deep > :first-child {
+    margin-top: 0;
+}
+
+.cg-html-content ::deep > :last-child {
+    margin-bottom: 0;
+}
+
 /* ── 链接 ── */
 .cg-html-content ::deep a {
     color: var(--cg-color-link);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
 }
 
 .cg-html-content ::deep a:hover {
+    color: var(--cg-color-primary-hover);
     text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
 }
 
 /* ── 图片 ── */
@@ -154,30 +165,32 @@
 .cg-html-content ::deep .aspect-ratio {
     position: relative;
     width: 100%;
-    height: 0;
-    padding-bottom: 56%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--cg-radius-md);
 }
 
 .cg-html-content ::deep .aspect-ratio iframe {
     position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    left: 0;
-    top: 0;
+    border: 0;
 }
 
 /* ── 行内代码 ── */
 .cg-html-content ::deep code {
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-sm);
-    padding: 0.15em 0.4em;
-    font-size: 0.9em;
-    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    padding: 0.12em 0.4em;
+    font-size: 0.875em;
+    font-family: var(--cg-font-mono);
 }
 
 /* ── 代码块 ── */
 .cg-html-content ::deep pre {
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface-subtle);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
     padding: 1em 1.25em;
@@ -188,6 +201,7 @@
 
 .cg-html-content ::deep pre code {
     background: none;
+    border: none;
     border-radius: 0;
     padding: 0;
     font-size: 0.875em;
@@ -271,4 +285,37 @@
 .cg-html-content ::deep del {
     text-decoration: line-through;
     color: var(--cg-color-text-muted);
+}
+
+.cg-html-content ::deep kbd {
+    display: inline-block;
+    padding: 0.1em 0.45em;
+    font-family: var(--cg-font-mono);
+    font-size: 0.82em;
+    line-height: 1.4;
+    color: var(--cg-color-text);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border);
+    border-bottom-width: 2px;
+    border-radius: var(--cg-radius-sm);
+}
+
+.cg-html-content ::deep mark {
+    background: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
+    padding: 0.08em 0.25em;
+    border-radius: var(--cg-radius-sm);
+}
+
+.cg-html-content ::deep details {
+    margin: 1em 0;
+    padding: var(--cg-spacing-3) var(--cg-spacing-4);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-md);
+}
+
+.cg-html-content ::deep summary {
+    font-weight: var(--cg-font-weight-semibold);
+    cursor: pointer;
 }

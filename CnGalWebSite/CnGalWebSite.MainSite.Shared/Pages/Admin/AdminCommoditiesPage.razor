@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listcommodities"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -46,7 +46,7 @@
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="图片" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.Image))
-                            { <img src="@item.Image" alt="商品图片" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                            { <img src="@item.Image" alt="商品图片" class="admin-thumb" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="名称" SortField="CommoditySortField.Name" Value="item => item.Name" />
@@ -73,7 +73,7 @@
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditCommodityAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditCommodityAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -131,7 +131,7 @@
                     <CgDataTableColumn TItem="CommodityCodeOverviewModel" TSort="CommodityCodeSortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditCodeAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditCodeAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>

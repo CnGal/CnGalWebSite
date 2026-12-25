@@ -1,40 +1,42 @@
-/* ── 基础头衔徽章（文本类型） ── */
+﻿/* ── 基础头衔徽章（现代化柔色高对比度语义胶囊，明暗自适应且全档 ≥ 4.5:1） ── */
 .user-rank {
+    --_rank-color: var(--cg-color-primary);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.125rem 0.5rem;
+    padding: 0.125rem 0.55rem;
     border-radius: var(--cg-radius-full);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
-    color: #ffffff;
     white-space: nowrap;
     line-height: 1.5;
-    background-color: var(--cg-color-primary);
+    background-color: color-mix(in oklab, var(--_rank-color) 13%, var(--cg-color-surface));
+    border: 1px solid color-mix(in oklab, var(--_rank-color) 28%, transparent);
+    color: var(--_rank-color);
 }
 
 /* ── 等级头衔颜色（Lv10 → Lv0） ── */
-.user-rank.rank-lv10 { background-color: #F44336; }  /* Red */
-.user-rank.rank-lv9  { background-color: #E91E63; }  /* Pink */
-.user-rank.rank-lv8  { background-color: #9C27B0; }  /* Purple */
-.user-rank.rank-lv7  { background-color: #673AB7; }  /* Deep Purple */
-.user-rank.rank-lv6  { background-color: #3F51B5; }  /* Indigo */
-.user-rank.rank-lv5  { background-color: #2196F3; }  /* Blue */
-.user-rank.rank-lv4  { background-color: #03A9F4; }  /* Light Blue */
-.user-rank.rank-lv3  { background-color: #00BCD4; }  /* Cyan */
-.user-rank.rank-lv2  { background-color: #009688; }  /* Teal */
-.user-rank.rank-lv1  { background-color: #4CAF50; }  /* Green */
-.user-rank.rank-lv0  { background-color: #607D8B; }  /* Blue Grey */
+.user-rank.rank-lv10 { --_rank-color: var(--cg-rank-lv10); }
+.user-rank.rank-lv9  { --_rank-color: var(--cg-rank-lv9); }
+.user-rank.rank-lv8  { --_rank-color: var(--cg-rank-lv8); }
+.user-rank.rank-lv7  { --_rank-color: var(--cg-rank-lv7); }
+.user-rank.rank-lv6  { --_rank-color: var(--cg-rank-lv6); }
+.user-rank.rank-lv5  { --_rank-color: var(--cg-rank-lv5); }
+.user-rank.rank-lv4  { --_rank-color: var(--cg-rank-lv4); }
+.user-rank.rank-lv3  { --_rank-color: var(--cg-rank-lv3); }
+.user-rank.rank-lv2  { --_rank-color: var(--cg-rank-lv2); }
+.user-rank.rank-lv1  { --_rank-color: var(--cg-rank-lv1); }
+.user-rank.rank-lv0  { --_rank-color: var(--cg-rank-lv0); }
 
 /* ── 特殊角色头衔颜色 ── */
-.user-rank.rank-judges  { background-color: #0091EA; }  /* 评选者 */
-.user-rank.rank-editor  { background-color: #4CAF50; }  /* 编辑者 */
-.user-rank.rank-verify  { background-color: #BF360C; }  /* 已认证 */
+.user-rank.rank-judges { --_rank-color: var(--cg-rank-judges); }
+.user-rank.rank-editor { --_rank-color: var(--cg-rank-editor); }
+.user-rank.rank-verify { --_rank-color: var(--cg-rank-verify); }
 
 /* ── 旧版 Masa Blazor 兼容（自动生成的头衔可能使用 bg-* 类名） ── */
-.user-rank.bg-main     { background-color: #3976ef; }
-.user-rank.bg-primary  { background-color: #3976ef; }
-.user-rank.bg-success  { background-color: #16a34a; }
+.user-rank.bg-main,
+.user-rank.bg-primary { --_rank-color: var(--cg-color-primary); }
+.user-rank.bg-success { --_rank-color: var(--cg-color-success); }
 
 /* ── 图片徽章 ── */
 .cg-rank-badge-img {
@@ -42,4 +44,11 @@
     width: auto;
     display: inline-block;
     vertical-align: middle;
+}
+
+@media (forced-colors: active) {
+    .user-rank {
+        border-color: CanvasText;
+        color: CanvasText;
+    }
 }

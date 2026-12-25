@@ -1,4 +1,4 @@
-
+﻿
 /* ── 操作按钮区 ── */
 .lottery-awards-actions {
     display: flex;
@@ -12,8 +12,8 @@
     color: var(--cg-color-text-muted);
     padding: var(--cg-spacing-8) var(--cg-spacing-4);
     font-size: var(--cg-font-size-sm);
-    background: linear-gradient(135deg, var(--cg-color-section-bg) 0%, var(--cg-color-surface) 100%);
-    border: 2px dashed var(--cg-color-border);
+    background: var(--cg-color-surface-subtle);
+    border: 1px dashed var(--cg-color-border);
     border-radius: var(--cg-radius-md);
 }
 
@@ -109,7 +109,12 @@
     border: 1px solid var(--cg-color-border);
     background: var(--cg-color-surface);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.lottery-award-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .lottery-award-btn ::deep .cg-mdi-icon {
@@ -210,7 +215,7 @@
 }
 
 /* ── 响应式 ── */
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .lottery-award-card {
         flex-direction: column;
     }

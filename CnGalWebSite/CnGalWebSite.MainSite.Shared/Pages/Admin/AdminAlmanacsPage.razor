@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listalmanacs"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -47,14 +47,8 @@
         <CgDataTableColumn TItem="AlmanacOverviewModel" TSort="AlmanacSortField" Title="操作" Sortable="false" Width="100px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--up" title="编辑"
-                            @onclick="@(() => NavigationManager.NavigateTo($"/almanac/edit/{item.Id}"))">
-                        <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                    </button>
-                    <button class="admin-action-btn admin-action-btn--show" title="查看"
-                            @onclick="@(() => NavigationManager.NavigateTo($"/almanac/{item.Id}"))">
-                        <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="success" AriaLabel="编辑" OnClick="@(() => NavigationManager.NavigateTo($"/almanac/edit/{item.Id}"))" />
+                    <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="查看" OnClick="@(() => NavigationManager.NavigateTo($"/almanac/{item.Id}"))" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>

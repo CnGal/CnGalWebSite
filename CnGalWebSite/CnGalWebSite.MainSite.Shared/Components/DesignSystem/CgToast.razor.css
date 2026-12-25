@@ -1,11 +1,10 @@
-/* ── Toast container (stacks from bottom-right) ── */
+﻿/* ── Toast container (stacks from bottom-right in Top Layer) ── */
 .cg-toast-container {
     position: fixed;
     top: auto;
     right: var(--cg-spacing-6);
-    bottom: var(--cg-spacing-6);
+    bottom: calc(max(var(--cg-bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px)) + var(--cg-spacing-6));
     left: auto;
-    z-index: 2147483647;
     width: calc(100% - var(--cg-spacing-8));
     max-width: 400px;
     max-height: none;
@@ -15,7 +14,6 @@
     overflow: visible;
     background: transparent;
     color: inherit;
-
     display: flex;
     flex-direction: column-reverse;
     gap: var(--cg-spacing-3);
@@ -27,31 +25,31 @@
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-4) var(--cg-spacing-5);
-
-    background: var(--cg-color-surface);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    padding: var(--cg-spacing-3) var(--cg-spacing-4);
+    background: var(--cg-color-surface-elevated);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.03);
-
+    box-shadow: var(--cg-shadow-lg);
     font-family: var(--cg-font-family);
     color: var(--cg-color-text);
-    animation: cg-toast-slide-in 0.35s ease-out;
     pointer-events: auto;
 }
 
-/* ── Exit animation ── */
-.cg-toast--exit {
-    animation: cg-toast-slide-out 0.3s ease-in forwards;
+@media (prefers-reduced-motion: no-preference) {
+    .cg-toast {
+        animation: cg-toast-slide-in var(--cg-duration-normal) var(--cg-ease-out);
+    }
+
+    .cg-toast--exit {
+        animation: cg-toast-slide-out var(--cg-duration-fast) var(--cg-ease-standard) forwards;
+    }
 }
 
 /* ── Icon ── */
 ::deep .cg-toast__icon {
     flex-shrink: 0;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.375rem;
+    height: 1.375rem;
 }
 
 /* ── Content ── */
@@ -75,45 +73,48 @@
     line-height: 1.4;
 }
 
-/* ── Variant icon colors ── */
-.cg-toast--info ::deep .cg-toast__icon {
-    color: var(--cg-color-primary);
+.cg-toast__close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-sm);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
-.cg-toast--success ::deep .cg-toast__icon {
-    color: var(--cg-color-success);
+.cg-toast__close:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
 }
 
-.cg-toast--warning ::deep .cg-toast__icon {
-    color: var(--cg-color-warning);
+.cg-toast__close:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
 }
 
-.cg-toast--error ::deep .cg-toast__icon {
-    color: var(--cg-color-error);
-}
+/* ── Variant icon colors & accent strip ── */
+.cg-toast--info ::deep .cg-toast__icon { color: var(--cg-color-primary); }
+.cg-toast--success ::deep .cg-toast__icon { color: var(--cg-color-success); }
+.cg-toast--warning ::deep .cg-toast__icon { color: var(--cg-color-warning); }
+.cg-toast--error ::deep .cg-toast__icon { color: var(--cg-color-error); }
 
-/* ── Variant left accent ── */
-.cg-toast--info {
-    border-left: 3px solid var(--cg-color-primary);
-}
-
-.cg-toast--success {
-    border-left: 3px solid var(--cg-color-success);
-}
-
-.cg-toast--warning {
-    border-left: 3px solid var(--cg-color-warning);
-}
-
-.cg-toast--error {
-    border-left: 3px solid var(--cg-color-error);
-}
+.cg-toast--info { border-left: 3px solid var(--cg-color-primary); }
+.cg-toast--success { border-left: 3px solid var(--cg-color-success); }
+.cg-toast--warning { border-left: 3px solid var(--cg-color-warning); }
+.cg-toast--error { border-left: 3px solid var(--cg-color-error); }
 
 /* ── Slide-in animation (from bottom) ── */
 @keyframes cg-toast-slide-in {
     from {
         opacity: 0;
-        transform: translateY(-1rem);
+        transform: translateY(1rem);
     }
     to {
         opacity: 1;
@@ -133,11 +134,11 @@
     }
 }
 
-/* ── Mobile responsive ── */
-@media (max-width: 480px) {
+/* ── Mobile responsive（严格使用 640px 断点并避让底部导航栏） ── */
+@media (max-width: 639px) {
     .cg-toast-container {
         right: var(--cg-spacing-3);
-        bottom: var(--cg-spacing-3);
+        bottom: calc(max(var(--cg-bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px)) + var(--cg-spacing-3));
         max-width: none;
         width: calc(100% - var(--cg-spacing-6));
     }

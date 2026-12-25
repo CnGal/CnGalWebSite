@@ -1,4 +1,4 @@
-@* CgLineChart — 基于 Canvas 的折线图组件，通过 JS 模块渲染 *@
+﻿@* CgLineChart — 基于 Canvas 的折线图组件，通过 JS 模块渲染 *@
 @inject IJSRuntime JsRuntime
 @using Microsoft.JSInterop
 @using CnGalWebSite.MainSite.Shared.Components.DesignSystem
@@ -7,7 +7,10 @@
 <cg-owned @ref="_root" class="cg-line-chart @(IsExpanded ? "cg-line-chart--expanded" : "") @CssClass" style="@Style">
     @if (Chart.ErrorMessage is not null)
     {
-        <CgAlert>@Chart.ErrorMessage</CgAlert><button type="button" @onclick="Chart.RetryAsync">重试</button>
+        <CgAlert Variant="error">
+            @Chart.ErrorMessage
+            <CgButton Size="sm" Variant="secondary" OnClick="Chart.RetryAsync">重试</CgButton>
+        </CgAlert>
     }
 
     <div class="cg-line-chart__header">
@@ -20,13 +23,17 @@
                           Options="@_timeRangeOptions"
                           ClassName="cg-line-chart__select" />
             }
-            <button type="button" class="cg-line-chart__action-btn" @onclick="ToggleExpand" title="@(IsExpanded ? "还原宽度" : "横跨多列")">
-                <CgMdiIcon Name="@(IsExpanded ? "mdiFullscreenExit" : "mdiFullscreen")" aria-hidden="true" />
+            <button type="button"
+                    class="cg-line-chart__action-btn"
+                    @onclick="ToggleExpand"
+                    aria-label="@(IsExpanded ? "还原宽度" : "横跨多列")"
+                    title="@(IsExpanded ? "还原宽度" : "横跨多列")">
+                <CgMdiIcon Name="@(IsExpanded ? "mdiFullscreenExit" : "mdiFullscreen")" Size="md" aria-hidden="true" />
             </button>
         </div>
     </div>
     <div class="cg-line-chart__body">
-        <canvas @ref="_canvas" width="600" height="@Height" style="width: 100%; height: @(Height)px; max-height: @(Height)px;"></canvas>
+        <canvas @ref="_canvas" width="600" height="@Height" role="img" aria-label="@(string.IsNullOrWhiteSpace(Title) ? "折线图" : Title)" style="width: 100%; height: @(Height)px; max-height: @(Height)px;"></canvas>
     </div>
 </cg-owned>
 

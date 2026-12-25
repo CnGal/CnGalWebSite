@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listmessages"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -23,12 +23,12 @@
                  DefaultSortField="MessageSortField.Id"
                  DefaultSortDesc="true">
         <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="Id" SortField="MessageSortField.Id" Value="item => item.Id" Width="80px" />
-        <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="类型" SortField="MessageSortField.Type" Value="item => item.Type">
+        <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="类型" SortField="MessageSortField.Type" Value="item => item.Type" Width="120px">
             <ChildContent Context="item">
-                <span class="admin-badge">@item.Type</span>
+                <span class="admin-badge @GetMessageTypeBadgeClass(item.Type)">@item.Type.GetDisplayName()</span>
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="发送时间" SortField="MessageSortField.PostTime" Value="item => item.PostTime">
+        <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="发送时间" SortField="MessageSortField.PostTime" Value="item => item.PostTime" Width="150px">
             <ChildContent Context="item">@item.PostTime.ToString("yyyy-MM-dd HH:mm")</ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="标题" SortField="MessageSortField.Title" Value="item => item.Title" />
@@ -44,15 +44,12 @@
                 else { <span class="admin-badge admin-badge--no">未读</span> }
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="操作" Sortable="false" Width="50px">
+        <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="操作" Sortable="false" Width="72px">
             <ChildContent Context="item">
                 <div class="admin-actions">
                     @if (!string.IsNullOrWhiteSpace(item.Link))
                     {
-                        <button class="admin-action-btn admin-action-btn--show" title="查看"
-                                @onclick="() => NavigationManager.NavigateTo(item.Link)">
-                            <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                        </button>
+                        <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="查看" OnClick="() => NavigationManager.NavigateTo(item.Link)" />
                     }
                 </div>
             </ChildContent>
@@ -68,6 +65,17 @@
         var result = await AdminQueryService.GetMessagesAsync(parameter, _cts.Token);
         return result.Success && result.Data is not null ? new CgDataTableResult<MessageOverviewModel>(result.Data.Items.ToList(), result.Data.Total) : new CgDataTableResult<MessageOverviewModel>([], 0);
     }
+
+    private static string GetMessageTypeBadgeClass(MessageType type) => type switch
+    {
+        MessageType.ExaminePassed => "admin-badge--success",
+        MessageType.ExamineUnPassed => "admin-badge--fail",
+        MessageType.LotteryWinner => "admin-badge--warning",
+        MessageType.ArticleReply => "admin-badge--article",
+        MessageType.CommentReply => "admin-badge--info",
+        MessageType.SpaceReply => "admin-badge--tag",
+        _ => "admin-badge--neutral"
+    };
 
     public void Dispose()
     {

@@ -1,4 +1,4 @@
-@using CnGalWebSite.MainSite.Shared.Components.Features.Kanban
+﻿@using CnGalWebSite.MainSite.Shared.Components.Features.Kanban
 @using CnGalWebSite.MainSite.Shared.Services
 @inject NavigationManager NavigationManager
 @inject IMainSiteAuthRequestService AuthRequestService
@@ -16,6 +16,7 @@
                     title="@AiModeTooltip"
                     aria-label="@AiModeTooltip"
                     aria-haspopup="true"
+                    aria-expanded="false"
                     data-cg-action="ai-menu-toggle">
                 <CgAiModeIcon Mode="AiContentPreference.Mode" Dynamic="true" />
                 <span class="floating-action-toolbar__label">AI 作品</span>
@@ -49,7 +50,9 @@
         <button class="floating-action-toolbar__button"
                 type="button"
                 aria-label="社区交流"
-                aria-haspopup="true">
+                aria-haspopup="true"
+                aria-expanded="false"
+                data-cg-action="fab-panel-toggle">
             <CgMdiIcon Name="mdiLink" aria-hidden="true" />
             <span class="floating-action-toolbar__label">社区</span>
         </button>
@@ -66,7 +69,9 @@
         <button class="floating-action-toolbar__button"
                 type="button"
                 aria-label="工具箱"
-                aria-haspopup="true">
+                aria-haspopup="true"
+                aria-expanded="false"
+                data-cg-action="fab-panel-toggle">
             <CgMdiIcon Name="mdiWrenchOutline" aria-hidden="true" />
             <span class="floating-action-toolbar__label">工具</span>
         </button>

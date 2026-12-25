@@ -1,4 +1,4 @@
-.admin-index-page {
+﻿.admin-index-page {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-4);
@@ -18,13 +18,13 @@
 
 .admin-stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
     gap: var(--cg-spacing-4);
 }
 
 .server-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
     gap: var(--cg-spacing-4);
 }
 
@@ -57,7 +57,7 @@
 
 .server-card-props {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
     gap: var(--cg-spacing-3);
 }
 
@@ -88,7 +88,7 @@
 }
 
 .text-error {
-    color: var(--cg-color-error, #ef4444);
+    color: var(--cg-color-error);
 }
 
 .hardware-metrics {
@@ -137,7 +137,13 @@
 }
 
 .metric-bar-fill.metric-critical {
-    background-color: var(--cg-color-error, #ef4444);
+    background-color: var(--cg-color-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .metric-bar-fill {
+        transition: none;
+    }
 }
 
 /* 刷新时间显示 */

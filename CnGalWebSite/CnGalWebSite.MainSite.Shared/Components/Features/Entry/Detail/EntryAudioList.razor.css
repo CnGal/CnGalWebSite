@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryAudioList — mobile-first
    ═══════════════════════════════════════════════ */
 .cg-audio-playlist {
@@ -38,7 +38,7 @@
 .cg-audio-title-bar {
     width: 3px;
     height: 1rem;
-    background-color: var(--cg-color-primary, #b71c1c);
+    background-color: var(--cg-color-primary);
     border-radius: var(--cg-radius-full);
     flex-shrink: 0;
 }
@@ -71,7 +71,13 @@
 }
 
 .cg-audio-item:hover, .cg-audio-item.active {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 5%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+}
+
+.cg-audio-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: -2px;
+    border-radius: var(--cg-radius-sm);
 }
 
 .cg-audio-item-icon {
@@ -105,24 +111,30 @@
 }
 
 .cg-audio-item-duration {
-    font-size: 0.75rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
-    font-family: monospace;
+    font-family: var(--cg-font-mono);
+    font-variant-numeric: tabular-nums;
     flex-shrink: 0;
 }
 
 .cg-audio-player-wrapper {
     margin-top: 0.4rem;
     overflow: hidden;
-    background: color-mix(in oklab, var(--cg-color-surface) 95%, black);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-full);
 }
 
 .cg-audio-player {
     width: 100%;
     display: block;
-    outline: none;
     height: 36px;
+}
+
+.cg-audio-player:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: -2px;
 }
 
 /* ── Tablet (≥ 768px) ── */

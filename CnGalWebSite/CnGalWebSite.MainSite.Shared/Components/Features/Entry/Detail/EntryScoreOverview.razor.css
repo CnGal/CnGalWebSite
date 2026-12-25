@@ -39,8 +39,9 @@
     flex-direction: column;
     gap: var(--cg-spacing-4);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
+    box-shadow: var(--cg-shadow-sm);
     padding: var(--cg-spacing-4);
     margin-bottom: var(--cg-spacing-4);
 }
@@ -98,8 +99,9 @@
 }
 
 .entry-score-dim__fill {
+    width: var(--_bar-pct, 0%);
     height: 100%;
-    background: linear-gradient(90deg, var(--cg-color-primary), var(--cg-color-primary-hover));
+    background: linear-gradient(90deg, var(--cg-color-primary-solid), var(--cg-color-primary));
     border-radius: var(--cg-radius-full);
     transition: width var(--cg-transition-normal);
 }

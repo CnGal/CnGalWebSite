@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════════
    AiContentPreferenceMenu — AI 作品展示弹出菜单项
    风格与 ToolboxDialogHost 完全对齐
    ═══════════════════════════════════════════════════ */
@@ -38,8 +38,8 @@
 }
 
 .ai-content-menu__item:focus-visible {
-    outline: 3px solid var(--cg-color-focus-ring);
-    outline-offset: 2px;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .ai-content-menu__item--selected {
@@ -70,4 +70,11 @@
 
 .ai-content-menu__item--selected ::deep .ai-content-menu__check {
     opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-content-menu__item:hover,
+    .ai-content-menu__item:focus-visible {
+        transform: none;
+    }
 }

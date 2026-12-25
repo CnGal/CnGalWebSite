@@ -1,18 +1,12 @@
-.admin-stat-card {
+﻿.admin-stat-card {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-4);
     padding: var(--cg-spacing-5);
     background: var(--cg-color-surface);
-    border: 1px solid transparent;
+    border: 1px solid var(--cg-color-border-subtle);
     box-shadow: var(--cg-shadow-sm);
     border-radius: var(--cg-radius-lg);
-    transition: all var(--cg-transition-normal);
-}
-
-.admin-stat-card:hover {
-    box-shadow: var(--cg-shadow-card-hover);
-    transform: translateY(-4px);
 }
 
 .admin-stat-card__icon {
@@ -22,7 +16,7 @@
     width: 48px;
     height: 48px;
     border-radius: var(--cg-radius-md);
-    background: color-mix(in srgb, var(--_accent) 12%, transparent);
+    background: color-mix(in oklab, var(--_accent) 12%, transparent);
     color: var(--_accent);
     flex-shrink: 0;
 }

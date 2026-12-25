@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/manageexpo"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -47,13 +47,13 @@
                     <CgDataTableColumn TItem="ExpoActivityOverviewModel" TSort="ExpoActivitySortField" Title="前景图" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.ForegroundImage))
-                            { <img src="@item.ForegroundImage" alt="前景图" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                            { <img src="@item.ForegroundImage" alt="前景图" class="admin-thumb" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="ExpoActivityOverviewModel" TSort="ExpoActivitySortField" Title="背景图" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.BackgroundImage))
-                            { <img src="@item.BackgroundImage" alt="背景图" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                            { <img src="@item.BackgroundImage" alt="背景图" class="admin-thumb" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="ExpoActivityOverviewModel" TSort="ExpoActivitySortField" Title="优先级" SortField="ExpoActivitySortField.Priority" Value="item => item.Priority" Width="80px" />
@@ -72,7 +72,7 @@
                     <CgDataTableColumn TItem="ExpoActivityOverviewModel" TSort="ExpoActivitySortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button type="button" class="admin-action-btn admin-action-btn--edit" title="编辑" aria-label="编辑活动" @onclick="() => OnEditActivityAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑活动" Title="编辑" OnClick="() => OnEditActivityAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -102,7 +102,7 @@
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="图片" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.Image))
-                            { <img src="@item.Image" alt="票根图片" style="width: 32px; height: 32px; object-fit: contain;" /> }
+                            { <img src="@item.Image" alt="票根图片" class="admin-thumb admin-thumb--contain" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="状态" SortField="ExpoTicketSortField.Hidden" Value="item => item.Hidden">
@@ -119,8 +119,8 @@
                     <CgDataTableColumn TItem="ExpoTicketOverviewModel" TSort="ExpoTicketSortField" Title="操作" Sortable="false" Width="96px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button type="button" class="admin-action-btn admin-action-btn--link" title="分享链接" aria-label="查看票根分享链接" @onclick="() => OnShowTicketShareLinkAsync(item)"><CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" /></button>
-                                <button type="button" class="admin-action-btn admin-action-btn--edit" title="编辑" aria-label="编辑票根" @onclick="() => OnEditTicketAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiLinkVariant" Variant="primary" AriaLabel="查看票根分享链接" Title="分享链接" OnClick="() => OnShowTicketShareLinkAsync(item)" />
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑票根" Title="编辑" OnClick="() => OnEditTicketAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -217,21 +217,8 @@
                                             </td>
                                             <td>
                                                 <div class="admin-actions">
-                                                    <button type="button"
-                                                            class="admin-action-btn admin-action-btn--link"
-                                                            title="分享链接"
-                                                            aria-label="查看票根分享链接"
-                                                            @onclick="() => OnShowActivityTicketShareLinkAsync(ticket)">
-                                                        <CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" />
-                                                    </button>
-                                                    <button type="button"
-                                                            class="admin-action-btn @(ticket.Hidden ? "admin-action-btn--show" : "admin-action-btn--hide")"
-                                                            title="@(ticket.Hidden ? "显示票根" : "隐藏票根")"
-                                                            aria-label="@(ticket.Hidden ? "显示票根" : "隐藏票根")"
-                                                            disabled="@isToggling"
-                                                            @onclick="() => ToggleActivityTicketVisibilityAsync(ticket)">
-                                                        <CgMdiIcon Name="@(ticket.Hidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" aria-hidden="true" />
-                                                    </button>
+                                                    <CgIconButton Icon="mdiLinkVariant" Variant="primary" AriaLabel="查看票根分享链接" Title="分享链接" OnClick="() => OnShowActivityTicketShareLinkAsync(ticket)" />
+                                                    <CgIconButton Icon="@(ticket.Hidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" Variant="@(ticket.Hidden ? "warning" : "danger")" AriaLabel="@(ticket.Hidden ? "显示票根" : "隐藏票根")" Disabled="@isToggling" OnClick="() => ToggleActivityTicketVisibilityAsync(ticket)" />
                                                 </div>
                                             </td>
                                         </tr>

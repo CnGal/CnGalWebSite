@@ -1,4 +1,4 @@
-/* ── KanbanButtonGroup — floating action button group ── */
+﻿/* ── KanbanButtonGroup — floating action button group ── */
 
 .kanban-button-group {
     position: absolute;
@@ -17,14 +17,14 @@
     justify-content: center;
     width: var(--cg-kanban-button-size, 3rem);
     height: var(--cg-kanban-button-size, 3rem);
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 70%, transparent);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-full);
     padding: 0;
-    background: color-mix(in oklab, var(--cg-color-surface) 92%, transparent);
+    background: var(--cg-color-surface-glass);
     color: var(--cg-color-text);
     box-shadow: var(--cg-shadow-md);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
     cursor: pointer;
     pointer-events: auto;
     transition:
@@ -45,8 +45,8 @@
 }
 
 .kanban-action-btn:focus-visible {
-    outline: 3px solid var(--cg-color-focus-ring);
-    outline-offset: 3px;
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .kanban-action-btn ::deep .cg-mdi-icon {
@@ -70,17 +70,10 @@
 .kanban-button-group ::deep .cg-popup-menu-panel {
     min-width: 280px;
     max-width: min(320px, calc(100vw - 5rem));
-    max-height: 60vh;
+    max-height: 60dvh;
     overflow-y: auto;
-}
-
-.kanban-button-group ::deep .cg-popup-menu-panel::-webkit-scrollbar {
-    width: 4px;
-}
-
-.kanban-button-group ::deep .cg-popup-menu-panel::-webkit-scrollbar-thumb {
-    background-color: var(--cg-color-border);
-    border-radius: var(--cg-radius-full);
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
 /* ── AI 设置首次引导气泡 ── */
@@ -145,6 +138,11 @@
     color: var(--cg-color-text);
 }
 
+.kanban-ai-guide__close:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 .kanban-ai-guide__close ::deep .cg-mdi-icon {
     width: 0.85rem;
     height: 0.85rem;
@@ -172,4 +170,18 @@
     width: 1.15rem;
     height: 1.15rem;
     color: var(--cg-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kanban-action-btn,
+    .kanban-action-btn ::deep .cg-mdi-icon {
+        transition: color var(--cg-transition-fast), border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    }
+
+    .kanban-action-btn:hover,
+    .kanban-action-btn:focus-visible,
+    .kanban-action-btn:hover ::deep .cg-mdi-icon,
+    .kanban-action-btn:focus-visible ::deep .cg-mdi-icon {
+        transform: none;
+    }
 }

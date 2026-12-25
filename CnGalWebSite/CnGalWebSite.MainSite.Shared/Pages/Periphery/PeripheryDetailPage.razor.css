@@ -1,51 +1,64 @@
+﻿/* ═══════════════════════════════════════════════
+   PeripheryDetailPage — single responsive layout
+   Mobile: display:contents flattens columns, order reorders cells
+   Desktop: independent 2fr + 1fr grid columns
+   ═══════════════════════════════════════════════ */
 .periphery-page {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--cg-spacing-4);
     max-width: 1280px;
     margin: 0 auto;
-    padding: 1.5rem 1rem 3rem;
+    padding: 0;
 }
 
 .periphery-layout {
     position: relative;
     z-index: 1;
-}
-
-.periphery-layout--desktop {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-4);
 }
 
 .periphery-main-col,
 .periphery-side-col {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
+    display: contents;
 }
 
-.periphery-layout--mobile {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
+.periphery-cell {
+    min-width: 0;
 }
+
+.periphery-cell:not(:has(> *)) {
+    display: none;
+}
+
+/* ── 移动端顺序 ── */
+.periphery-cell--info     { order: 1; }
+.periphery-cell--gallery  { order: 2; }
+.periphery-cell--overview { order: 3; }
+.periphery-cell--entries  { order: 4; }
+.periphery-cell--related  { order: 5; }
+.periphery-cell--records  { order: 6; }
+.periphery-cell--comment  { order: 7; }
 
 /* ── 错误态 ── */
 .periphery-not-found {
     max-width: 600px;
-    margin: 4rem auto;
+    margin: var(--cg-spacing-10) auto;
     text-align: center;
 }
 
 .periphery-not-found h1 {
     font-size: var(--cg-font-size-xl);
     color: var(--cg-color-text);
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--cg-spacing-2);
 }
 
 .periphery-not-found p {
     color: var(--cg-color-text-muted);
-    margin-bottom: 1rem;
+    margin-bottom: var(--cg-spacing-4);
 }
 
 .periphery-not-found a {
@@ -58,8 +71,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
-    min-height: 40vh;
+    gap: var(--cg-spacing-4);
+    min-height: 40dvh;
 }
 
 .periphery-loading-text {
@@ -71,33 +84,38 @@
 /* ── 响应式布局 ── */
 @media (min-width: 768px) {
     .periphery-page {
-        padding: 2rem 1.5rem 4rem;
-        gap: 2rem;
+        padding: var(--cg-spacing-6) 0 var(--cg-spacing-10);
+        gap: var(--cg-spacing-6);
     }
 
-    .periphery-layout--mobile {
-        display: none;
-    }
-
-    .periphery-layout--desktop {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2rem;
+    .periphery-layout {
+        gap: var(--cg-spacing-6);
     }
 }
 
 @media (min-width: 1024px) {
-    .periphery-layout--desktop {
+    .periphery-layout {
+        display: grid;
         grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
-        gap: 2rem;
+        gap: var(--cg-spacing-8);
         align-items: start;
+    }
+
+    .periphery-main-col,
+    .periphery-side-col {
+        display: flex;
+        flex-direction: column;
+        gap: var(--cg-spacing-6);
+        min-width: 0;
+    }
+
+    .periphery-cell {
+        order: unset;
     }
 }
 
 /* CgAlert 所在容器已通过 gap 提供间距，避免重复添加底部间距 */
 .periphery-page > ::deep .cg-alert,
-.periphery-main-col > ::deep .cg-alert,
-.periphery-side-col > ::deep .cg-alert,
-.periphery-layout--mobile > ::deep .cg-alert {
+.periphery-cell > ::deep .cg-alert {
     --cg-alert-margin-bottom: 0;
 }

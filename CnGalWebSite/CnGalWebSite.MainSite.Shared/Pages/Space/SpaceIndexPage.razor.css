@@ -1,56 +1,54 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    SpaceIndexPage.razor.css — Mobile-first, optimized for native feel
    ══════════════════════════════════════════════════════════ */
 
 .cg-space-container {
     max-width: 1440px;
     margin: 0 auto;
-    padding-bottom: calc(var(--cg-bottom-nav-height, 0px));
+    padding: 0;
 }
 
 @media (min-width: 768px) {
     .cg-space-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
+        padding-top: var(--cg-spacing-6);
+        padding-bottom: var(--cg-spacing-8);
     }
 }
 
 .cg-space-layout-row {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-}
-
-@media (min-width: 768px) {
-    .cg-space-layout-row {
-        flex-direction: row;
-        align-items: flex-start;
-        gap: var(--cg-section-gap);
-    }
+    gap: var(--cg-spacing-6);
 }
 
 .cg-space-layout-sidebar {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-}
-
-@media (min-width: 768px) {
-    .cg-space-layout-sidebar {
-        width: 320px;
-        flex-shrink: 0;
-        position: sticky;
-        top: calc(var(--cg-header-height) + 2rem);
-    }
+    gap: var(--cg-spacing-4);
 }
 
 .cg-space-layout-main {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--cg-spacing-6);
+    min-width: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
+    .cg-space-layout-row {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: var(--cg-section-gap);
+    }
+
+    .cg-space-layout-sidebar {
+        width: 320px;
+        flex-shrink: 0;
+        position: sticky;
+        top: calc(var(--cg-header-height) + var(--cg-spacing-6));
+        gap: var(--cg-spacing-5);
+    }
+
     .cg-space-layout-main {
         flex-grow: 1;
         min-width: 0;
@@ -69,6 +67,7 @@
     padding: var(--cg-spacing-8) var(--cg-spacing-4);
     text-align: center;
     background-color: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-sm);
     margin: var(--cg-page-gutter) auto;
@@ -155,14 +154,16 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-2);
+    min-height: 44px;
     padding: 0.625rem 1rem;
     border-radius: var(--cg-radius-lg);
-    background: linear-gradient(135deg, var(--cg-color-primary), color-mix(in oklab, var(--cg-color-primary) 85%, white));
-    color: white;
+    border: 1px solid var(--cg-color-primary-solid);
+    background: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-bold);
     text-decoration: none;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
     box-shadow: var(--cg-shadow-sm);
     cursor: pointer;
 }
@@ -174,16 +175,22 @@
 }
 
 .cg-space-edit-btn:hover {
-    filter: brightness(1.05);
+    background: var(--cg-color-primary-solid-hover);
+    border-color: var(--cg-color-primary-solid-hover);
     box-shadow: var(--cg-shadow-md);
     transform: translateY(-1px);
-    color: white;
+    color: var(--cg-color-on-primary);
+}
+
+.cg-space-edit-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-space-edit-btn ::deep .cg-mdi-icon {
     width: 1.125rem;
     height: 1.125rem;
-    color: white;
+    color: var(--cg-color-on-primary);
 }
 
 /* ── Tabs panel card ── */
@@ -192,15 +199,14 @@
     background-color: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-sm);
-    padding: var(--cg-spacing-3);
+    padding: var(--cg-spacing-4);
     overflow: hidden;
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
 }
 
 @media (min-width: 640px) {
     .cg-space-tab-card {
-        padding: var(--cg-spacing-4);
-        border: none;
+        padding: var(--cg-spacing-5);
     }
 }
 
@@ -227,4 +233,14 @@
 /* ── Heatmap section spacing ── */
 .cg-space-heatmap-section {
     margin-top: var(--cg-spacing-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-space-edit-btn {
+        transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    }
+
+    .cg-space-edit-btn:hover {
+        transform: none;
+    }
 }

@@ -75,7 +75,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-3);
-    min-height: 30vh;
+    min-height: 30dvh;
 }
 
 .entry-loading-text {
@@ -99,9 +99,9 @@
 
 .entry-action-btn {
     border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-primary);
-    color: white;
-    background: var(--cg-color-primary);
+    border: 1px solid var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
+    background: var(--cg-color-primary-solid);
     text-decoration: none;
     padding: 0.6rem 1.25rem;
     font-size: 0.85rem;
@@ -110,26 +110,32 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    transition: var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
     box-shadow: var(--cg-shadow-sm);
     min-height: 44px;
     min-width: 44px;
 }
 
 .entry-action-btn:hover {
-    background: var(--cg-color-primary-hover);
-    border-color: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
+    border-color: var(--cg-color-primary-solid-hover);
+}
+
+.entry-action-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .entry-action-btn--ghost {
     color: var(--cg-color-text);
-    background: var(--cg-color-bg);
+    background: var(--cg-color-surface-subtle);
     border-color: transparent;
     box-shadow: none;
 }
 
 .entry-action-btn--ghost:hover {
-    background: color-mix(in oklab, var(--cg-color-bg) 80%, black);
+    background: var(--cg-color-hover-overlay);
+    border-color: transparent;
 }
 
 .entry-card--empty p {
@@ -141,7 +147,7 @@
    ═══════════════════════════════════════════════ */
 @media (min-width: 768px) {
     .entry-page {
-        padding: var(--cg-spacing-6) var(--cg-spacing-5) var(--cg-spacing-10);
+        padding: var(--cg-spacing-6) 0 var(--cg-spacing-10);
         gap: var(--cg-spacing-6);
     }
 
@@ -155,7 +161,7 @@
     }
 
     .entry-loading {
-        min-height: 40vh;
+        min-height: 40dvh;
     }
 }
 

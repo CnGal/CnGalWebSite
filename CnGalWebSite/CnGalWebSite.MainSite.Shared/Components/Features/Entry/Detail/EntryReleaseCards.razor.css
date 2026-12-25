@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryReleaseCards — mobile-first
    ═══════════════════════════════════════════════ */
 .entry-release-cards {
@@ -8,15 +8,15 @@
 }
 
 .entry-release-card {
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-md);
-    background: color-mix(in oklab, var(--cg-color-surface) 92%, var(--cg-color-bg));
+    background: var(--cg-color-surface);
     overflow: hidden;
-    transition: var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .entry-release-card:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 50%, var(--cg-color-border));
+    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
     box-shadow: var(--cg-shadow-sm);
 }
 
@@ -25,12 +25,17 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.6rem 0.75rem;
-    background: color-mix(in oklab, var(--cg-color-bg) 50%, transparent);
-    border-bottom: 1px solid var(--cg-color-border);
+    background: var(--cg-color-surface-subtle);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
     cursor: pointer;
     list-style: none;
     user-select: none;
     min-height: 44px;
+}
+
+.entry-release-header:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: -2px;
 }
 
 .entry-release-header::-webkit-details-marker {
@@ -73,11 +78,11 @@ details:not([open]) .entry-release-header {
 }
 
 .entry-release-type {
-    font-size: 0.65rem;
+    font-size: var(--cg-font-size-xs);
     font-weight: 700;
-    padding: 0.1rem 0.4rem;
+    padding: 0.1rem 0.45rem;
     border-radius: var(--cg-radius-sm);
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
     white-space: nowrap;
 }
@@ -130,7 +135,7 @@ details[open] .entry-release-chevron {
 }
 
 .entry-release-state--free {
-    color: #16a34a;
+    color: var(--cg-color-success);
 }
 
 .entry-release-price-row {
@@ -151,23 +156,23 @@ details[open] .entry-release-chevron {
 
 .entry-release-price-old {
     color: var(--cg-color-text-muted);
-    font-size: 0.75rem;
+    font-size: var(--cg-font-size-xs);
     margin-right: 0.15rem;
 }
 
 .entry-release-price-now {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #e11d48;
+    color: var(--cg-color-secondary);
 }
 
 .entry-release-discount {
-    font-size: 0.65rem;
+    font-size: var(--cg-font-size-xs);
     font-weight: 700;
-    padding: 0.1rem 0.35rem;
+    padding: 0.1rem 0.4rem;
     border-radius: var(--cg-radius-sm);
-    background: #f43f5e;
-    color: white;
+    background: var(--cg-color-error-solid);
+    color: var(--cg-color-on-primary);
     margin-left: 0.25rem;
 }
 
@@ -217,11 +222,17 @@ details[open] .entry-release-chevron {
     color: var(--cg-color-primary);
     text-decoration: none;
     font-weight: 600;
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
 }
 
 .entry-release-details a:hover {
     text-decoration: underline;
+}
+
+.entry-release-details a:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+    border-radius: var(--cg-radius-sm);
 }
 
 /* ── Tablet (≥ 768px) ── */

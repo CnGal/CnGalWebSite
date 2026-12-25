@@ -1,0 +1,82 @@
+﻿@if (!string.IsNullOrWhiteSpace(Href))
+{
+    <a class="@CssClass"
+       href="@(Disabled ? null : Href)"
+       aria-label="@AriaLabel"
+       title="@EffectiveTitle"
+       aria-disabled="@(Disabled ? "true" : null)"
+       tabindex="@(Disabled ? -1 : null)"
+       @attributes="ForwardedAttributes">
+        <CgMdiIcon Name="@Icon" Size="@IconSize" aria-hidden="true" />
+    </a>
+}
+else
+{
+    <button class="@CssClass"
+            type="@Type"
+            disabled="@Disabled"
+            aria-label="@AriaLabel"
+            title="@EffectiveTitle"
+            @onclick="OnClick"
+            @attributes="ForwardedAttributes">
+        <CgMdiIcon Name="@Icon" Size="@IconSize" aria-hidden="true" />
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>变体："ghost" | "subtle" | "outline" | "primary" | "success" | "warning" | "danger"</summary>
+    [Parameter] public string Variant { get; set; } = "ghost";
+
+    /// <summary>尺寸："sm" (32px) | "md" (40px)</summary>
+    [Parameter] public string Size { get; set; } = "sm";
+
+    [Parameter] public string Type { get; set; } = "button";
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string EffectiveTitle => string.IsNullOrWhiteSpace(Title) ? AriaLabel : Title;
+    private string IconSize => Size == "md" ? "md" : "18";
+
+    private string CssClass
+    {
+        get
+        {
+            var cls = $"cg-icon-btn cg-icon-btn--{Variant} cg-icon-btn--{Size}";
+            if (Disabled) cls += " cg-icon-btn--disabled";
+            if (!string.IsNullOrWhiteSpace(Class)) cls += " " + Class.Trim();
+            if (AdditionalAttributes is not null &&
+                AdditionalAttributes.TryGetValue("class", out var extra) &&
+                extra?.ToString() is { Length: > 0 } extraText)
+            {
+                cls += " " + extraText.Trim();
+            }
+            return cls;
+        }
+    }
+
+    private IReadOnlyDictionary<string, object>? ForwardedAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || AdditionalAttributes.Count == 0) return null;
+            if (!AdditionalAttributes.ContainsKey("class")) return AdditionalAttributes;
+
+            var filtered = new Dictionary<string, object>(AdditionalAttributes.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in AdditionalAttributes)
+            {
+                if (!string.Equals(pair.Key, "class", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered[pair.Key] = pair.Value;
+                }
+            }
+            return filtered;
+        }
+    }
+}

@@ -1,4 +1,4 @@
-@inject IExpoQueryService ExpoQueryService
+﻿@inject IExpoQueryService ExpoQueryService
 @inject IExpoCommandService ExpoCommandService
 @inject ICgToastService ToastService
 @inject ICgDeviceIdentificationService DeviceIdentificationService
@@ -31,19 +31,19 @@
                     </div>
                     @if (task.IsCompleted)
                     {
-                        <div class="action-card active">
+                        <span class="action-card action-card--done">
                             已完成
-                        </div>
+                        </span>
                     }
                     else if (task.IsSignedIn)
                     {
-                        <div class="action-card active">
+                        <span class="action-card action-card--done">
                             已签到
-                        </div>
+                        </span>
                     }
                     else
                     {
-                        <div class="action-card" @onclick="task.OnClick">
+                        <button type="button" class="action-card" disabled="@task.IsLoading" @onclick="task.OnClick">
                             @if (task.IsLoading)
                             {
                                 <span>@task.LoadingText</span>
@@ -52,7 +52,7 @@
                             {
                                 <span>去完成</span>
                             }
-                        </div>
+                        </button>
                     }
                 </div>
             </div>

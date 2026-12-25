@@ -1,0 +1,93 @@
+﻿.cg-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-3);
+}
+
+.cg-page-header--standard {
+    padding-bottom: var(--cg-spacing-4);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+}
+
+@media (min-width: 768px) {
+    .cg-page-header--standard {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.cg-page-header--banner {
+    align-items: center;
+    text-align: center;
+    padding: var(--cg-spacing-5) var(--cg-spacing-4);
+    background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-xl);
+    box-shadow: var(--cg-shadow-sm);
+}
+
+@media (min-width: 768px) {
+    .cg-page-header--banner {
+        padding: var(--cg-spacing-6) var(--cg-spacing-8);
+    }
+}
+
+.cg-page-header__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+    min-width: 0;
+}
+
+.cg-page-header--banner .cg-page-header__main {
+    align-items: center;
+}
+
+.cg-page-header__title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    font-size: clamp(1.375rem, 1.15rem + 1vw, 1.875rem);
+    font-weight: var(--cg-font-weight-bold);
+    line-height: var(--cg-leading-tight);
+    color: var(--cg-color-text);
+}
+
+.cg-page-header__title ::deep .cg-page-header__icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--cg-color-primary);
+}
+
+@media (min-width: 768px) {
+    .cg-page-header__title ::deep .cg-page-header__icon {
+        width: 1.875rem;
+        height: 1.875rem;
+    }
+}
+
+.cg-page-header__subtitle {
+    margin: 0;
+    max-width: 60ch;
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-muted);
+    line-height: var(--cg-leading-relaxed);
+}
+
+.cg-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+}
+
+.cg-page-header--banner .cg-page-header__actions {
+    justify-content: center;
+}
+
+.cg-page-header__extra {
+    width: 100%;
+}

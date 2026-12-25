@@ -1,4 +1,4 @@
-/* 与 EntryCard 标题样式保持一致，但不包含卡片容器 */
+﻿/* 与 EntryCard 标题样式保持一致，但不包含卡片容器 */
 .comment-section {
     display: flex;
     flex-direction: column;
@@ -29,18 +29,21 @@
     height: 24px;
     padding: 0 var(--cg-spacing-2);
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
 }
 
 .comment-section__login-prompt {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--cg-spacing-3);
     padding: var(--cg-spacing-4);
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
@@ -53,18 +56,19 @@
 }
 
 .comment-section__login-btn {
-    margin-left: auto;
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
 }
 
-@media (max-width: 640px) {
+@media (min-width: 640px) {
     .comment-section__login-prompt {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
     }
 
     .comment-section__login-btn {
-        margin-left: 0;
-        width: 100%;
-        justify-content: center;
+        margin-left: auto;
+        width: auto;
     }
 }
 

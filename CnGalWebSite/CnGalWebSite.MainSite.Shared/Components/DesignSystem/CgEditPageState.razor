@@ -1,9 +1,9 @@
-@inject NavigationManager Navigation
+﻿@inject NavigationManager Navigation
 
 @if (ErrorMessage == null)
 {
     <section class="cg-edit-page-state" aria-label="加载中">
-        <div class="cg-edit-page-state__spinner"></div>
+        <CgProgressRing Size="lg" />
         <p role="status">正在获取数据...</p>
     </section>
 }

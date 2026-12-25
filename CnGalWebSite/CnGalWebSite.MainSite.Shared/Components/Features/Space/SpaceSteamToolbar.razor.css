@@ -1,14 +1,14 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    SpaceSteamToolbar.razor.css — Mobile-first
    ══════════════════════════════════════════════════════════ */
 
 .space-steam-toolbar {
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--cg-spacing-3);
 }
 
 @media (min-width: 768px) {
     .space-steam-toolbar {
-        margin-bottom: 1rem;
+        margin-bottom: var(--cg-spacing-4);
     }
 }
 
@@ -20,11 +20,10 @@
 
 .space-steam-toolbar__wrapper--pill {
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    padding: 0.1875rem;
+    padding: 0.25rem;
     box-shadow: var(--cg-shadow-sm);
-    transition: box-shadow var(--cg-transition-normal);
     width: 100%;
     justify-content: center;
 }
@@ -33,43 +32,8 @@
     .space-steam-toolbar__wrapper--pill {
         width: auto;
         border-radius: var(--cg-radius-full);
-        padding: 0.25rem;
         justify-content: flex-start;
     }
-}
-
-.space-steam-toolbar__wrapper--pill:hover {
-    box-shadow: var(--cg-shadow-md);
-}
-
-.space-steam-toolbar__wrapper--pill ::deep .cg-btn {
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    border-radius: var(--cg-radius-lg);
-    padding: 0.5rem 0.75rem;
-    font-size: 0.75rem;
-    font-weight: var(--cg-font-weight-medium);
-    color: var(--cg-color-text-secondary);
-    transition: all var(--cg-transition-fast);
-    min-height: 36px;
-}
-
-@media (min-width: 640px) {
-    .space-steam-toolbar__wrapper--pill ::deep .cg-btn {
-        border-radius: var(--cg-radius-full);
-        padding: 0.5rem 1rem;
-        font-size: 0.8125rem;
-    }
-}
-
-.space-steam-toolbar__wrapper--pill ::deep .cg-btn:hover {
-    background: var(--cg-color-hover-overlay) !important;
-    color: var(--cg-color-text) !important;
-}
-
-.space-steam-toolbar__wrapper--pill ::deep .cg-btn:active {
-    background: color-mix(in srgb, var(--cg-color-bg) 20%, transparent) !important;
 }
 
 .space-steam-toolbar__divider {

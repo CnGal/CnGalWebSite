@@ -1,4 +1,4 @@
-@page "/usercenter"
+﻿@page "/usercenter"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 @using CnGalWebSite.MainSite.Shared.Components.Features.Examine
@@ -95,7 +95,7 @@
             <CgMdiIcon Name="mdiLockOutline" class="user-center-unauth__icon" aria-hidden="true" />
             <h2>请先登录</h2>
             <p>登录后即可查看你的编辑记录、审阅记录和关注的词条。</p>
-            <a href="/authentication/login" class="cg-btn cg-btn--primary">登录</a>
+            <CgButton Href="/authentication/login" Variant="primary">登录</CgButton>
         </div>
     </NotAuthorized>
 </AuthorizeView>

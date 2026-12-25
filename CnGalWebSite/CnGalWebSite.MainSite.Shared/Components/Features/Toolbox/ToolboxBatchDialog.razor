@@ -1,0 +1,71 @@
+﻿<CgModal IsOpen="IsOpen" Title="@Title" Width="@Width" OnClose="OnClose">
+    <ChildContent>
+        <div class="toolbox-dialog">
+            @if (Step == 1)
+            {
+                @InputContent
+            }
+            else if (Step == 2)
+            {
+                @ProgressContent
+            }
+            else
+            {
+                @ResultContent
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <div class="toolbox-dialog__footer">
+            @if (Step == 1)
+            {
+                <CgButton Variant="secondary" OnClick="OnClose">取消</CgButton>
+                <CgButton OnClick="OnStart" Async>@StartButtonText</CgButton>
+            }
+            else if (Step == 2)
+            {
+                <CgButton Variant="secondary" Disabled>处理中</CgButton>
+            }
+            else
+            {
+                <CgButton Variant="secondary" OnClick="OnRetry">重新输入</CgButton>
+                <CgButton OnClick="OnClose">关闭</CgButton>
+            }
+        </div>
+    </Footer>
+</CgModal>
+
+@code {
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Width { get; set; } = "760px";
+
+    [Parameter]
+    public int Step { get; set; } = 1;
+
+    [Parameter]
+    public string StartButtonText { get; set; } = "开始处理";
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback OnStart { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter]
+    public RenderFragment? InputContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ProgressContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ResultContent { get; set; }
+}

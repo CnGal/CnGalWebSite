@@ -1,9 +1,9 @@
-/* Mobile Button Group CSS (Only displayed on < 768px screens) */
+﻿/* Mobile Button Group CSS (Only displayed on < 768px screens) */
 
 .home-mobile-button-group-card {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--cg-spacing-5);
     padding: 0;
 }
 
@@ -15,27 +15,50 @@
 
 .home-mobile-button-group {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 1.25rem 0.5rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--cg-spacing-4) var(--cg-spacing-1);
 }
 
 .home-mobile-button-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.125rem;
+    border-radius: var(--cg-radius-md);
     text-decoration: none;
 }
 
+.home-mobile-button-item:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
 .home-mobile-button-icon {
+    --_btn-accent: var(--cg-color-primary);
     display: flex;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--cg-radius-full);
-    transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
+    background-color: color-mix(in oklab, var(--_btn-accent) 14%, var(--cg-color-surface));
+    color: color-mix(in oklab, var(--_btn-accent) 70%, var(--cg-color-text));
+    border: 1px solid color-mix(in oklab, var(--_btn-accent) 22%, var(--cg-color-border-subtle));
+    transition: transform var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
+
+.home-mobile-button-icon--blue { --_btn-accent: var(--cg-color-primary); }
+.home-mobile-button-icon--emerald { --_btn-accent: var(--cg-color-emerald); }
+.home-mobile-button-icon--amber { --_btn-accent: var(--cg-color-amber); }
+.home-mobile-button-icon--purple { --_btn-accent: var(--cg-color-brand-purple); }
+.home-mobile-button-icon--teal { --_btn-accent: var(--cg-color-brand-teal); }
+.home-mobile-button-icon--orange { --_btn-accent: var(--cg-color-warning); }
+.home-mobile-button-icon--pink { --_btn-accent: var(--cg-color-secondary); }
+.home-mobile-button-icon--indigo { --_btn-accent: var(--cg-rank-lv6); }
+.home-mobile-button-icon--rose { --_btn-accent: var(--cg-color-error); }
+.home-mobile-button-icon--slate { --_btn-accent: var(--cg-color-text-muted); }
 
 .home-mobile-button-item:active .home-mobile-button-icon {
     transform: scale(0.92);
@@ -47,35 +70,60 @@
 }
 
 .home-mobile-button-name {
-    font-size: 0.75rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text);
     text-align: center;
     white-space: nowrap;
-    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    font-weight: var(--cg-font-weight-medium);
 }
 
 .home-mobile-community-buttons {
     display: flex;
     justify-content: space-evenly;
+    gap: var(--cg-spacing-3);
 }
 
 .home-mobile-community-btn {
+    --_brand: var(--cg-color-primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 3.25rem;
+    height: 3.25rem;
     border-radius: var(--cg-radius-full);
+    background-color: color-mix(in oklab, var(--_brand) 14%, var(--cg-color-surface));
+    color: var(--_brand);
+    border: 1px solid color-mix(in oklab, var(--_brand) 25%, var(--cg-color-border-subtle));
     text-decoration: none;
-    transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
     box-shadow: var(--cg-shadow-sm);
+    transition: transform var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
+
+.home-mobile-community-btn--qq { --_brand: var(--cg-color-primary); }
+.home-mobile-community-btn--weibo { --_brand: var(--cg-color-brand-weibo); }
+.home-mobile-community-btn--bilibili { --_brand: var(--cg-color-brand-bilibili); }
+.home-mobile-community-btn--xiaoheihe { --_brand: var(--cg-color-brand-zhihu); }
 
 .home-mobile-community-btn:active {
     transform: scale(0.92);
 }
 
+.home-mobile-community-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
 .home-mobile-community-btn ::deep .cg-mdi-icon {
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-mobile-button-item:active .home-mobile-button-icon,
+    .home-mobile-community-btn:active {
+        transform: none;
+    }
 }

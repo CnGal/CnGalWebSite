@@ -1,12 +1,21 @@
-@if (!string.IsNullOrEmpty(Href))
+﻿@if (!string.IsNullOrEmpty(Href))
 {
-    <a class="@CssClass" href="@(IsDisabled ? null : Href)" aria-disabled="@(IsDisabled ? "true" : null)" role="button" tabindex="@(IsDisabled ? -1 : 0)" @attributes="AdditionalAttributes">
+    <a class="@CssClass"
+       href="@(IsDisabled ? null : Href)"
+       aria-disabled="@(IsDisabled ? "true" : null)"
+       tabindex="@(IsDisabled ? -1 : null)"
+       @attributes="ForwardedAttributes">
         @ChildContent
     </a>
 }
 else
 {
-    <button class="@CssClass" type="@Type" disabled="@IsDisabled" aria-disabled="@(IsDisabled ? "true" : null)" @onclick="HandleClickAsync" @attributes="AdditionalAttributes">
+    <button class="@CssClass"
+            type="@Type"
+            disabled="@IsDisabled"
+            aria-disabled="@(IsDisabled ? "true" : null)"
+            @onclick="HandleClickAsync"
+            @attributes="ForwardedAttributes">
         @if (_isLoading)
         {
             <CgProgressRing Size="sm" />
@@ -31,14 +40,29 @@ else
     [Parameter]
     public bool Disabled { get; set; }
 
+    /// <summary>
+    /// 样式变体："primary" | "secondary" | "outline" | "outline-primary" | "danger" | "ghost" | "ghost-danger"
+    /// </summary>
     [Parameter]
     public string Variant { get; set; } = "primary";
 
     /// <summary>
-    /// 尺寸："default" | "sm"
+    /// 尺寸："default" | "sm" | "lg"
     /// </summary>
     [Parameter]
     public string Size { get; set; } = "default";
+
+    /// <summary>
+    /// 是否使用胶囊圆角（--cg-radius-full）。
+    /// </summary>
+    [Parameter]
+    public bool Pill { get; set; }
+
+    /// <summary>
+    /// 附加 CSS 类名（同时兼容通过 AdditionalAttributes 传入 class）。
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
 
     /// <summary>
     /// 开启后，按钮在执行异步回调期间自动禁用并显示进度环。
@@ -55,6 +79,33 @@ else
     private bool _isLoading;
 
     private bool IsDisabled => Disabled || _isLoading;
+
+    private IReadOnlyDictionary<string, object>? ForwardedAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || AdditionalAttributes.Count == 0)
+            {
+                return null;
+            }
+
+            if (!AdditionalAttributes.ContainsKey("class"))
+            {
+                return AdditionalAttributes;
+            }
+
+            var filtered = new Dictionary<string, object>(AdditionalAttributes.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in AdditionalAttributes)
+            {
+                if (!string.Equals(pair.Key, "class", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered[pair.Key] = pair.Value;
+                }
+            }
+
+            return filtered;
+        }
+    }
 
     private async Task HandleClickAsync(MouseEventArgs args)
     {
@@ -85,9 +136,17 @@ else
         get
         {
             var cls = $"cg-btn cg-btn--{Variant}";
-            if (Size == "sm")
+            if (Size is "sm" or "small")
             {
                 cls += " cg-btn--sm";
+            }
+            else if (Size is "lg" or "large")
+            {
+                cls += " cg-btn--lg";
+            }
+            if (Pill)
+            {
+                cls += " cg-btn--pill";
             }
             if (_isLoading)
             {
@@ -96,6 +155,16 @@ else
             if (IsDisabled)
             {
                 cls += " cg-btn--disabled";
+            }
+            if (!string.IsNullOrWhiteSpace(Class))
+            {
+                cls += " " + Class.Trim();
+            }
+            if (AdditionalAttributes is not null &&
+                AdditionalAttributes.TryGetValue("class", out var extraClass) &&
+                extraClass?.ToString() is { Length: > 0 } extraText)
+            {
+                cls += " " + extraText.Trim();
             }
             return cls;
         }

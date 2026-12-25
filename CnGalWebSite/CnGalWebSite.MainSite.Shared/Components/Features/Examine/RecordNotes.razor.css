@@ -33,12 +33,12 @@ p {
 }
 
 .record-notes__overview ::deep ins {
-    color: var(--cg-color-success);
-    background: color-mix(in srgb, var(--cg-color-success) 10%, transparent);
+    color: var(--cg-diff-add-text);
+    background: var(--cg-diff-add-bg);
     text-decoration: none;
 }
 
 .record-notes__overview ::deep del {
-    color: var(--cg-color-error);
-    background: color-mix(in srgb, var(--cg-color-error) 8%, transparent);
+    color: var(--cg-diff-del-text);
+    background: var(--cg-diff-del-bg);
 }

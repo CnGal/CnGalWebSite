@@ -1,8 +1,8 @@
-#cg-navigation-status {
+﻿#cg-navigation-status {
     position: fixed;
     inset-inline: var(--cg-page-gutter);
-    bottom: calc(var(--cg-spacing-4) + env(safe-area-inset-bottom, 0px));
-    z-index: 110;
+    bottom: calc(max(var(--cg-bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px)) + var(--cg-spacing-4));
+    z-index: var(--cg-z-nav-status);
     width: fit-content;
     max-width: calc(100% - 2 * var(--cg-page-gutter));
     box-sizing: border-box;
@@ -28,8 +28,8 @@
     padding: var(--cg-spacing-2) var(--cg-spacing-5) var(--cg-spacing-2) var(--cg-spacing-2);
     border: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
     border-radius: var(--cg-radius-lg);
-    background: var(--cg-color-surface);
-    background: linear-gradient(105deg, color-mix(in oklab, var(--cg-color-primary) 7%, var(--cg-color-surface)), var(--cg-color-surface) 65%);
+    background: var(--cg-color-surface-elevated);
+    background: linear-gradient(105deg, color-mix(in oklab, var(--cg-color-primary) 7%, var(--cg-color-surface-elevated)), var(--cg-color-surface-elevated) 65%);
     color: var(--cg-color-text);
     box-shadow: var(--cg-shadow-lg);
     font-family: var(--cg-font-family);

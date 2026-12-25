@@ -1,7 +1,7 @@
-/* ── 两栏布局 ── */
+﻿/* ── 两栏布局 ── */
 .cg-edit-layout {
     display: flex;
-    min-height: 100vh;
+    min-height: 100dvh;
 }
 
 /* ── 右侧主内容区 ── */
@@ -20,13 +20,8 @@
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-sm);
     padding: var(--cg-spacing-8);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     scroll-margin-top: calc(var(--cg-header-height) + var(--cg-spacing-4));
-    transition: box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
-}
-
-.cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section):hover {
-    box-shadow: var(--cg-shadow-md);
 }
 
 .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) > h2 {
@@ -63,8 +58,8 @@
     color: var(--cg-color-text-muted);
     padding: var(--cg-spacing-8) var(--cg-spacing-4);
     font-size: var(--cg-font-size-sm);
-    background: linear-gradient(135deg, var(--cg-color-section-bg) 0%, var(--cg-color-surface) 100%);
-    border: 2px dashed var(--cg-color-border);
+    background: var(--cg-color-surface-subtle);
+    border: 1px dashed var(--cg-color-border);
     border-radius: var(--cg-radius-md);
 }
 

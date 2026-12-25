@@ -1,25 +1,25 @@
 ﻿.cg-modal-panel {
     --cg-modal-closed-transform: none;
-    width: min(640px, 92vw);
-    max-height: calc(100dvh - 4rem);
+    width: min(640px, calc(100vw - var(--cg-spacing-6)));
+    max-height: calc(100dvh - var(--cg-spacing-8));
     padding: 0;
     color: var(--cg-color-text);
     border-radius: var(--cg-radius-lg);
-    background: var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-card-hover);
+    background: var(--cg-color-surface-elevated);
+    box-shadow: var(--cg-shadow-lg);
     border: 1px solid var(--cg-color-border);
     flex-direction: column;
     opacity: 0;
     transform: var(--cg-modal-closed-transform);
     transition-property: opacity, transform, display, overlay;
-    transition-duration: 0.22s;
-    transition-timing-function: ease-out;
+    transition-duration: var(--cg-duration-normal);
+    transition-timing-function: var(--cg-ease-out);
     transition-behavior: allow-discrete;
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .cg-modal-panel {
-        --cg-modal-closed-transform: scale(0.95) translateY(10px);
+        --cg-modal-closed-transform: scale(0.96) translateY(8px);
     }
 }
 
@@ -40,34 +40,37 @@
 }
 
 .cg-modal-panel::backdrop {
-    background-color: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-    transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
-    transition-duration: 0.22s;
-    transition-timing-function: ease-out;
+    background-color: transparent;
+    transition-property: background-color, display, overlay;
+    transition-duration: var(--cg-duration-normal);
+    transition-timing-function: var(--cg-ease-out);
     transition-behavior: allow-discrete;
 }
 
 .cg-modal-panel[open]:not([data-closing])::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: var(--cg-color-overlay);
 }
 
 @starting-style {
     .cg-modal-panel[open]:not([data-closing])::backdrop {
-        background-color: rgba(0, 0, 0, 0);
-        backdrop-filter: blur(0px);
-        -webkit-backdrop-filter: blur(0px);
+        background-color: transparent;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .cg-modal-panel,
     .cg-modal-panel::backdrop {
-        transition-duration: 0.08s;
+        transition-duration: 80ms;
     }
+}
+
+.cg-modal-fallback {
+    width: min(640px, 100%);
+    margin: var(--cg-spacing-4) auto;
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface-elevated);
+    border: 1px solid var(--cg-color-border);
+    box-shadow: var(--cg-shadow-md);
 }
 
 .cg-modal-header {
@@ -76,8 +79,8 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--cg-spacing-3);
-    padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid var(--cg-color-border);
+    padding: var(--cg-spacing-4) var(--cg-spacing-5);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
 }
 
 .cg-modal-header h3 {
@@ -91,8 +94,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: 2.25rem;
+    height: 2.25rem;
     padding: 0;
     border: none;
     border-radius: var(--cg-radius-md);
@@ -109,8 +112,8 @@
 }
 
 .cg-modal-close:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .cg-modal-close ::deep .cg-mdi-icon {
@@ -121,7 +124,8 @@
 .cg-modal-content {
     flex: 1 1 auto;
     overflow-y: auto;
-    padding: 1.5rem;
+    overscroll-behavior: contain;
+    padding: var(--cg-spacing-5);
     color: var(--cg-color-text);
     font-size: var(--cg-font-size-md);
     line-height: 1.6;
@@ -130,11 +134,19 @@
 .cg-modal-footer {
     flex-shrink: 0;
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--cg-spacing-3);
-    padding: 1rem 1.5rem;
-    border-top: 1px solid var(--cg-color-border);
-    background: var(--cg-color-section-bg);
+    padding: var(--cg-spacing-4) var(--cg-spacing-5);
+    border-top: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface-subtle);
     border-bottom-left-radius: var(--cg-radius-lg);
     border-bottom-right-radius: var(--cg-radius-lg);
+}
+
+@media (pointer: coarse) {
+    .cg-modal-close {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
 }

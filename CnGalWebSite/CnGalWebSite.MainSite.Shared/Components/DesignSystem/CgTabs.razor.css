@@ -107,14 +107,14 @@
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"],
 .cg-tabs--pill .cg-tabs__tab--active {
-    background-color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"]:hover,
 .cg-tabs--pill .cg-tabs__tab--active:hover {
-    background-color: var(--cg-color-primary-hover);
+    background-color: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
 }
 

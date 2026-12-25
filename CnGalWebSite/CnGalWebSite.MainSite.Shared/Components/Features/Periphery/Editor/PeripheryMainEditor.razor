@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Model
+﻿@using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel.Peripheries
 @using CnGalWebSite.SDK.MainSite.Models.Files
 
@@ -9,18 +9,13 @@
     @if (Model != null)
     {
         <CgFormGroup Label="周边类型">
-            <div class="periphery-type-selector">
-                @foreach (var type in _peripheryTypes)
-                {
-                    var isActive = Model.Type == type;
-                    <button type="button"
-                            class="periphery-type-btn @(isActive ? "active" : "")"
-                            @onclick="() => Model.Type = type">
-                        <CgMdiIcon Name="@GetPeripheryTypeIcon(type)" Class="periphery-type-icon" aria-hidden="true"/>
-                        <span>@type.GetDisplayName()</span>
-                    </button>
-                }
-            </div>
+            <CgCardRadioGroup TValue="PeripheryType"
+                              Items="_peripheryTypes"
+                              Value="Model.Type"
+                              ValueChanged="@(type => Model.Type = type)"
+                              GetLabel="@(t => t.GetDisplayName())"
+                              GetIcon="GetPeripheryTypeIcon"
+                              AriaLabel="周边类型" />
         </CgFormGroup>
 
         <CgFormGroup Label="主图">

@@ -1,4 +1,4 @@
-@* AdminToolCard — 管理后台工具操作卡片 *@
+﻿@* AdminToolCard — 管理后台工具操作卡片 *@
 
 <div class="admin-tool-card">
     <div class="admin-tool-card__header">
@@ -14,7 +14,7 @@
               OnClick="@HandleClick">
         @if (Loading)
         {
-            <CgProgressRing />
+            <CgProgressRing Size="sm" Color="currentColor" />
             <span>执行中…</span>
         }
         else

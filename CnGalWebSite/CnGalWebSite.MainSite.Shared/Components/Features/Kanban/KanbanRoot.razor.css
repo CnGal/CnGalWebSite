@@ -1,10 +1,10 @@
-/* ── KanbanRoot — fixed-position Live2D root container ── */
+﻿/* ── KanbanRoot — fixed-position Live2D root container ── */
 
 .kanban-live2d {
     /* ── 看板娘尺寸 ── */
     --cg-kanban-size: 300px;
     --cg-kanban-min-size: 150px;
-    --cg-kanban-z-index: 100;
+    --cg-kanban-z-index: var(--cg-z-kanban);
 
     /* ── 浮动按钮 ── */
     --cg-kanban-button-size: 3rem;
@@ -14,7 +14,7 @@
 
     /* ── 聊天框 ── */
     --cg-kanban-chat-max-height: 500px;
-    --cg-kanban-chat-max-width: 350px;
+    --cg-kanban-chat-max-width: 320px;
 
     /* ── Resize 把手 ── */
     --cg-kanban-resize-handle-size: 20px;
@@ -61,12 +61,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: none;
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-sm);
-    background: color-mix(in oklab, var(--cg-color-surface) 60%, transparent);
+    background: var(--cg-color-surface-elevated);
     color: var(--cg-color-text-muted);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
     cursor: nwse-resize;
     padding: 0;
     transition:
@@ -79,13 +77,13 @@
 .kanban-resize-handle:hover,
 .kanban-resize-handle:focus-visible {
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-surface) 85%, transparent);
-    transform: scale(1.15);
+    border-color: var(--cg-color-primary);
+    transform: scale(1.1);
 }
 
 .kanban-resize-handle:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
-    outline-offset: 1px;
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .kanban-resize-handle ::deep .cg-mdi-icon {

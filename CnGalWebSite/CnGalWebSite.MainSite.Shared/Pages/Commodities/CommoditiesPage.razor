@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/commodities"
 @page "/commodities/{Type}"
 
@@ -42,6 +42,13 @@ else if (!_isAuthorized)
 else if (_commodities is not null)
 {
     <article class="commodities-page">
+        <header class="commodities-page__header">
+            <h1 class="commodities-page__title">
+                <CgMdiIcon Name="mdiStoreOutline" aria-hidden="true" />
+                看板娘的小卖铺
+            </h1>
+            <p class="commodities-page__subtitle">使用 G 币兑换看板娘装扮、语音与周边福利</p>
+        </header>
 
         @* ── 两栏布局：左侧看板娘卡片 + 右侧 Tab 区域 ── *@
         <div class="commodities-page__grid">

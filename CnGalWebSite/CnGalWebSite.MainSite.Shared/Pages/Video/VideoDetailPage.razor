@@ -1,4 +1,4 @@
-@inject IVideoPageQueryService PageQuery
+﻿@inject IVideoPageQueryService PageQuery
 @inject PageResponseState PageResponse
 @inject IAiContentPreferenceService AiContentPreference
 @page "/videos/index/{Id:long}"
@@ -77,7 +77,7 @@ else if (Model is not null)
                                PendingEdits="Model.PendingEdits" EditUrl="@($"/videos/edit/{Id}")" />
         }
 
-        <main class="video-main-content">
+        <div class="video-main-content">
             @if (Model.Pictures.Count > 0)
             {
                 <EntrySection Title="截图" Icon="mdiImageOutline">
@@ -91,7 +91,7 @@ else if (Model is not null)
                     <CgHtmlContent Content="@Model.MainPage" />
                 </div>
             }
-        </main>
+        </div>
 
         <footer class="video-footer-related">
             <EntrySection Title="相关词条" Icon="mdiLinkVariant" Show="Model.RelatedEntries.Count > 0">

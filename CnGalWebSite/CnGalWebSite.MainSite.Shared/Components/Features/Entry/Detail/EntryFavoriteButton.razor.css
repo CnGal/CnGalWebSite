@@ -1,17 +1,18 @@
-/* ══════════════════════════════════════════
+﻿/* ══════════════════════════════════════════
    Entry Favorite Button — mobile-first
    ══════════════════════════════════════════ */
 .entry-favorite-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
+    min-height: 36px;
     padding: 0.45rem 1rem;
     border-radius: var(--cg-radius-full);
     font-size: 0.8rem;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     border: 1px solid var(--cg-color-border);
     background: transparent;
     color: var(--cg-color-text-secondary);
@@ -23,6 +24,11 @@
     background: color-mix(in oklab, var(--cg-color-secondary) 8%, transparent);
 }
 
+.entry-favorite-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 .entry-favorite-btn:disabled {
     opacity: 0.7;
     cursor: not-allowed;
@@ -32,11 +38,11 @@
 .entry-favorite-btn--active {
     border-color: var(--cg-color-secondary);
     color: var(--cg-color-secondary);
-    background: color-mix(in oklab, var(--cg-color-secondary) 8%, transparent);
+    background: color-mix(in oklab, var(--cg-color-secondary) 10%, transparent);
 }
 
 .entry-favorite-btn--active:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-secondary) 14%, transparent);
+    background: color-mix(in oklab, var(--cg-color-secondary) 16%, transparent);
 }
 
 /* Icon sizing */
@@ -47,7 +53,7 @@
 }
 
 .entry-favorite-btn:hover:not(:disabled) ::deep .cg-mdi-icon {
-    transform: scale(1.15);
+    transform: scale(1.1);
 }
 
 /* Loading spin animation */
@@ -58,4 +64,14 @@
 @keyframes entry-favorite-spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .entry-favorite-btn ::deep .cg-mdi-icon {
+        transition: none;
+    }
+
+    .entry-favorite-btn:hover:not(:disabled) ::deep .cg-mdi-icon {
+        transform: none;
+    }
 }

@@ -1,4 +1,4 @@
-@page "/examine"
+﻿@page "/examine"
 @page "/home/examines"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
@@ -31,7 +31,7 @@
         <div class="examine-detail-page__error" role="alert">
             <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
             <p>请提供有效的审核记录 ID</p>
-            <a href="/usercenter" class="cg-btn cg-btn--primary">返回内容中心</a>
+            <CgButton Href="/usercenter" Variant="primary">返回内容中心</CgButton>
         </div>
     }
     else if (_isLoading)
@@ -47,7 +47,7 @@
             <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
             <p>@_errorMessage</p>
             <CgButton Variant="primary" OnClick="LoadDataAsync">重试</CgButton>
-            <a href="/usercenter" class="cg-btn cg-btn--secondary">返回内容中心</a>
+            <CgButton Href="/usercenter" Variant="secondary">返回内容中心</CgButton>
         </div>
     }
     else if (_model is not null)

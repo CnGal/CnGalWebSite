@@ -1,11 +1,11 @@
-@using CnGalWebSite.DataModel.ViewModel.Lotteries
+﻿@using CnGalWebSite.DataModel.ViewModel.Lotteries
 @inject ILotteryCommandService LotteryCommandService
 
 <CgModal IsOpen="_isOpen" OnClose="Close" Title="@(_prize?.Type == LotteryAwardType.ActivationCode ? "查看激活码" : "查看快递单号")">
     <ChildContent>
         @if (_isLoading)
         {
-            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; padding: 32px;">
+            <div class="lottery-prize-dialog__loading">
                 <CgProgressRing />
                 <span>加载中…</span>
             </div>
@@ -18,16 +18,16 @@
         {
             @if (_prize.Type == LotteryAwardType.ActivationCode)
             {
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <span style="font-weight: var(--cg-font-weight-medium);">激活码</span>
-                    <span style="font-size: var(--cg-font-size-lg); word-break: break-all; padding: 12px; background: var(--cg-color-surface-container); border-radius: var(--cg-radius-md);">@_prize.Context</span>
+                <div class="lottery-prize-dialog__field">
+                    <span class="lottery-prize-dialog__label">激活码</span>
+                    <code class="lottery-prize-dialog__value">@_prize.Context</code>
                 </div>
             }
             else if (_prize.Type == LotteryAwardType.RealThing)
             {
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <span style="font-weight: var(--cg-font-weight-medium);">快递单号</span>
-                    <span style="font-size: var(--cg-font-size-lg); word-break: break-all; padding: 12px; background: var(--cg-color-surface-container); border-radius: var(--cg-radius-md);">@_prize.Context</span>
+                <div class="lottery-prize-dialog__field">
+                    <span class="lottery-prize-dialog__label">快递单号</span>
+                    <code class="lottery-prize-dialog__value">@_prize.Context</code>
                 </div>
             }
         }

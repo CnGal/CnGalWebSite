@@ -1,26 +1,32 @@
-.video-author {
+﻿.video-author {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--cg-spacing-3);
 }
 
 .video-author-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--cg-spacing-3);
     text-decoration: none;
     color: var(--cg-color-text);
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
+    border-radius: var(--cg-radius-md);
 }
 
 .video-author-link:hover {
     color: var(--cg-color-primary);
 }
 
+.video-author-link:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 .video-author-avatar {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border-radius: var(--cg-radius-full);
     object-fit: cover;
     flex-shrink: 0;
@@ -31,20 +37,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface-subtle);
     color: var(--cg-color-text-muted);
 }
 
 .video-author-name {
-    font-size: var(--cg-font-size-base);
-    font-weight: var(--cg-font-weight-semibold);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-bold);
+    color: var(--cg-color-text);
 }
 
 .video-author-meta {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    font-size: var(--cg-font-size-sm);
+    gap: var(--cg-spacing-2);
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     flex-wrap: wrap;
 }
@@ -53,17 +60,17 @@
     display: inline-block;
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
-    padding: 0.05rem 0.5rem;
+    padding: 0.1rem 0.55rem;
     border-radius: var(--cg-radius-full);
 }
 
 .video-author-badge--original {
-    background: color-mix(in oklab, var(--cg-color-primary) 15%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
 }
 
 .video-author-badge--repost {
-    background: color-mix(in oklab, var(--cg-color-text-muted) 15%, transparent);
+    background: var(--cg-color-surface-subtle);
     color: var(--cg-color-text-muted);
 }
 
@@ -75,4 +82,19 @@
 .video-author-avatar--placeholder ::deep .cg-mdi-icon {
     width: 20px;
     height: 20px;
+}
+
+@media (min-width: 768px) {
+    .video-author-avatar {
+        width: 44px;
+        height: 44px;
+    }
+
+    .video-author-name {
+        font-size: var(--cg-font-size-base);
+    }
+
+    .video-author-meta {
+        font-size: var(--cg-font-size-sm);
+    }
 }

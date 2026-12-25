@@ -1,4 +1,4 @@
-.sign-in-modal-content {
+﻿.sign-in-modal-content {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -52,5 +52,11 @@
     100% {
         transform: scale(1);
         opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::deep .sign-in-icon {
+        animation: none;
     }
 }

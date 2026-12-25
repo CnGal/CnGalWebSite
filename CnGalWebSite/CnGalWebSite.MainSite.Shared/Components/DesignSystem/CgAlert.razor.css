@@ -23,40 +23,49 @@
     margin-top: 2px;
 }
 
+.cg-alert--titled {
+    align-items: flex-start;
+}
+
 .cg-alert__content {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
+.cg-alert__title {
+    font-weight: var(--cg-font-weight-semibold);
+    margin-bottom: var(--cg-spacing-1);
+}
+
 /* ── info ── */
 .cg-alert--info {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
+    background-color: var(--cg-color-info-bg);
+    border-color: var(--cg-color-info-border);
     border-left-color: var(--cg-color-primary);
-    color: #1e40af;
+    color: var(--cg-color-info-text);
 }
 
 /* ── success ── */
 .cg-alert--success {
-    background-color: color-mix(in oklab, var(--cg-color-success) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-success) 25%, transparent);
+    background-color: var(--cg-color-success-bg);
+    border-color: var(--cg-color-success-border);
     border-left-color: var(--cg-color-success);
-    color: #166534;
+    color: var(--cg-color-success-text);
 }
 
 /* ── warning ── */
 .cg-alert--warning {
-    background-color: color-mix(in oklab, var(--cg-color-warning) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-warning) 25%, transparent);
+    background-color: var(--cg-color-warning-bg);
+    border-color: var(--cg-color-warning-border);
     border-left-color: var(--cg-color-warning);
-    color: var(--cg-color-editor-warning-text);
+    color: var(--cg-color-warning-text);
 }
 
 /* ── error ── */
 .cg-alert--error {
-    background-color: color-mix(in oklab, var(--cg-color-error) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-error) 25%, transparent);
+    background-color: var(--cg-color-error-bg);
+    border-color: var(--cg-color-error-border);
     border-left-color: var(--cg-color-error);
-    color: var(--cg-color-editor-error-text);
+    color: var(--cg-color-error-text);
 }

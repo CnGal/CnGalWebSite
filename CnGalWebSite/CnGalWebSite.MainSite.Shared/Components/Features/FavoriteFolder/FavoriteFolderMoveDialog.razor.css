@@ -1,4 +1,4 @@
-.cg-ff-move-desc {
+﻿.cg-ff-move-desc {
     color: var(--cg-color-text-secondary);
     font-size: var(--cg-font-size-sm);
     margin: 0 0 var(--cg-spacing-4) 0;
@@ -29,7 +29,12 @@
     border-radius: var(--cg-radius-md);
     border: 1px solid var(--cg-color-border);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+}
+
+.cg-ff-move-folder-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-ff-move-folder-item:hover {

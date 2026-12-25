@@ -1,12 +1,12 @@
-@namespace CnGalWebSite.MainSite.Shared.Components.Features.Home
+﻿@namespace CnGalWebSite.MainSite.Shared.Components.Features.Home
 
 <CgMiniModeContainer>
     <div class="home-mobile-button-group-card">
         <div class="home-mobile-button-group">
             @foreach (var item in _items)
             {
-                <a href="@item.Url" class="home-mobile-button-item" aria-label="@item.Name" data-cg-track-slot="button" @onclick="@(()=>OnClick(item))" @onclick:preventDefault="@(item.Url == null)">
-                    <div class="home-mobile-button-icon" style="background-color: @item.BgColor; color: @item.Color;">
+                <a href="@item.Url" class="home-mobile-button-item" aria-label="@item.Name" data-cg-track-slot="button" @onclick="@(() => OnClick(item))" @onclick:preventDefault="@(item.Url == null)">
+                    <div class="home-mobile-button-icon home-mobile-button-icon--@item.Tone">
                         <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
                     </div>
                     <div class="home-mobile-button-name">@item.Name</div>
@@ -15,36 +15,36 @@
         </div>
 
         <div class="home-mobile-community-buttons">
-            <a href="http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=xDiiz0aB6eQcfYQnflSsKgOstQYewx0H&authKey=lHTWqnaM07S7E28d97f5T7ZfbmI7qCW5B8MVxooKMz84GPs28O6vZ13W%2FZ8N4CIl&noverify=0&group_code=948774838" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn" style="background: #E9F7FE; color: #74CFFE;" aria-label="QQ群" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiQqchat" />
+            <a href="http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=xDiiz0aB6eQcfYQnflSsKgOstQYewx0H&authKey=lHTWqnaM07S7E28d97f5T7ZfbmI7qCW5B8MVxooKMz84GPs28O6vZ13W%2FZ8N4CIl&noverify=0&group_code=948774838" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--qq" aria-label="QQ群" data-cg-track-slot="button-community">
+                <CgMdiIcon Name="mdiQqchat" aria-hidden="true" />
             </a>
-            <a href="https://weibo.com/cngalorg" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn" style="background: #FEEEE6; color: #FE7A60;" aria-label="微博" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiSinaWeibo" />
+            <a href="https://weibo.com/cngalorg" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--weibo" aria-label="微博" data-cg-track-slot="button-community">
+                <CgMdiIcon Name="mdiSinaWeibo" aria-hidden="true" />
             </a>
-            <a href="https://space.bilibili.com/145239325" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn" style="background: #FAC7D9; color: #ff385b;" aria-label="Bilibili" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiTelevisionClassic" />
+            <a href="https://space.bilibili.com/145239325" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--bilibili" aria-label="Bilibili" data-cg-track-slot="button-community">
+                <CgMdiIcon Name="mdiTelevisionClassic" aria-hidden="true" />
             </a>
-            <a href="https://www.xiaoheihe.cn/app/user/profile/30519991" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn" style="background: #C0C0C0; color: #424242;" aria-label="小黑盒" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiPackageVariant" />
+            <a href="https://www.xiaoheihe.cn/app/user/profile/30519991" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--xiaoheihe" aria-label="小黑盒" data-cg-track-slot="button-community">
+                <CgMdiIcon Name="mdiPackageVariant" aria-hidden="true" />
             </a>
         </div>
     </div>
 </CgMiniModeContainer>
 
 @code {
-    private List<ButtonItem> _items = new()
-    {
-        new ("mdiSteam", "分享库存", "/sharegames", "#e5f0fa", "#1976d2"),
-        new ("mdiGamepadVariantOutline", "免费游戏", "/free", "#e8f5e9", "#2e7d32"),
-        new ("mdiSale", "折扣中", "/discount", "#fff8e1", "#f57f17"),
-        new ("mdiNewspaperVariantOutline", "每周速报", "/weeklynews", "#f3e5f5", "#7b1fa2"),
-        new ("mdiSproutOutline", "国G世代", "/sedai", "#e0f7fa", "#00838f"),
-        new ("mdiCalendarClockOutline", "时间线", "/times", "#efebe9", "#5d4037"),
-        new ("mdiGiftOutline", "抽奖", "/lotteries", "#ffebee", "#c62828"),
-        new ("mdiChartPieOutline", "数据汇总", "/data", "#e8eaf6", "#283593"),
-        new ("mdiMicrophoneOutline", "CV专题页", "/cv", "#fff3e0", "#e65100"),
-        new ("mdiInformationOutline", "关于我们", "/articles/index/767", "#eceff1", "#455a64"),
-    };
+    private readonly List<ButtonItem> _items =
+    [
+        new("mdiSteam", "分享库存", "/sharegames", "blue"),
+        new("mdiGamepadVariantOutline", "免费游戏", "/free", "emerald"),
+        new("mdiSale", "折扣中", "/discount", "amber"),
+        new("mdiNewspaperVariantOutline", "每周速报", "/weeklynews", "purple"),
+        new("mdiSproutOutline", "国G世代", "/sedai", "teal"),
+        new("mdiCalendarClockOutline", "时间线", "/times", "orange"),
+        new("mdiGiftOutline", "抽奖", "/lotteries", "pink"),
+        new("mdiChartPieOutline", "数据汇总", "/data", "indigo"),
+        new("mdiMicrophoneOutline", "CV专题页", "/cv", "rose"),
+        new("mdiInformationOutline", "关于我们", "/articles/index/767", "slate"),
+    ];
 
     private void OnClick(ButtonItem item)
     {
@@ -52,9 +52,7 @@
         {
             return;
         }
-
-        // TODO: Theme setting toggle logic if needed on new site
     }
 
-    private record ButtonItem(string Icon, string Name, string? Url, string BgColor, string Color);
+    private sealed record ButtonItem(string Icon, string Name, string? Url, string Tone);
 }

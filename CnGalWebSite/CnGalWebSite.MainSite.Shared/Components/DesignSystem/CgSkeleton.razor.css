@@ -1,0 +1,48 @@
+﻿.cg-skeleton {
+    display: block;
+    width: 100%;
+    background: linear-gradient(
+        90deg,
+        var(--cg-color-surface-hover) 25%,
+        color-mix(in oklab, var(--cg-color-border) 50%, var(--cg-color-surface-hover)) 50%,
+        var(--cg-color-surface-hover) 75%
+    );
+    background-size: 200% 100%;
+    border-radius: var(--cg-radius-md);
+}
+
+.cg-skeleton--text {
+    height: 1em;
+    border-radius: var(--cg-radius-sm);
+}
+
+.cg-skeleton--text + .cg-skeleton--text {
+    margin-top: var(--cg-spacing-2);
+}
+
+.cg-skeleton--rect {
+    height: 8rem;
+}
+
+.cg-skeleton--card {
+    height: 12rem;
+    border-radius: var(--cg-radius-lg);
+    border: 1px solid var(--cg-color-border-subtle);
+}
+
+.cg-skeleton--circle {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--cg-radius-full);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-skeleton {
+        animation: cg-skeleton-shimmer 1.6s var(--cg-ease-standard) infinite;
+    }
+}
+
+@keyframes cg-skeleton-shimmer {
+    from { background-position: 200% 0; }
+    to   { background-position: -200% 0; }
+}

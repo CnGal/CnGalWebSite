@@ -1,13 +1,20 @@
-/* ── Tag filter container ── */
+﻿/* ── Tag filter container ── */
 .cv-tag-filter {
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-xl);
-    padding: var(--cg-spacing-5) var(--cg-spacing-6);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
+    padding: var(--cg-spacing-4);
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-3);
     box-shadow: var(--cg-shadow-sm);
+}
+
+@media (min-width: 640px) {
+    .cv-tag-filter {
+        border-radius: var(--cg-radius-xl);
+        padding: var(--cg-spacing-5) var(--cg-spacing-6);
+    }
 }
 
 .cv-tag-filter__group {
@@ -15,7 +22,7 @@
     flex-wrap: wrap;
     gap: var(--cg-spacing-2);
     padding-bottom: var(--cg-spacing-3);
-    border-bottom: 1px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
 }
 
 .cv-tag-filter__group:last-child {
@@ -27,40 +34,38 @@
 .cv-tag-filter__chip {
     display: inline-flex;
     align-items: center;
-    padding: var(--cg-spacing-1) var(--cg-spacing-3);
+    min-height: 32px;
+    padding: 0.25rem var(--cg-spacing-3);
     border-radius: var(--cg-radius-full);
-    border: 1px solid var(--cg-color-border);
-    background: var(--cg-color-bg);
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface-subtle);
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-medium);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
     white-space: nowrap;
 }
 
 .cv-tag-filter__chip:hover {
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+    background: var(--cg-color-primary-subtle);
+}
+
+.cv-tag-filter__chip:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .cv-tag-filter__chip--active {
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-color-primary-solid);
 }
 
 .cv-tag-filter__chip--active:hover {
-    background: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
-    border-color: var(--cg-color-primary-hover);
-}
-
-/* ── Responsive ── */
-@media (max-width: 640px) {
-    .cv-tag-filter {
-        padding: var(--cg-spacing-4);
-        border-radius: var(--cg-radius-lg);
-    }
+    border-color: var(--cg-color-primary-solid-hover);
 }

@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.ViewModel
+﻿@using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.DataModel.ViewModel.Entries
 @using CnGalWebSite.DataModel.ViewModel.Tags
 
@@ -19,36 +19,20 @@
 
     @if (Model != null)
     {
-        <div class="tag-editor">
-            <div class="tag-editor__header">
-                <CgMdiIcon Name="mdiTagMultipleOutline" Class="tag-editor__icon" aria-hidden="true"/>
-                <h3 class="tag-editor__title">标签列表</h3>
-                <span class="tag-editor__count">@Model.Tags.Count 项</span>
-                <button type="button" class="tag-editor__add" @onclick="AddTag" title="添加标签" disabled="@(_options.Names.Count == 0)">
-                    <CgMdiIcon Name="mdiPlus" aria-hidden="true"/>
-                </button>
-            </div>
-
-            @if (Model.Tags.Any())
-            {
-                <div class="tag-editor__list" @key="EntryType">
-                    @foreach (var item in Model.Tags)
-                    {
-                        <div class="tag-editor__item" @key="item">
-                            <CgAutoComplete RestrictToItems="true" Value="@item.DisplayName"
-                                            ValueChanged="(text) => OnTagChanged(item, text)"
-                                            Items="@_options.Names"
-                                            Disabled="@(_options.Names.Count == 0)"
-                                            Placeholder="输入标签名称"/>
-                            <button type="button"
-                                    class="tag-editor__remove"
-                                    title="移除"
-                                    @onclick="() => RemoveTag(item)">
-                                <CgMdiIcon Name="mdiCloseCircleOutline" aria-hidden="true"/>
-                            </button>
-                        </div>
-                    }
-                </div>
+        <CgRelevanceListEditor @key="@($"list-{EntryType}")"
+                               Title="标签列表"
+                               Icon="mdiTagMultipleOutline"
+                               ShowHeaderDivider="true"
+                               AddTitle="添加标签"
+                               EmptySubject="标签"
+                               Placeholder="输入标签名称"
+                               ItemMinWidth="220px"
+                               Items="@Model.Tags"
+                               AutoCompleteItems="@_options.Names"
+                               Disabled="@(_options.Names.Count == 0)"
+                               HideEmptyState="@(_options.Names.Count == 0)"
+                               OnItemsChanged="StateHasChanged">
+            <FooterContent>
                 @if (_options.Root != null)
                 {
                     var unavailable = _options.Unavailable(Model.Tags.Select(t => t.DisplayName));
@@ -62,16 +46,12 @@
                         <p class="tag-editor__notice">原有标签「@string.Join("」、「", retained)」不在当前分类中，可以保留或移除。</p>
                     }
                 }
-            }
-            else if (_options.Names.Count > 0)
-            {
-                <p class="tag-editor__empty">暂无标签，点击 <strong>+</strong> 按钮添加。</p>
-            }
-        </div>
+            </FooterContent>
+        </CgRelevanceListEditor>
 
         @if (_options.Tree.Count > 0)
         {
-            <EntryTagTreeCard @key="EntryType" TreeItems="@_options.Tree"
+            <EntryTagTreeCard @key="@($"tree-{EntryType}")" TreeItems="@_options.Tree"
                               Tags="@Model.Tags"
                               OnTagsChanged="StateHasChanged"/>
         }
@@ -88,21 +68,4 @@
     private EntryTagOptions _options = default!;
 
     protected override void OnParametersSet() => _options = new(TagTree, EntryType);
-
-    private void AddTag()
-    {
-        Model.Tags.Add(new RelevancesModel());
-    }
-
-    private void RemoveTag(RelevancesModel tag)
-    {
-        Model.Tags.Remove(tag);
-    }
-
-    private Task OnTagChanged(RelevancesModel tag, string? value)
-    {
-        tag.DisplayName = value ?? string.Empty;
-        return Task.CompletedTask;
-    }
-
 }

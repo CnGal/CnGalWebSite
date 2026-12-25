@@ -1,4 +1,4 @@
-@using CnGalWebSite.SDK.MainSite.Models.SpaceEdit
+﻿@using CnGalWebSite.SDK.MainSite.Models.SpaceEdit
 @using CnGalWebSite.SDK.MainSite.Infrastructure
 
 @inject ISpaceCommandService SpaceCommandService
@@ -47,7 +47,7 @@
                                     <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
                                     <span>@steamId</span>
                                 </div>
-                                <CgButton Variant="outline" OnClick="() => RemoveSteamId(steamId)" Title="删除">
+                                <CgButton Variant="outline" OnClick="() => RemoveSteamId(steamId)" title="删除" aria-label="删除">
                                     <CgMdiIcon Name="mdiTrashCanOutline" aria-hidden="true" />
                                 </CgButton>
                             </div>

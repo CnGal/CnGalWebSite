@@ -21,14 +21,18 @@ export function mount(root, { signal }) {
     });
     validation.observe(scope, { subtree: true, attributes: true, attributeFilter: ['aria-invalid'] });
     const targets = new Map();
+    function setActive(activeLink) {
+        for (const [, link] of targets) {
+            const active = link === activeLink;
+            link.classList.toggle('cg-edit-nav-item--active', active);
+            link.setAttribute('aria-current', active ? 'location' : 'false');
+        }
+    }
+
     const observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
             if (!entry.isIntersecting || !targets.has(entry.target)) continue;
-            for (const [section, link] of targets) {
-                const active = section === entry.target;
-                link.classList.toggle('cg-edit-nav-item--active', active);
-                link.setAttribute('aria-current', active ? 'location' : 'false');
-            }
+            setActive(targets.get(entry.target));
         }
     }, { rootMargin: '-10% 0px -60% 0px', threshold: 0 });
 
@@ -56,6 +60,7 @@ export function mount(root, { signal }) {
         for (const [target, item] of targets) {
             if (item !== link) continue;
             event.preventDefault();
+            setActive(item);
             const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
             target.scrollIntoView({ block: 'start', behavior });
             break;

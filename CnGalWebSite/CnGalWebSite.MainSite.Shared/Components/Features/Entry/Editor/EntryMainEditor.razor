@@ -1,4 +1,4 @@
-@using CnGalWebSite.MainSite.Shared.Services.Editing
+﻿@using CnGalWebSite.MainSite.Shared.Services.Editing
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.Extensions
@@ -22,18 +22,15 @@
     @if (Model != null)
     {
         <CgFormGroup Label="类型">
-            <div class="entry-type-selector">
-                @foreach (var type in _entryTypes)
-                {
-                    var isActive = Model.Type == type;
-                    <button type="button" disabled="@TypeLocked" aria-pressed="@(isActive ? "true" : "false")"
-                            class="entry-type-btn @(isActive ? "active" : "")"
-                            @onclick="() => OnTypeChanged(type)">
-                        <CgMdiIcon Name="@GetEntryTypeIcon(type)" Class="entry-type-icon" aria-hidden="true"/>
-                        <span>@type.GetDisplayName()</span>
-                    </button>
-                }
-            </div>
+            <CgCardRadioGroup TValue="EntryType"
+                              Items="_entryTypes"
+                              Value="Model.Type"
+                              ValueChanged="OnTypeChanged"
+                              GetLabel="@(t => t.GetDisplayName())"
+                              GetIcon="GetEntryTypeIcon"
+                              Disabled="TypeLocked"
+                              Columns="4"
+                              AriaLabel="词条类型" />
         </CgFormGroup>
         <CgGrid MinWidth="150px">
             <CgFormGroup Label="主图">

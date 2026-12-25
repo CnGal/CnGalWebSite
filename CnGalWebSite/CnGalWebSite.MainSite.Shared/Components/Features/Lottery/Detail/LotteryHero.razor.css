@@ -1,11 +1,12 @@
-.lottery-hero {
+﻿.lottery-hero {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-4);
     border-radius: var(--cg-radius-xl);
     background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border-subtle);
     overflow: hidden;
-    box-shadow: var(--cg-shadow-md);
+    box-shadow: var(--cg-shadow-sm);
 }
 
 .lottery-hero-image-wrapper {
@@ -13,6 +14,7 @@
     width: 100%;
     aspect-ratio: 460 / 215;
     overflow: hidden;
+    background: var(--cg-color-surface-subtle);
 }
 
 .lottery-hero-image {
@@ -33,6 +35,7 @@
     gap: var(--cg-spacing-3);
     padding: 0 var(--cg-spacing-5) var(--cg-spacing-5);
     justify-content: center;
+    min-width: 0;
 }
 
 .lottery-hero--no-image .lottery-hero-content {
@@ -41,6 +44,7 @@
 
 .lottery-hero-status {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--cg-spacing-2);
 }
 
@@ -60,18 +64,21 @@
 }
 
 .lottery-status-badge--active {
-    background: color-mix(in oklab, var(--cg-color-success) 15%, transparent);
-    color: var(--cg-color-success);
+    background: var(--cg-color-success-bg);
+    border: 1px solid var(--cg-color-success-border);
+    color: var(--cg-color-success-text);
 }
 
 .lottery-status-badge--ended {
-    background: color-mix(in oklab, var(--cg-color-text-muted) 15%, transparent);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     color: var(--cg-color-text-muted);
 }
 
 .lottery-status-badge--upcoming {
-    background: color-mix(in oklab, var(--cg-color-warning) 15%, transparent);
-    color: var(--cg-color-warning);
+    background: var(--cg-color-warning-bg);
+    border: 1px solid var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
 }
 
 .lottery-hero-title {
@@ -91,8 +98,10 @@
 
 .lottery-hero-stats {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--cg-spacing-4);
     margin-top: var(--cg-spacing-1);
+    font-variant-numeric: tabular-nums;
 }
 
 .lottery-hero-stat {
@@ -110,6 +119,7 @@
 
 .lottery-hero-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--cg-spacing-2);
     margin-top: var(--cg-spacing-1);
 }
@@ -118,19 +128,28 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cg-spacing-2);
-    padding: var(--cg-spacing-2) var(--cg-spacing-4);
+    min-height: var(--cg-control-height);
+    padding: 0 var(--cg-spacing-4);
     border-radius: var(--cg-radius-full);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-primary);
-    background: var(--cg-color-primary);
-    color: #fff;
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    border: 1px solid var(--cg-color-primary-solid);
+    background: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
 }
 
 .lottery-hero-edit-btn:hover {
-    opacity: 0.9;
+    background: var(--cg-color-primary-solid-hover);
+    border-color: var(--cg-color-primary-solid-hover);
+    color: var(--cg-color-on-primary);
+    text-decoration: none;
+}
+
+.lottery-hero-edit-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 ::deep .lottery-hero-edit-btn .cg-mdi-icon {

@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -27,7 +27,7 @@
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="图片" Sortable="false" Width="60px">
             <ChildContent Context="item">
                 @if (!string.IsNullOrWhiteSpace(item.Image))
-                { <img src="@item.Image" alt="奖项图片" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                { <img src="@item.Image" alt="奖项图片" class="admin-thumb" /> }
             </ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="类型" SortField="ExpoAwardSortField.Type" Value="item => item.Type" Width="100px">
@@ -46,14 +46,14 @@
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="操作" Sortable="false" Width="60px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAwardAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
     </ChildContent>
 </CgDataTable>
 
-<div style="margin-bottom: 1rem;"></div>
+<div class="admin-spacer"></div>
 
 @* ─── 奖品列表 ─── *@
 
@@ -115,21 +115,21 @@
                                     <CgInput @bind-Value="_editModel.Prizes[index].Content" Placeholder="激活码内容" />
                                     @if (prize.Allocated)
                                     {
-                                        <span class="admin-badge admin-badge--hidden" style="margin-left:8px;">已分配</span>
+                                        <span class="admin-badge admin-badge--hidden admin-badge--spaced">已分配</span>
                                     }
                                     else
                                     {
-                                        <CgButton Variant="ghost-danger" OnClick="() => _editModel.Prizes.RemoveAt(index)" style="flex-shrink: 0;">
+                                        <CgButton Variant="ghost-danger" OnClick="() => _editModel.Prizes.RemoveAt(index)" Class="admin-tag-remove">
                                             <CgMdiIcon Name="mdiClose" />
                                         </CgButton>
                                     }
                                 </div>
                             }
-                            <div style="display:flex; gap:8px;">
-                                <CgButton Variant="outline" Size="small" OnClick="() => _editModel.Prizes.Add(new ExpoPrizeEditModel())">
+                            <div class="admin-inline-actions">
+                                <CgButton Variant="outline" Size="sm" OnClick="() => _editModel.Prizes.Add(new ExpoPrizeEditModel())">
                                     <CgMdiIcon Name="mdiPlus" /> 添加奖品
                                 </CgButton>
-                                <CgButton Variant="outline" Size="small" OnClick="OpenPrizeBatchImport">
+                                <CgButton Variant="outline" Size="sm" OnClick="OpenPrizeBatchImport">
                                     <CgMdiIcon Name="mdiDatabaseImportOutline" /> 批量导入
                                 </CgButton>
                             </div>
@@ -162,7 +162,7 @@
         <div>
             <CgTextarea @bind-Value="_prizeBatchText" Rows="8" Placeholder="请输入激活码，每行一个" />
         </div>
-        <div class="admin-modal-footer" style="margin-top:16px;">
+        <div class="admin-modal-footer admin-modal-footer--spaced">
             <CgButton Variant="secondary" OnClick="ClosePrizeBatchModal">取消</CgButton>
             <CgButton Variant="primary" OnClick="ConfirmPrizeBatchImport">导入</CgButton>
         </div>

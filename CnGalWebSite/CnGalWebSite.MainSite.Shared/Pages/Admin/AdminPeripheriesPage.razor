@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listperipheries"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -42,12 +42,12 @@
         <CgDataTableColumn TItem="PeripheryOverviewModel" TSort="PeripherySortField" Title="操作" Sortable="false" Width="150px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--up" title="增加权重" @onclick="() => EditPriority(item, true)"><CgMdiIcon Name="mdiArrowUpBold" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--down" title="降低权重" @onclick="() => EditPriority(item, false)"><CgMdiIcon Name="mdiArrowDownBold" aria-hidden="true" /></button>
-                    @if (item.CanComment) { <button class="admin-action-btn admin-action-btn--nocomment" title="关闭留言板" @onclick="() => ToggleCanComment(item, false)"><CgMdiIcon Name="mdiCommentRemoveOutline" aria-hidden="true" /></button> }
-                    else { <button class="admin-action-btn admin-action-btn--comment" title="开启留言板" @onclick="() => ToggleCanComment(item, true)"><CgMdiIcon Name="mdiCommentCheckOutline" aria-hidden="true" /></button> }
-                    @if (item.IsHidden) { <button class="admin-action-btn admin-action-btn--show" title="显示" @onclick="() => ToggleHidden(item, false)"><CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" /></button> }
-                    else { <button class="admin-action-btn admin-action-btn--hide" title="隐藏" @onclick="() => ToggleHidden(item, true)"><CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" /></button> }
+                    <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => EditPriority(item, true)" />
+                    <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => EditPriority(item, false)" />
+                    @if (item.CanComment) { <CgIconButton Icon="mdiCommentRemoveOutline" Variant="danger" AriaLabel="关闭留言板" OnClick="() => ToggleCanComment(item, false)" /> }
+                    else { <CgIconButton Icon="mdiCommentCheckOutline" Variant="success" AriaLabel="开启留言板" OnClick="() => ToggleCanComment(item, true)" /> }
+                    @if (item.IsHidden) { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示" OnClick="() => ToggleHidden(item, false)" /> }
+                    else { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏" OnClick="() => ToggleHidden(item, true)" /> }
                 </div>
             </ChildContent>
         </CgDataTableColumn>

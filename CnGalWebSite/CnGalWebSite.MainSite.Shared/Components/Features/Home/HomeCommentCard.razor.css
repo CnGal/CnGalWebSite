@@ -1,15 +1,16 @@
-.home-comment-card {
-    border: 1px solid var(--cg-color-border);
+﻿.home-comment-card {
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
+    box-shadow: var(--cg-shadow-sm);
     padding: 0.75rem 1rem;
     transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
 .home-comment-card:hover {
-    box-shadow: var(--cg-shadow-sm);
-    border-color: var(--cg-color-primary);
-    transform: translateY(-1px);
+    box-shadow: var(--cg-shadow-card-hover);
+    border-color: var(--cg-color-primary-border);
+    transform: translateY(-2px);
 }
 
 .home-comment-link {
@@ -18,10 +19,17 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    border-radius: var(--cg-radius-md);
 }
 
 .home-comment-link:hover {
     color: inherit;
+    text-decoration: none;
+}
+
+.home-comment-link:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .home-comment-link:hover .home-comment-meta strong {
@@ -37,9 +45,9 @@
 .home-comment-avatar {
     width: 2rem;
     height: 2rem;
-    border-radius: 50%;
+    border-radius: var(--cg-radius-full);
     object-fit: cover;
-    background-color: var(--cg-color-bg);
+    background-color: var(--cg-color-surface-subtle);
     flex-shrink: 0;
 }
 
@@ -47,20 +55,21 @@
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
+    min-width: 0;
 }
 
 .home-comment-meta strong {
     display: block;
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-bold);
     transition: color var(--cg-transition-fast);
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
 .home-comment-meta small {
     color: var(--cg-color-text-muted);
-    font-size: 0.625rem;
-    line-height: 1;
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.2;
 }
 
 .home-comment-content {
@@ -68,12 +77,12 @@
     font-size: 0.8125rem;
     line-height: 1.5;
     display: -webkit-box;
+    line-clamp: 3;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
-/* Make CgHtmlContent wrapper layout-transparent so line-clamp still works */
 ::deep .cg-html-content {
     display: contents;
 }
@@ -88,4 +97,10 @@
     margin: 0;
     vertical-align: text-bottom;
     border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-comment-card:hover {
+        transform: none;
+    }
 }

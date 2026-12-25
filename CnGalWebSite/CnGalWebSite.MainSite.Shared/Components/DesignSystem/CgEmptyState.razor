@@ -1,0 +1,31 @@
+﻿<div class="cg-empty-state @(Compact ? "cg-empty-state--compact" : string.Empty) @Class">
+    @if (!string.IsNullOrWhiteSpace(Icon))
+    {
+        <div class="cg-empty-state__icon" aria-hidden="true">
+            <CgMdiIcon Name="@Icon" Size="@(Compact ? "lg" : "xl")" aria-hidden="true" />
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Title))
+    {
+        <p class="cg-empty-state__title">@Title</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <p class="cg-empty-state__desc">@Description</p>
+    }
+    @if (ChildContent is not null)
+    {
+        <div class="cg-empty-state__actions">
+            @ChildContent
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "mdiInboxOutline";
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

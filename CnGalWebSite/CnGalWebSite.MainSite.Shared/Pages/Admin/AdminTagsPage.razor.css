@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════════
    AdminTagsPage — 标签管理与 AI 标签规则配置样式
    ═══════════════════════════════════════════════════ */
 
@@ -89,9 +89,9 @@
 }
 
 .admin-tag-picker__item:focus-visible {
-    outline: none;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: -2px;
     border-color: var(--cg-color-primary);
-    box-shadow: inset 0 0 0 1px var(--cg-color-primary);
 }
 
 .admin-tag-picker__item--selected {
@@ -119,8 +119,8 @@
 }
 
 .admin-tag-picker__item--selected .admin-tag-picker__checkbox {
-    background: var(--cg-color-primary);
-    border-color: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
+    border-color: var(--cg-color-primary-solid);
 }
 
 .admin-tag-picker__checkbox ::deep .cg-mdi-icon {
@@ -281,7 +281,7 @@
 }
 
 .admin-coverage-modal__table-wrap {
-    max-height: 52vh;
+    max-height: 52dvh;
     overflow-y: auto;
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);

@@ -1,9 +1,9 @@
-.bind-steam-container {
+﻿.bind-steam-container {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    height: 50vh;
+    min-height: 50dvh;
     gap: var(--cg-spacing-4);
 }
 
@@ -11,7 +11,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 50vh;
+    min-height: 50dvh;
 }
 
 .bind-steam-loading__text {

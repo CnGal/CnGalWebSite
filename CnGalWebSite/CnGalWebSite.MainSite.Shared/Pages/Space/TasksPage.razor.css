@@ -1,16 +1,16 @@
-/* ── TasksPage ── */
+﻿/* ── TasksPage ── */
 
 .tasks-page {
     max-width: 800px;
-    margin: var(--cg-spacing-6) auto;
-    padding: 0 var(--cg-spacing-4);
+    margin: var(--cg-spacing-4) auto;
+    padding: 0;
 }
 
 .tasks-page__title {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
-    font-size: var(--cg-font-size-xl);
+    font-size: var(--cg-font-size-lg);
     font-weight: var(--cg-font-weight-bold);
     color: var(--cg-color-text);
     margin: 0;
@@ -78,15 +78,14 @@
     margin: 0;
 }
 
-/* ── Responsive ── */
+/* ── Responsive (mobile-first) ── */
 
-@media (max-width: 768px) {
+@media (min-width: 768px) {
     .tasks-page {
-        margin: var(--cg-spacing-3) auto;
-        padding: 0 var(--cg-spacing-3);
+        margin: var(--cg-spacing-6) auto;
     }
 
     .tasks-page__title {
-        font-size: var(--cg-font-size-lg);
+        font-size: var(--cg-font-size-xl);
     }
 }

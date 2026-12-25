@@ -1,4 +1,4 @@
-.cg-rating {
+﻿.cg-rating {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-2);
@@ -15,16 +15,18 @@
 
 .cg-rating__stars {
     display: flex;
+    flex-wrap: wrap;
     gap: 2px;
 }
 
 .cg-rating__star {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border: none;
-    padding: 0;
+    border-radius: var(--cg-radius-sm);
+    padding: 2px;
     cursor: pointer;
-    background: none;
+    background: transparent;
     position: relative;
     transition: transform var(--cg-transition-fast);
 }
@@ -40,25 +42,57 @@
 }
 
 .cg-rating__star--filled::before {
-    background-color: #f59e0b;
+    background-color: var(--cg-color-amber);
 }
 
-.cg-rating__star:not(:disabled):hover {
-    transform: scale(1.2);
+/* 悬停第 N 颗星时，同步高亮 1..N 预览区间 */
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover::before,
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:has(~ .cg-rating__star:hover)::before {
+    background-color: color-mix(in oklab, var(--cg-color-amber) 85%, white);
 }
 
-.cg-rating__star:not(:disabled):hover::before {
-    background-color: #fbbf24;
+@media (prefers-reduced-motion: no-preference) {
+    .cg-rating__star:not(:disabled):hover {
+        transform: scale(1.16);
+    }
+}
+
+.cg-rating__star:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 1px;
 }
 
 .cg-rating__value {
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
     color: var(--cg-color-text);
     min-width: 1.5em;
     text-align: center;
 }
 
+.cg-rating--disabled {
+    opacity: 0.65;
+}
+
 .cg-rating--disabled .cg-rating__star {
     cursor: default;
+}
+
+@media (pointer: coarse) {
+    .cg-rating__star {
+        width: 32px;
+        height: 32px;
+        padding: 4px;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-rating__star::before {
+        background-color: GrayText;
+    }
+
+    .cg-rating__star--filled::before {
+        background-color: Highlight;
+    }
 }

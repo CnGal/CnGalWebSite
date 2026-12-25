@@ -1,25 +1,11 @@
-.home-warning {
-    margin-top: 1rem;
-    padding: 1rem;
-    background-color: #fef2f2;
-    border-radius: var(--cg-radius-md);
-    border: 1px solid #fecaca;
+﻿.home-warning {
+    margin-top: var(--cg-spacing-4);
 }
 
-.home-warning h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #b91c1c;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.home-warning ul {
+.home-warning__list {
     list-style: disc;
     margin: 0;
-    padding-left: 1.2rem;
-    color: #b91c1c;
-    font-size: 0.875rem;
+    padding-left: 1.25rem;
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.6;
 }

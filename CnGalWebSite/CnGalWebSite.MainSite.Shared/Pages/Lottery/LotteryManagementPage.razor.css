@@ -1,7 +1,8 @@
 ﻿/* ── Page layout ── */
 
 .lottery-manage-page {
-    max-width: 1200px;
+    max-width: var(--cg-container-standard);
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
 }
@@ -170,11 +171,17 @@
 
 /* ── Modal content ── */
 
+.lottery-manage-action-btn:focus-visible,
+.lottery-manage-export-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
 .lottery-manage-modal-body {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-4);
-    min-width: 360px;
+    width: 100%;
 }
 
 .lottery-manage-modal-hint {
@@ -193,11 +200,12 @@
 
 .lottery-manage-export-pre {
     white-space: break-spaces;
-    max-height: 60vh;
+    max-height: 60dvh;
     overflow-y: auto;
     font-size: var(--cg-font-size-sm);
     padding: var(--cg-spacing-3);
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-md);
     margin: 0;
 }

@@ -1,4 +1,4 @@
-import { loadAsset } from '/_content/CnGalWebSite.MainSite.Shared/scripts/third-party-assets.js';
+﻿import { loadAsset } from '/_content/CnGalWebSite.MainSite.Shared/scripts/third-party-assets.js';
 import { own } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
 /**
  * CgMarkdownEditor JS Interop 模块
@@ -108,15 +108,20 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
 
     return ensureVditorLoaded().then(function () {
         if (lifetime.signal.aborted || !containerElement.isConnected) throw new Error("Editor disconnected during initialization");
+        const isDarkTheme = () => document.documentElement.dataset.theme === 'dark';
+        const dark = isDarkTheme();
+        const responsiveHeight = Math.min(720, Math.max(400, Math.round(window.innerHeight * 0.65)));
+        const initialMode = window.innerWidth < 768 ? 'ir' : 'sv';
         _vditor = new Vditor(containerElement, {
             value: initialValue || '',
             placeholder: placeholder || '',
-            height: 800,
-            mode: 'sv',
+            height: responsiveHeight,
+            mode: initialMode,
+            theme: dark ? 'dark' : 'classic',
             icon: 'material',
             lang: 'zh_CN',
             toolbarConfig: {
-                pin: true
+                pin: false
             },
             toolbar: [
                 'headings', 'bold', 'italic', 'strike', '|',
@@ -131,9 +136,12 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
                 enable: false
             },
             preview: {
+                theme: {
+                    current: dark ? 'dark' : 'light'
+                },
                 hljs: {
                     lineNumber: true,
-                    style: 'github'
+                    style: dark ? 'github-dark' : 'github'
                 },
                 math: {
                     engine: 'KaTeX'
@@ -169,6 +177,18 @@ function initEditor(dotNetRef, containerElement, initialValue, placeholder, imag
             after: function () {
                 if (lifetime.signal.aborted) return;
                 _ready = true;
+                const syncTheme = () => {
+                    if (!_vditor || lifetime.signal.aborted) return;
+                    const nowDark = document.documentElement.dataset.theme === 'dark';
+                    try {
+                        _vditor.setTheme(
+                            nowDark ? 'dark' : 'classic',
+                            nowDark ? 'dark' : 'light',
+                            nowDark ? 'github-dark' : 'github'
+                        );
+                    } catch { }
+                };
+                document.addEventListener('cg-theme-change', syncTheme, { signal: lifetime.signal });
                 if (_vditor) _disabled ? _vditor.disabled() : _vditor.enable();
                 // 应用在初始化完成前排队的 setValue 调用
                 if (_pendingValue !== undefined && _vditor) {

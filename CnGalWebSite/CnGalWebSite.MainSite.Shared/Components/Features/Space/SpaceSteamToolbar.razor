@@ -1,4 +1,4 @@
-
+﻿
 @inject ISpaceCommandService SpaceCommandService
 @inject ICgToastService ToastService
 @inject NavigationManager NavigationManager
@@ -16,7 +16,9 @@
     else
     {
         <div class="space-steam-toolbar__wrapper space-steam-toolbar__wrapper--pill">
-            <CgButton Variant="secondary"
+            <CgButton Variant="ghost"
+                      Size="sm"
+                      Pill="true"
                       Disabled="_isRefreshing"
                       OnClick="HandleRefreshAsync">
                 @if (_isRefreshing)
@@ -32,7 +34,7 @@
 
             <div class="space-steam-toolbar__divider"></div>
 
-            <CgButton Variant="secondary" OnClick="OpenEditModal">
+            <CgButton Variant="ghost" Size="sm" Pill="true" OnClick="OpenEditModal">
                 <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                 <span>管理 Steam 账号</span>
             </CgButton>

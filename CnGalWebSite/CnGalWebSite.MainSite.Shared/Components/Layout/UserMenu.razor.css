@@ -1,33 +1,35 @@
 ﻿/* ── Trigger Button (avatar-only circle) ── */
 
 .cg-action-btn {
+    position: relative;
     display: flex;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--cg-control-height);
+    height: var(--cg-control-height);
     padding: 0;
     align-items: center;
     justify-content: center;
-    border-radius: var(--cg-radius-xl);
-    background-color: color-mix(in oklab, var(--cg-color-border) 40%, var(--cg-color-surface));
+    border-radius: var(--cg-radius-full);
+    background-color: var(--cg-color-surface-subtle);
     color: var(--cg-color-text-muted);
-    border: none;
+    border: 1px solid var(--cg-color-border-subtle);
     cursor: pointer;
-    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
 }
 
 .cg-action-btn:hover {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background-color: var(--cg-color-primary-subtle);
+    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
 }
 
 .cg-action-btn:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
-    outline-offset: 2px;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .cg-action-btn ::deep .cg-mdi-icon {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
 }
 
 .cg-user-menu-avatar {
@@ -43,6 +45,7 @@
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
+    width: min(18.5rem, calc(100vw - 2.5rem));
     padding: var(--cg-spacing-3) var(--cg-spacing-4);
 }
 
@@ -52,7 +55,7 @@
     flex-shrink: 0;
     border-radius: var(--cg-radius-full);
     overflow: hidden;
-    background: transparent;
+    background: var(--cg-color-surface-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -71,14 +74,15 @@
 }
 
 .cg-menu-header__info {
-    min-width: 0;display: flex;
+    min-width: 0;
+    display: flex;
     flex-direction: column;
-    gap: .25rem;
+    gap: 0.25rem;
 }
 
 .cg-menu-header__name {
     font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text-primary);
+    color: var(--cg-color-text);
     font-size: var(--cg-font-size-sm);
     white-space: nowrap;
     overflow: hidden;
@@ -88,9 +92,14 @@
 
 .cg-menu-header__hint {
     font-size: var(--cg-font-size-xs);
-    color: var(--cg-color-text-secondary);
-    line-height: 1.3;
+    color: var(--cg-color-text-muted);
+    line-height: 1.4;
     margin-top: 1px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 /* ── Divider ── */
@@ -98,13 +107,13 @@
 .cg-menu-divider {
     height: 1px;
     margin: var(--cg-spacing-1) var(--cg-spacing-3);
-    background: var(--cg-color-border);
+    background: var(--cg-color-border-subtle);
 }
 
 /* ── Menu List ── */
 
 .cg-menu-list {
-    padding: var(--cg-spacing-1) var(--cg-spacing-1);
+    padding: var(--cg-spacing-1);
 }
 
 /* ── Menu Item ── */
@@ -115,7 +124,7 @@
     gap: var(--cg-spacing-3);
     width: 100%;
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    color: var(--cg-color-text-primary);
+    color: var(--cg-color-text);
     text-decoration: none;
     text-align: left;
     font-size: var(--cg-font-size-sm);
@@ -128,10 +137,11 @@
 
 .cg-menu-item:hover {
     background-color: var(--cg-color-hover-overlay);
+    text-decoration: none;
 }
 
 .cg-menu-item:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: -2px;
 }
 
@@ -154,7 +164,7 @@
 }
 
 .cg-menu-item:hover .cg-menu-item__icon {
-    transform: scale(1.08);
+    transform: scale(1.06);
 }
 
 .cg-menu-item__icon ::deep .cg-mdi-icon {
@@ -178,18 +188,18 @@
 }
 
 .cg-menu-item__icon--purple {
-    background: color-mix(in oklab, var(--cg-color-brand-purple, #7c3aed) 12%, transparent);
-    color: var(--cg-color-brand-purple, #7c3aed);
+    background: color-mix(in oklab, var(--cg-color-brand-purple) 12%, transparent);
+    color: var(--cg-color-brand-purple);
 }
 
 .cg-menu-item__icon--teal {
-    background: color-mix(in oklab, var(--cg-color-brand-teal, #14b8a6) 12%, transparent);
-    color: var(--cg-color-brand-teal, #14b8a6);
+    background: color-mix(in oklab, var(--cg-color-brand-teal) 12%, transparent);
+    color: var(--cg-color-brand-teal);
 }
 
 .cg-menu-item__icon--emerald {
-    background: color-mix(in oklab, var(--cg-color-emerald, #10b981) 12%, transparent);
-    color: var(--cg-color-emerald, #10b981);
+    background: color-mix(in oklab, var(--cg-color-emerald) 12%, transparent);
+    color: var(--cg-color-emerald);
 }
 
 /* ── Danger Item ── */
@@ -199,7 +209,7 @@
 }
 
 .cg-menu-item--danger:hover {
-    background-color: color-mix(in oklab, var(--cg-color-error) 6%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-error) 8%, transparent);
 }
 
 /* ── Form Reset ── */
@@ -210,31 +220,27 @@
     width: 100%;
 }
 
-/* ── Badge (avatar overlay) ── */
+/* ── Badge (avatar overlay pill — 禁止 aspect-ratio: 1，避免 99+ 膨成巨圆) ── */
 
 .cg-badge {
     position: absolute;
-    top: -2px;
-    right: -2px;
-    min-width: 20px;
-    padding: 0 4px;
-    aspect-ratio: 1;
-    font-size: 10px;
+    top: -3px;
+    right: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
     font-weight: var(--cg-font-weight-bold);
-    line-height: 16px;
-    text-align: center;
-    color: #fff;
-    background: var(--cg-color-error);
+    line-height: 1;
+    color: var(--cg-color-on-primary);
+    background: var(--cg-color-error-solid);
     border-radius: var(--cg-radius-full);
     border: 2px solid var(--cg-color-surface);
     pointer-events: none;
     z-index: 1;
-    align-content: center;
-}
-
-/* make trigger button a positioning context */
-.cg-action-btn {
-    position: relative;
 }
 
 /* ── Badge (inline in menu item) ── */
@@ -244,8 +250,13 @@
     border: none;
     min-width: 18px;
     height: 18px;
-    padding: 0 5px;
+    padding: 0 6px;
     font-size: 11px;
-    line-height: 18px;
     flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-menu-item:hover .cg-menu-item__icon {
+        transform: none;
+    }
 }

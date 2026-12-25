@@ -1,4 +1,4 @@
-@inject ILotteryQueryService LotteryQueryService
+﻿@inject ILotteryQueryService LotteryQueryService
 @inject ILotteryCommandService LotteryCommandService
 @inject ICgToastService ToastService
 @inject ICgDeviceIdentificationService DeviceIdentificationService
@@ -24,7 +24,7 @@
             <span>奖品一览</span>
         </div>
         <div class="cg-anniversary-card__awards">
-            <LotteryAwardList Awards="_model.Awards" />
+            <LotteryAwardList Awards="_model.Awards" Bare="true" DesktopColumns="4" CompactMobile="true" />
         </div>
     }
 </div>

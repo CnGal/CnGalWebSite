@@ -1,4 +1,4 @@
-@inject PageResponseState PageResponse
+﻿@inject PageResponseState PageResponse
 @inject IEntryPageQueryService EntryPageQueryService
 @page "/entries/index/{Id:int}"
 
@@ -42,7 +42,7 @@ else if (Model is not null)
     <article class="entry-page">
         @if (HasAtmosphere())
         {
-            <EntryAtmosphere BackgroundPicture="@Model.BackgroundPicture" SmallBackgroundPicture="@Model.SmallBackgroundPicture" />
+            <CgAtmosphere BackgroundPicture="@Model.BackgroundPicture" SmallBackgroundPicture="@Model.SmallBackgroundPicture" />
         }
 
         <EntryHero Name="@Model.Name" AnotherName="@Model.AnotherName" BriefIntroduction="@Model.BriefIntroduction"

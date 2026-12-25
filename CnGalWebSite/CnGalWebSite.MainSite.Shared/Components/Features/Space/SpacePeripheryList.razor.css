@@ -1,10 +1,13 @@
-/* ── Empty state ── */
+﻿/* ── Empty state ── */
 .cg-space-tab-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: var(--cg-spacing-8);
+    background: var(--cg-color-surface);
+    border: 1px dashed var(--cg-color-border);
+    border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text-muted);
     gap: var(--cg-spacing-2);
 }
@@ -12,7 +15,7 @@
 .cg-space-tab-empty ::deep .cg-mdi-icon {
     width: 48px;
     height: 48px;
-    opacity: 0.5;
+    opacity: 0.45;
 }
 
 /* ── Sections container ── */
@@ -22,12 +25,13 @@
     gap: var(--cg-spacing-5);
 }
 
-/* ── Group card (glass-card style aligned with PeripheryOverviewSection) ── */
+/* ── Group card (aligned with PeripheryOverviewSection) ── */
 .cg-space-periphery-group {
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-xl);
     padding: 1.25rem;
     background: var(--cg-color-surface);
+    box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-space-periphery-group + .cg-space-periphery-group {
@@ -50,6 +54,11 @@
 
 .cg-space-periphery-group-header:hover {
     background: var(--cg-color-hover-overlay);
+}
+
+.cg-space-periphery-group-header:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-space-periphery-group-image {
@@ -114,13 +123,18 @@
     box-shadow: var(--cg-shadow-sm);
 }
 
+.cg-space-periphery-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 /* ── Item image ── */
 .cg-space-periphery-item-image {
     width: 100%;
     aspect-ratio: 460 / 215;
     border-radius: var(--cg-radius-md);
     overflow: hidden;
-    background: color-mix(in oklab, var(--cg-color-bg) 95%, white);
+    background: var(--cg-color-surface-subtle);
     flex-shrink: 0;
     position: relative;
 }
@@ -157,7 +171,7 @@
     width: 1.5rem;
     height: 1.5rem;
     border-radius: var(--cg-radius-full);
-    background: color-mix(in oklab, var(--cg-color-primary) 85%, transparent);
+    background: var(--cg-color-success-solid);
     color: var(--cg-color-on-primary);
     box-shadow: var(--cg-shadow-sm);
 }

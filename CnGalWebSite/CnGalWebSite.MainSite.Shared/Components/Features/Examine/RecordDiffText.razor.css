@@ -5,11 +5,13 @@ del, ins {
     color: var(--cg-color-text);
 }
 del {
-    background: color-mix(in srgb, var(--cg-color-error) 15%, transparent);
+    color: var(--cg-diff-del-text);
+    background: var(--cg-diff-del-strong);
     text-decoration-color: var(--cg-color-error);
 }
 ins {
-    background: color-mix(in srgb, var(--cg-color-success) 20%, transparent);
+    color: var(--cg-diff-add-text);
+    background: var(--cg-diff-add-strong);
     text-decoration: none;
 }
 

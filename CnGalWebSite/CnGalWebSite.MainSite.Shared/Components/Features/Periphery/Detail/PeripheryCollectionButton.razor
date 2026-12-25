@@ -1,8 +1,9 @@
-@rendermode InteractiveServer
+﻿@rendermode InteractiveServer
 @inject IPeripheryCommandService PeripheryCommandService
 @inject ICgToastService ToastService
 
-<button class="periphery-collect-btn @(_isCollected ? "periphery-collect-btn--active" : "")"
+<button type="button"
+        class="periphery-collect-btn @(_isCollected ? "periphery-collect-btn--active" : "")"
         @onclick="ToggleCollectionAsync"
         disabled="@_isLoading"
         title="@(_isCollected ? "取消收集" : "收集周边")"

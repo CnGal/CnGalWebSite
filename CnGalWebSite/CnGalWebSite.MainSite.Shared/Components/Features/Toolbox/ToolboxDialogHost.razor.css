@@ -1,4 +1,4 @@
-.toolbox-dialog-host {
+﻿.toolbox-dialog-host {
     display: grid;
     gap: var(--cg-spacing-2);
 }
@@ -27,8 +27,8 @@
 }
 
 .toolbox-dialog-host__action:focus-visible {
-    outline: 3px solid var(--cg-color-focus-ring);
-    outline-offset: 3px;
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .toolbox-dialog-host__action ::deep .cg-mdi-icon {
@@ -36,4 +36,15 @@
     height: 1.15rem;
     flex-shrink: 0;
     color: var(--cg-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toolbox-dialog-host__action {
+        transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    }
+
+    .toolbox-dialog-host__action:hover,
+    .toolbox-dialog-host__action:focus-visible {
+        transform: none;
+    }
 }

@@ -1,4 +1,4 @@
-/* ── 容器 ── */
+﻿/* ── 容器 ── */
 .cg-date-input {
     position: relative;
     width: 100%;
@@ -7,32 +7,44 @@
 /* ── 触发按钮（与 CgSelect / CgInput 一致） ── */
 .cg-date-input__trigger {
     width: 100%;
-    min-height: 2.4rem;
+    min-height: var(--cg-control-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
-    padding: 0.4rem 0.7rem;
+    gap: var(--cg-spacing-2);
+    border: 1px solid var(--cg-color-border-control);
+    border-radius: var(--cg-control-radius);
+    padding: 0.45rem var(--cg-control-padding-x);
     background-color: var(--cg-color-surface);
     color: var(--cg-color-text);
     font-family: inherit;
     font-size: var(--cg-font-size-sm);
+    line-height: 1.4;
     cursor: pointer;
     text-align: left;
-    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+}
+
+.cg-date-input__trigger:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--cg-color-primary) 55%, var(--cg-color-border-control));
+}
+
+@media (pointer: coarse) and (max-width: 767px) {
+    .cg-date-input__trigger {
+        min-height: 2.75rem;
+    }
 }
 
 .cg-date-input__trigger:focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
     border-color: var(--cg-color-primary);
 }
 
 .cg-date-input__trigger:disabled {
-    background-color: var(--cg-color-surface-2, color-mix(in oklab, var(--cg-color-surface) 92%, black));
-    color: var(--cg-color-text-muted, color-mix(in oklab, var(--cg-color-text) 65%, transparent));
-    border-color: var(--cg-color-border-muted, color-mix(in oklab, var(--cg-color-border) 75%, transparent));
+    background-color: var(--cg-color-surface-disabled);
+    color: var(--cg-color-text-muted);
+    border-color: var(--cg-color-border-subtle);
     cursor: not-allowed;
     opacity: 0.85;
 }
@@ -77,11 +89,16 @@
     min-width: 280px;
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
-    background-color: var(--cg-color-surface);
-    box-shadow: 0 10px 30px color-mix(in oklab, var(--cg-color-text) 12%, transparent);
+    background-color: var(--cg-color-surface-elevated);
+    box-shadow: var(--cg-shadow-lg);
     z-index: 1010;
     padding: var(--cg-spacing-3);
-    animation: cg-date-slide-in 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-date-input__panel {
+        animation: cg-date-slide-in var(--cg-duration-fast) var(--cg-ease-out);
+    }
 }
 
 @keyframes cg-date-slide-in {
@@ -151,13 +168,13 @@
 }
 
 .cg-date-input__month-cell.is-selected {
-    background-color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-semibold);
 }
 
 .cg-date-input__month-cell.is-selected:hover {
-    background-color: var(--cg-color-primary-hover);
+    background-color: var(--cg-color-primary-solid-hover);
 }
 
 /* ── 年份选择网格 ── */
@@ -187,21 +204,21 @@
 }
 
 .cg-date-input__year-cell.is-selected {
-    background-color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-semibold);
 }
 
 .cg-date-input__year-cell.is-selected:hover {
-    background-color: var(--cg-color-primary-hover);
+    background-color: var(--cg-color-primary-solid-hover);
 }
 
 .cg-date-input__nav-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border: none;
     border-radius: var(--cg-radius-sm);
     background: transparent;
@@ -269,13 +286,13 @@
 }
 
 .cg-date-input__cell.is-selected {
-    background-color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-semibold);
 }
 
 .cg-date-input__cell.is-selected:hover {
-    background-color: var(--cg-color-primary-hover);
+    background-color: var(--cg-color-primary-solid-hover);
 }
 
 /* ── 分隔线 ── */
@@ -312,7 +329,8 @@
     gap: 2px;
     max-height: 160px;
     overflow-y: auto;
-    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
 .cg-date-input__time-cell {
@@ -334,7 +352,7 @@
 }
 
 .cg-date-input__time-cell.is-selected {
-    background-color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-semibold);
 }

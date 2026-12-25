@@ -216,6 +216,8 @@ function installCopyCommands() {
 export function install(blazor) {
     let drawerElement = null;
     let drawerController = null;
+    let adminDrawerElement = null;
+    let adminDrawerController = null;
 
     const aiModeLabels = {
         hide: 'AI 作品展示设置（当前：屏蔽 AI 作品）',
@@ -281,6 +283,20 @@ export function install(blazor) {
         });
     }
 
+    function syncAdminDrawerTriggerExpanded(expanded) {
+        document.querySelectorAll('[data-cg-action="admin-drawer-open"]').forEach(btn => {
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
+    }
+
+    function closeFabPanels(exceptGroup = null) {
+        document.querySelectorAll('.floating-action-toolbar__group[data-open]').forEach(group => {
+            if (group === exceptGroup) return;
+            group.removeAttribute('data-open');
+            group.querySelector('[data-cg-action="fab-panel-toggle"]')?.setAttribute('aria-expanded', 'false');
+        });
+    }
+
     function ensureDrawerController() {
         const el = document.getElementById('cg-drawer');
         if (!el || el.tagName !== 'DIALOG') {
@@ -305,6 +321,30 @@ export function install(blazor) {
         return drawerController;
     }
 
+    function ensureAdminDrawerController() {
+        const el = document.getElementById('cg-admin-drawer');
+        if (!el || el.tagName !== 'DIALOG') {
+            adminDrawerController?.dispose();
+            adminDrawerElement = null;
+            adminDrawerController = null;
+            return null;
+        }
+        if (el !== adminDrawerElement) {
+            adminDrawerController?.dispose();
+            adminDrawerElement = el;
+            adminDrawerController = createDialog(el, {
+                animateClose: true,
+                requestClose: () => {
+                    adminDrawer(false);
+                }
+            });
+            el.addEventListener('close', () => {
+                if (el === adminDrawerElement && !el.open) syncAdminDrawerTriggerExpanded(false);
+            });
+        }
+        return adminDrawerController;
+    }
+
     function drawer(open, trigger, { instant = false } = {}) {
         const controller = ensureDrawerController();
         if (!controller) return;
@@ -317,6 +357,21 @@ export function install(blazor) {
             controller.close(true, { instant });
         } else {
             syncDrawerTriggerExpanded(false);
+        }
+    }
+
+    function adminDrawer(open, trigger, { instant = false } = {}) {
+        const controller = ensureAdminDrawerController();
+        if (!controller) return;
+        if (open) {
+            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
+            controller.open(trigger);
+            syncAdminDrawerTriggerExpanded(controller.isOpen);
+        } else if (controller.isOpen) {
+            syncAdminDrawerTriggerExpanded(false);
+            controller.close(true, { instant });
+        } else {
+            syncAdminDrawerTriggerExpanded(false);
         }
     }
 
@@ -336,6 +391,10 @@ export function install(blazor) {
         if (document.documentElement.dataset.aiMenu === 'open' && !event.target.closest?.('.floating-action-toolbar__group--ai')) {
             setAiMenuState('closed');
         }
+        const clickedFabGroup = event.target.closest?.('.floating-action-toolbar__group');
+        if (!clickedFabGroup) {
+            closeFabPanels();
+        }
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {
@@ -349,12 +408,30 @@ export function install(blazor) {
             }
             case 'drawer-open': drawer(true, target); break;
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
+            case 'admin-drawer-open': adminDrawer(true, target); break;
+            case 'admin-drawer-close': adminDrawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
             case 'scroll-top': scrollToTop(); break;
             case 'ai-guide-dismiss': dismissAiGuideBubble(); break;
             case 'ai-menu-toggle': {
+                closeFabPanels();
                 dismissAiGuideBubble();
                 setAiMenuState(document.documentElement.dataset.aiMenu === 'open' ? 'closed' : 'open');
+                break;
+            }
+            case 'fab-panel-toggle': {
+                const group = target.closest('.floating-action-toolbar__group');
+                if (!group) break;
+                setAiMenuState('closed');
+                const nextOpen = !group.hasAttribute('data-open');
+                closeFabPanels(nextOpen ? group : null);
+                if (nextOpen) {
+                    group.setAttribute('data-open', '');
+                    target.setAttribute('aria-expanded', 'true');
+                } else {
+                    group.removeAttribute('data-open');
+                    target.setAttribute('aria-expanded', 'false');
+                }
                 break;
             }
             case 'ai-content-save': {
@@ -396,6 +473,15 @@ export function install(blazor) {
             document.querySelector('[data-cg-action="ai-menu-toggle"]')?.focus({ preventScroll: true });
             return;
         }
+        if (event.key === 'Escape') {
+            const openFab = document.querySelector('.floating-action-toolbar__group[data-open]');
+            if (openFab && !openFab.querySelector('dialog[open]')) {
+                const trigger = openFab.querySelector('[data-cg-action="fab-panel-toggle"]');
+                closeFabPanels();
+                trigger?.focus({ preventScroll: true });
+                return;
+            }
+        }
         if (event.target.matches?.('.cg-select__trigger[data-cg-has-options]:not(:disabled)')) {
             const open = event.target.getAttribute('aria-expanded') === 'true';
             if ((navigationKeys.has(event.key) && (open || event.key === 'ArrowDown' || event.key === 'ArrowUp')) ||
@@ -429,20 +515,33 @@ export function install(blazor) {
         }
     });
     selectObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-activedescendant'] });
-    installStatusTopLayer(blazor, () => drawer(false, undefined, { instant: true }));
+    installStatusTopLayer(blazor, () => {
+        drawer(false, undefined, { instant: true });
+        adminDrawer(false, undefined, { instant: true });
+    });
     installCopyCommands();
     systemTheme.addEventListener('change', applyTheme);
     matchMedia('(min-width: 1024px)').addEventListener('change', e => {
         if (e.matches) drawer(false, undefined, { instant: true });
     });
-    document.addEventListener('cg-navigation-start', () => drawer(false, undefined, { instant: true }));
+    matchMedia('(min-width: 768px)').addEventListener('change', e => {
+        if (e.matches) adminDrawer(false, undefined, { instant: true });
+    });
+    document.addEventListener('cg-navigation-start', () => {
+        drawer(false, undefined, { instant: true });
+        adminDrawer(false, undefined, { instant: true });
+        closeFabPanels();
+        setAiMenuState('closed');
+    });
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
+        ensureAdminDrawerController();
         ensureAiPreference();
     });
     applyTheme();
     ensureDrawerController();
+    ensureAdminDrawerController();
     ensureAiPreference();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };

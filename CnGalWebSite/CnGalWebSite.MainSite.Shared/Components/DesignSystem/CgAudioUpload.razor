@@ -1,4 +1,4 @@
-@implements IDisposable
+﻿@implements IDisposable
 @using CnGalWebSite.SDK.MainSite.Models.Files
 @using Microsoft.AspNetCore.Components.Forms
 <div class="cg-audio-upload @Class">
@@ -16,8 +16,7 @@
             }
         </label>
         <InputFile id="@_inputId"
-                   class="cg-audio-upload__file-input"
-                   style="display:none"
+                   class="cg-audio-upload__file-input visually-hidden"
                    accept="audio/*"
                    multiple="@Multiple"
                    disabled="@(Disabled || _isUploading)"
@@ -26,7 +25,7 @@
 
     @if (!string.IsNullOrWhiteSpace(_errorMessage))
     {
-        <div class="cg-audio-upload__message cg-audio-upload__message--error">@_errorMessage</div>
+        <div class="cg-audio-upload__message cg-audio-upload__message--error" role="alert">@_errorMessage</div>
     }
 </div>
 

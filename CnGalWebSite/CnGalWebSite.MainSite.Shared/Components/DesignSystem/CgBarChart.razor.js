@@ -1,4 +1,4 @@
-import { createCanvasController } from '/_content/CnGalWebSite.MainSite.Shared/scripts/canvas-controller.js';
+﻿import { createCanvasController } from '/_content/CnGalWebSite.MainSite.Shared/scripts/canvas-controller.js';
 /**
  * CgBarChart — Canvas 2D 柱状图渲染
  * Supports CSS variable color strings (e.g. "var(--cg-color-primary)") via computed style resolution.
@@ -19,11 +19,12 @@ function render(canvas, labels, datasets, title) {
     ctx.clearRect(0, 0, W, H);
 
     const computedStyle = getComputedStyle(document.body);
+    const fontFamily = computedStyle.getPropertyValue('--cg-font-family').trim() || 'system-ui, sans-serif';
     const textMuted = computedStyle.getPropertyValue('--cg-color-text-muted').trim() || '#64748b';
 
     if (!labels || labels.length === 0 || !datasets || datasets.length === 0) {
         ctx.fillStyle = textMuted;
-        ctx.font = '13px Inter, sans-serif';
+        ctx.font = `13px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.fillText('暂无数据', W / 2, H / 2);
         return;
@@ -71,13 +72,7 @@ function render(canvas, labels, datasets, title) {
     ctx.fillStyle = computedStyle.getPropertyValue('--cg-color-surface').trim() || '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
-    // Title
-    if (title) {
-        ctx.fillStyle = textColor;
-        ctx.font = 'bold 13px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(title, W / 2, 20);
-    }
+    // 标题由 DOM .cg-bar-chart__title 渲染，避免画布内重复绘制
 
     // Grid lines
     const gridLines = 4;
@@ -96,7 +91,7 @@ function render(canvas, labels, datasets, title) {
 
     // Y-axis labels
     ctx.fillStyle = textMuted;
-    ctx.font = '10px Inter, sans-serif';
+    ctx.font = `10px ${fontFamily}`;
     ctx.textAlign = 'right';
     for (let i = 0; i <= gridLines; i++) {
         const y = padT + (chartH / gridLines) * i;
@@ -143,7 +138,7 @@ function render(canvas, labels, datasets, title) {
             // Value label on top
             if (barH > 14) {
                 ctx.fillStyle = textColor;
-                ctx.font = `bold ${Math.min(11, barWidth * 0.8)}px Inter, sans-serif`;
+                ctx.font = `bold ${Math.min(11, barWidth * 0.8)}px ${fontFamily}`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
                 const displayVal = Number.isInteger(value) ? value.toString() : value.toFixed(1);
@@ -154,7 +149,7 @@ function render(canvas, labels, datasets, title) {
 
     // X-axis labels
     ctx.fillStyle = textMuted;
-    ctx.font = '10px Inter, sans-serif';
+    ctx.font = `10px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let i = 0; i < groupCount; i++) {
@@ -167,7 +162,7 @@ function render(canvas, labels, datasets, title) {
     if (datasets.length > 1) {
         const legendY = H - 14;
         let legendX = padL;
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = `10px ${fontFamily}`;
         for (let bi = 0; bi < datasets.length; bi++) {
             const color = resolveColor(datasets[bi].color, defaultColors[bi % defaultColors.length]);
             ctx.fillStyle = color;

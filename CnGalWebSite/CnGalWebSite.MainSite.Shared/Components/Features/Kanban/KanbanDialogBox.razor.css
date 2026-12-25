@@ -1,4 +1,4 @@
-/* ── KanbanDialogBox — 看板娘对话框气泡 ── */
+﻿/* ── KanbanDialogBox — 看板娘对话框气泡 ── */
 
 .kanban-dialogbox {
     position: absolute;
@@ -7,11 +7,11 @@
     font-family: var(--cg-font-family);
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text);
-    z-index: calc(var(--cg-kanban-z-index, 100) + 1);
+    z-index: calc(var(--cg-kanban-z-index, 60) + 1);
     user-select: none;
     pointer-events: auto;
     cursor: grab;
-    animation: cg-dialogbox-fade-in var(--cg-transition-normal) ease-out;
+    animation: cg-dialogbox-fade-in var(--cg-duration-normal) var(--cg-ease-out);
 }
 
 .kanban-dialogbox--dragging {
@@ -22,44 +22,34 @@
 
 .kanban-dialogbox__bubble {
     position: relative;
-    background: color-mix(in oklab, var(--cg-color-surface) 96%, transparent);
+    background: var(--cg-color-surface-elevated);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
-    box-shadow:
-        var(--cg-shadow-lg),
-        0 2px 8px -2px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--cg-shadow-lg);
     padding: var(--cg-spacing-4) var(--cg-spacing-5);
     overflow: visible;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     transition:
         box-shadow var(--cg-transition-fast),
         border-color var(--cg-transition-fast);
 }
 
 .kanban-dialogbox__bubble:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 20%, var(--cg-color-border));
-    box-shadow:
-        var(--cg-shadow-lg),
-        0 4px 12px -2px rgba(0, 0, 0, 0.12);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 28%, var(--cg-color-border));
 }
 
-/* ── 气泡小三角（使用伪元素） ── */
+/* ── 气泡小三角（与纯色气泡无缝衔接，无半透明叠缝） ── */
 
 .kanban-dialogbox__bubble::after {
     content: '';
     position: absolute;
     bottom: -7px;
     left: 28px;
-    width: 14px;
-    height: 14px;
-    background: color-mix(in oklab, var(--cg-color-surface) 96%, transparent);
+    width: 12px;
+    height: 12px;
+    background: var(--cg-color-surface-elevated);
     border-right: 1px solid var(--cg-color-border);
     border-bottom: 1px solid var(--cg-color-border);
     transform: rotate(45deg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    z-index: -1;
 }
 
 /* ── 关闭按钮 ── */
@@ -81,7 +71,7 @@
     cursor: pointer;
     z-index: 2;
     transition:
-        background var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
         transform var(--cg-transition-fast);
 }
@@ -89,11 +79,11 @@
 .kanban-dialogbox__close:hover {
     background: var(--cg-color-hover-overlay);
     color: var(--cg-color-error);
-    transform: scale(1.1);
+    transform: scale(1.08);
 }
 
 .kanban-dialogbox__close:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
     outline-offset: 2px;
 }
 
@@ -124,7 +114,7 @@
     width: 100%;
     min-height: 120px;
     border-radius: var(--cg-radius-md);
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -133,7 +123,7 @@
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
 }
 
 .kanban-dialogbox__image-placeholder {
@@ -155,7 +145,7 @@
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-on-primary);
-    background: linear-gradient(135deg, var(--cg-color-primary), var(--cg-color-primary-hover));
+    background: var(--cg-color-primary-solid);
     border-radius: var(--cg-radius-full);
     width: fit-content;
     margin-bottom: var(--cg-spacing-2);
@@ -184,7 +174,7 @@
 
 /* ── 响应式：小屏幕下限制宽度 ── */
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
     .kanban-dialogbox {
         max-width: min(var(--cg-kanban-dialog-max-width, 400px), calc(100vw - 2rem));
         min-width: 180px;
@@ -192,5 +182,19 @@
 
     .kanban-dialogbox__bubble {
         padding: var(--cg-spacing-3) var(--cg-spacing-4);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kanban-dialogbox {
+        animation: none;
+    }
+
+    .kanban-dialogbox__close {
+        transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    }
+
+    .kanban-dialogbox__close:hover {
+        transform: none;
     }
 }

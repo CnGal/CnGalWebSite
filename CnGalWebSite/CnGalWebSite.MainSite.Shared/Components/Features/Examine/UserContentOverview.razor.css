@@ -1,4 +1,4 @@
-.user-content-loading {
+﻿.user-content-loading {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -125,50 +125,57 @@
 .user-content-card__actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cg-spacing-1);
     flex-shrink: 0;
 }
 
-/* ── 操作按钮 ── */
-.examine-action-btn {
+.user-content-action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    border: none;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid transparent;
     border-radius: var(--cg-radius-md);
     background: transparent;
     cursor: pointer;
-    transition: background var(--cg-transition-fast);
-    text-decoration: none;
+    flex-shrink: 0;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
-.examine-action-btn:hover {
-    background: var(--cg-color-hover-overlay);
+.user-content-action:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
-::deep .examine-action-btn .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.examine-action-btn--view {
-    color: var(--cg-color-primary);
-}
-
-.examine-action-btn--approve {
+.user-content-action--approve {
     color: var(--cg-color-success);
 }
 
-.examine-action-btn--ignore {
+.user-content-action--approve:hover {
+    background: color-mix(in oklab, var(--cg-color-success) 12%, transparent);
+}
+
+.user-content-action--ignore {
     color: var(--cg-color-warning);
+}
+
+.user-content-action--ignore:hover {
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+}
+
+@media (pointer: coarse) {
+    .user-content-action {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
 }
 
 /* ── 词条网格 ── */
 .user-content-entry-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
     gap: var(--cg-spacing-4);
 }
 
@@ -180,24 +187,31 @@
     color: var(--cg-color-text);
     border-radius: var(--cg-radius-md);
     overflow: hidden;
-    transition: box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
     border: 1px solid var(--cg-color-border);
+    background: var(--cg-color-surface);
 }
 
 .user-content-entry-card:hover {
-    box-shadow: var(--cg-shadow-md);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    box-shadow: var(--cg-shadow-card-hover);
     transform: translateY(-2px);
+}
+
+.user-content-entry-card:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .user-content-entry-card__image {
     width: 100%;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 460 / 215;
     object-fit: cover;
 }
 
 .user-content-entry-card__placeholder {
     width: 100%;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 460 / 215;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -237,4 +251,15 @@
     width: 48px;
     height: 48px;
     color: var(--cg-color-success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .user-content-card,
+    .user-content-entry-card {
+        transition: none;
+    }
+
+    .user-content-entry-card:hover {
+        transform: none;
+    }
 }

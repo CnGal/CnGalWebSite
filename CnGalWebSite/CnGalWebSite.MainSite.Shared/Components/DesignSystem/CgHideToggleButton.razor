@@ -1,12 +1,18 @@
-@rendermode InteractiveServer
+﻿@rendermode InteractiveServer
 @implements IDisposable
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
 
 <button class="cg-hide-toggle-btn" @onclick="HandleToggle" disabled="@_isToggling"
         title="@(_isHidden ? "公开显示" : "隐藏")" type="button">
-    <CgMdiIcon Name="@(_isToggling ? "mdiLoading" : (_isHidden ? "mdiEyeOutline" : "mdiEyeOffOutline"))"
-               Class="@(_isToggling ? "cg-spin" : "")" aria-hidden="true" />
+    @if (_isToggling)
+    {
+        <CgProgressRing Size="sm" />
+    }
+    else
+    {
+        <CgMdiIcon Name="@(_isHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" Size="sm" aria-hidden="true" />
+    }
     <span>@(_isToggling ? "处理中..." : (_isHidden ? "显示" : "隐藏"))</span>
 </button>
 

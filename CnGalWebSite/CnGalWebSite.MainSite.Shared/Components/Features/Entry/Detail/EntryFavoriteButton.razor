@@ -1,9 +1,10 @@
-@rendermode InteractiveServer
+﻿@rendermode InteractiveServer
 @using CnGalWebSite.DataModel.Model
 @inject IFavoriteFolderCommandService FavoriteFolderCommandService
 @inject ICgToastService ToastService
 
-<button class="entry-favorite-btn @(_isFavorited ? "entry-favorite-btn--active" : "")"
+<button type="button"
+        class="entry-favorite-btn @(_isFavorited ? "entry-favorite-btn--active" : "")"
         @onclick="ToggleFavoriteAsync"
         disabled="@_isLoading"
         title="@(_isFavorited ? "取消收藏" : "收藏")"

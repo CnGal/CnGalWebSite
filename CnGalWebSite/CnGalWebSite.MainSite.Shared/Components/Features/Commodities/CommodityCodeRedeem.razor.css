@@ -1,4 +1,4 @@
-/* ── CommodityCodeRedeem ── */
+﻿/* ── CommodityCodeRedeem ── */
 .commodity-code-redeem {
     display: flex;
     flex-direction: column;
@@ -34,7 +34,7 @@
     flex: 1;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .commodity-code-redeem__input-group {
         flex-direction: column;
     }
@@ -107,4 +107,10 @@
 /* CgAlert 所在容器已通过 gap 提供间距，避免重复添加底部间距 */
 .commodity-code-redeem > ::deep .cg-alert {
     --cg-alert-margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .commodity-code-redeem__promo-image-link:hover {
+        transform: none;
+    }
 }

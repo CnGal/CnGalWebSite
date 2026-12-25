@@ -1,11 +1,11 @@
-@using CnGalWebSite.SDK.MainSite.Models
+﻿@using CnGalWebSite.SDK.MainSite.Models
 
 <div class="cg-space-hero">
     <div class="cg-space-hero-bg">
         <picture>
             @if (!string.IsNullOrWhiteSpace(Model.MBgImage))
             {
-                <source media="(max-width: 768px)" srcset="@Model.MBgImage" />
+                <source media="(max-width: 767px)" srcset="@Model.MBgImage" />
             }
             <img src="@Model.BackgroundImage" alt="Background" />
         </picture>

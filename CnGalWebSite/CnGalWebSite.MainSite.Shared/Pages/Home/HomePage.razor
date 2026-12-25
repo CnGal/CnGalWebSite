@@ -285,7 +285,7 @@ else
 
 
             <CgMiniModeContainer>
-                <HomeSection Title="公告" Icon="mdiBullhornOutline" IconColor="#f59e0b">
+                <HomeSection Title="公告" Icon="mdiBullhornOutline" IconColor="var(--cg-color-amber)">
                     <ul class="home-list home-list-connected">
                         @foreach (var item in Model.Announcements.Take(12))
                         {
@@ -343,7 +343,7 @@ else
 
     <CgMiniModeContainer>
         <div class="home-deferred-section">
-        <HomeSection Title="免费游玩" Icon="mdiGiftOutline" IconColor="#10b981">
+        <HomeSection Title="免费游玩" Icon="mdiGiftOutline" IconColor="var(--cg-color-emerald)">
             <HeaderAppendContent>
                 <a href="/free" class="home-section-more-link">
                     查看更多
@@ -364,7 +364,7 @@ else
 
     <CgMiniModeContainer>
         <div class="home-deferred-section">
-        <HomeSection Title="折扣中" Icon="mdiSale" IconColor="#f59e0b">
+        <HomeSection Title="折扣中" Icon="mdiSale" IconColor="var(--cg-color-amber)">
             <HeaderAppendContent>
                 <a href="/discount" class="home-section-more-link">
                     查看更多
@@ -394,8 +394,8 @@ else
             <ul class="home-friend-link-grid">
                 @foreach (var item in Model.FriendLinks)
                 {
-                    <li style="display: flex;">
-                        <a href="@item.Url" target="_blank" rel="noopener noreferrer" class="home-friend-link-card" style="width: 100%;">
+                    <li class="home-friend-link-item">
+                        <a href="@item.Url" target="_blank" rel="noopener noreferrer" class="home-friend-link-card">
                             @if (!string.IsNullOrWhiteSpace(item.Image))
                             {
                                 <img src="@item.Image" alt="@item.Name" loading="lazy" decoding="async"/>

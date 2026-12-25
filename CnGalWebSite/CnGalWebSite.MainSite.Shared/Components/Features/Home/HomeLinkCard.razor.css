@@ -1,15 +1,15 @@
-/* ── 通用链接卡片（公告/支持等） ── */
+﻿/* ── 通用链接卡片（公告/支持等） ── */
 .home-card {
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
     padding: 0.75rem 1rem;
-    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
 
 .home-card:hover {
     box-shadow: var(--cg-shadow-sm);
-    border-color: var(--cg-color-primary-hover);
+    border-color: var(--cg-color-primary-border);
 }
 
 .home-card a {
@@ -18,22 +18,29 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    border-radius: var(--cg-radius-sm);
 }
 
 .home-card a:hover {
     color: var(--cg-color-primary);
+    text-decoration: none;
+}
+
+.home-card a:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .home-card strong {
     display: block;
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-bold);
 }
 
 .home-card p {
     color: var(--cg-color-text-muted);
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--cg-font-size-xs);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -41,7 +48,7 @@
     overflow: hidden;
 }
 
-/* ── 社区链接卡片（紧凑胶囊风格） ── */
+/* ── 社区链接卡片（紧凑胶囊风格，明暗双主题自适应） ── */
 .home-card--community {
     border: none;
     background: transparent;
@@ -109,8 +116,8 @@
 }
 
 .home-card--community strong {
-    font-size: 0.6875rem;
-    font-weight: 600;
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -123,46 +130,46 @@
     }
 }
 
-/* ── 色调变体 ── */
+/* ── 明暗自适应色调变体（以 --cg-color-surface 混底，禁止混 white） ── */
 .home-card-community-icon.is-primary {
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, white);
+    background: color-mix(in oklab, var(--cg-color-primary) 14%, var(--cg-color-surface));
     color: var(--cg-color-primary);
 }
 
 .home-card-community-icon.is-secondary {
-    background: color-mix(in oklab, var(--cg-color-secondary) 14%, white);
+    background: color-mix(in oklab, var(--cg-color-secondary) 14%, var(--cg-color-surface));
     color: var(--cg-color-secondary);
 }
 
 .home-card-community-icon.is-purple {
-    background: color-mix(in oklab, var(--cg-color-brand-purple) 15%, white);
+    background: color-mix(in oklab, var(--cg-color-brand-purple) 14%, var(--cg-color-surface));
     color: var(--cg-color-brand-purple);
 }
 
 .home-card-community-icon.is-pink {
-    background: color-mix(in oklab, var(--cg-color-brand-bilibili) 15%, white);
+    background: color-mix(in oklab, var(--cg-color-brand-bilibili) 16%, var(--cg-color-surface));
     color: var(--cg-color-brand-bilibili);
 }
 
 .home-card-community-icon.is-red {
-    background: color-mix(in oklab, var(--cg-color-brand-weibo) 15%, white);
+    background: color-mix(in oklab, var(--cg-color-brand-weibo) 14%, var(--cg-color-surface));
     color: var(--cg-color-brand-weibo);
 }
 
 .home-card-community-icon.is-dark {
-    background: color-mix(in oklab, var(--cg-color-brand-zhihu) 15%, white);
+    background: color-mix(in oklab, var(--cg-color-brand-zhihu) 12%, var(--cg-color-surface));
     color: var(--cg-color-brand-zhihu);
 }
 
-/* hover 时图标变为实心色 */
+/* hover 时图标切换为高对比实心胶囊 */
 .home-card--community a:hover .home-card-community-icon.is-primary {
-    background: var(--cg-color-primary);
-    color: var(--cg-color-on-dark);
+    background: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
 }
 
 .home-card--community a:hover .home-card-community-icon.is-secondary {
-    background: var(--cg-color-secondary);
-    color: var(--cg-color-on-dark);
+    background: var(--cg-color-secondary-solid);
+    color: var(--cg-color-on-secondary);
 }
 
 .home-card--community a:hover .home-card-community-icon.is-purple {
@@ -181,6 +188,6 @@
 }
 
 .home-card--community a:hover .home-card-community-icon.is-dark {
-    background: var(--cg-color-brand-zhihu);
-    color: var(--cg-color-on-dark);
+    background: var(--cg-color-text);
+    color: var(--cg-color-surface);
 }

@@ -1,0 +1,110 @@
+﻿@layer reset {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    /* 展开控件获得焦点时，避免浏览器在列表变高或变矮时跟随按钮滚动。 */
+    html:has(.entry-card-list-toggle:focus) {
+        overflow-anchor: none;
+    }
+
+    html {
+        scroll-padding-top: calc(var(--cg-header-height) + var(--cg-spacing-4));
+        -webkit-text-size-adjust: 100%;
+    }
+
+    html,
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: var(--cg-font-family);
+        line-height: var(--cg-leading-normal);
+        color: var(--cg-color-text);
+        background: var(--cg-color-bg);
+        text-rendering: optimizeLegibility;
+    }
+
+    /* 原生模态框滚动隔离（避免修改 html/body overflow 引发页面横向抖动） */
+    dialog:modal {
+        overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+}
+
+@layer base {
+    a {
+        color: var(--cg-color-link);
+        text-decoration: none;
+        transition: color var(--cg-transition-fast);
+    }
+
+    a:hover {
+        color: var(--cg-color-primary-hover);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-thickness: 1px;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    th {
+        text-wrap: balance;
+    }
+
+    p,
+    blockquote {
+        text-wrap: pretty;
+    }
+
+    :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+        outline-offset: var(--cg-focus-outline-offset);
+    }
+
+    h1:focus:not(:focus-visible),
+    h2:focus:not(:focus-visible),
+    h3:focus:not(:focus-visible),
+    main:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    ::selection {
+        background: color-mix(in oklab, var(--cg-color-primary) 26%, transparent);
+        color: var(--cg-color-text);
+    }
+
+    .cg-tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (forced-colors: active) {
+        :root {
+            --cg-color-border: CanvasText;
+            --cg-color-border-subtle: CanvasText;
+            --cg-color-border-control: ButtonBorder;
+            --cg-focus-outline-color: Highlight;
+        }
+    }
+}
+
+/* 保留无障碍语义，只有显式使用 focusable 变体的控件才在聚焦时显示。 */
+.visually-hidden,
+.visually-hidden-focusable:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}

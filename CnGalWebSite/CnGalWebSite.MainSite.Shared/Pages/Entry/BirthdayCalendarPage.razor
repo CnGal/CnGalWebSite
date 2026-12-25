@@ -50,7 +50,50 @@ else if (_loaded)
             </a>
         </nav>
 
-        @* ── Calendar Grid ── *@
+        @* ── Mobile Agenda List (< 640px, zero horizontal scroll) ── *@
+        @{
+            var daysWithRoles = Enumerable.Range(1, _daysInMonth)
+                .Select(day => new
+                {
+                    Day = day,
+                    IsToday = _displayDate.Year == _today.Year && _displayDate.Month == _today.Month && day == _today.Day,
+                    Roles = _items.Where(r => r.BirthdayMonth == _displayDate.Month && r.BirthdayDay == day).ToList()
+                })
+                .Where(d => d.Roles.Count > 0)
+                .ToList();
+        }
+        <section class="birthday-cal-agenda" aria-label="@(_displayDate.Year)年@(_displayDate.Month)月 角色生日日程">
+            @if (daysWithRoles.Count > 0)
+            {
+                <ol class="birthday-cal-agenda-list">
+                    @foreach (var entry in daysWithRoles)
+                    {
+                        <li class="birthday-cal-agenda-day @(entry.IsToday ? "birthday-cal-agenda-day--today" : "")">
+                            <div class="birthday-cal-agenda-date">
+                                <span class="birthday-cal-day-num @(entry.IsToday ? "birthday-cal-day-num--today" : "")">@entry.Day</span>
+                                <span class="birthday-cal-agenda-weekday">@GetWeekdayLabel(_displayDate.Year, _displayDate.Month, entry.Day)</span>
+                                @if (entry.IsToday)
+                                {
+                                    <span class="birthday-cal-agenda-today-badge">今日</span>
+                                }
+                            </div>
+                            <div class="birthday-cal-day-roles">
+                                @foreach (var role in entry.Roles)
+                                {
+                                    <BirthdayRoleChip Id="@role.Id" Name="@role.Name" Image="@role.Image" />
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+            else
+            {
+                <div class="birthday-cal-agenda-empty">本月暂无角色生日记录</div>
+            }
+        </section>
+
+        @* ── Calendar Grid (≥ 640px) ── *@
         <div class="birthday-cal-grid-shell">
             <div class="birthday-cal-grid" role="grid" aria-label="@(_displayDate.Year)年@(_displayDate.Month)月 角色生日日历">
                 @* Weekday headers *@
@@ -158,9 +201,9 @@ else if (_loaded)
 else
 {
     <section class="birthday-cal-loading" aria-label="加载中">
-        <div class="birthday-cal-loading-block birthday-cal-loading-block--header"></div>
-        <div class="birthday-cal-loading-block birthday-cal-loading-block--nav"></div>
-        <div class="birthday-cal-loading-block birthday-cal-loading-block--grid"></div>
+        <CgSkeleton Height="96px" Radius="var(--cg-radius-xl)" />
+        <CgSkeleton Height="56px" Radius="var(--cg-radius-full)" />
+        <CgSkeleton Height="400px" Radius="var(--cg-radius-lg)" />
     </section>
 }
 
@@ -256,5 +299,20 @@ else
     private static string GetMonthUrl(DateTime date)
     {
         return $"/birthday?Year={date.Year}&Month={date.Month}";
+    }
+
+    private static string GetWeekdayLabel(int year, int month, int day)
+    {
+        return new DateTime(year, month, day).DayOfWeek switch
+        {
+            DayOfWeek.Sunday => "周日",
+            DayOfWeek.Monday => "周一",
+            DayOfWeek.Tuesday => "周二",
+            DayOfWeek.Wednesday => "周三",
+            DayOfWeek.Thursday => "周四",
+            DayOfWeek.Friday => "周五",
+            DayOfWeek.Saturday => "周六",
+            _ => string.Empty
+        };
     }
 }

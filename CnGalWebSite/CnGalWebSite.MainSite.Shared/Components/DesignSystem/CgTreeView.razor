@@ -1,4 +1,4 @@
-@* ── 递归树形节点 ── *@
+﻿@* ── 递归树形节点 ── *@
 @if (FilteredItems is { Count: > 0 })
 {
     <ul class="cg-tree" role="tree">
@@ -14,7 +14,6 @@
     var isLeaf = node.Children is not { Count: > 0 };
     var isExpanded = _expandedKeys.Contains(node.Key);
     var isSelected = SelectedKeys.Contains(node.Key);
-    var matchesSearch = MatchesSearch(node);
 
     <li class="cg-tree__node" role="treeitem" aria-expanded="@(isLeaf ? null : isExpanded)">
         <div class="cg-tree__row @(isSelected ? "cg-tree__row--selected" : "")"
@@ -50,9 +49,11 @@
             }
 
             @* 文本 *@
-            <span class="cg-tree__text" @onclick="() => OnTextClicked(node.Key, isLeaf, isSelected)">
+            <button type="button"
+                    class="cg-tree__text"
+                    @onclick="() => OnTextClicked(node.Key, isLeaf, isSelected)">
                 @node.Text
-            </span>
+            </button>
         </div>
 
         @if (!isLeaf && isExpanded)
@@ -140,12 +141,6 @@
             }
         }
         return result.Count > 0 ? result : null;
-    }
-
-    private bool MatchesSearch(CgTreeViewItem node)
-    {
-        return !string.IsNullOrWhiteSpace(SearchText)
-            && node.Text.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
     }
 
     private void ToggleExpand(string key)

@@ -13,7 +13,7 @@
     gap: var(--cg-spacing-2);
     position: sticky;
     top: var(--cg-header-height);
-    z-index: 5;
+    z-index: var(--cg-z-sticky);
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     border-radius: var(--cg-radius-lg) var(--cg-radius-lg) 0 0;
     background: var(--cg-color-surface);
@@ -25,17 +25,17 @@
 }
 .raw-view__tools ::deep .cg-btn[aria-pressed="true"] {
     color: var(--cg-color-primary);
-    border-color: color-mix(in srgb, var(--cg-color-primary) 28%, var(--cg-color-border));
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-color-surface));
+    border-color: color-mix(in oklab, var(--cg-color-primary) 28%, var(--cg-color-border));
+    background: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
 }
 .raw-view__tools ::deep .cg-btn[aria-pressed="true"]:hover {
-    background: color-mix(in srgb, var(--cg-color-primary) 15%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 15%, var(--cg-color-surface));
 }
 .raw-view__tools ::deep .cg-mdi-icon { width: 18px; height: 18px; }
 .raw-view ::deep [hidden] { display: none; }
-.raw-token--key { color: color-mix(in srgb, var(--cg-color-primary) 75%, var(--cg-color-text)); font-weight: var(--cg-font-weight-semibold); }
-.raw-token--string { color: color-mix(in srgb, var(--cg-color-success) 64%, var(--cg-color-text)); }
-.raw-token--literal { color: color-mix(in srgb, var(--cg-color-warning) 70%, var(--cg-color-text)); }
+.raw-token--key { color: color-mix(in oklab, var(--cg-color-primary) 75%, var(--cg-color-text)); font-weight: var(--cg-font-weight-semibold); }
+.raw-token--string { color: color-mix(in oklab, var(--cg-color-success) 64%, var(--cg-color-text)); }
+.raw-token--literal { color: color-mix(in oklab, var(--cg-color-warning) 70%, var(--cg-color-text)); }
 .raw-view--nowrap .record-raw-data { white-space: pre; word-break: normal; }
 .raw-view [data-diff-current] { outline: 2px solid var(--cg-color-primary); outline-offset: 1px; }
 .raw-view p { padding-inline: var(--cg-spacing-4); color: var(--cg-color-text-muted); }
@@ -57,22 +57,22 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: break-word;
-    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-family: var(--cg-font-mono);
     font-size: var(--cg-font-size-sm);
     line-height: 1.8;
     color: var(--cg-color-text);
 }
 
 .record-raw-data del {
-    color: var(--cg-color-error);
-    background: color-mix(in srgb, var(--cg-color-error) 16%, transparent);
+    color: var(--cg-diff-del-text);
+    background: var(--cg-diff-del-strong);
     text-decoration: line-through;
     text-decoration-thickness: 1px;
 }
 
 .record-raw-data ins {
-    color: var(--cg-color-success);
-    background: color-mix(in srgb, var(--cg-color-success) 16%, transparent);
+    color: var(--cg-diff-add-text);
+    background: var(--cg-diff-add-strong);
     text-decoration: none;
 }
 

@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listentries"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -65,20 +65,20 @@
                     <CgDataTableColumn TItem="EntryOverviewModel" TSort="EntrySortField" Title="操作" Sortable="false" Width="180px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--up" title="增加权重" @onclick="() => EditPriority(item, true)"><CgMdiIcon Name="mdiArrowUpBold" aria-hidden="true" /></button>
-                                <button class="admin-action-btn admin-action-btn--down" title="降低权重" @onclick="() => EditPriority(item, false)"><CgMdiIcon Name="mdiArrowDownBold" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => EditPriority(item, true)" />
+                                <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => EditPriority(item, false)" />
                                 @if (item.IsHideOutlink)
-                                { <button class="admin-action-btn admin-action-btn--link" title="显示外链" @onclick="() => ToggleOutlink(item, false)"><CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiLinkVariant" Variant="primary" AriaLabel="显示外链" OnClick="() => ToggleOutlink(item, false)" /> }
                                 else
-                                { <button class="admin-action-btn admin-action-btn--hide" title="隐藏外链" @onclick="() => ToggleOutlink(item, true)"><CgMdiIcon Name="mdiLinkVariantOff" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiLinkVariantOff" Variant="danger" AriaLabel="隐藏外链" OnClick="() => ToggleOutlink(item, true)" /> }
                                 @if (item.CanComment)
-                                { <button class="admin-action-btn admin-action-btn--nocomment" title="关闭留言板" @onclick="() => ToggleCanComment(item, false)"><CgMdiIcon Name="mdiCommentRemoveOutline" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiCommentRemoveOutline" Variant="danger" AriaLabel="关闭留言板" OnClick="() => ToggleCanComment(item, false)" /> }
                                 else
-                                { <button class="admin-action-btn admin-action-btn--comment" title="开启留言板" @onclick="() => ToggleCanComment(item, true)"><CgMdiIcon Name="mdiCommentCheckOutline" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiCommentCheckOutline" Variant="success" AriaLabel="开启留言板" OnClick="() => ToggleCanComment(item, true)" /> }
                                 @if (item.IsHidden)
-                                { <button class="admin-action-btn admin-action-btn--show" title="显示词条" @onclick="() => ToggleHidden(item, false)"><CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示词条" OnClick="() => ToggleHidden(item, false)" /> }
                                 else
-                                { <button class="admin-action-btn admin-action-btn--hide" title="隐藏词条" @onclick="() => ToggleHidden(item, true)"><CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏词条" OnClick="() => ToggleHidden(item, true)" /> }
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -105,8 +105,10 @@
                             <a class="admin-cell-name" href="@($"/space/index/{item.UserId}")">@item.UserName</a>
                         </ChildContent>
                     </CgDataTableColumn>
-                    <CgDataTableColumn TItem="GameRecordOverviewModel" TSort="GameRecordSortField" Title="类型" SortField="GameRecordSortField.Type" Value="item => item.Type">
-                        <ChildContent Context="item"><span class="admin-badge">@item.Type</span></ChildContent>
+                    <CgDataTableColumn TItem="GameRecordOverviewModel" TSort="GameRecordSortField" Title="类型" SortField="GameRecordSortField.Type" Value="item => item.Type" Width="100px">
+                        <ChildContent Context="item">
+                            <span class="admin-badge @GetPlayedGameTypeBadgeClass(item.Type)">@item.Type.GetDisplayName()</span>
+                        </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="GameRecordOverviewModel" TSort="GameRecordSortField" Title="总分" SortField="GameRecordSortField.TotalSocre" Value="item => item.TotalSocre" Width="80px" />
                     <CgDataTableColumn TItem="GameRecordOverviewModel" TSort="GameRecordSortField" Title="评语" SortField="GameRecordSortField.PlayImpressions" Value="item => item.PlayImpressions" Sortable="false">
@@ -133,13 +135,13 @@
                         <ChildContent Context="item">
                             <div class="admin-actions">
                                 @if (item.ShowPublicly)
-                                { <button class="admin-action-btn admin-action-btn--hide" title="设为私密" @onclick="() => ToggleShowPublicly(item, false)"><CgMdiIcon Name="mdiLinkVariantOff" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiLinkVariantOff" Variant="danger" AriaLabel="设为私密" OnClick="() => ToggleShowPublicly(item, false)" /> }
                                 else
-                                { <button class="admin-action-btn admin-action-btn--link" title="设为公开" @onclick="() => ToggleShowPublicly(item, true)"><CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiLinkVariant" Variant="primary" AriaLabel="设为公开" OnClick="() => ToggleShowPublicly(item, true)" /> }
                                 @if (item.IsHidden)
-                                { <button class="admin-action-btn admin-action-btn--show" title="显示记录" @onclick="() => TogglePlayedGameHidden(item, false)"><CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示记录" OnClick="() => TogglePlayedGameHidden(item, false)" /> }
                                 else
-                                { <button class="admin-action-btn admin-action-btn--hide" title="隐藏记录" @onclick="() => TogglePlayedGameHidden(item, true)"><CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" /></button> }
+                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏记录" OnClick="() => TogglePlayedGameHidden(item, true)" /> }
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -175,7 +177,7 @@
                         <ChildContent Context="item">
                             @foreach (var t in item.Types)
                             {
-                                <span class="admin-badge" style="margin-right: 4px;">@t.GetDisplayName()</span>
+                                <span class="admin-badge admin-badge--end">@t.GetDisplayName()</span>
                             }
                         </ChildContent>
                     </CgDataTableColumn>
@@ -188,7 +190,7 @@
                     <CgDataTableColumn TItem="EntryInformationTypeOverviewModel" TSort="EntryInformationTypeSortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditInfoTypeAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditInfoTypeAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -384,6 +386,15 @@
             _infoTypeEditModel.Types.Remove(type);
         }
     }
+
+    private static string GetPlayedGameTypeBadgeClass(PlayedGameType type) => type switch
+    {
+        PlayedGameType.Played => "admin-badge--success",
+        PlayedGameType.Playing => "admin-badge--info",
+        PlayedGameType.WantToPlay => "admin-badge--warning",
+        PlayedGameType.Uninterested => "admin-badge--fail",
+        _ => "admin-badge--neutral"
+    };
 
     public void Dispose()
     {

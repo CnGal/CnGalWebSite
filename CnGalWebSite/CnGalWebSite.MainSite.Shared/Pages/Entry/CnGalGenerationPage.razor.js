@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 将 DOM 元素导出为 PNG（下载或复制到剪贴板）。
  *
  * 依赖 html2canvas 库，采用懒加载策略：首次调用时动态注入 CDN 脚本，
@@ -10,9 +10,9 @@
  */
 
 const HTML2CANVAS_SRC = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
-const MIN_CAPTURE_WIDTH = 1000;
-const CAPTURE_WIDTH = 1200;
-const MOBILE_CLASS_NAME = "cg-sedai-card--mobile";
+const MIN_CAPTURE_WIDTH = 1280;
+const CAPTURE_WIDTH = 1360;
+const CAPTURING_CLASS_NAME = "sedai-card--capturing";
 
 let _loadingPromise = null;
 
@@ -47,7 +47,7 @@ function loadHtml2Canvas() {
 async function captureElement(element) {
     const html2canvas = await loadHtml2Canvas();
 
-    element.classList.remove(MOBILE_CLASS_NAME);
+    element.classList.add(CAPTURING_CLASS_NAME);
     const originalWidth = element.style.width;
 
     if (element.offsetWidth < MIN_CAPTURE_WIDTH) {
@@ -73,7 +73,7 @@ async function captureElement(element) {
         });
     } finally {
         element.style.width = originalWidth;
-        element.classList.add(MOBILE_CLASS_NAME);
+        element.classList.remove(CAPTURING_CLASS_NAME);
     }
 }
 

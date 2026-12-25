@@ -1,4 +1,4 @@
-/* ── Container ── */
+﻿/* ── Container ── */
 .cg-slider {
     display: flex;
     flex-direction: column;
@@ -61,11 +61,16 @@
     width: 100%;
     height: 24px;
     background: transparent;
-    outline: none;
     cursor: pointer;
     position: relative;
     z-index: 1;
     margin: 0;
+}
+
+.cg-slider__input:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+    border-radius: var(--cg-radius-sm);
 }
 
 /* ── Thumb – WebKit ── */
@@ -125,9 +130,37 @@
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
     padding: 0.15rem 0.5rem;
     border-radius: var(--cg-radius-full);
     width: fit-content;
     align-self: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-slider__fill,
+    .cg-slider__input::-webkit-slider-thumb,
+    .cg-slider__input::-moz-range-thumb {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-slider__track-wrap::before {
+        border: 1px solid ButtonBorder;
+    }
+
+    .cg-slider__fill {
+        background: Highlight;
+    }
+
+    .cg-slider__input::-webkit-slider-thumb {
+        background: Highlight;
+        border: 2px solid ButtonText;
+    }
+
+    .cg-slider__input::-moz-range-thumb {
+        background: Highlight;
+        border: 2px solid ButtonText;
+    }
 }

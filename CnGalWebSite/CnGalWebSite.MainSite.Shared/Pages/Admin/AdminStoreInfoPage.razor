@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/liststoreinfo"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -78,13 +78,10 @@
             <CgDataTableColumn TItem="StoreInfoOverviewModel" TSort="StoreInfoSortField" Title="操作" Sortable="false" Width="100px">
                 <ChildContent Context="item">
                     <div class="admin-actions">
-                        <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                        <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditAsync(item)" />
                         @if (item.EntryId.HasValue && item.EntryId > 0)
                         {
-                            <button class="admin-action-btn admin-action-btn--show" title="查看词条"
-                                    @onclick="@(() => NavigationManager.NavigateTo($"/entries/index/{item.EntryId}"))">
-                                <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                            </button>
+                            <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="查看词条" OnClick="@(() => NavigationManager.NavigateTo($"/entries/index/{item.EntryId}"))" />
                         }
                     </div>
                 </ChildContent>

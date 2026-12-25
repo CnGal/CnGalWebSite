@@ -3,10 +3,16 @@
     border-top: 1px solid var(--cg-color-border);
     font-size: var(--cg-font-size-sm);
     overflow-wrap: anywhere;
-    background: color-mix(in srgb, var(--accent) 4%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--accent) 4%, var(--cg-color-surface));
 }
-.record-comparison__row--added { --accent: var(--diff-add); }
-.record-comparison__row--removed { --accent: var(--diff-remove); }
+.record-comparison__row--added {
+    --accent: var(--diff-add);
+    background: var(--cg-diff-add-bg);
+}
+.record-comparison__row--removed {
+    --accent: var(--diff-remove);
+    background: var(--cg-diff-del-bg);
+}
 .record-comparison__row--modified, .record-comparison__row--submission { background: transparent; }
 .record-comparison__row--unknown { --accent: var(--cg-color-warning); }
 .record-comparison__row[data-diff-current] {
@@ -38,7 +44,7 @@ header strong { font-weight: var(--cg-font-weight-semibold); }
     font-weight: var(--cg-font-weight-medium);
     line-height: 1.75;
     color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    background: color-mix(in oklab, var(--accent) 10%, transparent);
     padding-inline: var(--cg-spacing-2);
     border-radius: var(--cg-radius-sm);
 }

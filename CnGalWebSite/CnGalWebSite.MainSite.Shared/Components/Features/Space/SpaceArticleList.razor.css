@@ -1,9 +1,12 @@
-.cg-space-tab-empty {
+﻿.cg-space-tab-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: var(--cg-spacing-8);
+    background: var(--cg-color-surface);
+    border: 1px dashed var(--cg-color-border);
+    border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text-muted);
     gap: var(--cg-spacing-2);
 }
@@ -11,7 +14,7 @@
 .cg-space-tab-empty ::deep .cg-mdi-icon {
     width: 48px;
     height: 48px;
-    opacity: 0.5;
+    opacity: 0.45;
 }
 
 .cg-space-article-grid {
@@ -24,17 +27,24 @@
     display: flex;
     gap: var(--cg-spacing-3);
     padding: var(--cg-spacing-3);
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
+    box-shadow: var(--cg-shadow-sm);
     text-decoration: none;
     color: inherit;
-    transition: box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
 }
 
 .cg-space-article-item:hover {
-    box-shadow: var(--cg-shadow-md);
-    transform: translateY(-1px);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
+    box-shadow: var(--cg-shadow-card-hover);
+    transform: translateY(-2px);
+}
+
+.cg-space-article-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-space-article-cover {
@@ -42,6 +52,7 @@
     flex-shrink: 0;
     aspect-ratio: 460 / 215;
     border-radius: var(--cg-radius-sm);
+    background: var(--cg-color-surface-subtle);
     overflow: hidden;
 }
 
@@ -55,6 +66,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
 }
 
 .cg-space-article-info {
@@ -81,6 +93,7 @@
     margin: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -107,4 +120,14 @@
 
 .cg-space-article-date {
     margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-space-article-item {
+        transition: border-color var(--cg-transition-fast);
+    }
+
+    .cg-space-article-item:hover {
+        transform: none;
+    }
 }

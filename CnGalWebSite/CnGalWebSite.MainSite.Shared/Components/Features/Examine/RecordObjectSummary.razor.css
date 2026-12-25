@@ -1,11 +1,11 @@
-.record-object {
+﻿.record-object {
     display: flex;
     align-items: stretch;
     gap: var(--cg-spacing-5);
     padding: var(--cg-spacing-6);
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-xl);
+    border-radius: var(--cg-radius-lg);
 }
 
 .record-object__image {
@@ -93,13 +93,19 @@ p {
     text-decoration: underline;
 }
 
-@media (max-width: 900px) and (min-width: 641px) {
+.record-object__actions ::deep a:not(.cg-btn):focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+    border-radius: var(--cg-radius-sm);
+}
+
+@media (max-width: 1023px) and (min-width: 640px) {
     .record-object__image {
         flex-basis: 180px;
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .record-object {
         padding: var(--cg-spacing-4);
         gap: var(--cg-spacing-3);

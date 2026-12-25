@@ -1,4 +1,4 @@
-@using CnGalWebSite.Extensions
+﻿@using CnGalWebSite.Extensions
 @using CnGalWebSite.DataModel.Model
 
 <li>
@@ -60,17 +60,17 @@
                         <NotAuthorized>
                             @if (IsEnded)
                             {
-                                <CgButton Href="@($"/lotteries/index/{Model.Id}")" class="lottery-card-btn lottery-card-btn--outline">
-                                    <CgMdiIcon Name="mdiGiftOpenOutline" />
+                                <CgButton Href="@($"/lotteries/index/{Model.Id}")" Variant="outline-primary" Size="lg" Pill="true" Class="lottery-card-btn">
+                                    <CgMdiIcon Name="mdiGiftOpenOutline" aria-hidden="true" />
                                     <span class="lottery-card-btn-text">查看抽奖</span>
                                 </CgButton>
                             }
                             else
                             {
-                                <a class="lottery-card-login-btn" href="/authentication/login">
-                                    <CgMdiIcon Name="mdiLogin" />
+                                <CgButton Href="/authentication/login" Variant="primary" Size="lg" Pill="true" Class="lottery-card-btn">
+                                    <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
                                     <span>登入后参与抽奖</span>
-                                </a>
+                                </CgButton>
                             }
                         </NotAuthorized>
                     </AuthorizeView>

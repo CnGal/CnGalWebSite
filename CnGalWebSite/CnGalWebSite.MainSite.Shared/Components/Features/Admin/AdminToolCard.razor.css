@@ -1,18 +1,12 @@
-.admin-tool-card {
+﻿.admin-tool-card {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-3);
     padding: var(--cg-spacing-5);
     background: var(--cg-color-surface);
-    border: 1px solid transparent;
+    border: 1px solid var(--cg-color-border-subtle);
     box-shadow: var(--cg-shadow-sm);
     border-radius: var(--cg-radius-lg);
-    transition: all var(--cg-transition-normal);
-}
-
-.admin-tool-card:hover {
-    box-shadow: var(--cg-shadow-card-hover);
-    transform: translateY(-4px);
 }
 
 .admin-tool-card__header {

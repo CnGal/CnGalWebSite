@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.ViewModel.Space
+﻿@using CnGalWebSite.DataModel.ViewModel.Space
 @inject ISpaceCommandService SpaceCommandService
 @inject ICgToastService ToastService
 
@@ -6,7 +6,7 @@
     <ChildContent>
         @if (_isLoading)
         {
-            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; padding: 32px;">
+            <div class="lottery-address-dialog__loading">
                 <CgProgressRing />
                 <span>加载中…</span>
             </div>
@@ -17,7 +17,7 @@
         }
         else if (_model is not null)
         {
-            <div style="display: flex; flex-direction: column; gap: 16px; min-width: 360px;">
+            <div class="lottery-address-dialog__form">
                 <CgFormGroup Label="真实姓名">
                     <CgInput @bind-Value="_model.RealName" Placeholder="请输入真实姓名" />
                 </CgFormGroup>
@@ -31,12 +31,12 @@
         }
     </ChildContent>
     <Footer>
-        <div style="display: flex; gap: 8px; justify-content: flex-end;">
-            <CgButton OnClick="Close" Variant="text">取消</CgButton>
+        <div class="lottery-address-dialog__footer">
+            <CgButton OnClick="Close" Variant="ghost">取消</CgButton>
             <CgButton OnClick="SaveAsync" Variant="primary" Disabled="_isSaving">
                 @if (_isSaving)
                 {
-                    <CgProgressRing />
+                    <CgProgressRing Size="sm" />
                 }
                 <span>保存</span>
             </CgButton>

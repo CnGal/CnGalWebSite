@@ -1,24 +1,30 @@
-.cg-theme-toggle {
+﻿.cg-theme-toggle {
     display: flex;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--cg-control-height);
+    height: var(--cg-control-height);
     align-items: center;
     justify-content: center;
-    border-radius: var(--cg-radius-xl);
-    background-color: color-mix(in oklab, var(--cg-color-border) 40%, var(--cg-color-surface));
+    border-radius: var(--cg-radius-full);
+    background-color: var(--cg-color-surface-subtle);
     color: var(--cg-color-text-muted);
-    border: none;
+    border: 1px solid var(--cg-color-border-subtle);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
     flex-shrink: 0;
 }
 
 .cg-theme-toggle:hover {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background-color: var(--cg-color-primary-subtle);
+    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
 }
 
+.cg-theme-toggle:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
 .cg-theme-toggle ::deep .cg-mdi-icon {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
 }

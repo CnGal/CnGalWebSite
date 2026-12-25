@@ -1,4 +1,4 @@
-@using CnGalWebSite.MainSite.Shared
+﻿@using CnGalWebSite.MainSite.Shared
 @using CnGalWebSite.SDK.MainSite.Models.Files
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.JSInterop
@@ -48,8 +48,7 @@
             }
         </div>
         <InputFile id="@_inputId"
-                   class="cg-image-upload__file-input"
-                   style="display:none"
+                   class="cg-image-upload__file-input visually-hidden"
                    accept="image/*"
                    multiple="@Multiple"
                    disabled="@(Disabled || _isUploading)"
@@ -71,8 +70,7 @@
                 }
             </label>
             <InputFile id="@_inputId"
-                       class="cg-image-upload__file-input"
-                       style="display:none"
+                       class="cg-image-upload__file-input visually-hidden"
                        accept="image/*"
                        multiple="@Multiple"
                        disabled="@(Disabled || _isUploading)"

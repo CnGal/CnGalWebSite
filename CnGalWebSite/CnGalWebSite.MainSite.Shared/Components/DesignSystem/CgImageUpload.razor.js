@@ -1,4 +1,4 @@
-import { own } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
+﻿import { own } from '/_content/CnGalWebSite.MainSite.Shared/scripts/component-lifecycle.js';
 
 export function create(root, initialRect, ratio, callback) {
     const lifetime = new AbortController();

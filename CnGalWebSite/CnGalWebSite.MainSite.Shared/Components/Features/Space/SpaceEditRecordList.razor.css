@@ -1,4 +1,4 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    SpaceEditRecordList.razor.css — Mobile-first, unified with MainSite design system
    ══════════════════════════════════════════════════════════ */
 
@@ -232,7 +232,7 @@ a.cg-edit-record-target:focus-visible {
 }
 
 .cg-edit-record-op:focus-visible {
-    outline: none;
+    outline-color: transparent;
 }
 
 .cg-edit-record-op:focus-visible::after {
@@ -267,6 +267,11 @@ a.cg-edit-record-target:focus-visible {
     flex-shrink: 0;
     padding-top: var(--cg-spacing-1);
     border-top: 1px dashed color-mix(in oklab, var(--cg-color-border) 70%, transparent);
+}
+
+.cg-edit-record-aside ::deep .record-object__icon-action {
+    position: relative;
+    z-index: 1;
 }
 
 .cg-edit-record-aside ::deep .cg-edit-record-chevron {

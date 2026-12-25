@@ -1,4 +1,4 @@
-.tag-page {
+﻿.tag-page {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -57,7 +57,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-4);
-    min-height: 40vh;
+    min-height: 40dvh;
 }
 
 .tag-loading-text {
@@ -71,7 +71,7 @@
    ═══════════════════════════════════════════════ */
 @media (min-width: 768px) {
     .tag-page {
-        padding: var(--cg-spacing-6) var(--cg-spacing-5) var(--cg-spacing-10);
+        padding: var(--cg-spacing-6) 0 var(--cg-spacing-10);
         gap: var(--cg-spacing-6);
     }
 

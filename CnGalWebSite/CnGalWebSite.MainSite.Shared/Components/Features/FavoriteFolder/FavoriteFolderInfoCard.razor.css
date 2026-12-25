@@ -1,4 +1,4 @@
-/* ── InfoCard —�?对齐 .entry-card ── */
+﻿/* ── InfoCard —— 对齐 .entry-card ── */
 .cg-ff-info-card {
     border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
     border-radius: var(--cg-radius-xl);

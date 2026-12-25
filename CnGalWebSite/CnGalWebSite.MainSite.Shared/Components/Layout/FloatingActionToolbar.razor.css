@@ -3,8 +3,8 @@
 
     position: fixed;
     right: max(var(--cg-spacing-4), env(safe-area-inset-right, 0px));
-    bottom: calc(var(--cg-bottom-nav-height, 0px) + var(--cg-spacing-4));
-    z-index: 1200;
+    bottom: calc(max(var(--cg-bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px)) + var(--cg-spacing-4));
+    z-index: var(--cg-z-fab);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -19,28 +19,36 @@
     pointer-events: auto;
 }
 
+/* 浮动按钮属于滚动内容之上的真毛玻璃浮动 Chrome */
 .floating-action-toolbar__button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 3rem;
     height: 3rem;
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 70%, transparent);
+    border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-full);
     padding: 0;
-    background: color-mix(in oklab, var(--cg-color-surface) 92%, transparent);
+    background: var(--cg-color-surface-glass);
     color: var(--cg-color-text);
     box-shadow: var(--cg-shadow-md);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
     cursor: pointer;
     pointer-events: auto;
     transition: transform var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast), background-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .floating-action-toolbar__button {
+        background: var(--cg-color-surface);
+    }
+}
+
 .floating-action-toolbar__button:hover,
-.floating-action-toolbar__button:focus-visible {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 55%, var(--cg-color-border));
+.floating-action-toolbar__button:focus-visible,
+.floating-action-toolbar__group[data-open] > .floating-action-toolbar__button {
+    border-color: var(--cg-color-primary-border);
     background: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
     color: var(--cg-color-primary);
     box-shadow: var(--cg-shadow-lg);
@@ -49,8 +57,8 @@
 
 .floating-action-toolbar__button:focus-visible,
 .floating-action-toolbar__login:focus-visible {
-    outline: 3px solid var(--cg-color-focus-ring);
-    outline-offset: 3px;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .floating-action-toolbar__button ::deep .cg-mdi-icon {
@@ -76,10 +84,10 @@
     right: calc(100% + var(--floating-action-toolbar-panel-gap));
     bottom: 0;
     width: min(17rem, calc(100vw - 6rem));
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 70%, transparent);
+    border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-xl);
     padding: var(--cg-spacing-3);
-    background: var(--cg-color-surface);
+    background: var(--cg-color-surface-elevated);
     color: var(--cg-color-text);
     box-shadow: var(--cg-shadow-lg);
     opacity: 0;
@@ -96,12 +104,25 @@
     width: calc(var(--floating-action-toolbar-panel-gap) + 2px);
 }
 
-.floating-action-toolbar__group:hover .floating-action-toolbar__panel,
+/* 触屏通过 [data-open] 点击切换，键盘通过 :focus-within 展开 */
+.floating-action-toolbar__group[data-open] .floating-action-toolbar__panel,
 .floating-action-toolbar__group:focus-within .floating-action-toolbar__panel,
 .floating-action-toolbar__group:has(dialog[open]) .floating-action-toolbar__panel,
 .floating-action-toolbar__group:has(.cg-modal-fallback) .floating-action-toolbar__panel {
     opacity: 1;
     pointer-events: auto;
+}
+
+/* 仅精确指针设备启用悬停展开，避免触屏粘滞 hover */
+@media (hover: hover) and (pointer: fine) {
+    .floating-action-toolbar__group:hover .floating-action-toolbar__panel {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .floating-action-toolbar__group--ai:hover + .floating-action-toolbar__guide {
+        display: none;
+    }
 }
 
 .floating-action-toolbar__panel-header {
@@ -129,13 +150,13 @@
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     color: var(--cg-color-text);
     text-decoration: none;
-    background: color-mix(in oklab, var(--cg-color-border) 24%, transparent);
+    background: var(--cg-color-surface-subtle);
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
 .floating-action-toolbar__login:hover {
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    background: var(--cg-color-primary-subtle);
     text-decoration: none;
     transform: translateX(-2px);
 }
@@ -155,7 +176,7 @@
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     color: var(--cg-color-text-muted);
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+    background: var(--cg-color-primary-subtle);
     font-size: var(--cg-font-size-xs);
     line-height: 1.6;
 }
@@ -189,9 +210,9 @@
     gap: var(--cg-spacing-2);
     padding: 0.5rem 0.5rem 0.5rem 0.85rem;
     max-width: calc(100vw - 6rem);
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    border: 1px solid var(--cg-color-primary-border);
     border-radius: var(--cg-radius-lg);
-    background: var(--cg-color-surface);
+    background: var(--cg-color-surface-elevated);
     color: var(--cg-color-text);
     box-shadow: var(--cg-shadow-lg);
     font-size: var(--cg-font-size-xs);
@@ -199,7 +220,7 @@
     line-height: 1.4;
     white-space: nowrap;
     pointer-events: auto;
-    animation: cg-ai-guide-in 0.22s ease-out;
+    animation: cg-ai-guide-in var(--cg-duration-normal) var(--cg-ease-out);
 }
 
 .floating-action-toolbar__guide::after {
@@ -210,17 +231,17 @@
     width: 9px;
     height: 9px;
     transform: translateY(-50%) rotate(45deg);
-    background: var(--cg-color-surface);
-    border-top: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
-    border-right: 1px solid color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
+    background: var(--cg-color-surface-elevated);
+    border-top: 1px solid var(--cg-color-primary-border);
+    border-right: 1px solid var(--cg-color-primary-border);
 }
 
 .floating-action-toolbar__guide-close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.75rem;
+    height: 1.75rem;
     padding: 0;
     border: none;
     border-radius: var(--cg-radius-full);
@@ -231,19 +252,26 @@
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
+@media (pointer: coarse) {
+    .floating-action-toolbar__guide-close {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+}
+
 .floating-action-toolbar__guide-close:hover {
     background: var(--cg-color-hover-overlay);
     color: var(--cg-color-text);
 }
 
 .floating-action-toolbar__guide-close:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 1px;
 }
 
 .floating-action-toolbar__guide-close ::deep .cg-mdi-icon {
-    width: 0.85rem;
-    height: 0.85rem;
+    width: 1rem;
+    height: 1rem;
 }
 
 @keyframes cg-ai-guide-in {
@@ -257,7 +285,7 @@
     }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 639px) {
     .floating-action-toolbar__guide {
         white-space: normal;
         width: max-content;
@@ -268,9 +296,17 @@
     .floating-action-toolbar__guide {
         animation: none;
     }
+
+    .floating-action-toolbar__button:hover,
+    .floating-action-toolbar__button:focus-visible,
+    .floating-action-toolbar__group[data-open] > .floating-action-toolbar__button,
+    .floating-action-toolbar__button:hover ::deep .cg-mdi-icon,
+    .floating-action-toolbar__button:focus-visible ::deep .cg-mdi-icon,
+    .floating-action-toolbar__login:hover {
+        transform: none;
+    }
 }
 
-.floating-action-toolbar__group--ai:hover + .floating-action-toolbar__guide,
 .floating-action-toolbar__group--ai:focus-within + .floating-action-toolbar__guide {
     display: none;
 }

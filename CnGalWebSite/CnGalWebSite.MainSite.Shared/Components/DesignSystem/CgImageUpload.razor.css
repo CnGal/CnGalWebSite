@@ -1,4 +1,4 @@
-/* ── 根容器 ── */
+﻿/* ── 根容器 ── */
 .cg-image-upload {
     display: flex;
     flex-direction: column;
@@ -25,6 +25,12 @@
     background: color-mix(in oklab, var(--cg-color-primary) 3%, var(--cg-color-surface));
 }
 
+.cg-image-upload:has(.cg-image-upload__file-input:focus-visible) .cg-image-upload__drop-zone,
+.cg-image-upload:has(.cg-image-upload__file-input:focus-visible) .cg-image-upload__upload-btn {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
 .cg-image-upload__drop-zone--disabled {
     opacity: 0.55;
     pointer-events: none;
@@ -47,7 +53,7 @@
     width: 100%;
     max-height: 18rem;
     object-fit: contain;
-    background: color-mix(in oklab, var(--cg-color-surface) 90%, black);
+    background: var(--cg-color-surface-subtle);
 }
 
 /* ── 占位区 ── */
@@ -75,40 +81,48 @@
     top: var(--cg-spacing-2);
     right: var(--cg-spacing-2);
     z-index: 2;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: var(--cg-radius-full);
-    border: none;
-    background: color-mix(in oklab, var(--cg-color-text) 65%, transparent);
-    color: var(--cg-color-on-primary);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    background: var(--cg-color-scrim);
+    color: var(--cg-color-on-dark);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
     line-height: 0;
-    transition: background var(--cg-transition-fast), opacity var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), opacity var(--cg-transition-fast);
     opacity: 0;
 }
 
 .cg-image-upload__clear-btn svg {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 0.9375rem;
+    height: 0.9375rem;
     display: block;
     flex-shrink: 0;
 }
 
-.cg-image-upload__drop-zone:hover .cg-image-upload__clear-btn {
+.cg-image-upload__drop-zone:hover .cg-image-upload__clear-btn:not(:disabled),
+.cg-image-upload__drop-zone:focus-within .cg-image-upload__clear-btn:not(:disabled),
+.cg-image-upload__clear-btn:focus-visible:not(:disabled) {
     opacity: 1;
 }
 
-.cg-image-upload__clear-btn:hover {
-    background: var(--cg-color-error);
+@media (hover: none) {
+    .cg-image-upload__clear-btn:not(:disabled) {
+        opacity: 1;
+    }
+}
+
+.cg-image-upload__clear-btn:hover:not(:disabled) {
+    background: var(--cg-color-error-solid);
 }
 
 .cg-image-upload__clear-btn:disabled {
     cursor: not-allowed;
-    opacity: 0 !important;
+    opacity: 0;
 }
 
 /* ── 操作区（仅 ShowPreview=false 时） ── */
@@ -118,36 +132,35 @@
     gap: var(--cg-spacing-3);
 }
 
-.cg-image-upload__file-input {
-    display: none;
-}
-
 /* ── 上传按钮（ShowPreview=false 时的 label） ── */
 .cg-image-upload__upload-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0 var(--cg-spacing-4);
-    height: 36px;
+    padding: 0.45rem var(--cg-spacing-4);
+    min-height: var(--cg-control-height);
     border: 1px solid transparent;
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-control-radius);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-medium);
     font-family: inherit;
-    line-height: 1;
+    line-height: 1.25;
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        color var(--cg-transition-fast);
     gap: var(--cg-spacing-1);
     white-space: nowrap;
 }
 
 .cg-image-upload__upload-btn--primary {
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
 }
 
 .cg-image-upload__upload-btn--primary:hover {
-    background: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
 }
 
 .cg-image-upload__upload-btn--ghost {
@@ -175,6 +188,8 @@
 
 .cg-image-upload__crop-stage {
     position: relative;
+    display: block;
+    touch-action: none;
     user-select: none;
     width: fit-content;
     max-width: 100%;
@@ -188,13 +203,13 @@
     max-height: 28rem;
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
-    background: color-mix(in oklab, var(--cg-color-surface) 88%, black);
+    background: var(--cg-color-surface-subtle);
     display: block;
 }
 
 .cg-image-upload__shade {
     position: absolute;
-    background: color-mix(in oklab, var(--cg-color-text) 35%, transparent);
+    background: var(--cg-color-overlay);
     pointer-events: none;
 }
 
@@ -208,15 +223,24 @@
 
 .cg-image-upload__crop-handle {
     position: absolute;
-    right: -7px;
-    bottom: -7px;
-    width: 14px;
-    height: 14px;
+    right: -10px;
+    bottom: -10px;
+    width: 20px;
+    height: 20px;
     border-radius: var(--cg-radius-sm);
-    border: 1px solid var(--cg-color-on-primary);
-    background: var(--cg-color-primary);
+    border: 2px solid var(--cg-color-on-primary);
+    background: var(--cg-color-primary-solid);
     cursor: nwse-resize;
     padding: 0;
+}
+
+@media (pointer: coarse) {
+    .cg-image-upload__crop-handle {
+        right: -14px;
+        bottom: -14px;
+        width: 28px;
+        height: 28px;
+    }
 }
 
 .cg-image-upload__hint {
@@ -230,5 +254,3 @@
     justify-content: flex-end;
     gap: var(--cg-spacing-3);
 }
-
-.cg-image-upload__crop-stage { display:block; touch-action:none; }

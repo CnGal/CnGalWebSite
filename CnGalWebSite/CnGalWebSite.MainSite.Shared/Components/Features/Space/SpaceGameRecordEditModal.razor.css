@@ -1,4 +1,4 @@
-.space-game-record-edit__loading {
+﻿.space-game-record-edit__loading {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -20,13 +20,14 @@
 
 .space-game-record-edit__type-btn {
     padding: var(--cg-spacing-1) var(--cg-spacing-3);
+    min-height: 36px;
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
     background: var(--cg-color-surface);
     color: var(--cg-color-text);
     font-size: var(--cg-font-size-sm);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), color var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
 
 .space-game-record-edit__type-btn:hover {
@@ -34,15 +35,20 @@
     color: var(--cg-color-primary);
 }
 
+.space-game-record-edit__type-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 .space-game-record-edit__type-btn--active {
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-color-primary-solid);
 }
 
 .space-game-record-edit__type-btn--active:hover {
-    background: var(--cg-color-primary-hover);
-    border-color: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
+    border-color: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
 }
 

@@ -20,7 +20,7 @@
     background: color-mix(in oklab, var(--cg-color-surface) 92%, var(--cg-color-bg));
     text-decoration: none;
     color: var(--cg-color-text);
-    transition: var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     min-height: 44px;
 }
 
@@ -66,11 +66,16 @@
     background: color-mix(in oklab, var(--cg-color-primary) 12%, var(--cg-color-surface));
 }
 
+.entry-outlink-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 .entry-outlink-item ::deep .cg-mdi-icon {
     width: 1.5rem;
     height: 1.5rem;
     color: var(--cg-color-text-muted);
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
 }
 
 .entry-outlink-item:hover ::deep .cg-mdi-icon {

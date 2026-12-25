@@ -22,11 +22,17 @@
 .tag-breadcrumb a {
     color: var(--cg-color-link);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
+    border-radius: var(--cg-radius-sm);
 }
 
 .tag-breadcrumb a:hover {
     text-decoration: underline;
+}
+
+.tag-breadcrumb a:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .tag-breadcrumb-current {

@@ -1,21 +1,20 @@
-/* ═══════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════
    TableSummaryPage — 数据汇总页面（现代化布局）
    ═══════════════════════════════════════════ */
 
-/* ── 页面容器 ── */
 .table-summary {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-4);
     width: 100%;
-    max-width: 1440px;
+    max-width: var(--cg-container-max);
     margin: 0 auto;
 }
 
 @media (min-width: 768px) {
     .table-summary {
         gap: var(--cg-spacing-6);
-        padding: var(--cg-spacing-8) var(--cg-page-gutter, 0);
+        padding: var(--cg-spacing-4) 0;
     }
 }
 
@@ -25,8 +24,8 @@
     overflow: hidden;
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-border);
-    box-shadow: var(--cg-shadow-md);
+    border: 1px solid var(--cg-color-border-subtle);
+    box-shadow: var(--cg-shadow-sm);
     padding: var(--cg-spacing-6) var(--cg-spacing-4);
     text-align: center;
 }
@@ -38,7 +37,6 @@
     }
 }
 
-/* 装饰性光晕 */
 .table-summary__banner::before {
     content: '';
     position: absolute;
@@ -73,7 +71,7 @@
 
 @media (min-width: 768px) {
     .table-summary__title {
-        font-size: 1.75rem;
+        font-size: var(--cg-font-size-2xl);
     }
 }
 
@@ -91,7 +89,7 @@
     }
 }
 
-/* ── 统计数字网格 ── */
+/* ── 统计数字网格（静态展示块，不做误导性悬浮抬升） ── */
 .table-summary__stats {
     position: relative;
     display: grid;
@@ -115,13 +113,9 @@
     align-items: center;
     gap: var(--cg-spacing-1);
     padding: var(--cg-spacing-3) var(--cg-spacing-2);
-    background: var(--cg-color-section-bg);
-    border: 1px solid var(--cg-color-border);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    transition: transform var(--cg-transition-fast),
-        background var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
-        border-color var(--cg-transition-fast);
 }
 
 @media (min-width: 768px) {
@@ -130,19 +124,12 @@
     }
 }
 
-.table-summary__stat:hover {
-    transform: translateY(-3px);
-    background: var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-card-hover);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
-}
-
 ::deep .table-summary__stat-icon {
     width: 22px;
     height: 22px;
     color: var(--cg-color-primary);
     flex-shrink: 0;
-    opacity: 0.7;
+    opacity: 0.8;
 }
 
 .table-summary__stat-value {
@@ -150,6 +137,7 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.1;
+    font-variant-numeric: tabular-nums;
     background: linear-gradient(135deg, var(--cg-color-primary), var(--cg-color-secondary));
     background-clip: text;
     -webkit-background-clip: text;
@@ -170,7 +158,6 @@
     font-weight: var(--cg-font-weight-medium);
 }
 
-/* ── 最后编辑时间 ── */
 .table-summary__stat--time {
     grid-column: 1 / -1;
     flex-direction: row;
@@ -181,25 +168,17 @@
     gap: var(--cg-spacing-2);
 }
 
-.table-summary__stat--time:hover {
-    transform: none;
-    background: none;
-    box-shadow: none;
-    border-color: transparent;
-}
-
 .table-summary__stat--time .table-summary__stat-label {
     font-size: var(--cg-font-size-xs);
-    color: color-mix(in oklab, var(--cg-color-text-muted) 60%, transparent);
+    color: var(--cg-color-text-subtle);
 }
 
 .table-summary__stat--time ::deep .table-summary__stat-icon {
     width: 16px;
     height: 16px;
-    color: color-mix(in oklab, var(--cg-color-text-muted) 50%, transparent);
+    color: var(--cg-color-text-subtle);
 }
 
-/* ── 加载态 / 错误态 ── */
 .table-summary__loading {
     position: relative;
     display: flex;
@@ -231,14 +210,15 @@
     align-items: center;
     gap: var(--cg-spacing-2);
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    background: var(--cg-color-section-bg);
+    background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
+    box-shadow: var(--cg-shadow-sm);
     width: 100%;
     transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
-@media (min-width: 480px) {
+@media (min-width: 640px) {
     .table-summary__toolbar {
         flex-wrap: nowrap;
         gap: var(--cg-spacing-3);
@@ -246,11 +226,6 @@
         border-radius: var(--cg-radius-full);
         width: fit-content;
     }
-}
-
-.table-summary__toolbar:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 20%, var(--cg-color-border));
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .table-summary__toolbar-label {
@@ -264,11 +239,11 @@
     width: 100%;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 640px) {
     .table-summary__toolbar-label {
         width: auto;
         padding-right: var(--cg-spacing-2);
-        border-right: 1px solid var(--cg-color-border);
+        border-right: 1px solid var(--cg-color-border-subtle);
     }
 }
 
@@ -285,7 +260,7 @@
     width: 100%;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 640px) {
     .table-summary__toolbar-actions {
         width: auto;
     }
@@ -297,7 +272,8 @@
     justify-content: center;
     align-items: center;
     gap: var(--cg-spacing-1);
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    min-height: var(--cg-control-height-sm);
+    padding: var(--cg-spacing-1) var(--cg-spacing-3);
     border: none;
     border-radius: var(--cg-radius-full);
     background: transparent;
@@ -307,28 +283,32 @@
     font-family: var(--cg-font-family);
     cursor: pointer;
     white-space: nowrap;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
-@media (min-width: 480px) {
+@media (min-width: 640px) {
     .table-summary__export-btn {
         flex: none;
-        padding: var(--cg-spacing-1) var(--cg-spacing-3);
     }
 }
 
 .table-summary__export-btn:hover:not(:disabled) {
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    box-shadow: 0 2px 8px color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    box-shadow: var(--cg-shadow-sm);
+}
+
+.table-summary__export-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .table-summary__export-btn:active:not(:disabled) {
-    transform: scale(0.96);
+    transform: scale(0.97);
 }
 
 .table-summary__export-btn:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
@@ -337,7 +317,6 @@
     height: 14px;
 }
 
-/* ── CgTabs 面板覆写 ── */
 ::deep .cg-tabs {
     margin-bottom: var(--cg-spacing-5);
 }
@@ -346,33 +325,22 @@
     min-height: 400px;
 }
 
-/* ── 链接样式 ── */
+/* ── 表格内链接（原生下划线，消除与 base.css 叠加的双下划线） ── */
 .table-summary__link {
     color: var(--cg-color-link);
     text-decoration: none;
     font-weight: var(--cg-font-weight-medium);
     transition: color var(--cg-transition-fast);
-    position: relative;
-}
-
-.table-summary__link::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    width: 100%;
-    height: 1px;
-    background: var(--cg-color-primary);
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform var(--cg-transition-fast);
 }
 
 .table-summary__link:hover {
     color: var(--cg-color-primary-hover);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
-.table-summary__link:hover::after {
-    transform: scaleX(1);
-    transform-origin: left;
+@media (prefers-reduced-motion: reduce) {
+    .table-summary__export-btn:active:not(:disabled) {
+        transform: none;
+    }
 }

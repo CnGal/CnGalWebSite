@@ -1,4 +1,4 @@
-.birthday-role-chip {
+﻿.birthday-role-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -16,6 +16,11 @@
     background-color: color-mix(in oklab, var(--cg-color-primary) 16%, transparent);
     border-color: var(--cg-color-primary);
     box-shadow: 0 1px 4px color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+}
+
+.birthday-role-chip:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .birthday-role-chip img {

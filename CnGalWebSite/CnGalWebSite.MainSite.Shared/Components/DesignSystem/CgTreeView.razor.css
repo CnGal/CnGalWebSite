@@ -1,4 +1,4 @@
-/* ── CgTreeView ── */
+﻿/* ── CgTreeView ── */
 
 .cg-tree,
 .cg-tree__children {
@@ -12,12 +12,13 @@
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-1);
+    min-height: 2rem;
     padding-top: 4px;
     padding-bottom: 4px;
     padding-right: var(--cg-spacing-2);
     border-radius: var(--cg-radius-sm);
     cursor: default;
-    transition: background var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast);
     user-select: none;
 }
 
@@ -26,7 +27,7 @@
 }
 
 .cg-tree__row--selected {
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
 }
 
 /* ── 展开/折叠 ── */
@@ -35,20 +36,28 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border: none;
     border-radius: var(--cg-radius-sm);
     background: transparent;
     color: var(--cg-color-text-muted);
     cursor: pointer;
     padding: 0;
-    transition: transform var(--cg-transition-fast), color var(--cg-transition-fast);
+    transition:
+        transform var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast);
 }
 
 .cg-tree__toggle:hover {
     color: var(--cg-color-text);
     background: var(--cg-color-hover-overlay);
+}
+
+.cg-tree__toggle:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 1px;
 }
 
 .cg-tree__toggle--open {
@@ -63,8 +72,8 @@
 .cg-tree__toggle-placeholder {
     display: inline-block;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
 }
 
 /* ── 图标 ── */
@@ -75,10 +84,17 @@
     flex-shrink: 0;
 }
 
-/* ── 文本 ── */
+/* ── 文本按钮（键盘可达） ── */
 .cg-tree__text {
+    border: none;
+    background: transparent;
+    padding: 0.125rem 0.25rem;
+    margin: 0;
+    border-radius: var(--cg-radius-sm);
+    font-family: inherit;
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text);
+    text-align: left;
     cursor: pointer;
     flex: 1;
     min-width: 0;
@@ -87,7 +103,20 @@
     white-space: nowrap;
 }
 
+.cg-tree__text:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 1px;
+}
+
 /* ── checkbox 对齐 ── */
 ::deep .cg-tree__row .cg-checkbox {
     flex-shrink: 0;
+    min-height: auto;
+    padding-block: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-tree__toggle {
+        transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    }
 }

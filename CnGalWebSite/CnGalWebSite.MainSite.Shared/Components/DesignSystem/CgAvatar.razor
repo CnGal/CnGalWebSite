@@ -1,0 +1,32 @@
+﻿<span class="cg-avatar cg-avatar--@Size @(Ring ? "cg-avatar--ring" : string.Empty) @Class">
+    @if (!string.IsNullOrWhiteSpace(Src))
+    {
+        <img class="cg-avatar__img" src="@Src" alt="@Alt" loading="lazy" decoding="async" />
+    }
+    else if (!string.IsNullOrWhiteSpace(Name))
+    {
+        <span class="cg-avatar__fallback" aria-hidden="true">@GetInitial(Name)</span>
+    }
+    else
+    {
+        <CgMdiIcon Name="mdiAccountOutline" Size="sm" aria-hidden="true" />
+    }
+</span>
+
+@code {
+    [Parameter] public string? Src { get; set; }
+    [Parameter] public string Alt { get; set; } = string.Empty;
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>尺寸："xs" (24px) | "sm" (32px) | "md" (40px) | "lg" (48px) | "xl" (72px)</summary>
+    [Parameter] public string Size { get; set; } = "md";
+
+    [Parameter] public bool Ring { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private static string GetInitial(string name)
+    {
+        var trimmed = name.Trim();
+        return trimmed.Length > 0 ? trimmed[..1].ToUpperInvariant() : "?";
+    }
+}

@@ -11,11 +11,11 @@
     gap: var(--cg-spacing-2);
     border-radius: var(--cg-radius-md);
     color: var(--cg-color-primary);
-    background: color-mix(in srgb, var(--cg-color-primary) 5%, var(--cg-color-surface));
-    border-color: color-mix(in srgb, var(--cg-color-primary) 20%, var(--cg-color-border));
+    background: color-mix(in oklab, var(--cg-color-primary) 5%, var(--cg-color-surface));
+    border-color: color-mix(in oklab, var(--cg-color-primary) 20%, var(--cg-color-border));
 }
 .diff-nav ::deep .cg-btn:enabled:hover {
-    background: color-mix(in srgb, var(--cg-color-primary) 12%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, var(--cg-color-surface));
     border-color: var(--cg-color-primary);
 }
 .diff-nav ::deep .cg-btn:disabled {

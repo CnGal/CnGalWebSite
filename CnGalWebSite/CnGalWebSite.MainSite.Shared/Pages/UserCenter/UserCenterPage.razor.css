@@ -33,7 +33,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 400px;
+    min-height: 40dvh;
     text-align: center;
     gap: var(--cg-spacing-3);
     color: var(--cg-color-text-muted);

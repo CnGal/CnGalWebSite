@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/tables"
 @page "/webs/tables"
 @page "/data"
@@ -93,11 +93,11 @@
         <span>导出当前数据</span>
     </div>
     <div class="table-summary__toolbar-actions">
-        <button class="table-summary__export-btn" @onclick="OnExportJson" disabled="@_isExporting">
+        <button type="button" class="table-summary__export-btn" @onclick="OnExportJson" disabled="@_isExporting">
             <CgMdiIcon Name="mdiCodeJson" class="table-summary__export-icon" aria-hidden="true"/>
             @(_isExporting ? "导出中..." : "JSON")
         </button>
-        <button class="table-summary__export-btn" @onclick="OnExportCsv" disabled="@_isExporting">
+        <button type="button" class="table-summary__export-btn" @onclick="OnExportCsv" disabled="@_isExporting">
             <CgMdiIcon Name="mdiFileDelimitedOutline" class="table-summary__export-icon" aria-hidden="true"/>
             @(_isExporting ? "导出中..." : "CSV")
         </button>

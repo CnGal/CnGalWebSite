@@ -1,0 +1,40 @@
+﻿<header class="cg-page-header cg-page-header--@Variant @Class">
+    <div class="cg-page-header__main">
+        <h1 class="cg-page-header__title">
+            @if (!string.IsNullOrWhiteSpace(Icon))
+            {
+                <CgMdiIcon Name="@Icon" Class="cg-page-header__icon" aria-hidden="true" />
+            }
+            <span>@Title</span>
+        </h1>
+        @if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            <p class="cg-page-header__subtitle">@Subtitle</p>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="cg-page-header__actions">
+            @Actions
+        </div>
+    }
+    @if (Extra is not null)
+    {
+        <div class="cg-page-header__extra">
+            @Extra
+        </div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>页头形态："standard"（左对齐标准页头）| "banner"（居中发现页横幅卡）</summary>
+    [Parameter] public string Variant { get; set; } = "standard";
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? Extra { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

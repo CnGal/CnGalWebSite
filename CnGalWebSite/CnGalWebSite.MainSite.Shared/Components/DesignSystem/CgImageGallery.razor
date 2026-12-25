@@ -6,7 +6,7 @@
     - 纯静态 SSR 渲染首帧，JS 接管后续交互
    ──────────────────────────────────────────────────────────── *@
 
-<cg-image-gallery class="cg-image-gallery" data-cg-image-gallery style="@(GalleryAspectRatio != null ? $"aspect-ratio: {GalleryAspectRatio};" : null)">
+<cg-image-gallery class="cg-image-gallery" data-cg-image-gallery>
     @{
     var items = GetSafeItems(Items);
 }
