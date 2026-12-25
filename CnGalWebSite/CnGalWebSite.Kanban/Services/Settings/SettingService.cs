@@ -1,5 +1,4 @@
-﻿
-using Blazored.LocalStorage;
+
 using CnGalWebSite.Kanban.Models;
 using Masa.Blazor;
 using Microsoft.JSInterop;
@@ -13,7 +12,7 @@ namespace CnGalWebSite.Kanban.Services.Settings
 {
     public class SettingService : ISettingService
     {
-        private readonly ILocalStorageService _localStorageService;
+        private readonly KanbanStorage _localStorageService;
         private readonly IJSRuntime _jsRuntime;
 
         public event Action OnSettingChanged;
@@ -30,7 +29,7 @@ namespace CnGalWebSite.Kanban.Services.Settings
             }
         }
 
-        public SettingService(ILocalStorageService localStorageService, IJSRuntime jsRuntime)
+        public SettingService(KanbanStorage localStorageService, IJSRuntime jsRuntime)
         {
             _localStorageService = localStorageService;
             _jsRuntime = jsRuntime;

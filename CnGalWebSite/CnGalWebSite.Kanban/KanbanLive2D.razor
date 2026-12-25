@@ -2,6 +2,8 @@
 @inject ILive2DService _live2DService
 @inject IEventService _eventService
 @inject IRemoteConfigService _remoteConfigService
+@using Microsoft.Extensions.Logging
+@inject ILogger<KanbanLive2D> Logger
 @implements IAsyncDisposable
 
 <div class="@($"kanban-live2d {(isReady ? "" : "kanban-live2d--hidden")}")" id="kanban-live2d" style="@_settingService.Setting.Kanban.GetStyles()">
@@ -29,11 +31,20 @@
     {
         if (!firstRender) return;
         var token = _lifetime.Token;
-        await _remoteConfigService.InitializeAsync();
-        if (token.IsCancellationRequested || !await _live2DService.TryInitAsync() || token.IsCancellationRequested) return;
+        try
+        {
+            await _remoteConfigService.InitializeAsync();
+            if (token.IsCancellationRequested || !await _live2DService.TryInitAsync() || token.IsCancellationRequested) return;
 
-        StateHasChanged();
-        _ = RunEventsAsync(token);
+            StateHasChanged();
+            _ = RunEventsAsync(token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "看板娘初始化失败");
+        }
     }
 
     private async Task RunEventsAsync(CancellationToken token)
@@ -46,7 +57,7 @@
         catch (JSDisconnectedException) { }
         catch (Exception ex)
         {
-            await DispatchExceptionAsync(ex);
+            Logger.LogWarning(ex, "看板娘事件监听已停止");
         }
     }
 

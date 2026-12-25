@@ -90,7 +90,7 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
             }
             catch (Exception ex)
             {
-                var failure = SdkFailure.FromException<Result>(ex, "EDIT_WRITE_EXCEPTION", "未能确认创建申请，请重新加载。");
+                var failure = WriteFailure(ex, "未能确认创建申请，请重新加载。");
                 submission.Results = parts.Select(p => new SectionOutcome(p.Operation, null, "UNCERTAIN", failure.Error?.Message)).ToList();
             }
         }
@@ -133,6 +133,11 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
             : SdkResult<long>.Fail(domainCode + "_EDIT_PARTIAL_FAILED", string.Join("。", errors));
     }
 
+    private static SdkResult<Result> WriteFailure(Exception ex, string fallback) =>
+        ex is HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError } http
+            ? SdkResult<Result>.Fail("EDIT_WRITE_HTTP_FAILED", "服务器处理出错，未能确认保存结果。请保留草稿，刷新状态后再试。", (int)http.StatusCode)
+            : SdkFailure.FromException<Result>(ex, "EDIT_WRITE_EXCEPTION", fallback);
+
     private async Task<SectionOutcome> SendAsync(EditSection part, BaseEditModel value, string version, CancellationToken token)
     {
         var path = $"api/{layout.Domain}/{part.Action}";
@@ -151,7 +156,7 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
         }
         catch (Exception ex)
         {
-            var error = SdkFailure.FromException<Result>(ex, "EDIT_WRITE_EXCEPTION", "未能确认提交结果，请刷新状态。").Error!;
+            var error = WriteFailure(ex, "未能确认提交结果，请刷新状态。").Error!;
             Logger.LogWarning("分区提交失败。Path={Path}; StatusCode={StatusCode}; ErrorCode={ErrorCode}; BaseAddress={BaseAddress}",
                 path, error.StatusCode, error.Code, HttpClient.BaseAddress);
             return new(part.Operation, null, "UNCERTAIN", error.Message);

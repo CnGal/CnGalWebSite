@@ -30,8 +30,9 @@ namespace CnGalWebSite.Kanban.ChatGPT.Configuration
                 options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
                 options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-                options.CircuitBreaker.MinimumThroughput = 4;
-            });
+                options.CircuitBreaker.MinimumThroughput = 10;
+                options.CircuitBreaker.FailureRatio = 0.5;
+            }).SelectPipelineByAuthority();
 
             // Tier 3: LLM 推理与余额检查专用客户端（与 60s RabbitMQ RPC 预算对齐，严禁自动重试避免重复计费）
             services.AddHttpClient(Llm, client =>

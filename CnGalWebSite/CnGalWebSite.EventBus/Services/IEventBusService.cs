@@ -17,7 +17,7 @@ namespace CnGalWebSite.EventBus.Services
 
         Task SendRunTimedTaskAsync(RunTimedTaskModel model, CancellationToken cancellationToken = default);
 
-        Task RecieveRunTimedTaskAsync(Func<RunTimedTaskModel, Task> handler, CancellationToken cancellationToken = default);
+        Task ConsumeTimedTasksAsync(Func<RunTimedTaskModel, Task> handler, Action<bool> setConnected, CancellationToken cancellationToken);
 
         Task CreateKanbanServerAsync(Func<KanbanChatGPTSendModel, Task<KanbanChatGPTReceiveModel>> handler, CancellationToken cancellationToken = default);
 

@@ -619,6 +619,28 @@ public class SectionEditTests
     }
 
     [Test]
+    public async Task OnlyAdminsMayEditPublishedHiddenArticlesAndHiddenDraftsStayBlocked()
+    {
+        await db.Articles.Where(x => x.Id == 42).ExecuteUpdateAsync(update => update.SetProperty(x => x.IsHidden, true));
+        db.Add(new Article { Id = 90, CreateUserId = Author, IsHidden = true });
+        var source = Record(EditLayout.Article, Operation.EditArticleMain);
+        source.ArticleId = 90;
+        db.Add(source);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var author = services.Get<ArticlesAPIController>();
+        var admin = Services(db, user, editor: true).Get<ArticlesAPIController>();
+        Assert.That((await author.GetEditFormAsync(42)).Result, Is.TypeOf<NotFoundResult>());
+        Assert.That((await author.EditMainPageAsync(new DataModel.ViewModel.Articles.EditArticleMainPageViewModel { Id = 42, Context = "blocked" })).Value?.Code, Is.EqualTo("EDIT_FORBIDDEN"));
+        Assert.That((await admin.GetEditFormAsync(90, Source)).Result, Is.TypeOf<NotFoundResult>());
+        Assert.That((await admin.GetEditFormAsync(42)).Value, Is.Not.Null);
+        var saved = (await admin.EditMainPageAsync(new DataModel.ViewModel.Articles.EditArticleMainPageViewModel { Id = 42, Context = "fixed" })).Value!;
+        Assert.That(saved.Successful, Is.True, saved.Error);
+        var article = await db.Articles.AsNoTracking().SingleAsync(x => x.Id == 42);
+        Assert.That((article.IsHidden, article.MainPage), Is.EqualTo((true, "fixed")));
+    }
+
+    [Test]
     public async Task RestrictedArticlesAndOtherCreatorsPlaceholdersStayPrivate()
     {
         var source = Record(EditLayout.Article, Operation.EditArticleMain);
@@ -978,7 +1000,7 @@ public class SectionProxy : DispatchProxy
     {
         "GetAPICurrentUserAsync" => Task.FromResult(Actor),
         "CheckCurrentUserRole" => Editor,
-        "UpdateUserIntegral" => Task.CompletedTask,
+        "UpdateUserIntegral" or "TryAddGCoins" => Task.CompletedTask,
         "GetImagePath" => args![0] as string ?? "",
         _ => throw new InvalidOperationException(method.Name)
     };

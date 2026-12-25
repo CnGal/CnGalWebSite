@@ -842,6 +842,41 @@ public class MainSiteEditorStateTests
         }
     }
 
+    [Test]
+    public async Task LegacyKanban_StorageFailureDoesNotEscapeEventHandlers()
+    {
+        var storage = DispatchProxy.Create<Blazored.LocalStorage.ILocalStorageService, ServiceProxy>();
+        ((ServiceProxy)storage).Handler = (_, _) => throw new JSException("quota");
+        var safeStorage = new Kanban.Services.KanbanStorage(storage,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Kanban.Services.KanbanStorage>.Instance);
+        using var events = new Kanban.Services.Events.EventService(safeStorage, null!, null!,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Kanban.Services.Events.EventService>.Instance,
+            new TestNavigation(), null!);
+        events.EventGroup.CustomEvents.Add(new() { Name = "test" });
+        await events.TriggerCustomEventAsync("test");
+        Assert.That(events.EventGroup.CustomEvents.Single().LastTriggerTime, Is.GreaterThan(DateTime.MinValue));
+    }
+
+    [Test]
+    public async Task LegacyKanban_DoesNotOverwriteUnreadableSettings()
+    {
+        var storage = DispatchProxy.Create<Blazored.LocalStorage.ILocalStorageService, ServiceProxy>();
+        var writes = 0;
+        ((ServiceProxy)storage).Handler = (method, _) =>
+        {
+            if (method.Name == "GetItemAsync") throw new JSException("blocked");
+            writes++;
+            return ValueTask.CompletedTask;
+        };
+        var safeStorage = new Kanban.Services.KanbanStorage(storage,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Kanban.Services.KanbanStorage>.Instance);
+        Assert.That(await safeStorage.GetItemAsync<string>("settings"), Is.Null);
+        await safeStorage.SetItemAsync("settings", "defaults");
+        Assert.That(writes, Is.Zero);
+        await safeStorage.SetItemAsync("events", "updated");
+        Assert.That(writes, Is.EqualTo(1));
+    }
+
     public class ServiceProxy : DispatchProxy
     {
         public Func<MethodInfo, object?[]?, object?> Handler = (_, _) => throw new NotSupportedException();

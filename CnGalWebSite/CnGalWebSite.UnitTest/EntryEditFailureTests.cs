@@ -286,6 +286,20 @@ public class EntryEditFailureTests
         Assert.That(batch.Results, Has.Count.EqualTo(7));
     }
 
+    [TestCase(EditMode.Existing)]
+    [TestCase(EditMode.ResumeCreation)]
+    public async Task ServerErrorKeepsDraftAndDoesNotExposeServerDetails(EditMode mode)
+    {
+        var form = Form();
+        using var fixture = new Fixture((_, _) => Task.FromResult(Json(HttpStatusCode.InternalServerError,
+            """{"successful":false,"error":"private details"}""")));
+        var batch = new EditSubmission(mode, "group", form.Sections, new HashSet<Operation> { Operation.EstablishMain });
+        var result = await fixture.Command.SubmitEditAsync(new() { Data = form.Data, Submission = batch });
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Error?.Message, Does.Contain("保留草稿").And.Not.Contain("private details"));
+        Assert.That(batch.Results.Single().Code, Is.EqualTo("UNCERTAIN"));
+    }
+
     [Test]
     public async Task SingleNetworkFailurePreservesSuccessfulResults()
     {

@@ -209,7 +209,7 @@ namespace CnGalWebSite.APIServer.Application.News
 
                 if (item.TryGetProperty("create_at", out var createAt))
                 {
-                    heyBoxPost.PublishTime = ParsePublishTime(createAt.GetString());
+                    heyBoxPost.PublishTime = ParseHeyBoxTime(createAt.GetString());
                 }
 
                 if (heyBoxPost.PublishTime <= fromTime)
@@ -280,6 +280,18 @@ namespace CnGalWebSite.APIServer.Application.News
             using var stringReader = new StringReader(xml);
             using var xmlReader = XmlReader.Create(stringReader, SafeXmlReaderSettings);
             return XDocument.Load(xmlReader);
+        }
+
+        private static DateTime ParseHeyBoxTime(string raw)
+        {
+            // 旧源的无时区时间按北京时间解释，不依赖容器 TZ。带偏移量的时间保留原始瞬间。
+            if (DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var value)
+                && value.Kind == DateTimeKind.Unspecified)
+            {
+                return value.Ticks < TimeSpan.TicksPerHour * 8 ? DateTime.MinValue
+                    : new DateTimeOffset(value, TimeSpan.FromHours(8)).UtcDateTime;
+            }
+            return ParsePublishTime(raw);
         }
 
         private static DateTime ParsePublishTime(string raw)
