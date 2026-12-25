@@ -13,6 +13,9 @@ namespace CnGalWebSite.DataModel.ViewModel.Admin
 
         public long ObjectId { get; set; }
 
+        /// <summary>游玩记录关联的游戏词条。ObjectId 仍为游玩记录编号。</summary>
+        public int? PlayedGameEntryId { get; set; }
+
         public string ObjectName { get; set; }
 
         public string ObjectBriefIntroduction { get; set; }

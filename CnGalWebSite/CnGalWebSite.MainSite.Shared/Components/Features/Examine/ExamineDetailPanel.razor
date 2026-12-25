@@ -5,7 +5,8 @@
 @implements IDisposable
 
 <div class="examine-detail-panel">
-    <RecordObjectSummary Type="_record.Type" ObjectId="_record.ObjectId" UserId="@_record.UserId" Name="@_record.ObjectName"
+    <RecordObjectSummary Type="_record.Type" ObjectId="_record.ObjectId" UserId="@_record.UserId" Name="@ObjectName"
+        PlayedGameEntryId="@(_record.PlayedGameEntryId ?? LegacyGame?.Id)"
         Description="@_record.ObjectBriefIntroduction" Image="@_record.Image" IsThumbnail="_record.IsThumbnail">
         @if (_record.IsPassed == true && RecordPresentation.SupportsHistory(_record.Type))
         {
@@ -16,15 +17,29 @@
         <ReEditAction RecordId="_record.Id" Operation="_record.Operation" ObjectId="@_record.ObjectId.ToString()"
                       Author="@_record.UserId" Passed="_record.IsPassed" />
     </RecordObjectSummary>
-    <RecordMetadata Model="_record" />
-
-    @if (_record.PrepositionExamineId > 0 && _record.IsPassed is null)
-    {
-        <div class="examine-detail-panel__alert" role="status">
-            <span><strong>请先处理前置审核</strong><a href="/examine?Id=@_record.PrepositionExamineId">查看前置审核 #@_record.PrepositionExamineId →</a></span>
-            <CgButton Variant="secondary" Size="sm" Async OnClick="RefreshRecordAsync" Disabled="_processing || _refreshing">刷新状态</CgButton>
-        </div>
-    }
+    <RecordMetadata Model="_record">
+        @if (_record.PrepositionExamineId > 0 && _record.IsPassed is null)
+        {
+            <div class="examine-detail-panel__dependency">
+                <div class="examine-detail-panel__dependency-message" role="status">
+                    <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
+                    <span>
+                        请先处理前置审核
+                        <a href="/examine?Id=@_record.PrepositionExamineId" aria-label="查看前置审核 #@_record.PrepositionExamineId">
+                            #@_record.PrepositionExamineId <span aria-hidden="true">→</span>
+                        </a>
+                    </span>
+                </div>
+                <CgButton Variant="secondary" Size="sm" Async OnClick="RefreshRecordAsync" Disabled="_processing || _refreshing">
+                    @if (!_refreshing)
+                    {
+                        <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                    }
+                    刷新状态
+                </CgButton>
+            </div>
+        }
+    </RecordMetadata>
     <RecordNotes Comments="@_record.Comments" Note="@_record.Note" ShowEmpty="true" />
     <ReviewContent Model="_record" />
     @if (_record.ContributionValue > 0)
@@ -69,6 +84,10 @@
     [Parameter, EditorRequired] public ExamineViewModel Model { get; set; } = default!;
     [Parameter] public EventCallback OnProcCompleted { get; set; }
     private ExamineViewModel _record = default!;
+    private CnGalWebSite.DataModel.ViewModel.Search.EntryInforTipViewModel? LegacyGame =>
+        _record.Type == ExaminedNormalListModelType.PlayedGame
+            ? _record.AfterModel?.Relevances?.FirstOrDefault(r => r.entry != null)?.entry : null;
+    private string? ObjectName => string.IsNullOrWhiteSpace(_record.ObjectName) ? LegacyGame?.Name : _record.ObjectName;
     private ExamineViewModel? _source;
     private string? _comments = "";
     private string? _error;

@@ -150,71 +150,12 @@ namespace CnGalWebSite.APIServer.Controllers
         }
 
         /// <summary>
-        /// 获取搜索结果 标签数量很少 可以简化
+        /// 获取可见标签树
         /// </summary>
-        /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public async Task<ActionResult<List<TagTreeModel>>> GetTagsTreeViewAsync()
-        {
-
-            var tags = await _tagRepository.GetAll().Where(s => s.ParentCodeNavigation == null && string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false).AsNoTracking()
-                .Include(s => s.InverseParentCodeNavigation).ThenInclude(s => s.InverseParentCodeNavigation).ThenInclude(s => s.InverseParentCodeNavigation).ThenInclude(s => s.InverseParentCodeNavigation)
-                .ToListAsync();
-
-            var result = new List<TagTreeModel>();
-            foreach (var item in tags)
-            {
-                var temp = new TagTreeModel
-                {
-                    Title = item.Name,
-                    Id = item.Id,
-                    Icon = item.Id switch
-                    {
-                        1 => "mdi-gamepad-square",
-                        2 => "mdi-account ",
-                        3 => "mdi-star",
-                        4 => "mdi-group ",
-                        _ => "mdi-tag-multiple-outline"
-                    },
-                    Children = item.InverseParentCodeNavigation.Where(s => string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false)
-                    .Select(s => new TagTreeModel
-                    {
-                        Id = s.Id,
-                        Title = s.Name,
-                        Icon = s.InverseParentCodeNavigation.Any() ? "mdi-tag-multiple " : "mdi-tag-outline ",
-                        Children = s.InverseParentCodeNavigation.Where(s => string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false)
-                        .Select(s => new TagTreeModel
-                        {
-                            Id = s.Id,
-                            Title = s.Name,
-                            Icon = s.InverseParentCodeNavigation.Any() ? "mdi-tag-multiple " : "mdi-tag-outline ",
-
-                            Children = s.InverseParentCodeNavigation.Where(s => string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false)
-                            .Select(s => new TagTreeModel
-                            {
-                                Id = s.Id,
-                                Title = s.Name,
-                                Icon = s.InverseParentCodeNavigation.Any() ? "mdi-tag-multiple " : "mdi-tag-outline ",
-
-                                Children = s.InverseParentCodeNavigation.Where(s => string.IsNullOrWhiteSpace(s.Name) == false && s.IsHidden == false)
-                                .Select(s => new TagTreeModel
-                                {
-                                    Id = s.Id,
-                                    Title = s.Name
-                                }).ToList()
-                            }).ToList()
-                        }).ToList()
-                    }).ToList()
-                };
-
-                result.Add(temp);
-            }
-
-
-            return result;
-
-        }
+        public async Task<ActionResult<List<TagTreeModel>>> GetTagsTreeViewAsync() =>
+            await TagTreeQuery.ReadAsync(_tagRepository.GetAll());
 
         [HttpPost]
         public async Task<ActionResult<Result>> CreateTagAsync(CreateTagViewModel model)

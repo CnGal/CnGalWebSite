@@ -1,10 +1,21 @@
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.DataModel.ViewModel.Entries
-@using CnGalWebSite.SDK.MainSite.Models.EntryEdit
+@using CnGalWebSite.DataModel.ViewModel.Tags
 
 <section class="entry-editor-section" id="section-tags">
     <h2><CgMdiIcon Name="mdiTagOutline" Class="entry-section-icon" aria-hidden="true"/>标签</h2>
-    <p>通过自动补全管理标签（建议使用末级标签）。</p>
+    @if (_options.Root == null)
+    {
+        <p role="status">未能加载当前类型的标签，请刷新页面后重试。</p>
+    }
+    else if (_options.Names.Count == 0)
+    {
+        <p>「@_options.Root.Title」分类下暂无可用标签。</p>
+    }
+    else
+    {
+        <p>仅可添加「@_options.Root.Title」分类下的标签，建议优先选择末级标签。</p>
+    }
 
     @if (Model != null)
     {
@@ -13,20 +24,21 @@
                 <CgMdiIcon Name="mdiTagMultipleOutline" Class="tag-editor__icon" aria-hidden="true"/>
                 <h3 class="tag-editor__title">标签列表</h3>
                 <span class="tag-editor__count">@Model.Tags.Count 项</span>
-                <button type="button" class="tag-editor__add" @onclick="AddTag" title="添加标签">
+                <button type="button" class="tag-editor__add" @onclick="AddTag" title="添加标签" disabled="@(_options.Names.Count == 0)">
                     <CgMdiIcon Name="mdiPlus" aria-hidden="true"/>
                 </button>
             </div>
 
             @if (Model.Tags.Any())
             {
-                <div class="tag-editor__list">
+                <div class="tag-editor__list" @key="EntryType">
                     @foreach (var item in Model.Tags)
                     {
-                        <div class="tag-editor__item">
+                        <div class="tag-editor__item" @key="item">
                             <CgAutoComplete RestrictToItems="true" Value="@item.DisplayName"
                                             ValueChanged="(text) => OnTagChanged(item, text)"
-                                            Items="@MetaOptions.TagItems"
+                                            Items="@_options.Names"
+                                            Disabled="@(_options.Names.Count == 0)"
                                             Placeholder="输入标签名称"/>
                             <button type="button"
                                     class="tag-editor__remove"
@@ -37,23 +49,45 @@
                         </div>
                     }
                 </div>
+                @if (_options.Root != null)
+                {
+                    var unavailable = _options.Unavailable(Model.Tags.Select(t => t.DisplayName));
+                    var existing = ExistingTags?.Tags.Select(t => t.DisplayName) ?? [];
+                    @if (unavailable.Except(existing).ToArray() is { Length: > 0 } added)
+                    {
+                        <p class="tag-editor__warning" role="status">「@string.Join("」、「", added)」不适用于@(EntryType.GetDisplayName())词条，请移除或替换。</p>
+                    }
+                    @if (unavailable.Intersect(existing).ToArray() is { Length: > 0 } retained)
+                    {
+                        <p class="tag-editor__notice">原有标签「@string.Join("」、「", retained)」不在当前分类中，可以保留或移除。</p>
+                    }
+                }
             }
-            else
+            else if (_options.Names.Count > 0)
             {
                 <p class="tag-editor__empty">暂无标签，点击 <strong>+</strong> 按钮添加。</p>
             }
         </div>
 
-        <EntryTagTreeCard TreeItems="@MetaOptions.TagTreeItems"
-                          Tags="@Model.Tags"
-                          OnTagsChanged="StateHasChanged"/>
+        @if (_options.Tree.Count > 0)
+        {
+            <EntryTagTreeCard @key="EntryType" TreeItems="@_options.Tree"
+                              Tags="@Model.Tags"
+                              OnTagsChanged="StateHasChanged"/>
+        }
     }
 </section>
 
 @code {
     [Parameter] public EditEntryTagViewModel Model { get; set; } = default!;
 
-    [Parameter] public EntryEditMetaOptions MetaOptions { get; set; } = default!;
+    [Parameter] public EntryType EntryType { get; set; }
+    [Parameter] public EditEntryTagViewModel? ExistingTags { get; set; }
+    [Parameter] public IReadOnlyList<TagTreeModel> TagTree { get; set; } = [];
+
+    private EntryTagOptions _options = default!;
+
+    protected override void OnParametersSet() => _options = new(TagTree, EntryType);
 
     private void AddTag()
     {

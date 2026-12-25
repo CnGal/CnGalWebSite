@@ -7,6 +7,7 @@ using CnGalWebSite.SDK.MainSite.Models;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.SDK.MainSite.Models.EntryEdit;
 using CnGalWebSite.DataModel.ViewModel;
+using CnGalWebSite.DataModel.ViewModel.Tags;
 
 namespace CnGalWebSite.MainSite.Shared.Services.Editing;
 
@@ -117,6 +118,20 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
     private async Task SubmitCoreAsync()
     {
         if (Model == null) return;
+
+        if (Sections?.Locked(Operation.EstablishTags) != true && Sections?.Conflict(Operation.EstablishTags) != true)
+        {
+            var options = new EntryTagOptions(Model.MetaOptions.TagTreeItems, Model.Data.Main.Type);
+            var existing = Model.Form?.Data.Tags.Tags.Select(tag => tag.DisplayName) ?? [];
+            var invalid = options.Unavailable(Model.Data.Tags.Tags.Select(tag => tag.DisplayName).Except(existing));
+            if (invalid.Length > 0)
+            {
+                ToastService.Show("标签校验失败", options.Root == null
+                    ? "未能加载当前类型的标签，请刷新页面后重试。"
+                    : $"请移除或替换不属于「{options.Root.Title}」分类的新增标签「{string.Join("」、「", invalid)}」。", "error");
+                return;
+            }
+        }
 
         if (Sections != null)
         {

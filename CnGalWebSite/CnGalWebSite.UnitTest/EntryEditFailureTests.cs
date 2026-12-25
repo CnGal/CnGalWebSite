@@ -180,6 +180,32 @@ public class EntryEditFailureTests
     }
 
     [Test]
+    public async Task TagSubmissionWaitsForMainTypeButOtherSectionsCanProceed()
+    {
+        var form = Form();
+        form.Data.Main.Type = EntryType.Role;
+        var calls = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var releaseMain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var fixture = new Fixture(async (request, token) =>
+        {
+            var name = request.RequestUri!.Segments.Last();
+            calls.Enqueue(name);
+            if (name == "EditMain") await releaseMain.Task.WaitAsync(token);
+            return Json(HttpStatusCode.OK, """{"successful":true,"outcome":"Pending"}""");
+        });
+        var batch = new EditSubmission(form.Mode, null, form.Sections,
+            new HashSet<Operation> { Operation.EstablishMain, Operation.EstablishTags, Operation.EstablishImages });
+        var submit = fixture.Command.SubmitEditAsync(new() { Data = form.Data, Submission = batch });
+        try
+        {
+            Assert.That(calls, Is.EquivalentTo(new[] { "EditMain", "EditImages" }));
+        }
+        finally { releaseMain.SetResult(); }
+        Assert.That((await submit).Success, Is.True);
+        Assert.That(calls.Last(), Is.EqualTo("EditTags"));
+    }
+
+    [Test]
     public async Task CreationResubmissionOmitsLockedPartsAndSource()
     {
         var form = Form();
@@ -303,7 +329,7 @@ public class EntryEditFailureTests
         await draft.SubmitAsync(async () => await editor.SubmitAsync());
         Assert.That(sent!.Allowed, Does.Contain(Operation.EstablishMainPage)
             .And.Not.Contain(Operation.EstablishMain).And.Not.Contain(Operation.EstablishAddInfor)
-            .And.Not.Contain(Operation.EstablishRelevances));
+            .And.Not.Contain(Operation.EstablishRelevances).And.Not.Contain(Operation.EstablishTags));
         Assert.That(storage.Saved!.Revisions[Operation.EstablishMain], Is.EqualTo("v0"));
     }
 

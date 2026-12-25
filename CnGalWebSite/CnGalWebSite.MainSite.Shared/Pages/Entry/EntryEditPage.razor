@@ -35,7 +35,7 @@ else if (Session.LoadErrorMessage != null)
 else if (Session.Model != null)
 {
     <article @key="Session" class="entry-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <CgEditLayout Sections="Session.Sections">
+        <CgEditLayout Sections="Session.Sections" Submission="Session.Model.Data">
             <Sidebar>
                 <EntryEditorSidebar IsCreate="Session.IsCreate"
                                     IsSubmitting="Session.IsSubmitting"
@@ -64,7 +64,8 @@ else if (Session.Model != null)
                     <EntryRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
                 </CgEditSection>
                 <CgEditSection Part="Operation.EstablishTags" @key="Session.Model.Data.Tags">
-                    <EntryTagsEditor Model="Session.Model.Data.Tags" MetaOptions="Session.Model.MetaOptions" />
+                    <EntryTagsEditor Model="Session.Model.Data.Tags" EntryType="Session.Model.Data.Main.Type"
+                                     ExistingTags="Session.Model.Form?.Data.Tags" TagTree="Session.Model.MetaOptions.TagTreeItems" />
                 </CgEditSection>
                 <CgEditSection Part="Operation.EstablishAudio" @key="Session.Model.Data.Audio">
                     <EntryAudioEditor Model="Session.Model.Data.Audio" />

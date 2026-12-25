@@ -318,7 +318,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         _pendingReview = false;
         await draft.SaveSectionsNowAsync();
         var allowed = await RefreshCoreAsync(true);
-        // 类型决定附加信息及关联的字段。冲突未解决时不能按本地类型改写这些分区。
+        // 类型决定附加信息、关联及可用标签。冲突未解决时不能按本地类型改写这些分区。
         if (_working is EstablishEntryViewModel entry && form.Data is EstablishEntryViewModel current &&
             entry.Main.Type != current.Main.Type &&
             (Conflict(Operation.EstablishMain) || Conflict(Operation.EstablishAddInfor) || Conflict(Operation.EstablishRelevances)))
@@ -326,6 +326,7 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
             allowed.Remove(Operation.EstablishMain);
             allowed.Remove(Operation.EstablishAddInfor);
             allowed.Remove(Operation.EstablishRelevances);
+            allowed.Remove(Operation.EstablishTags);
         }
         if (allowed.Count == 0 || !CanSubmit)
         {

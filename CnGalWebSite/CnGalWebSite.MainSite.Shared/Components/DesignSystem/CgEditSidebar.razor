@@ -1,5 +1,11 @@
 @using CnGalWebSite.DataModel.ViewModel.Editing
 @using CnGalWebSite.MainSite.Shared.Services.Editing
+@using CnGalWebSite.DataModel.ViewModel
+@using CnGalWebSite.DataModel.ViewModel.Articles
+@using CnGalWebSite.DataModel.ViewModel.Base
+@using CnGalWebSite.DataModel.ViewModel.Peripheries
+@using CnGalWebSite.DataModel.ViewModel.Tags
+@using CnGalWebSite.DataModel.ViewModel.Videos
 @inject IJSRuntime JS
 
 @{
@@ -21,6 +27,19 @@
         <div class="cg-edit-sidebar__card-body">
             <h3>@(IsCreate ? "创建模式" : "编辑模式")</h3>
             <p>@Hint</p>
+            @if (Guide is { } guide)
+            {
+                <a class="cg-edit-sidebar__guide" href="/articles/index/@guide.Id" target="_blank" rel="noopener noreferrer">
+                    @guide.Title <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
+                </a>
+            }
+            else if (Submission is CreateVideoViewModel)
+            {
+                <details class="cg-edit-sidebar__video-guide">
+                    <summary>视频填写提示</summary>
+                    请填写唯一名称和显示名称，核对发布时间、版权和原作者。仅在作品由你创作时勾选「本人创作」。
+                </details>
+            }
         </div>
         @if (Sections is { } editor)
         {
@@ -194,16 +213,16 @@
     </nav>
 
     <div class="cg-edit-sidebar__footer">
-        @if (Sections is { } state)
+        @if (Submission is { } model)
         {
             <div class="cg-edit-sidebar__note">
-                <CgTextarea @bind-Value="state.Note" Rows="2" Disabled="@(state.Busy || !state.CanSubmit)"
+                <CgTextarea @bind-Value="model.Note" Rows="2" Disabled="@(IsSubmitting || _submitting || ReadOnly || Sections is { Busy: true } or { CanSubmit: false })"
                             AriaLabel="本次提交说明" Placeholder="简要说明本次修改（选填）" />
             </div>
-            @if (state.Layout.Sections.Any(s => state.Recovered(s.Operation) && state.Preview(s.Operation)))
-            {
-                <p class="cg-edit-sidebar__notice">已载入驳回稿的分区如有变化，将更新现有待审稿。</p>
-            }
+        }
+        @if (Sections is { } state && state.Layout.Sections.Any(s => state.Recovered(s.Operation) && state.Preview(s.Operation)))
+        {
+            <p class="cg-edit-sidebar__notice">已载入驳回稿的分区如有变化，将更新现有待审稿。</p>
         }
         <div class="cg-edit-sidebar__actions">
             <CgButton Variant="primary" Disabled="@(IsSubmitting || _submitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="SubmitAsync">
@@ -217,6 +236,15 @@
 
 @code {
     [CascadingParameter] private IEditSections? Sections { get; set; }
+    [CascadingParameter] private BaseEditModel? Submission { get; set; }
+    private (string Title, int Id)? Guide => Submission switch
+    {
+        EstablishEntryViewModel => ("词条编辑规范", 2),
+        CreateArticleViewModel => ("文章发表规范", 3),
+        CreatePeripheryViewModel => ("周边编辑规范", 253),
+        CreateTagViewModel => ("标签编辑规范", 254),
+        _ => null
+    };
     [Parameter] public EditRecovery? Recovery { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public bool IsCreate { get; set; }

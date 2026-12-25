@@ -5,7 +5,13 @@ using CnGalWebSite.SDK.MainSite.Auth;
 using CnGalWebSite.Components.Audios;
 using CnGalWebSite.Core.Services;
 using CnGalWebSite.Core.Services.Query;
+using CnGalWebSite.DataModel.ViewModel;
+using CnGalWebSite.DataModel.ViewModel.Articles;
+using CnGalWebSite.DataModel.ViewModel.Base;
 using CnGalWebSite.DataModel.ViewModel.Home;
+using CnGalWebSite.DataModel.ViewModel.Peripheries;
+using CnGalWebSite.DataModel.ViewModel.Tags;
+using CnGalWebSite.DataModel.ViewModel.Videos;
 using CarouselList = CnGalWebSite.Shared.MasaComponent.PC.Admin.Carousels.ListCard;
 using CarouselEditor = CnGalWebSite.Shared.MasaComponent.PC.Admin.Carousels.EditCard;
 using CnGalWebSite.Components.Buttons;
@@ -49,6 +55,38 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteEditorStateTests
 {
+    [TestCase(typeof(EstablishEntryViewModel), "词条编辑规范", 2)]
+    [TestCase(typeof(CreateArticleViewModel), "文章发表规范", 3)]
+    [TestCase(typeof(CreatePeripheryViewModel), "周边编辑规范", 253)]
+    [TestCase(typeof(CreateTagViewModel), "标签编辑规范", 254)]
+    [TestCase(typeof(CreateVideoViewModel), "视频填写提示", null)]
+    public async Task CreateSidebarShowsSubmissionNoteAndMatchingGuide(Type modelType, string title, int? articleId)
+    {
+        using var services = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime, RecordingJsRuntime>().BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+        var model = (BaseEditModel)Activator.CreateInstance(modelType)!;
+        model.Note = "草稿中的说明";
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+        {
+            [nameof(CgEditLayout.Submission)] = model,
+            [nameof(CgEditLayout.Sidebar)] = (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<CgEditSidebar>(0);
+                builder.AddAttribute(1, nameof(CgEditSidebar.IsCreate), true);
+                builder.CloseComponent();
+            }),
+            [nameof(CgEditLayout.ChildContent)] = (RenderFragment)(_ => { })
+        });
+        var html = await renderer.Dispatcher.InvokeAsync(async () => System.Net.WebUtility.HtmlDecode(
+            (await renderer.RenderComponentAsync<CgEditLayout>(parameters)).ToHtmlString()));
+
+        Assert.That(html, Does.Contain("简要说明本次修改（选填）").And.Contain(model.Note).And.Contain(title));
+        if (articleId.HasValue)
+            Assert.That(html, Does.Contain($"href=\"/articles/index/{articleId}\"").And.Contain("target=\"_blank\""));
+        else
+            Assert.That(html, Does.Not.Contain("/articles/index/"));
+    }
+
     [Test]
     public async Task SpaceWithoutIdRedirectsAfterSignInWithoutRemounting()
     {

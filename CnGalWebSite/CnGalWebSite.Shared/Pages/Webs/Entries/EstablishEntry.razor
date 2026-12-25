@@ -37,7 +37,7 @@
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.AddInforCard Model="Model.AddInfor" EntryGroupItems="EntryGroupItems" EntryStaffItems="EntryStaffItems" LotteryItems="LotteryItems" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.ImagesCard Model="Model.Images" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.AudioCard Model="Model.Audio" Class="mb-4" />
-            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.TagsCard Model="Model.Tags" TagItems="TagItems" Class="mb-4" />
+            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.TagsCard Model="Model.Tags" EntryType="Model.Main.Type" TagTree="TagTree" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.RelevancesCard Model="Model.Relevances" VideoItems="VideoItems" EntryGameItems="EntryGameItems" EntryRoleItems="EntryRoleItems" EntryGroupItems="EntryGroupItems" EntryStaffItems="EntryStaffItems" ArticleItems="ArticleItems" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.MainPageCard Model="Model.MainPage" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.WebsiteCard Model="Model.Website" Class="mb-4" />
@@ -63,7 +63,7 @@
     private List<string> EntryStaffItems { get; set; } = new List<string>();
     private List<string> EntryItems { get; set; } = new List<string>();
     private List<string> ArticleItems { get; set; } = new List<string>();
-    private List<string> TagItems { get; set; } = new List<string>();
+    private List<TagTreeModel> TagTree { get; set; } = [];
     private List<string> VideoItems { get; set; } = new List<string>();
     private List<string> LotteryItems { get; set; } = new List<string>();
 
@@ -92,7 +92,7 @@
                 //获取所有文章
                 ArticleItems = await _httpService.GetAsync<List<string>>("api/articles/GetAllArticles");
                 //获取所有标签
-                TagItems = await _httpService.GetAsync<List<string>>("api/tags/GetAllTags");
+                TagTree = await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView");
                 //获取所有视频
                 VideoItems = await _httpService.GetAsync<List<string>>("api/videos/GetNames");
                 //获取所有抽奖

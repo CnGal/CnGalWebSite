@@ -2,7 +2,7 @@
     <summary>
         <CgMdiIcon Name="mdiChevronDown" aria-hidden="true" />
         <strong>@Group.Title</strong>
-        <span data-group-count>@Group.Rows.Count 项</span>
+        <span data-group-count>@Group.Rows.Sum(row => row.ItemCount) 项</span>
         @if (BadgeInSummary)
         {
             <span class="group-change">修改</span>
@@ -16,13 +16,15 @@
     }
     @foreach (var row in Group.Rows)
     {
-        <RecordDiffRow Row="row" BadgeInSummary="BadgeInSummary" BeforeTitle="@BeforeTitle" AfterTitle="@AfterTitle" />
+        <RecordDiffRow Row="row" BadgeInSummary="BadgeInSummary" BeforeTitle="@BeforeTitle" AfterTitle="@AfterTitle"
+                       Compact="@(row.Compact && !KeepVersionLabels)" />
     }
 </details>
 
 @code {
     private bool BadgeInSummary => Group.Rows is [{ Diff.Change: RecordChangeKind.Modified } row] && string.IsNullOrWhiteSpace(row.Title);
     [Parameter, EditorRequired] public RecordChangeGroup Group { get; set; } = default!;
+    [Parameter] public bool KeepVersionLabels { get; set; }
     [Parameter] public string BeforeTitle { get; set; } = "";
     [Parameter] public string AfterTitle { get; set; } = "";
 }

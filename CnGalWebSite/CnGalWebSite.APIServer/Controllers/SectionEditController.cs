@@ -211,7 +211,7 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             return Conflict(Fail("SECTION_LOCKED", layout[operation].Label + "有其他用户的修改正在审核，请审核完成后重试"));
         }
         var entity = await EditQuery(id, operation).AsSplitQuery().SingleAsync();
-        if (operation is Operation.EstablishAddInfor or Operation.EstablishRelevances &&
+        if (operation is Operation.EstablishAddInfor or Operation.EstablishRelevances or Operation.EstablishTags &&
             access.States[layout.Main] == EditState.Preview)
             await ReplayAsync(entity, access.States.Pending(layout.Main));
         if (access.States.Pending(operation) is { } pending) await ReplayAsync(entity, pending);
@@ -282,7 +282,7 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
                 if (value.Id != id || !request.Revisions.TryGetValue(part.Operation, out var version) ||
                     string.IsNullOrWhiteSpace(version)) return Changed();
                 value.Note = request.Note ?? value.Note;
-                var result = await SaveCoreAsync(user, access, part, value, version);
+                var result = await SaveCoreAsync(user, access, part, value, version, request.Parts.EstablishMain?.Type);
                 if (!result.Successful) return result;
                 outcomes.Add(part.Operation, result.Outcome);
             }
@@ -322,7 +322,8 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
         return true;
     }
 
-    private async Task<Result> SaveCoreAsync(ApplicationUser user, Access access, EditSection part, BaseEditModel input, string version)
+    private async Task<Result> SaveCoreAsync(ApplicationUser user, Access access, EditSection part, BaseEditModel input,
+        string version, EntryType? resumedType = null)
     {
         var op = part.Operation;
         if (access.States[op] == EditState.Locked) return Locked();
@@ -348,6 +349,14 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
         if (pending != null && op == layout.Main && SameMainFields(input, await ProjectAsync(original, op)))
             return await HasConflictAsync() ? Changed() : PendingUnchanged();
         var proposed = await query.AsNoTracking().SingleAsync();
+        if (op == Operation.EstablishTags && proposed is Entry tagged && current is Entry baseline)
+        {
+            // 仅校验新增标签。类型取自已处理的创建主分区、自己的待审主分区或正式词条。
+            if (pending != null) tagged.Tags = [.. baseline.Tags];
+            if (resumedType.HasValue) tagged.Type = resumedType.Value;
+            else if (access.States[layout.Main] == EditState.Preview)
+                await ReplayAsync(proposed, access.States.Pending(layout.Main));
+        }
         var validation = await PrepareAsync(proposed, input);
         if (validation != null)
             return await HasConflictAsync() ? Changed() : validation;

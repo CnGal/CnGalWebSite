@@ -11,6 +11,8 @@ MEDIA = f"http://127.0.0.1:{PORT}/fixture-image.svg"
 STATE = {}
 COUNTS = {}
 SECTION_WRITES = []
+REVIEW_TAGS = [{"id": index, "name": name} for index, name in enumerate(
+    ["视觉小说（VNG）", "女性", "同班同学（同级生）", "电波", "天然呆", "蠢萌", "红颜知己"], 1)]
 EDIT_PARTS = dict(main="EstablishMain", addInfor="EstablishAddInfor", mainPage="EstablishMainPage",
                   images="EstablishImages", relevances="EstablishRelevances", tags="EstablishTags",
                   audio="EstablishAudio", website="EstablishWebsite")
@@ -31,6 +33,8 @@ def edit_form(query):
     data["main"].update(name="正式稿" if "main" in locks else "待审稿", displayName="游戏")
     data["images"]["images"] = [{"image": MEDIA, "note": "正式相册"}]
     data["mainPage"]["context"] = "正式正文"
+    if record_id == 1006:
+        data["tags"]["tags"] = [{"displayName": "短发"}]
     result["data"] = data
     if record_id:
         result["recovery"] = {
@@ -132,7 +136,7 @@ def record(record_id):
             passedAdminName="审核员",
             passedTime="2026-11-12T10:15:00",
         )
-    if record_id == 901:
+    if record_id in (901, 916, 917):
         result.update(
             isPassed=True,
             comments="资料已核对。",
@@ -198,13 +202,36 @@ def record(record_id):
         result["rawBeforeContent"] = None if record_id == 114 else result["rawContent"].replace("星海", "星空")
     if record_id == 111:
         result.update(beforeModel=empty_model(), afterModel=empty_model(), editOverview="", note="", comments="")
+    if record_id in (118, 119, 120):
+        text = "终于通关了，很喜欢结局。"
+        result.update(type=7, operation=23, objectId=9001, objectName="夏日回响", playedGameEntryId=42,
+                      isPassed=True, passedAdminName="审核员", passedTime="2026-11-12T10:15:00",
+                      note="", contributionValue=0, beforeModel=empty_model(), afterModel=empty_model(),
+                      rawBeforeContent=None, editOverview="",
+                      rawContent=json.dumps({"PlayImpressions": text, "ShowPublicly": True}, ensure_ascii=False))
+        def impressions(text):
+            return [{"modifier": "游玩记录", "informations": [
+                {"displayName": "游玩感想", "displayValue": text}, {"displayName": "是否公开", "displayValue": "是"}]}]
+        result["afterModel"]["texts"] = impressions(text)
+        if record_id == 119:
+            result["beforeModel"]["texts"] = impressions("还没通关。")
+        if record_id == 120:
+            result.update(objectName=None, playedGameEntryId=None)
+            result["afterModel"]["relevances"] = [{"entry": {"id": 42, "name": "夏日回响"}}]
+            result["afterModel"]["texts"][0]["informations"].append({"displayName": "游戏", "displayValue": "夏日回响"})
+            result["beforeModel"] = result["afterModel"]
+    if record_id in (116, 917):
+        result.update(operation=7, beforeModel=empty_model(), afterModel=empty_model())
+        result["afterModel"]["relevances"] = [{"tag": tag} for tag in REVIEW_TAGS]
+        if record_id == 116:
+            result["beforeModel"]["relevances"] = [{"tag": {"id": 10, "name": "旧标签"}}]
     if record_id in STATE:
         result.update(STATE[record_id])
     return result
 
 
 def overview(record_id):
-    ids = [] if record_id == 900 else [record_id] if record_id == 901 else list(range(10, 31)) + ([record_id] if record_id in (102, 113) else [])
+    ids = [] if record_id == 900 else [record_id] if record_id in (901, 916) else list(range(10, 31)) + ([record_id] if record_id in (102, 113, 917) else [])
     return {
         "objectId": 42,
         "objectName": "夏日回响 · 特别篇",
@@ -278,10 +305,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(SECTION_WRITES)
         if path == "/api/entries/geteditform/42":
             return self.send(edit_form({k.lower(): v[0] for k, v in parse_qs(urlparse(self.path).query).items()}))
+        if path == "/api/tags/gettagstreeview":
+            return self.send([
+                {"id": 1, "title": "游戏", "children": [
+                    {"id": 11, "title": "题材", "children": [{"id": 12, "title": "校园题材"}]}]},
+                {"id": 2, "title": "角色", "children": [{"id": 21, "title": "短发"}]},
+                {"id": 3, "title": "STAFF", "children": [{"id": 31, "title": "原画师"}]},
+                {"id": 4, "title": "制作组", "children": [{"id": 41, "title": "同人社团"}]},
+            ])
         if path == "/__fixture":
             return self.send({"fixture": "cngal-examine-local"})
         if path == "/fixture-image.svg":
-            svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 215">'
+            size = {"portrait": (600, 1200), "small": (96, 96), "wide": (1600, 400)}.get(urlparse(self.path).query)
+            dimensions = f'width="{size[0]}" height="{size[1]}" preserveAspectRatio="xMidYMid slice"' if size else ""
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" {dimensions} viewBox="0 0 460 215">'
                    '<rect width="460" height="215" fill="#dce8f8"/>'
                    '<circle cx="365" cy="65" r="36" fill="#fff4cf"/>'
                    '<path d="M0 175L140 70L255 170L340 120L460 200V215H0Z" fill="#789bb9"/>'
@@ -311,6 +348,8 @@ class Handler(BaseHTTPRequestHandler):
                     "applyTime": f"2026-11-{record_id:02}T09:00:00",
                     "passedTime": f"2026-11-{record_id + 1:02}T10:00:00" if passed is not None else None,
                 })
+                if record_id == 10:
+                    result[-1].update(type=7, operation=23, relatedId="9001", relatedName="夏日回响", playedGameEntryId=42)
             sort_key = {"PassedTime": "passedTime", "ApplyTime": "applyTime"}.get(query.get("sortfield"), "id")
             result.sort(key=lambda record: (record[sort_key] is not None, record[sort_key]),
                         reverse=query.get("sortdirection") == "Descending")
@@ -355,6 +394,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(record(record_id))
         if "getcontrasteditrecordviews/" in path:
             before, after = map(int, path.split("/")[-2:])
+            if after == 917:
+                return self.send({"contrastId": before, "currentId": after,
+                                  "contrastModel": {}, "currentModel": {"tags": REVIEW_TAGS}})
+            if after == 916:
+                defaults = "https://res.cngal.org/_content/CnGalWebSite.Shared/images/default/"
+                return self.send({
+                    "contrastId": before, "currentId": after,
+                    "contrastModel": {"mainPicture": defaults + "app.png", "thumbnail": defaults + "user.png"},
+                    "currentModel": {"mainPicture": MEDIA + "?portrait", "thumbnail": MEDIA + "?small",
+                                     "backgroundPicture": MEDIA + "?wide"},
+                })
             if after == 113 and "retry" not in COUNTS:
                 COUNTS["retry"] = 1
                 time.sleep(.6)
@@ -387,6 +437,9 @@ class Handler(BaseHTTPRequestHandler):
             COUNTS.clear()
             SECTION_WRITES.clear()
             return self.send({"fixture": "cngal-examine-local"})
+        if path == "/api/entries/establishentry":
+            SECTION_WRITES.append(dict(path=path, body=data))
+            return self.send({"successful": True, "error": "42"})
         if path.startswith("/api/entries/edit"):
             SECTION_WRITES.append(dict(path=path, version=self.headers.get("If-Match"), body=data))
             return self.send({"successful": True, "outcome": "Pending" if path.endswith("/editmain") else "Unchanged"})

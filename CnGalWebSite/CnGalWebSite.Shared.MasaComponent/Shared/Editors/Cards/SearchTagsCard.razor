@@ -39,6 +39,8 @@
     public EventCallback<string> OnInput { get; set; }
     [Parameter]
     public List<RelevancesModel> Model { get; set; }
+    [Parameter]
+    public List<TagTreeModel> TreeItems { get; set; }
 
     private List<string> SearchResult = new List<string>();
     private List<TagTreeModel> Items { get; set; } = new List<TagTreeModel>();
@@ -53,6 +55,13 @@
     {
         try
         {
+            if (TreeItems != null)
+            {
+                Items = TreeItems;
+                AddLastTags(Items);
+                Refresh();
+                return;
+            }
             //获取所有标签
             Items = await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView");
 

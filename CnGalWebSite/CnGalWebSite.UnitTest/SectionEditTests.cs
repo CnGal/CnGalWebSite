@@ -12,6 +12,7 @@ using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Base;
 using CnGalWebSite.DataModel.ViewModel.Editing;
+using CnGalWebSite.DataModel.ViewModel.Tags;
 using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -269,6 +270,141 @@ public class SectionEditTests
         api.Request.Headers.IfMatch = form.Sections.Single(s => s.Operation == Operation.EstablishAddInfor).Revision;
         info.Informations.Single().Value = "stale";
         Assert.That((await api.EditAddInforAsync(info)).Value?.Code, Is.EqualTo("SECTION_CHANGED"));
+    }
+
+    [Test]
+    public async Task EntryTagTreeExcludesRootsHiddenBranchesAndUnrelatedTypesAtAnyDepth()
+    {
+        var root = await db.Tags.SingleAsync(t => t.Id == 1);
+        var parent = root;
+        for (var i = 1; i <= 6; i++)
+        {
+            parent = new Tag { Name = $"第{i}级", ParentCodeNavigation = parent };
+            db.Add(parent);
+        }
+        var hidden = new Tag { Name = "隐藏分类", IsHidden = true, ParentCodeNavigation = root };
+        db.Add(new Tag { Name = "隐藏子标签", ParentCodeNavigation = hidden });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var tree = (await services.Get<TagsAPIController>().GetTagsTreeViewAsync()).Value!;
+        var choices = new EntryTagOptions(tree, EntryType.Game);
+        Assert.That(choices.Names, Is.EquivalentTo(Enumerable.Range(1, 6).Select(i => $"第{i}级")));
+        Assert.That(new EntryTagOptions(tree, EntryType.Role).Names, Is.Empty);
+        var api = services.Get<EntriesAPIController>();
+        foreach (var invalid in new[] { "游戏", "隐藏分类", "隐藏子标签", "OtherTag", "不存在" })
+        {
+            var result = (await api.EditTagsAsync(new() { Id = 42, Tags = [new() { DisplayName = invalid }] })).Value!;
+            Assert.That(result.Successful, Is.False, invalid);
+        }
+        Assert.That(await db.Examines.AnyAsync(e => e.Operation == Operation.EstablishTags), Is.False);
+        var valid = await api.EditTagsAsync(new() { Id = 42, Tags = [new() { DisplayName = "　第6级 " }] });
+        Assert.That(valid.Value?.Outcome, Is.EqualTo("Pending"), valid.Value?.Error);
+    }
+
+    [TestCase(EntryType.Game, 1, 2)]
+    [TestCase(EntryType.Role, 2, 1)]
+    [TestCase(EntryType.Staff, 3, 4)]
+    [TestCase(EntryType.ProductionGroup, 4, 3)]
+    public async Task NewTagsAreCheckedAgainstTheStoredEntryType(EntryType type, int allowedRoot, int otherRoot)
+    {
+        var entry = await db.Entries.SingleAsync(e => e.Id == 42);
+        entry.Type = type;
+        var matching = new Tag { Name = "适用标签", ParentCodeNavigation = await db.Tags.FindAsync(allowedRoot) };
+        var other = new Tag { Name = "其他类型标签", ParentCodeNavigation = await db.Tags.FindAsync(otherRoot) };
+        entry.Tags.Add(new Tag { Name = "历史错配", ParentCodeNavigation = other.ParentCodeNavigation });
+        db.AddRange(matching, other);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var api = Services(db, user, true).Get<EntriesAPIController>();
+        var model = (await api.EditTags(42)).Value!;
+        model.Type = type == EntryType.Game ? EntryType.Role : EntryType.Game;
+        model.Tags.Add(new() { DisplayName = other.Name });
+        var rejected = (await api.EditTagsAsync(model)).Value!;
+        Assert.That(rejected.Successful, Is.False);
+        Assert.That(rejected.Error, Does.Contain(other.Name));
+        Assert.That(await db.Examines.AnyAsync(e => e.Operation == Operation.EstablishTags), Is.False);
+
+        model.Tags.Last().DisplayName = matching.Name;
+        var accepted = (await api.EditTagsAsync(model)).Value!;
+        Assert.That(accepted.Outcome, Is.EqualTo("Applied"), accepted.Error);
+        db.ChangeTracker.Clear();
+        var saved = (await api.EditTags(42)).Value!;
+        Assert.That(saved.Tags.Select(t => t.DisplayName), Is.EquivalentTo(new[] { matching.Name, "历史错配" }));
+        saved.Tags.RemoveAll(t => t.DisplayName == "历史错配");
+        Assert.That((await api.EditTagsAsync(saved)).Value?.Outcome, Is.EqualTo("Applied"));
+        Assert.That((await api.EditTags(42)).Value!.Tags.Single().DisplayName, Is.EqualTo(matching.Name));
+    }
+
+    [Test]
+    public async Task CreationChecksMainTypeAndRejectsWrongTagsBeforeCreatingPlaceholder()
+    {
+        db.Add(new Tag { Name = "游戏标签", ParentCodeNavigation = await db.Tags.FindAsync(1) });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<EntriesAPIController>();
+        var model = new EstablishEntryViewModel
+        {
+            Main = new() { Name = "新角色", DisplayName = "新角色", Type = EntryType.Role },
+            Tags = new() { Type = EntryType.Game, Tags = [new() { DisplayName = "游戏标签" }] }
+        };
+        var result = (await api.EstablishEntryAsync(model)).Value!;
+        Assert.That(result.Successful, Is.False);
+        Assert.That(result.Error, Does.Contain("角色").And.Contain("游戏标签"));
+        Assert.That(await db.Entries.CountAsync(), Is.EqualTo(2));
+
+        model.Main.Type = EntryType.Game;
+        var created = (await api.EstablishEntryAsync(model)).Value!;
+        Assert.That(created.Successful, Is.True, created.Error);
+        Assert.That(await db.Examines.CountAsync(e => e.Operation == Operation.EstablishTags), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ResumedCreationValidatesTagsAgainstTheMainSectionInTheSameRequest()
+    {
+        var main = Record(EditLayout.Entry, Operation.EstablishMain);
+        main.EntryId = 50;
+        main.Context = """{"Name":"First","DisplayName":"Title","Type":1}""";
+        db.AddRange(new Entry { Id = 50 }, main,
+            new Tag { Name = "角色标签", ParentCodeNavigation = await db.Tags.FindAsync(2) },
+            new Tag { Name = "游戏标签", ParentCodeNavigation = await db.Tags.FindAsync(1) });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<EntriesAPIController>();
+        var form = (await api.GetEditFormAsync(50, main.Id)).Value!;
+        var request = new ResumeCreationRequest
+        {
+            GroupRevision = form.GroupRevision, Parts = form.Recovery.Parts,
+            Revisions = form.Sections.ToDictionary(s => s.Operation, s => s.Revision)
+        };
+        request.Parts.EstablishTags = new() { Id = 50, Tags = [new() { DisplayName = "游戏标签" }] };
+        var failed = (await api.ResumeCreationAsync(50, request)).Value!;
+        Assert.That(failed.Error, Does.Contain("游戏标签"));
+        Assert.That(await db.Examines.AnyAsync(e => e.EntryId == 50 && e.IsPassed == null), Is.False);
+        request.Parts.EstablishTags.Tags.Single().DisplayName = "角色标签";
+        var resumed = (await api.ResumeCreationAsync(50, request)).Value!;
+        Assert.That(resumed.Successful, Is.True, resumed.Error);
+        Assert.That(resumed.Outcomes[Operation.EstablishTags], Is.EqualTo("Pending"));
+    }
+
+    [Test]
+    public async Task PendingMainTypeIsUsedForTagReadsAndWrites()
+    {
+        db.Add(new Tag { Name = "角色标签", ParentCodeNavigation = await db.Tags.FindAsync(2) });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<EntriesAPIController>();
+        var main = (await api.EditMainAsync(42)).Value!;
+        main.Type = EntryType.Role;
+        Assert.That((await api.EditMainAsync(main)).Value?.Outcome, Is.EqualTo("Pending"));
+        db.ChangeTracker.Clear();
+        var tags = (await api.EditTags(42)).Value!;
+        Assert.That(tags.Type, Is.EqualTo(EntryType.Role));
+        tags.Tags.Add(new() { DisplayName = "角色标签" });
+        var result = (await api.EditTagsAsync(tags)).Value!;
+        Assert.That(result.Outcome, Is.EqualTo("Pending"), result.Error);
+        Assert.That((await db.Entries.AsNoTracking().SingleAsync(e => e.Id == 42)).Type, Is.EqualTo(EntryType.Game));
     }
 
     [Test]

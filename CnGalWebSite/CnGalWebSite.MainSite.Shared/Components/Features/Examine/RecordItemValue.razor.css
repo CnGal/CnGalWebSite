@@ -14,6 +14,31 @@
 .record-value__empty { color: var(--cg-color-text-muted); }
 .record-value audio { width: 100%; min-width: 0; }
 
+.record-value__relations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+/* 给右侧悬浮工具栏留出点击空间。 */
+@container comparison (width < 1200px) {
+    .record-value__relations { padding-inline-end: 3rem; }
+}
+.record-value__relations li { max-width: 100%; }
+.record-value__relations :is(a, span) {
+    display: block;
+    padding: var(--cg-spacing-1) var(--cg-spacing-3);
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-surface);
+}
+.record-value__relations a:is(:hover, :focus-visible) {
+    border-color: currentColor;
+    background: color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-color-surface));
+}
+
 .record-value dl {
     margin: var(--cg-spacing-2) 0 0;
 }
@@ -29,16 +54,58 @@
 .record-value dt { color: var(--cg-color-text-muted); }
 .record-value dd { margin: 0; white-space: pre-wrap; }
 .record-value__open { justify-self: start; font-size: var(--cg-font-size-xs); }
-.record-value ::deep .cg-image-gallery__preview {
-    height: clamp(150px, 28cqi, 300px);
+.record-value__picture {
+    margin: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--cg-spacing-1);
+}
+
+/* 图片独占第一行，全屏按钮与尺寸并排，避免遮挡预览。 */
+.record-value__picture ::deep :is(.cg-image-gallery, .cg-image-gallery__preview) { display: contents; }
+.record-value__picture ::deep .cg-image-gallery__preview-slide {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    position: static;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    cursor: zoom-in;
     background: var(--cg-color-section-bg);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-md);
 }
-.record-value ::deep .cg-image-gallery__preview-slide { cursor: zoom-in; }
-.record-value ::deep .cg-image-gallery__preview-slide:focus-visible { outline: 2px solid var(--cg-color-primary); outline-offset: -3px; }
-.record-value ::deep .cg-image-gallery__preview-slide img { object-fit: contain; }
-.record-value ::deep .cg-image-gallery__preview-fullscreen-btn { opacity: 1; }
+.record-value__picture ::deep .cg-image-gallery__preview-slide:focus-visible { outline: 2px solid var(--cg-color-primary); outline-offset: -3px; }
+.record-value__picture figcaption {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-muted);
+}
+.record-value__picture ::deep .cg-image-gallery__preview-fullscreen-btn {
+    grid-column: 3;
+    grid-row: 2;
+    position: static;
+    margin-left: var(--cg-spacing-1);
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    opacity: 1;
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    backdrop-filter: none;
+}
+.record-value__picture ::deep .cg-image-gallery__preview-fullscreen-btn .cg-mdi-icon { color: inherit; }
+.record-value__picture ::deep .cg-image-gallery__preview-fullscreen-btn:hover {
+    color: var(--cg-color-primary);
+    background: var(--cg-color-section-bg);
+}
+.record-value__picture figcaption:empty,
+.record-value__picture ::deep .cg-image-gallery__preview:has(.record-image__fallback) button { display: none; }
 .record-value dd a { text-decoration: underline; text-underline-offset: .18em; }
 .record-value__markup { color: var(--cg-color-text-muted); font-size: var(--cg-font-size-xs); }
 .record-value__markup summary { cursor: pointer; color: var(--cg-color-link); }

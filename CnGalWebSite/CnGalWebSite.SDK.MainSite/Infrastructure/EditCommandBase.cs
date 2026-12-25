@@ -101,8 +101,16 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
                 SendAsync(p, p.Get(data), states[p.Operation].Revision, token);
             var links = parts.FirstOrDefault(p => p.Operation == Operation.EstablishRelevances);
             var linkWrite = links == null ? null : SendPartAsync(links);
+            // 先保存主要信息，标签校验才能使用本次编辑后的词条类型。
+            var main = parts.FirstOrDefault(p => p.Operation == Operation.EstablishMain);
+            var mainWrite = main == null ? null : SendPartAsync(main);
             submission.Results = await Task.WhenAll(parts.Select(async p =>
             {
+                if (mainWrite != null)
+                {
+                    if (p == main) return await mainWrite;
+                    if (p.Operation == Operation.EstablishTags) await mainWrite;
+                }
                 if (linkWrite != null)
                 {
                     if (p == links) return await linkWrite;

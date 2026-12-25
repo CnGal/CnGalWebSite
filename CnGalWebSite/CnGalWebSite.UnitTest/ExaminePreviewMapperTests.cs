@@ -63,6 +63,32 @@ public class ExaminePreviewMapperTests
         });
     }
 
+    [TestCase("主图", "app.png")]
+    [TestCase("缩略图", "user.png")]
+    public void LegacyDisplayPlaceholdersAreEmptyOnEitherSideOfAnImageChange(string label, string file)
+    {
+        RecordPreviewModel Map(string url) => ExaminePreviewMapper.FromPreData(new ExaminePreDataModel
+        {
+            Pictures = [new() { Note = label, Url = url }]
+        });
+
+        var placeholder = Map($"https://res.cngal.org/_content/CnGalWebSite.Shared/images/default/{file}?v=1");
+        var first = Map($"https://image.cngal.org/images/upload/{file}");
+        var next = Map($"https://example.com/_content/CnGalWebSite.Shared/images/default/{file}");
+        var added = RecordDiffBuilder.Build(placeholder, first).Items.Single();
+        var removed = RecordDiffBuilder.Build(first, placeholder).Items.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(added.Change, Is.EqualTo(RecordChangeKind.Added));
+            Assert.That(added.Before, Is.Null);
+            Assert.That(removed.Change, Is.EqualTo(RecordChangeKind.Removed));
+            Assert.That(removed.After, Is.Null);
+            Assert.That(RecordDiffBuilder.Build(placeholder, placeholder).Items, Is.Empty);
+            Assert.That(RecordDiffBuilder.Build(first, next).Items.Single().Change, Is.EqualTo(RecordChangeKind.Modified));
+        });
+    }
+
     [Test]
     public void ArticleNewsFieldsParticipateInTheSnapshot()
     {

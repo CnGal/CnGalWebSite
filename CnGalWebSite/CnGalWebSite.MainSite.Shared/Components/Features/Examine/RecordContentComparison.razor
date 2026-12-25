@@ -19,7 +19,7 @@
         }
         @foreach (var group in _groups)
         {
-            <RecordDiffGroup Group="group" BeforeTitle="@BeforeTitle" AfterTitle="@AfterTitle" />
+            <RecordDiffGroup Group="group" BeforeTitle="@BeforeTitle" AfterTitle="@AfterTitle" KeepVersionLabels="KeepVersionLabels" />
         }
     }
 </cg-record-diff>
@@ -30,6 +30,7 @@
     [Parameter] public string BeforeTitle { get; set; } = "修改前";
     [Parameter] public string AfterTitle { get; set; } = "修改后";
     [Parameter] public bool SubmissionOnly { get; set; }
+    [Parameter] public bool KeepVersionLabels { get; set; }
     private IReadOnlyList<RecordChangeGroup> _groups = [];
     private RecordPreviewModel? _before, _after;
     private bool _single;
