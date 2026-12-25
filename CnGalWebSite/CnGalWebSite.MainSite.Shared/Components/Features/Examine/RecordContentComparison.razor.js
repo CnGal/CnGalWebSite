@@ -6,6 +6,21 @@ export function mount(root, { signal }) {
     const toggle = bar?.querySelector('[data-toggle-all]');
     let places = [], current = -1, copyTimer;
 
+    for (const caption of root.querySelectorAll('[data-image-dimensions]')) {
+        const image = caption.parentElement.querySelector('.record-image img');
+        if (!image) continue;
+        const showDimensions = () => {
+            const { naturalWidth: width, naturalHeight: height } = image;
+            if (!width || !height) return;
+            // An SVG with only a viewBox has no intrinsic width for a fit-content frame.
+            image.style.setProperty('--image-width', width + 'px');
+            image.style.setProperty('--image-ratio', width / height);
+            caption.textContent = `${width} × ${height} 像素`;
+        };
+        if (image.complete) showDimensions();
+        else image.addEventListener('load', showDimensions, { once: true, signal });
+    }
+
     const dock = new IntersectionObserver(([entry]) => {
         bar.toggleAttribute('data-near-dock', entry.intersectionRatio < 1 && entry.boundingClientRect.bottom > innerHeight / 2
             && entry.boundingClientRect.right > innerWidth - 72);
@@ -48,7 +63,8 @@ export function mount(root, { signal }) {
             for (const row of rows) row.hidden = !!kind && row.dataset.kind !== kind;
             const visible = rows.filter(row => !row.hidden);
             group.hidden = !visible.length;
-            group.querySelector('[data-group-count]').textContent = visible.length + ' 项';
+            const itemCount = visible.reduce((sum, row) => sum + Number(row.dataset.itemCount), 0);
+            group.querySelector('[data-group-count]').textContent = itemCount + ' 项';
             const headings = group.querySelector('[data-headings]');
             if (headings) headings.hidden = !visible.some(row => row.querySelector('.row-pair'));
         });

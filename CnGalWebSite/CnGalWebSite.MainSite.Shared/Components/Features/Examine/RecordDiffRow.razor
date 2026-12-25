@@ -4,7 +4,7 @@
     var single = diff.Change == RecordChangeKind.Submission;
 }
 <article class="record-comparison__row record-comparison__row--@Row.Kind" data-kind="@Row.Kind"
-         data-diff-row="@Row.Count" tabindex="-1">
+         data-diff-row="@Row.PlaceCount" data-item-count="@Row.ItemCount" tabindex="-1">
     @if (!BadgeInSummary)
     {
         <header>
@@ -16,7 +16,7 @@
             }
         </header>
     }
-    <div class="row-values @(both ? "row-pair" : "") @(Row.Compact ? "row-short" : "")">
+    <div class="row-values @(both ? "row-pair" : "") @(Compact ? "row-short" : "")">
         @if (diff.Before is not null)
         {
             <div class="row-side">
@@ -32,7 +32,7 @@
             </div>
         }
     </div>
-    @if (Row.Compact)
+    @if (Compact)
     {
         <div class="row-inline"><RecordDiffText Highlights="Row.Text" /></div>
     }
@@ -40,6 +40,7 @@
 
 @code {
     [Parameter] public bool BadgeInSummary { get; set; }
+    [Parameter] public bool Compact { get; set; }
     [Parameter, EditorRequired] public RecordChangeRow Row { get; set; } = default!;
     [Parameter] public string BeforeTitle { get; set; } = "";
     [Parameter] public string AfterTitle { get; set; } = "";

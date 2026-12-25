@@ -30,7 +30,7 @@ else if (Session.LoadErrorMessage != null)
 else if (Session.Model != null)
 {
     <article @key="Session" class="periphery-edit-page" @ref="_editRoot" data-cg-edit-root>
-        <CgEditLayout Sections="Session.Sections">
+        <CgEditLayout Sections="Session.Sections" Submission="Session.Model.Data">
             <Sidebar>
                 <PeripheryEditorSidebar IsCreate="Session.IsCreate"
                                         IsSubmitting="Session.IsSubmitting"

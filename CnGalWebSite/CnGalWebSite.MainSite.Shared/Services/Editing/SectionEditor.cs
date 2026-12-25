@@ -41,7 +41,8 @@ public sealed class SectionDraft
 /// <summary>The server baseline, visible values and local inputs have independent lifetimes.</summary>
 public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form, string owner,
     EditDraftController<T> draft, ICgToastService toast,
-    Func<bool, Task<EditFormResponse<T>>> load, Func<T, EditSubmission, Task<SdkResult<long>>> send)
+    Func<bool, Task<EditFormResponse<T>>> load, Func<T, EditSubmission, Task<SdkResult<long>>> send,
+    Func<T, T, Operation, Result?>? validatePart = null)
     : IEditSections where T : BaseEditModel
 {
     private readonly Dictionary<Operation, EditSectionState> _states = form.Sections.ToDictionary(s => s.Operation);
@@ -318,14 +319,17 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         _pendingReview = false;
         await draft.SaveSectionsNowAsync();
         var allowed = await RefreshCoreAsync(true);
-        // 类型决定附加信息及关联的字段。冲突未解决时不能按本地类型改写这些分区。
-        if (_working is EstablishEntryViewModel entry && form.Data is EstablishEntryViewModel current &&
-            entry.Main.Type != current.Main.Type &&
-            (Conflict(Operation.EstablishMain) || Conflict(Operation.EstablishAddInfor) || Conflict(Operation.EstablishRelevances)))
+        // 类型决定附加信息、关联及可用标签。冲突未解决时不能按本地类型改写这些分区。
+        var typeChanged = _working is EstablishEntryViewModel entry && form.Data is EstablishEntryViewModel current &&
+            entry.Main.Type != current.Main.Type;
+        if (typeChanged &&
+            (Conflict(Operation.EstablishMain) || Conflict(Operation.EstablishAddInfor) ||
+             Conflict(Operation.EstablishRelevances) || Conflict(Operation.EstablishTags)))
         {
             allowed.Remove(Operation.EstablishMain);
             allowed.Remove(Operation.EstablishAddInfor);
             allowed.Remove(Operation.EstablishRelevances);
+            allowed.Remove(Operation.EstablishTags);
         }
         if (allowed.Count == 0 || !CanSubmit)
         {
@@ -335,16 +339,18 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         foreach (var part in layout.Sections.Where(s => allowed.Contains(s.Operation)))
         {
             var validation = part.Get(_working).Validate();
+            if (validation.Successful && validatePart?.Invoke(_working, form.Data, part.Operation) is { } extra)
+                validation = extra;
             if (!validation.Successful)
             {
                 InvalidPart = part.Operation;
                 Feedback = $"{part.Label}校验失败。{validation.Error}";
-                toast.Show(part.Label, validation.Error ?? "请检查该分区。", "error");
+                toast.Show($"{part.Label}校验失败", validation.Error ?? "请检查该分区。", "error");
                 return null;
             }
         }
 
-        var batch = new EditSubmission(form.Mode, form.GroupRevision, _states.Values.ToList(), allowed);
+        var batch = new EditSubmission(form.Mode, form.GroupRevision, _states.Values.ToList(), allowed, typeChanged);
         var payload = Clone(_working);
         foreach (var part in layout.Sections.Where(s => allowed.Contains(s.Operation)))
             part.Get(payload).Note = payload.Note;

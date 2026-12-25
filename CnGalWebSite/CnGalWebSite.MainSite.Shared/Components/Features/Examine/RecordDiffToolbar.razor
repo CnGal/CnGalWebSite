@@ -3,8 +3,9 @@
 
 @{
     var rows = Groups.SelectMany(group => group.Rows).ToList();
-    var counts = rows.CountBy(row => row.Diff.Change).ToDictionary();
-    var places = rows.Sum(row => row.Count);
+    var counts = rows.GroupBy(row => row.Diff.Change).ToDictionary(group => group.Key, group => group.Sum(row => row.ItemCount));
+    var total = counts.Values.Sum();
+    var places = rows.Sum(row => row.PlaceCount);
     var visibleGroupOptions = GetVisibleGroupOptions();
 }
 <div class="diff-bar" data-diff-bar>
@@ -14,11 +15,11 @@
             <CgButton Variant="ghost"
                       data-filter=""
                       aria-pressed="@(string.IsNullOrEmpty(_activeFilter) ? "true" : "false")"
-                      OnClick="() => OnFilterSelected(string.Empty)">全部 @rows.Count</CgButton>
+                      OnClick="() => OnFilterSelected(string.Empty)">全部 @total</CgButton>
         }
         else
         {
-            <strong data-filter="@rows[0].Kind">@RecordChangeRow.Caption(rows[0].Diff.Change) @rows.Count 项</strong>
+            <strong data-filter="@rows[0].Kind">@RecordChangeRow.Caption(rows[0].Diff.Change) @total 项</strong>
         }
         @foreach (var change in new[] { RecordChangeKind.Added, RecordChangeKind.Modified, RecordChangeKind.Removed, RecordChangeKind.Unknown })
         {

@@ -19,6 +19,9 @@ namespace CnGalWebSite.DataModel.ViewModel.Admin
 
         public string RelatedId { get; set; }
 
+        /// <summary>公开游玩记录关联的词条编号，RelatedId 仍为游玩记录编号。</summary>
+        public int? PlayedGameEntryId { get; set; }
+
         public string RelatedName { get; set; }
 
         public Operation Operation { get; set; }

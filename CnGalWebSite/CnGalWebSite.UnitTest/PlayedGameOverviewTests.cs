@@ -18,6 +18,24 @@ namespace CnGalWebSite.UnitTest;
 
 public class PlayedGameOverviewTests
 {
+    [Test]
+    public async Task RandomReviewsSampleOnceAndKeepMatchingTagsWithSplitQueries()
+    {
+        await using var fixture = await OverviewFixture.CreateAsync(64,
+            querySplitting: QuerySplittingBehavior.SplitQuery, impressions: new string('评', 40));
+
+        var result = await fixture.Controller.GetRandomUserScoresAsync();
+        var reviews = result.Value!;
+        Assert.That(reviews, Has.Count.EqualTo(30));
+        Assert.That(reviews.Select(review => review.User.Id), Is.Unique);
+        Assert.That(reviews.All(review => review.User.Id.StartsWith("public-") &&
+            review.GameId == fixture.EntryId && !review.IsDubbing), Is.True);
+        Assert.That(reviews.All(review => review.User.Ranks.Select(rank => rank.Name)
+            .SequenceEqual(new[] { "Badge", "Lv 0" })), Is.True);
+        Assert.That(fixture.Commands.Sql.Count(sql => sql.Contains("\"PlayedGames\"")), Is.EqualTo(1));
+        Assert.That(fixture.Commands.Sql.Count(sql => sql.Contains("\"RankUsers\"")), Is.EqualTo(1));
+    }
+
     [TestCase(1, QuerySplittingBehavior.SingleQuery, 3)]
     [TestCase(32, QuerySplittingBehavior.SingleQuery, 3)]
     [TestCase(1, QuerySplittingBehavior.SplitQuery, 5)]
@@ -110,7 +128,8 @@ public class PlayedGameOverviewTests
 
         public static async Task<OverviewFixture> CreateAsync(
             int publicCount, string? currentUserId = null, bool seedRanks = true,
-            QuerySplittingBehavior querySplitting = QuerySplittingBehavior.SingleQuery, bool includeTextReview = false)
+            QuerySplittingBehavior querySplitting = QuerySplittingBehavior.SingleQuery, bool includeTextReview = false,
+            string impressions = "Published")
         {
             var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
@@ -136,7 +155,7 @@ public class PlayedGameOverviewTests
                     {
                         ApplicationUser = user, ShowPublicly = isPublic, TotalSocre = 8,
                         MusicSocre = 8, ShowSocre = 8, ScriptSocre = 8, SystemSocre = 8, PaintSocre = 8, CVSocre = -1,
-                        PlayImpressions = includeTextReview ? null : "Published",
+                        PlayImpressions = includeTextReview ? null : impressions,
                     };
                     entry.PlayedGames.Add(score);
                     db.Examines.Add(new Examine

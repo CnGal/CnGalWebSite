@@ -408,6 +408,40 @@ public class ExaminePresentationTests
     }
 
     [Test]
+    public void AddedRelationsOnlyShareARowWhenAdjacentAndOfTheSameType()
+    {
+        var after = ExaminePreviewMapper.FromPreData(new()
+        {
+            Relevances =
+            [
+                new() { tag = new() { Id = 1, Name = "同名" } },
+                new() { tag = new() { Id = 2, Name = "同名" } },
+                new() { entry = new() { Id = 1, Name = "词条甲" } },
+                new() { entry = new() { Id = 2, Name = "词条乙" } },
+                new() { tag = new() { Id = 3, Name = "独立标签" } },
+            ]
+        });
+        var rows = RecordChangeRow.Groups(RecordDiffBuilder.Build(new(), after)).Single().Rows;
+
+        var beforeAndAfter = RecordChangeRow.Groups(RecordDiffBuilder.Build(
+            ExaminePreviewMapper.FromPreData(new() { Relevances = [new() { tag = new() { Id = 2, Name = "同名" } }] }),
+            ExaminePreviewMapper.FromPreData(new() { Relevances = [new() { tag = new() { Id = 1, Name = "同名" } }] })))
+            .Single().Rows;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows.Select(row => row.Title), Is.EqualTo(new[] { "标签", "词条", "标签" }));
+            Assert.That(rows.Select(row => row.ItemCount), Is.EqualTo(new[] { 2, 2, 1 }));
+            Assert.That(rows.Sum(row => row.PlaceCount), Is.EqualTo(3));
+            Assert.That(rows[0].AddedRelations!.Select(item => item.Url),
+                Is.EqualTo(new[] { "/tags/index/1", "/tags/index/2" }));
+            Assert.That(beforeAndAfter.Select(row => row.Title), Is.EqualTo(new[] { "标签", "标签" }));
+            Assert.That(RecordChangeRow.Groups(RecordDiffBuilder.Build(after, new())).Single().Rows, Has.Count.EqualTo(5));
+            Assert.That(RecordChangeRow.Groups(RecordDiffBuilder.Build(null, after)).Single().Rows, Has.Count.EqualTo(5));
+        });
+    }
+
+    [Test]
     public async Task AddedAndRemovedItemsDoNotUseInlineDiffHighlighting()
     {
         using var services = Services();
@@ -646,7 +680,8 @@ public class ExaminePresentationTests
         using var services = Services(query);
         await using var renderer = new TestRenderer(services);
         var root = await renderer.Mount<ExamineDetailPanel>(new() { ["Model"] = Review(7, admin: true, dependency: 42) });
-        var refresh = renderer.Children<CgButton>(root).Single(button => renderer.AllText(button).Contains("刷新状态"));
+        var metadata = renderer.Children<RecordMetadata>(root).Single();
+        var refresh = renderer.Children<CgButton>(metadata).Single(button => renderer.AllText(button).Contains("刷新状态"));
         await renderer.Click(refresh);
 
         Assert.Multiple(() =>
@@ -676,6 +711,8 @@ public class ExaminePresentationTests
         Assert.That(RecordPresentation.ObjectUrl(ExaminedNormalListModelType.User, 0, "user/a"), Is.EqualTo("/space/index/user%2Fa"));
         Assert.That(RecordPresentation.ObjectUrl(ExaminedNormalListModelType.User, 42), Is.Null);
         Assert.That(RecordPresentation.ObjectUrl(ExaminedNormalListModelType.Comment, 42), Is.Null);
+        Assert.That(RecordPresentation.ObjectUrl(ExaminedNormalListModelType.PlayedGame, 75), Is.Null);
+        Assert.That(RecordPresentation.ObjectUrl(ExaminedNormalListModelType.PlayedGame, 75, playedGameEntryId: 42), Is.EqualTo("/entries/index/42"));
         Assert.That(RecordPresentation.ObjectUrl(ExaminedNormalListModelType.Entry, 0), Is.Null);
         Assert.That(RecordPresentation.SupportsHistory(ExaminedNormalListModelType.FavoriteFolder), Is.False);
         Assert.That(RecordPresentation.SupportsHistory(ExaminedNormalListModelType.Video), Is.True);

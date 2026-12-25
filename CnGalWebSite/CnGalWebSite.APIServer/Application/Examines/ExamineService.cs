@@ -330,6 +330,12 @@ namespace CnGalWebSite.APIServer.Application.Examines
                               n.DisambigId,
                               n.PeripheryId,
                               n.PlayedGameId,
+                              // 个人空间的编辑记录允许匿名访问，遵循游玩记录列表的公开设置。
+                              GameEntry = n.PlayedGame != null && n.PlayedGame.ApplicationUserId == n.ApplicationUserId
+                                  && n.ApplicationUser.IsShowGameRecord && n.PlayedGame.ShowPublicly && !n.PlayedGame.IsHidden
+                                  && n.PlayedGame.Entry != null && !n.PlayedGame.Entry.IsHidden
+                                  ? new { n.PlayedGame.Entry.Id, n.PlayedGame.Entry.Name, n.PlayedGame.Entry.DisplayName }
+                                  : null,
                               n.FavoriteFolderId,
                               n.VideoId,
                               TagName = n.Tag == null ? "" : n.Tag.Name,
@@ -348,6 +354,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
             var result = new List<ExaminedNormalListModel>();
             foreach (var item in temp)
             {
+                var gameName = string.IsNullOrWhiteSpace(item.GameEntry?.DisplayName) ? item.GameEntry?.Name : item.GameEntry.DisplayName;
                 var tempModel = new ExaminedNormalListModel
                 {
                     Id = item.Id,
@@ -364,7 +371,8 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     IsPassed = item.IsPassed,
                     RelatedId = item.EntryId != null ? item.EntryId.ToString() : item.ArticleId != null ? item.ArticleId.ToString() : item.TagId != null ? item.TagId.ToString() : item.CommentId != null ? item.CommentId.ToString() : item.DisambigId != null ? item.DisambigId.ToString() : item.PeripheryId != null ? item.PeripheryId.ToString() : item.PlayedGameId != null ? item.PlayedGameId.ToString() : item.VideoId != null ? item.VideoId.ToString() : item.FavoriteFolderId != null ? item.FavoriteFolderId.ToString() : item.UserId,
                     Type = item.EntryId != null ? ExaminedNormalListModelType.Entry : item.ArticleId != null ? ExaminedNormalListModelType.Article : item.TagId != null ? ExaminedNormalListModelType.Tag : item.CommentId != null ? ExaminedNormalListModelType.Comment : item.DisambigId != null ? ExaminedNormalListModelType.Disambig : item.PeripheryId != null ? ExaminedNormalListModelType.Periphery : item.PlayedGameId != null ? ExaminedNormalListModelType.PlayedGame : item.VideoId != null ? ExaminedNormalListModelType.Video : item.FavoriteFolderId != null ? ExaminedNormalListModelType.FavoriteFolder : ExaminedNormalListModelType.User,
-                    RelatedName = item.EntryId != null ? item.EntryName : item.ArticleId != null ? item.ArticleName : item.TagId != null ? item.TagName : item.DisambigId != null ? item.DisambigName : item.PeripheryId != null ? item.PeripheryName : item.CommentId != null ? "" : item.PlayedGameId != null ? "" : item.VideoId != null ? item.VideoName : item.FavoriteFolderId != null ? item.FavoriteFolderName : item.UserName
+                    PlayedGameEntryId = item.GameEntry?.Id,
+                    RelatedName = item.EntryId != null ? item.EntryName : item.ArticleId != null ? item.ArticleName : item.TagId != null ? item.TagName : item.DisambigId != null ? item.DisambigName : item.PeripheryId != null ? item.PeripheryName : item.CommentId != null ? "" : item.PlayedGameId != null ? gameName ?? "" : item.VideoId != null ? item.VideoName : item.FavoriteFolderId != null ? item.FavoriteFolderName : item.UserName
                 };
                 result.Add(tempModel);
             }
@@ -2920,68 +2928,70 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         public async Task<bool> GetEditPlayedGameMainExamineView(ExamineViewModel model, Examine examine)
         {
-            model.Type = ExaminedNormalListModelType.PlayedGame;
-            var playedGame = await _playedGameRepository.GetAll().AsNoTracking()
+            var submitted = ReadPlayedGame(examine.Context);
+            if (submitted == null) return false;
+
+            var game = await _playedGameRepository.GetAll().AsNoTracking()
                 .Include(s => s.Entry)
                 .FirstOrDefaultAsync(s => s.Id == examine.PlayedGameId);
-            if (playedGame == null)
-            {
-                return false;
-            }
-            model.ObjectId = playedGame.Id;
-            model.Image = _appHelper.GetImagePath("", "app.png");
+            if (game == null) return false;
 
-            //序列化数据
-            PlayedGameMain playedGameMain = null;
-            using (TextReader str = new StringReader(examine.Context))
-            {
-                var serializer = new JsonSerializer();
-                playedGameMain = (PlayedGameMain)serializer.Deserialize(str, typeof(PlayedGameMain));
-            }
-
-            //json格式化
+            var entry = game.Entry != null && (!game.Entry.IsHidden || model.IsAdmin) ? game.Entry : null;
+            model.Type = ExaminedNormalListModelType.PlayedGame;
+            model.ObjectId = game.Id;
+            model.PlayedGameEntryId = entry?.Id;
+            model.ObjectName = entry == null ? "游玩记录" :
+                string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.Name : entry.DisplayName;
+            model.ObjectBriefIntroduction = entry?.BriefIntroduction;
+            model.Image = _appHelper.GetImagePath(entry?.MainPicture ?? "", "app.png");
             model.EditOverview = _appHelper.GetJsonStringView(examine.Context);
+            model.AfterModel = PlayedGamePreview(submitted);
 
-            if (playedGame.Entry != null)
+            // 非公开感想及清空操作可直接保存，不会留下审核记录。历史只能对照上次通过的公开稿。
+            PlayedGameMain previous = null;
+            if (examine.IsPassed == true && examine.PassedTime is { } passed)
             {
-                model.AfterModel.Relevances.Add(new DataModel.ViewModel.Search.SearchAloneModel
-                {
-                    entry =  _appHelper.GetEntryInforTipViewModel(playedGame.Entry)
-                });
-                model.ObjectBriefIntroduction = playedGame.Entry.BriefIntroduction;
-
-                model.Image = _appHelper.GetImagePath(playedGame.Entry.MainPicture, "app.png");
+                var context = await _examineRepository.GetAll().AsNoTracking()
+                    .Where(e => e.PlayedGameId == game.Id && e.ApplicationUserId == examine.ApplicationUserId
+                        && e.Operation == Operation.EditPlayedGameMain && e.IsPassed == true
+                        && (e.PassedTime < passed || e.PassedTime == passed && e.Id < examine.Id))
+                    .OrderByDescending(e => e.PassedTime).ThenByDescending(e => e.Id)
+                    .Select(e => e.Context).FirstOrDefaultAsync();
+                previous = ReadPlayedGame(context);
+            }
+            else if (examine.IsPassed == null && game.ShowPublicly && !game.IsHidden
+                && game.ApplicationUserId == examine.ApplicationUserId)
+            {
+                previous = new PlayedGameMain { PlayImpressions = game.PlayImpressions, ShowPublicly = true };
             }
 
-            model.AfterModel.Texts.Add(new InformationsModel
-            {
-                Modifier = "主要信息",
-                Informations = new List<KeyValueModel>
-                {
-                    new KeyValueModel
-                    {
-                        DisplayName="评语",
-                        DisplayValue=playedGameMain.PlayImpressions
-                    },
-                    new KeyValueModel
-                    {
-                        DisplayName="是否公开",
-                        DisplayValue=playedGameMain.ShowPublicly?"是":"否"
-                    },
-                    new KeyValueModel
-                    {
-                        DisplayName="游戏",
-                        DisplayValue=playedGame.Entry.DisplayName
-                    },
-                }
-            });
-
-            if (examine.IsPassed == true)
-            {
-                model.BeforeModel = model.AfterModel;
-            }
+            model.BeforeModel = previous is { ShowPublicly: true } && !string.IsNullOrWhiteSpace(previous.PlayImpressions)
+                ? PlayedGamePreview(previous) : new ExaminePreDataModel();
             return true;
         }
+
+        private static PlayedGameMain ReadPlayedGame(string context)
+        {
+            if (string.IsNullOrWhiteSpace(context)) return null;
+            try { return JsonConvert.DeserializeObject<PlayedGameMain>(context); }
+            catch (JsonException) { return null; }
+        }
+
+        private static ExaminePreDataModel PlayedGamePreview(PlayedGameMain value) => new()
+        {
+            Texts =
+            {
+                new InformationsModel
+                {
+                    Modifier = "游玩记录",
+                    Informations = new List<KeyValueModel>
+                    {
+                        new() { DisplayName = "游玩感想", DisplayValue = value.PlayImpressions },
+                        new() { DisplayName = "是否公开", DisplayValue = value.ShowPublicly ? "是" : "否" }
+                    }
+                }
+            }
+        };
 
         #endregion
 

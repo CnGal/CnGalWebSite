@@ -34,8 +34,9 @@
                     </CgAlert>
                 }
                 <RecordContentComparison Before="_before" After="_after" SubmissionOnly="IsSubmissionOnly"
-                    BeforeTitle="@(Model.IsPassed is null ? "当前内容" : "修改前")"
-                    AfterTitle="@(Model.IsPassed == false ? "拟提交内容" : Model.IsPassed is null || IsSubmissionOnly ? "提交内容" : "修改后")" />
+                    KeepVersionLabels="@(Model.Operation == Operation.EditPlayedGameMain)"
+                    BeforeTitle="@(CompareApprovedGame ? "上次通过内容" : Model.IsPassed is null ? "当前内容" : "修改前")"
+                    AfterTitle="@(CompareApprovedGame ? "本次通过内容" : Model.IsPassed == false ? "拟提交内容" : Model.IsPassed is null || IsSubmissionOnly ? "提交内容" : "修改后")" />
             }
         </PanelTemplate>
     </CgTabs>
@@ -53,7 +54,8 @@
     private RecordPreviewModel? _after;
     private bool _rawOpened, _loading, _failed;
     private CancellationTokenSource? _cts;
-    private bool IsSubmissionOnly => Model.Operation is Operation.PubulishComment or Operation.RequestUserCertification;
+    private bool IsSubmissionOnly { get; set; }
+    private bool CompareApprovedGame => Model.Operation == Operation.EditPlayedGameMain && Model.IsPassed == true && !IsSubmissionOnly;
 
     protected override Task OnParametersSetAsync()
     {
@@ -63,6 +65,7 @@
         _source = Model;
         _sourceComparison = Comparison;
         _loading = _failed = false;
+        IsSubmissionOnly = Model.Operation is Operation.PubulishComment or Operation.RequestUserCertification;
         if (Model.IsPassed == true && !IsSubmissionOnly && RecordPresentation.SupportsHistory(Model.Type))
         {
             if (Comparison?.CurrentId != Model.Id) return LoadHistoryAsync();
@@ -76,6 +79,18 @@
     {
         _before = IsSubmissionOnly ? null : ExaminePreviewMapper.FromPreData(Model.BeforeModel);
         _after = ExaminePreviewMapper.FromPreData(Model.AfterModel);
+        if (Model.Operation == Operation.EditPlayedGameMain)
+        {
+            // 旧接口把游戏信息放在变更里，已通过记录还会把提交内容同时填在两侧。
+            static bool IsGameInfo(RecordPreviewItem item) => item.Kind == RecordPreviewKind.Relation || item.Label == "游戏";
+            _before?.Items.RemoveAll(IsGameInfo);
+            _after.Items.RemoveAll(IsGameInfo);
+            if (_before is not { IsComplete: true, Items.Count: > 0 } || !RecordDiffBuilder.Build(_before, _after).HasChanges)
+            {
+                _before = null;
+                IsSubmissionOnly = true;
+            }
+        }
     }
 
     private async Task LoadHistoryAsync()

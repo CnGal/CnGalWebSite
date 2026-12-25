@@ -21,11 +21,15 @@
         case RecordPreviewKind.Image:
             @if (MediaUrl is { } image)
             {
-                <CgImageGallery Items="@(new[] { new CgImageGallery.CgImageGalleryItem(image, Item.Label) })" ShowFilmstrip="false">
-                    <PreviewTemplate Context="picture">
-                        <RecordImage Url="@picture.Url" Alt="@(string.IsNullOrWhiteSpace(picture.Alt) ? "记录图片" : picture.Alt)" />
-                    </PreviewTemplate>
-                </CgImageGallery>
+                <figure class="record-value__picture">
+                    <CgImageGallery Items="@(new[] { new CgImageGallery.CgImageGalleryItem(image, Item.Label) })"
+                                    ShowFilmstrip="false" GalleryAspectRatio="auto">
+                        <PreviewTemplate Context="picture">
+                            <RecordImage Url="@picture.Url" Alt="@(string.IsNullOrWhiteSpace(picture.Alt) ? "记录图片" : picture.Alt)" Contain="true" />
+                        </PreviewTemplate>
+                    </CgImageGallery>
+                    <figcaption data-image-dimensions></figcaption>
+                </figure>
             }
             else { <span class="record-value__empty">图片地址不可用</span> }
             break;
@@ -36,6 +40,20 @@
                 <a class="record-value__open" href="@audio" target="_blank" rel="noopener noreferrer">打开音频 ↗</a>
             }
             else { <span class="record-value__empty">音频地址不可用</span> }
+            break;
+        case RecordPreviewKind.Relation when Row.AddedRelations is { Count: > 1 } relations:
+            <ul class="record-value__relations">
+                @foreach (var relation in relations)
+                {
+                    <li>
+                        @if (UrlSafety.GetSafeHref(relation.Url) is { } href)
+                        {
+                            <a href="@href" target="_blank" rel="noopener noreferrer">@RecordPresentation.Display(relation)</a>
+                        }
+                        else { <span>@RecordPresentation.Display(relation)</span> }
+                    </li>
+                }
+            </ul>
             break;
         default:
             @if (UrlSafety.GetSafeHref(Item.Url) is { } url)

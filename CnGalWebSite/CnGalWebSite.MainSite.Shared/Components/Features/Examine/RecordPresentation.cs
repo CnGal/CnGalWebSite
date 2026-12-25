@@ -21,9 +21,10 @@ public static class RecordPresentation
             ? $"/home/editrecord?ContrastId={record.Id}&Mode=record"
             : $"/examine?Id={record.Id}";
 
-    public static string? ObjectUrl(ExaminedNormalListModelType type, long id, string? userId = null) => type switch
+    public static string? ObjectUrl(ExaminedNormalListModelType type, long id, string? userId = null, int? playedGameEntryId = null) => type switch
     {
         ExaminedNormalListModelType.Entry => id > 0 ? "/entries/index/" + id : null,
+        ExaminedNormalListModelType.PlayedGame => playedGameEntryId > 0 ? "/entries/index/" + playedGameEntryId : null,
         ExaminedNormalListModelType.Article => id > 0 ? "/articles/index/" + id : null,
         ExaminedNormalListModelType.Tag => id > 0 ? "/tags/index/" + id : null,
         ExaminedNormalListModelType.Periphery => id > 0 ? "/peripheries/index/" + id : null,

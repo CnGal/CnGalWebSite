@@ -120,6 +120,7 @@ export function afterWebStarted(blazor) {
 
     registerElement('cg-image-gallery', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgImageGallery.razor.js'));
     registerElement('cg-carousel', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgCarousel.razor.js'));
+    registerElement('cg-autocomplete-menu', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgAutoComplete.razor.js'));
     registerElement('cg-edit-nav', () => import('/_content/CnGalWebSite.MainSite.Shared/scripts/edit-nav.js'));
     registerElement('cg-record-diff', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/Features/Examine/RecordContentComparison.razor.js'));
     registerElement('cg-tabs', () => import('/_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgTabs.razor.js'));

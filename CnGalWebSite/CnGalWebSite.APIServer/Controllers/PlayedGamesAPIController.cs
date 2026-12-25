@@ -659,17 +659,27 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet]
         public async Task<ActionResult<List<PlayedGameUserScoreRandomModel>>> GetRandomUserScoresAsync()
         {
+            var cancellationToken = HttpContext.RequestAborted;
             var games = await _playedGameRepository.GetAll().AsNoTracking()
-                .Include(s => s.ApplicationUser)
-                .Include(s => s.Entry).ThenInclude(s => s.Tags)
-                .OrderBy(x => EF.Functions.Random())
+                .Where(s => s.Entry != null && s.ApplicationUser != null)
                 .Where(s => s.ShowPublicly && s.MusicSocre != 0 && s.PaintSocre != 0 && s.SystemSocre != 0 && s.ScriptSocre != 0 && s.TotalSocre != 0 && string.IsNullOrWhiteSpace(s.PlayImpressions) == false && s.PlayImpressions.Length > ToolHelper.MinValidPlayImpressionsLength)
+                .OrderBy(x => EF.Functions.Random())
                 .Take(30)
-                .ToListAsync();
+                // 直接判断标签，避免拆分查询加载 Tags 时再次随机抽样。
+                .Select(s => new
+                {
+                    Score = s,
+                    s.ApplicationUser,
+                    GameId = s.Entry.Id,
+                    GameName = s.Entry.Name,
+                    IsDubbing = !s.Entry.Tags.Any(tag => tag.Name == "无配音"),
+                })
+                .ToListAsync(cancellationToken);
+            var userSummaries = await _userService.GetUserSummariesAsync(games.Select(game => game.ApplicationUser), cancellationToken);
             var model = new List<PlayedGameUserScoreRandomModel>();
-            foreach (var item in games)
+            foreach (var game in games)
             {
-
+                var item = game.Score;
                 var temp = new PlayedGameUserScoreRandomModel
                 {
                     Socres = new PlayedGameScoreModel
@@ -685,10 +695,10 @@ namespace CnGalWebSite.APIServer.Controllers
                     },
                     LastEditTime = item.LastEditTime,
                     PlayImpressions = item.PlayImpressions,
-                    User = await _userService.GetUserInforViewModel(item.ApplicationUser, true),
-                    GameId = item.Entry.Id,
-                    GameName = item.Entry.Name,
-                    IsDubbing = !(item.Entry.Tags != null && item.Entry.Tags.Any(s => s.Name == "无配音"))
+                    User = userSummaries[game.ApplicationUser.Id],
+                    GameId = game.GameId,
+                    GameName = game.GameName,
+                    IsDubbing = game.IsDubbing,
                 };
 
                 model.Add(temp);

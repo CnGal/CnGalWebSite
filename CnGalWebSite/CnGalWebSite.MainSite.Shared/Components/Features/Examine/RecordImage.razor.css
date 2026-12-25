@@ -16,11 +16,12 @@ img {
 }
 
 .record-image--contain img {
+    --preview-height: clamp(150px, 28cqi, 300px);
+    width: min(var(--image-width), var(--preview-height) * var(--image-ratio));
     height: auto;
-    max-height: 320px;
+    max-width: 100%;
+    max-height: var(--preview-height);
     object-fit: contain;
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-section-bg);
 }
 
 .record-image__fallback {

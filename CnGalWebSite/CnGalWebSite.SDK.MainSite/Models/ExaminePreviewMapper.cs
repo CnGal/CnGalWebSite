@@ -28,7 +28,7 @@ public static class ExaminePreviewMapper
         for (var index = 0; index < value.Pictures.Count; index++)
         {
             var picture = value.Pictures[index];
-            if (string.IsNullOrWhiteSpace(picture.Url)) continue;
+            if (string.IsNullOrWhiteSpace(picture.Url) || IsDisplayPlaceholder(picture.Note, picture.Url)) continue;
             result.Items.Add(new RecordPreviewItem
             {
                 Key = $"picture/{picture.Note}/{picture.Url}", Group = "图片",
@@ -139,6 +139,13 @@ public static class ExaminePreviewMapper
 
         return result;
     }
+
+    // 兼容旧接口已填充的主图和缩略图，避免误过滤相册或其他来源的同名文件。
+    private static bool IsDisplayPlaceholder(string? label, string url) =>
+        label is "主图" or "缩略图" && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme is "https" or "http" && uri.Host == "res.cngal.org"
+        && uri.AbsolutePath is "/_content/CnGalWebSite.Shared/images/default/app.png"
+            or "/_content/CnGalWebSite.Shared/images/default/user.png";
 
     private static RecordPreviewItem Relation(string type, string id, string? name)
     {

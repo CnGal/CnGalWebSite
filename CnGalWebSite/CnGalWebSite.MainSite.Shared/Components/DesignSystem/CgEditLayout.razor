@@ -1,8 +1,11 @@
 @using CnGalWebSite.MainSite.Shared.Services.Editing
+@using CnGalWebSite.DataModel.ViewModel.Base
 
 <CascadingValue TValue="IEditSections" Value="Sections!">
     <div class="cg-edit-layout">
-        @Sidebar
+        <CascadingValue TValue="BaseEditModel" Value="Submission!">
+            @Sidebar
+        </CascadingValue>
         <div class="cg-edit-layout__main">
             @if (Sections != null)
             {
@@ -15,6 +18,7 @@
 
 @code {
     [Parameter] public IEditSections? Sections { get; set; }
+    [Parameter] public BaseEditModel? Submission { get; set; }
     [Parameter, EditorRequired] public RenderFragment? Sidebar { get; set; }
     [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
 }

@@ -100,6 +100,22 @@
     color: var(--cg-color-text-muted);
 }
 
+.cg-edit-sidebar__guide,
+.cg-edit-sidebar__video-guide summary {
+    margin-top: var(--cg-spacing-1);
+    color: var(--cg-color-link);
+    cursor: pointer;
+    line-height: 1.8;
+}
+.cg-edit-sidebar__guide {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+}
+.cg-edit-sidebar__guide ::deep .cg-mdi-icon { width: 1em; height: 1em; }
+.cg-edit-sidebar__guide:hover,
+.cg-edit-sidebar__video-guide summary:hover { text-decoration: underline; }
+
 /* ── warning 变体（草稿恢复与只读锁定） ── */
 .cg-edit-sidebar__card--warning {
     background: color-mix(in oklab, var(--cg-color-warning) 6%, var(--cg-color-surface));

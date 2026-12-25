@@ -33,7 +33,9 @@ public sealed class RecordChangeRow
     public string Display(RecordPreviewItem item) => SeparateUrl && item.Url == RecordPresentation.Display(item)
         ? "" : RecordPresentation.Display(item);
     public bool Compact { get; }
-    public int Count { get; }
+    public IReadOnlyList<RecordPreviewItem>? AddedRelations { get; private init; }
+    public int ItemCount => AddedRelations?.Count ?? 1;
+    public int PlaceCount { get; }
     public string Kind => Diff.Change.ToString().ToLowerInvariant();
     public static string Caption(RecordChangeKind change) => change switch
     {
@@ -47,17 +49,42 @@ public sealed class RecordChangeRow
     public static IReadOnlyList<RecordChangeGroup> Groups(RecordDiff diff) =>
         diff.Items.Where(item => item.Changed).GroupBy(item => item.Item.Group).Select(group =>
         {
-            var totals = group.CountBy(item => item.Item.Label).ToDictionary();
+            static string? MergeableRelationTitle(RecordDiffItem item) =>
+                item is { Change: RecordChangeKind.Added, Item.Kind: RecordPreviewKind.Relation, Item.Properties.Count: 0 }
+                    ? RelationTitle(item.Item) : null;
+
+            var totals = group.Where(item => MergeableRelationTitle(item) is null)
+                .CountBy(item => item.Item.Label).ToDictionary();
             var numbers = new Dictionary<string, int>();
             var rows = new List<RecordChangeRow>();
+            List<RecordPreviewItem>? additions = null;
             foreach (var item in group)
             {
+                // 只合并相邻的同类新增关联，保留原顺序、重复项和每个对象的链接。
+                if (MergeableRelationTitle(item) is { } title)
+                {
+                    if (additions is null || RelationTitle(additions[0]) != title)
+                    {
+                        additions = [];
+                        rows.Add(new(item, null) { AddedRelations = additions });
+                    }
+                    additions.Add(item.Item);
+                    continue;
+                }
+
+                additions = null;
                 var label = item.Item.Label;
                 var number = numbers[label] = numbers.GetValueOrDefault(label) + 1;
                 rows.Add(new(item, totals[label] > 1 ? number : null));
             }
             return new RecordChangeGroup(group.Key, rows);
         }).ToList();
+
+    private static string? RelationTitle(RecordPreviewItem item) => item.Value.Split(':', 2)[0] switch
+    {
+        "entry" => "词条", "article" => "文章", "video" => "视频", "tag" => "标签",
+        "periphery" => "周边", "user" => "用户", _ => null
+    };
 
     private RecordChangeRow(RecordDiffItem diff, int? occurrence)
     {
@@ -70,11 +97,7 @@ public sealed class RecordChangeRow
         var labelChanged = modified && before!.Label != after!.Label;
         var title = item.Kind switch
         {
-            RecordPreviewKind.Relation => item.Value.Split(':')[0] switch
-            {
-                "entry" => "词条", "article" => "文章", "video" => "视频", "tag" => "标签",
-                "periphery" => "周边", "user" => "用户", _ => "关联内容"
-            },
+            RecordPreviewKind.Relation => RelationTitle(item) ?? "关联内容",
             RecordPreviewKind.Image when labelChanged => "图片",
             RecordPreviewKind.Audio when labelChanged => "音频",
             _ => item.Label == RecordPresentation.Display(item) ? "" : item.Label
@@ -116,13 +139,15 @@ public sealed class RecordChangeRow
                 || item.Kind == RecordPreviewKind.Image && key == "Note" && labelChanged) continue;
             var old = oldProperties[key].FirstOrDefault();
             var updated = newProperties[key].FirstOrDefault();
+            if (item.Kind == RecordPreviewKind.Image && key == "Priority"
+                && (before is null || after is null) && (updated ?? old)!.Value == "0") continue;
             if (old?.Value == updated?.Value && old?.DisplayValue == updated?.DisplayValue) continue;
             Add((updated ?? old)!.Label, old?.DisplayValue, updated?.DisplayValue);
         }
 
         Compact = modified && item.Kind == RecordPreviewKind.Text && Fields.Count == 0
             && Short(RecordPresentation.Display(before!)) && Short(RecordPresentation.Display(after!));
-        Count = Math.Max(1, count);
+        PlaceCount = Math.Max(1, count);
 
         static bool Short(string value) => value.Length is > 0 and <= 80 && !value.Contains('\n') && !value.Contains('\r');
         RecordHighlights? Highlight(string? old, string? updated) => !modified || old == updated ? null

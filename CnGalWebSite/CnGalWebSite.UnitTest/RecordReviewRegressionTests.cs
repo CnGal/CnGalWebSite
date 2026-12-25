@@ -14,6 +14,7 @@ using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.SDK.MainSite.Models;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
@@ -44,6 +45,156 @@ public class RecordReviewRegressionTests
     public void TearDown() => keeper.Dispose();
 
     private AppDbContext Context() => new(options);
+
+    [Test]
+    public async Task PlayedGameReviewUsesOnlyThePreviousApprovedPublicSubmissionForTheSameRecord()
+    {
+        await using var db = Context();
+        var entry = new Entry { Id = 42, Name = "唯一名称", DisplayName = "游戏名称", BriefIntroduction = "游戏简介" };
+        var game = new PlayedGame { Id = 75, Entry = entry, ApplicationUserId = AuthorId, PlayImpressions = "现在的私人感想" };
+        var other = new PlayedGame { Id = 76, ApplicationUserId = AuthorId };
+        var time = new DateTime(2026, 12, 10, 1, 2, 3);
+        Examine Review(int id, string text, bool? passed = true) => new()
+        {
+            Id = id, ApplicationUserId = AuthorId, Operation = Operation.EditPlayedGameMain,
+            PlayedGame = game, IsPassed = passed, ApplyTime = time.AddDays(-1), PassedTime = passed.HasValue ? time : null,
+            Context = JsonConvert.SerializeObject(new { PlayImpressions = text, ShowPublicly = true })
+        };
+        var first = Review(1, "上次通过");
+        var differentGame = Review(2, "另一条记录");
+        differentGame.PlayedGame = other;
+        var rejected = Review(3, "被驳回", false);
+        var current = Review(4, "本次提交");
+        var later = Review(5, "后来的提交");
+        db.AddRange(first, differentGame, rejected, current, later);
+        await db.SaveChangesAsync();
+        var service = new RealRecordServices(db).Get<ExamineService>();
+        var detail = new ExamineViewModel();
+        Assert.That(await service.GetExamineView(detail, current), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(detail.ObjectName, Is.EqualTo("游戏名称"));
+            Assert.That(detail.ObjectId, Is.EqualTo(75));
+            Assert.That(detail.PlayedGameEntryId, Is.EqualTo(42));
+            Assert.That(detail.BeforeModel.Texts.Single().Informations.First().DisplayValue, Is.EqualTo("上次通过"));
+            Assert.That(detail.AfterModel.Texts.Single().Informations.First().DisplayValue, Is.EqualTo("本次提交"));
+            Assert.That(detail.RawContent, Is.EqualTo(current.Context));
+            Assert.That(JsonConvert.SerializeObject(detail), Does.Not.Contain("现在的私人感想"));
+        });
+        foreach (var record in new[] { first, differentGame, rejected })
+        {
+            var single = new ExamineViewModel();
+            Assert.That(await service.GetExamineView(single, record), Is.True);
+            Assert.That(single.BeforeModel.Texts, Is.Empty);
+            Assert.That(single.AfterModel.Texts, Is.Not.Empty);
+            if (record == differentGame) Assert.That(single.PlayedGameEntryId, Is.Null);
+        }
+    }
+
+    [TestCase(true, true, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, false, false)]
+    [TestCase(true, true, true)]
+    public async Task EditRecordListOnlyNamesGamesVisibleOnTheProfile(bool showGames, bool isPublic, bool hidden)
+    {
+        await using var db = Context();
+        (await db.Users.SingleAsync(u => u.Id == AuthorId)).IsShowGameRecord = showGames;
+        db.Add(new Examine
+        {
+            Id = 99, ApplicationUserId = AuthorId, Operation = Operation.EditPlayedGameMain, IsPassed = true,
+            PlayedGame = new PlayedGame
+            {
+                Id = 75, ApplicationUserId = AuthorId, ShowPublicly = isPublic, IsHidden = hidden,
+                Entry = new Entry { Id = 42, Name = "游戏原名", DisplayName = "游戏标题" }
+            }
+        });
+        await db.SaveChangesAsync();
+
+        var service = new RealRecordServices(db).Get<ExamineService>();
+        var item = (await service.GetExaminesToNormalListAsync(db.Examines.Where(e => e.Id == 99), false)).Single();
+        var visible = showGames && isPublic && !hidden;
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.Type, Is.EqualTo(ExaminedNormalListModelType.PlayedGame));
+            Assert.That(item.RelatedId, Is.EqualTo("75"));
+            Assert.That(item.RelatedName, Is.EqualTo(visible ? "游戏标题" : ""));
+            Assert.That(item.PlayedGameEntryId, Is.EqualTo(visible ? 42 : (int?)null));
+        });
+    }
+
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public async Task PendingPlayedGameOnlyComparesAgainstVisibleImpressions(bool visible, bool hidden)
+    {
+        await using var db = Context();
+        db.Add(new PlayedGame { Id = 75, ApplicationUserId = AuthorId, ShowPublicly = visible, IsHidden = hidden,
+            PlayImpressions = "已有感想", Entry = new Entry { Name = "游戏原名" } });
+        await db.SaveChangesAsync();
+        var detail = new ExamineViewModel();
+        var pending = new Examine { PlayedGameId = 75, ApplicationUserId = AuthorId, Operation = Operation.EditPlayedGameMain,
+            Context = """{"PlayImpressions":"待审感想","ShowPublicly":true}""" };
+        Assert.That(await new RealRecordServices(db).Get<ExamineService>().GetExamineView(detail, pending), Is.True);
+        Assert.That(detail.ObjectName, Is.EqualTo("游戏原名"));
+        Assert.That(detail.AfterModel.Texts.Single().Informations.First().DisplayValue, Is.EqualTo("待审感想"));
+        Assert.That(detail.BeforeModel.Texts.Count, Is.EqualTo(visible && !hidden ? 1 : 0));
+        if (!visible || hidden) Assert.That(JsonConvert.SerializeObject(detail), Does.Not.Contain("已有感想"));
+    }
+
+    [TestCase(true, true, false, false)]
+    [TestCase(false, true, false, false)]
+    [TestCase(true, false, false, false)]
+    [TestCase(true, true, true, false)]
+    [TestCase(true, true, false, true)]
+    public async Task PlayedGameExamineDetailRespectsVisibilityAndHiddenEntry(
+        bool showGames, bool isPublic, bool gameHidden, bool entryHidden)
+    {
+        await using var db = Context();
+        var author = await db.Users.SingleAsync(u => u.Id == AuthorId);
+        author.IsShowGameRecord = showGames;
+        var viewer = new ApplicationUser { Id = "other-viewer", UserName = "other-viewer" };
+        var reviewer = new ApplicationUser { Id = "reviewer", UserName = "reviewer" };
+        db.Users.AddRange(viewer, reviewer);
+        db.Add(new Examine
+        {
+            Id = 199, ApplicationUserId = AuthorId, Operation = Operation.EditPlayedGameMain, IsPassed = true,
+            Context = """{"PlayImpressions":"我的游玩感想","ShowPublicly":true}""",
+            PlayedGame = new PlayedGame
+            {
+                Id = 75, ApplicationUserId = AuthorId, ShowPublicly = isPublic, IsHidden = gameHidden,
+                Entry = new Entry { Id = 42, Name = "隐藏或公开词条", DisplayName = "词条标题", IsHidden = entryHidden }
+            }
+        });
+        await db.SaveChangesAsync();
+
+        var publiclyVisible = showGames && isPublic && !gameHidden && !entryHidden;
+        var anonymous = await ApprovalServices(db, null, isAdmin: false).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+        var other = await ApprovalServices(db, viewer, isAdmin: false).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+        var self = await ApprovalServices(db, author, isAdmin: false).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+        var admin = await ApprovalServices(db, reviewer, isAdmin: true).Get<ExaminesAPIController>().GetExamineViewAsync(199);
+
+        Assert.Multiple(() =>
+        {
+            if (publiclyVisible)
+            {
+                Assert.That(anonymous.Value?.PlayedGameEntryId, Is.EqualTo(42));
+                Assert.That(other.Value?.PlayedGameEntryId, Is.EqualTo(42));
+            }
+            else
+            {
+                Assert.That(anonymous.Result, Is.InstanceOf<NotFoundResult>());
+                Assert.That(other.Result, Is.InstanceOf<NotFoundResult>());
+            }
+
+            Assert.That(self.Value, Is.Not.Null);
+            Assert.That(self.Value!.PlayedGameEntryId, Is.EqualTo(entryHidden ? (int?)null : 42));
+            Assert.That(self.Value.ObjectName, Is.EqualTo(entryHidden ? "游玩记录" : "词条标题"));
+
+            Assert.That(admin.Value, Is.Not.Null);
+            Assert.That(admin.Value!.PlayedGameEntryId, Is.EqualTo(42));
+            Assert.That(admin.Value.ObjectName, Is.EqualTo("词条标题"));
+        });
+    }
 
     private sealed class NoCaseDb(DbContextOptions<AppDbContext> options) : AppDbContext(options)
     {
@@ -143,6 +294,44 @@ public class RecordReviewRegressionTests
         else if (transferTarget) relation.ToPeripheryNavigation = root;
         else relation.FromPeripheryNavigation = root;
         Assert.That(async () => await db.SaveChangesAsync(), Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task HistoryKeepsEmptyPictureSlotsUntilTheFirstUpload()
+    {
+        await using var db = Context();
+        var entry = new Entry { Name = "picture-history", Type = EntryType.Game };
+        db.Entries.Add(entry);
+        await db.SaveChangesAsync();
+        var upload = Record(entry, Operation.EstablishMain, new ExamineMain
+        {
+            Items =
+            [
+                new() { Key = "Name", Value = entry.Name },
+                new() { Key = "MainPicture", Value = "https://image.cngal.org/cover.png" },
+                new() { Key = "Thumbnail", Value = "https://image.cngal.org/avatar.png" }
+            ]
+        }, 0);
+        db.Examines.Add(upload);
+        await db.SaveChangesAsync();
+
+        var overrides = new Dictionary<Type, object>();
+        var services = new RealRecordServices(db, overrides);
+        overrides[typeof(IAppHelper)] = services.Get<AppHelper>();
+        var ordinary = await services.Get<EntryService>().GetEntryIndexViewModelAsync(entry);
+        var history = services.Get<RecordHistoryService>();
+        var comparison = await history.CompareAsync<EntryIndexViewModel>(upload, 0);
+        var frame = (await history.GetFrameAsync(upload))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(ordinary.MainPicture, Does.EndWith("/default/app.png"));
+            Assert.That(ordinary.Thumbnail, Does.EndWith("/default/user.png"));
+            Assert.That(comparison.Before.MainPicture, Is.Null.Or.Empty);
+            Assert.That(comparison.Before.Thumbnail, Is.Null.Or.Empty);
+            Assert.That(frame.Before.Pictures, Is.Empty);
+            Assert.That(frame.After.Pictures.Select(p => p.Url),
+                Is.EquivalentTo(new[] { "https://image.cngal.org/cover.png", "https://image.cngal.org/avatar.png" }));
+        });
     }
 
     [TestCase(false, 2, true)]
@@ -557,14 +746,16 @@ public class RecordReviewRegressionTests
         Assert.That(await db.Entries.Where(e => e.Id == entryId).Select(e => e.Booking.LotteryId).SingleAsync(), Is.EqualTo(expectedId));
     }
 
-    private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser actor)
+    private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser? actor, bool isAdmin = true)
     {
         var helper = DispatchProxy.Create<IAppHelper, ReviewApprovalProxy>();
         ((ReviewApprovalProxy)helper).Actor = actor;
+        var users = DispatchProxy.Create<IUserService, ReviewApprovalProxy>();
+        ((ReviewApprovalProxy)users).IsAdmin = isAdmin;
         return new(db, new Dictionary<Type, object>
         {
             [typeof(IAppHelper)] = helper,
-            [typeof(IUserService)] = DispatchProxy.Create<IUserService, ReviewApprovalProxy>(),
+            [typeof(IUserService)] = users,
             [typeof(IRankService)] = DispatchProxy.Create<IRankService, ReviewApprovalProxy>()
         });
     }
@@ -572,12 +763,15 @@ public class RecordReviewRegressionTests
 
 public class ReviewApprovalProxy : DispatchProxy
 {
-    public ApplicationUser Actor { get; set; } = null!;
+    public ApplicationUser? Actor { get; set; }
+    public bool IsAdmin { get; set; } = true;
     protected override object? Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
     {
         "GetAPICurrentUserAsync" => Task.FromResult(Actor),
         "IsEntryLockedAsync" => Task.FromResult(false),
-        "CheckCurrentUserRole" => true,
+        "CheckCurrentUserRole" => IsAdmin,
+        "GetImagePath" => args![0] as string ?? "",
+        "GetJsonStringView" => args![0] as string ?? "",
         "UpdateUserIntegral" or "UpdateUserRanks" => Task.CompletedTask,
         _ => throw new InvalidOperationException("Unexpected approval dependency: " + method.Name)
     };

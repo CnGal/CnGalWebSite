@@ -75,11 +75,10 @@ public sealed class EntryCommandService(
             var groupsTask = GetFromJsonAsync<List<string>>("api/entries/GetAllEntries/2", cancellationToken);
             var staffsTask = GetFromJsonAsync<List<string>>("api/entries/GetAllEntries/3", cancellationToken);
             var articlesTask = GetFromJsonAsync<List<string>>("api/articles/GetAllArticles", cancellationToken);
-            var tagsTask = GetFromJsonAsync<List<string>>("api/tags/GetAllTags", cancellationToken);
             var videosTask = GetFromJsonAsync<List<string>>("api/videos/GetNames", cancellationToken);
             var lotteriesTask = GetFromJsonAsync<List<string>>("api/lotteries/GetNames", cancellationToken);
 
-            await Task.WhenAll(gamesTask, rolesTask, groupsTask, staffsTask, articlesTask, tagsTask, videosTask, lotteriesTask);
+            await Task.WhenAll(gamesTask, rolesTask, groupsTask, staffsTask, articlesTask, videosTask, lotteriesTask);
 
             var model = new EntryEditMetaOptions
             {
@@ -88,7 +87,6 @@ public sealed class EntryCommandService(
                 EntryGroupItems = groupsTask.Result ?? [],
                 EntryStaffItems = staffsTask.Result ?? [],
                 ArticleItems = articlesTask.Result ?? [],
-                TagItems = tagsTask.Result ?? [],
                 VideoItems = videosTask.Result ?? [],
                 LotteryItems = lotteriesTask.Result ?? []
             };

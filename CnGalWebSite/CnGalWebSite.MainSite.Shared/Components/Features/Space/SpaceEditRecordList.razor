@@ -234,7 +234,7 @@ else
     private string? GetObjectUrl(ExaminedNormalListModel record)
     {
         long.TryParse(record.RelatedId, out var id);
-        return RecordPresentation.ObjectUrl(record.Type, id, UserId);
+        return RecordPresentation.ObjectUrl(record.Type, id, UserId, record.PlayedGameEntryId);
     }
 
     private static string GetTypeBadgeClass(ExaminedNormalListModelType type) => type switch

@@ -24,6 +24,85 @@ public class SectionEditBrowserTests
         return page;
     }
 
+    [Test]
+    public async Task CreationNoteSurvivesDraftRecoveryAndIsSentWithTheEntry()
+    {
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new("http://127.0.0.1:5361") };
+        Assert.That(await http.GetStringAsync("/__fixture"), Does.Contain("cngal-examine-local"));
+        await http.PostAsJsonAsync("/__reset", new { });
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 375, 900);
+        const string create = "http://127.0.0.1:5168/entries/create";
+        await page.GotoAsync(create);
+        var sidebar = page.Locator("cg-edit-nav");
+        var guide = sidebar.GetByRole(AriaRole.Link, new() { Name = "词条编辑规范" });
+        await Expect(guide).ToHaveAttributeAsync("href", "/articles/index/2");
+        await Expect(guide).ToHaveAttributeAsync("target", "_blank");
+        var note = sidebar.GetByRole(AriaRole.Textbox, new() { Name = "本次提交说明", Exact = true });
+        await Expect(note).ToBeEnabledAsync();
+        const string description = "根据官网创建词条\n补充发行信息";
+        await note.FillAsync(description);
+        await sidebar.GetByRole(AriaRole.Button, new() { Name = "取消", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("http://127.0.0.1:5168/");
+        await page.GotoAsync(create);
+        await Expect(note).ToHaveValueAsync(description);
+        var title = page.Locator("#section-main input:not([type=file],[type=checkbox],[type=hidden])").First;
+        await title.FillAsync("新建测试词条");
+        await sidebar.GetByRole(AriaRole.Button, new() { Name = "提交审核", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("**/entries/index/42");
+        var writes = await http.GetFromJsonAsync<JsonElement[]>("/__section_writes");
+        var creation = writes!.Single();
+        Assert.That(creation.GetProperty("path").GetString(), Is.EqualTo("/api/entries/establishentry"));
+        Assert.That(creation.GetProperty("body").GetProperty("note").GetString(), Is.EqualTo(description));
+    }
+
+    [Test]
+    public async Task HistoricalTagOutsideTheCurrentTypeDoesNotBlockSubmission()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 375, 900);
+        await page.GotoAsync(Url + "?reEditId=1006");
+        var tags = page.Locator("#section-tags");
+        await Expect(tags.GetByPlaceholder("输入标签名称")).ToHaveValueAsync("短发");
+        await Expect(tags).ToContainTextAsync("可以保留或移除");
+        await Expect(tags.GetByRole(AriaRole.Status)).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Button, new() { Name = "提交审核", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("**/entries/index/42");
+    }
+
+    [Test]
+    public async Task TagChoicesFollowEntryTypeAndKeepInputUntilCorrected()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 1440, 900);
+        await page.GotoAsync(Url);
+        var tags = page.Locator("#section-tags");
+        var tree = tags.GetByRole(AriaRole.Tree);
+        var input = tags.GetByPlaceholder("输入标签名称");
+        await Expect(tree).ToHaveTextAsync("题材");
+        await tree.GetByText("题材").ClickAsync();
+        await tree.GetByText("校园题材").ClickAsync();
+        await Expect(input).ToHaveValueAsync("校园题材");
+        await page.Locator("#section-main").GetByRole(AriaRole.Button, new() { Name = "角色", Exact = true }).ClickAsync();
+        await Expect(tree).ToHaveTextAsync("短发");
+        await Expect(input).ToHaveValueAsync("校园题材");
+        await Expect(tags.GetByRole(AriaRole.Status)).ToContainTextAsync("校园题材");
+        await page.GetByRole(AriaRole.Button, new() { Name = "提交审核", Exact = true }).ClickAsync();
+        await Expect(page.Locator(".cg-toast-container")).ToContainTextAsync("标签校验失败");
+        await input.FillAsync("");
+        await Expect(tags.GetByRole(AriaRole.Option)).ToHaveTextAsync(new[] { "短发" });
+        await input.FillAsync("校园题材");
+        await input.BlurAsync();
+        await Expect(input).ToHaveValueAsync("");
+        await input.ClickAsync();
+        await tags.GetByRole(AriaRole.Option).ClickAsync();
+        await Expect(input).ToHaveValueAsync("短发");
+        await Expect(tags.GetByRole(AriaRole.Status)).ToHaveCountAsync(0);
+    }
+
     [TestCase(320, 640, "light")]
     [TestCase(768, 1024, "dark")]
     [TestCase(1024, 768, "light")]
@@ -41,6 +120,7 @@ public class SectionEditBrowserTests
         var note = sidebar.GetByRole(AriaRole.Textbox, new() { Name = "本次提交说明", Exact = true });
         await Expect(note).ToHaveValueAsync("");
         await Expect(page.GetByRole(AriaRole.Textbox, new() { Name = "本次提交说明" })).ToHaveCountAsync(1);
+        await Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "词条编辑规范" })).ToHaveAttributeAsync("href", "/articles/index/2");
         await Expect(sidebar.GetByRole(AriaRole.Button, new() { Name = "提交审核" })).ToBeVisibleAsync();
         var bounds = (await sidebar.BoundingBoxAsync())!;
         var firstSection = (await page.Locator("#section-main").BoundingBoxAsync())!;

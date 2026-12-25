@@ -8,6 +8,7 @@ using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.APIServer.Application.Helper;
 using CnGalWebSite.APIServer.Application.Perfections;
 using CnGalWebSite.APIServer.Application.Ranks;
+using CnGalWebSite.APIServer.Application.Tags;
 using CnGalWebSite.APIServer.Application.Users;
 using CnGalWebSite.APIServer.Application.Videos;
 using CnGalWebSite.APIServer.DataReositories;
@@ -22,6 +23,7 @@ using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Entries;
 using CnGalWebSite.DataModel.ViewModel.Ranks;
 using CnGalWebSite.DataModel.ViewModel.Search;
+using CnGalWebSite.DataModel.ViewModel.Tags;
 using CnGalWebSite.Extensions;
 using CnGalWebSite.Helper.Extensions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -430,19 +432,25 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return validation;
             }
+            var names = model.Tags.Select(t => t.DisplayName).Distinct().ToArray();
+            var query = _tagRepository.GetAll().AsNoTracking();
+            var byName = await query.Where(t => names.Contains(t.Name)).ToDictionaryAsync(t => t.Name);
             var tags = new List<Tag>();
-            var tagNames = model.Tags.Select(tag => tag.DisplayName).Distinct();
-            foreach (var item in tagNames)
+            var seen = new HashSet<int>();
+            foreach (var name in names)
             {
-                var infor = await _tagRepository.GetAll().Where(s => s.Name == item).FirstOrDefaultAsync();
-                if (infor == null)
-                {
-                    return new Result { Successful = false, Error = "标签 " + item + " 不存在" };
-                }
-                else
-                {
-                    tags.Add(infor);
-                }
+                // 数据库的名称比较可能忽略大小写等差异。
+                var tag = byName.GetValueOrDefault(name) ?? await query.FirstOrDefaultAsync(t => t.Name == name);
+                if (tag == null) return new Result { Error = $"标签 {name} 不存在" };
+                if (seen.Add(tag.Id)) tags.Add(tag);
+            }
+            var added = tags.ExceptBy(newEntry.Tags.Select(t => t.Id), t => t.Id).ToList();
+            if (added.Count > 0)
+            {
+                var options = new EntryTagOptions(await TagTreeQuery.ReadAsync(query), newEntry.Type);
+                var invalid = options.Unavailable(added.Select(t => t.Name));
+                if (invalid.Length > 0)
+                    return new Result { Error = $"{newEntry.Type.GetDisplayName()}词条不能添加标签「{string.Join("」、「", invalid)}」，请选择对应类型的标签。" };
             }
             _entryService.SetDataFromEditTagsViewModel(newEntry, model, tags);
             return null;
@@ -634,28 +642,9 @@ namespace CnGalWebSite.APIServer.Controllers
                     }
                 }
 
-                //判断关联是否存在
-                var tags = new List<Tag>();
-
-                validation = await EntryEditNames.PrepareAsync(model.Tags, _tagRepository.GetAll().Select(t => t.Name));
-                if (!validation.Successful)
-                {
-                    return validation;
-                }
-                var tagNames = model.Tags.Tags.Select(tag => tag.DisplayName).Distinct();
-
-                foreach (var item in tagNames)
-                {
-                    var infor = await _tagRepository.GetAll().Where(s => s.Name == item).FirstOrDefaultAsync();
-                    if (infor == null)
-                    {
-                        return new Result { Successful = false, Error = "标签 " + item + " 不存在" };
-                    }
-                    else
-                    {
-                        tags.Add(infor);
-                    }
-                }
+                var newEntry = new Entry { Type = model.Main.Type };
+                var tagError = await PrepareTags(newEntry, model.Tags);
+                if (tagError != null) return tagError;
 
                 await PrepareRelevancesAsync(model.Relevances);
 
@@ -709,13 +698,11 @@ namespace CnGalWebSite.APIServer.Controllers
                     return new Result { Successful = false, Error = "预约关联抽奖不存在" };
                 }
 
-                var newEntry = new Entry();
                 await _entryService.SetDataFromEditAddInforViewModelAsync(newEntry, model.AddInfor, lotteryId.Value);
                 _entryService.SetDataFromEditImagesViewModel(newEntry, model.Images);
                 _entryService.SetDataFromEditMainPageViewModel(newEntry, model.MainPage);
                 _entryService.SetDataFromEditMainViewModel(newEntry, model.Main);
                 _entryService.SetDataFromEditRelevancesViewModel(newEntry, model.Relevances, entries, articles, videos);
-                _entryService.SetDataFromEditTagsViewModel(newEntry, model.Tags, tags);
                 _entryService.SetDataFromEditAudioViewModel(newEntry, model.Audio);
                 _entryService.SetDataFromEditWebsiteViewModel(newEntry, model.Website);
 

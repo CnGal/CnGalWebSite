@@ -173,18 +173,34 @@ public sealed class RecordHistoryService(AppDbContext db, IEntryService entries,
             "entry" => await BuildAsync(new Entry(), records, ids, entries.UpdateEntryDataAsync, ProjectEntryAsync, value => value.MainPage),
             "article" => await BuildAsync(new Article(), records, ids, articles.UpdateArticleData,
                 value => Task.FromResult(articles.GetArticleViewModelAsync(value)), value => value.MainPage),
-            "tag" => await BuildAsync(new Tag(), records, ids, tags.UpdateTagDataAsync, tags.GetTagViewModel, _ => null),
+            "tag" => await BuildAsync(new Tag(), records, ids, tags.UpdateTagDataAsync, ProjectTagAsync, _ => null),
             "periphery" => await BuildAsync(new Periphery(), records, ids, peripheries.UpdatePeripheryDataAsync,
                 value => Task.FromResult(peripheries.GetPeripheryViewModel(value)), _ => null),
-            _ => await BuildAsync(new Video(), records, ids, videos.UpdateData,
-                value => Task.FromResult(videos.GetViewModel(value)), value => value.MainPage)
+            _ => await BuildAsync(new Video(), records, ids, videos.UpdateData, ProjectVideoAsync, value => value.MainPage)
         };
         timelines.Add(cacheKey, timeline);
         return timeline;
 
+        // 详情页会给空图片补占位图。历史快照只保留有原始数据的图片，沿用详情页解析后的地址。
+        async Task<TagIndexViewModel> ProjectTagAsync(Tag value)
+        {
+            var view = await tags.GetTagViewModel(value);
+            if (string.IsNullOrWhiteSpace(value.MainPicture)) view.MainPicture = string.Empty;
+            return view;
+        }
+
+        Task<VideoViewModel> ProjectVideoAsync(Video value)
+        {
+            var view = videos.GetViewModel(value);
+            if (string.IsNullOrWhiteSpace(value.MainPicture)) view.MainPicture = string.Empty;
+            return Task.FromResult(view);
+        }
+
         async Task<EntryIndexViewModel> ProjectEntryAsync(Entry value)
         {
             var view = await entries.GetEntryIndexViewModelAsync(value, includeLiveData: false);
+            if (string.IsNullOrWhiteSpace(value.MainPicture)) view.MainPicture = string.Empty;
+            if (string.IsNullOrWhiteSpace(value.Thumbnail)) view.Thumbnail = string.Empty;
             view.AllInformation = value.Information?.ToList() ?? [];
             if (value.Booking is { } booking)
             {

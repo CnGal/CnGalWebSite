@@ -71,6 +71,10 @@ public class ExamineBrowserTests
         await objectLink.ClickAsync(new() { Trial = true });
         await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 #13 · 编辑词条主要信息" }))
             .ToHaveAttributeAsync("href", "/home/editrecord?ContrastId=13&Mode=record");
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "夏日回响", Exact = true }))
+            .ToHaveAttributeAsync("href", "/entries/index/42");
+        await Expect(list.GetByRole(AriaRole.Link, new() { Name = "查看编辑记录 #10 · 编辑游玩记录" }))
+            .ToHaveAttributeAsync("href", "/examine?Id=10");
         await Expect(list.GetByText("待审核", new() { Exact = true })).ToHaveCountAsync(0);
         await _page.GetByRole(AriaRole.Combobox, new() { Name = "编辑记录排序" }).ClickAsync();
         await _page.GetByRole(AriaRole.Option, new() { Name = "处理时间升序", Exact = true }).ClickAsync();
@@ -203,12 +207,56 @@ public class ExamineBrowserTests
         }
     }
 
+    [TestCase(375)]
+    [TestCase(1440)]
+    public async Task FirstUploadShowsOnlyTheNewPicturesAtTheirOwnAspectRatio(int width)
+    {
+        await _page.SetViewportSizeAsync(width, 950);
+        await _page.GotoAsync(Site + "/examine?Id=916");
+        var group = _page.Locator("[data-diff-group]").Filter(new() { HasText = "缩略图" });
+        await Expect(group.Locator("[data-kind=added]")).ToHaveCountAsync(3);
+        await Expect(group.Locator("[data-headings], .row-pair, img[src*='/images/default/']")).ToHaveCountAsync(0);
+        await Expect(group).Not.ToContainTextAsync("文件地址");
+        await Expect(group).Not.ToContainTextAsync("优先级");
+        var pictures = group.Locator(".record-value__picture");
+        await Expect(pictures).ToHaveCountAsync(3);
+        foreach (var picture in await pictures.AllAsync())
+        {
+            await picture.ScrollIntoViewIfNeededAsync();
+            var img = picture.Locator(".record-image img");
+            await img.EvaluateAsync("img => img.decode()");
+            await Expect(img).ToBeVisibleAsync();
+            var size = await img.EvaluateAsync<int[]>("img => [img.naturalWidth, img.naturalHeight]");
+            await Expect(picture.Locator("figcaption")).ToHaveTextAsync($"{size[0]} × {size[1]} 像素");
+            var frame = (await picture.Locator(".cg-image-gallery__preview-slide").BoundingBoxAsync())!;
+            var preview = (await img.BoundingBoxAsync())!;
+            var zoom = (await picture.GetByRole(AriaRole.Button, new() { Name = "全屏查看" }).BoundingBoxAsync())!;
+            Assert.Multiple(() =>
+            {
+                Assert.That(zoom.Y, Is.GreaterThanOrEqualTo(frame.Y + frame.Height));
+                Assert.That(frame.Width, Is.EqualTo(preview.Width + 2).Within(1));
+                Assert.That(frame.Height, Is.EqualTo(preview.Height + 2).Within(1));
+                Assert.That(preview.Width, Is.EqualTo(preview.Height * size[0] / size[1]).Within(1));
+                Assert.That(preview.Width, Is.LessThanOrEqualTo(size[0]));
+                Assert.That(preview.Height, Is.LessThanOrEqualTo(300));
+                if (size[0] == 96) Assert.That(preview.Width, Is.EqualTo(96));
+            });
+        }
+        await NoOverflow();
+        await pictures.First.GetByRole(AriaRole.Button, new() { Name = "全屏查看" }).ClickAsync();
+        await Expect(pictures.First.Locator("dialog")).ToBeVisibleAsync();
+        await _page.Keyboard.PressAsync("Escape");
+        await Expect(pictures.First.Locator("dialog")).ToBeHiddenAsync();
+    }
+
     [Test]
     public async Task PendingDependencyPermissionsAndFailedImages()
     {
         await _page.GotoAsync(Site + "/examine?Id=104");
         await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true })).ToBeDisabledAsync();
-        await Expect(_page.GetByRole(AriaRole.Link, new() { Name = "查看前置审核 #101 →" })).ToBeVisibleAsync();
+        var dependency = _page.Locator(".record-meta").GetByRole(AriaRole.Link, new() { Name = "查看前置审核 #101", Exact = true });
+        await Expect(dependency).ToBeVisibleAsync();
+        await Expect(dependency).ToHaveAttributeAsync("href", "/examine?Id=101");
         await _page.GotoAsync(Site + "/examine?Id=105");
         await Expect(_page.Locator(".examine-detail-panel")).ToBeVisibleAsync();
         await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true })).ToHaveCountAsync(0);
@@ -218,6 +266,7 @@ public class ExamineBrowserTests
         await Expect(_page.Locator(".record-object .record-image__fallback")).ToBeVisibleAsync();
         await _page.Locator(".record-comparison").ScrollIntoViewIfNeededAsync();
         await Expect(_page.Locator(".record-comparison .record-image__fallback")).ToBeVisibleAsync();
+        await Expect(_page.Locator(".record-value__picture figcaption")).ToBeEmptyAsync();
         await _page.GotoAsync(Site + "/examine?Id=111");
         await Expect(_page.Locator(".record-notes__empty")).ToHaveCountAsync(1);
         await Expect(_page.Locator(".record-comparison__empty")).ToBeVisibleAsync();
@@ -450,6 +499,55 @@ public class ExamineBrowserTests
         }
     }
 
+    [TestCase(360, "dark")]
+    [TestCase(1440, "light")]
+    public async Task AddedTagsShareOneNavigationStopAndKeepTheirLinksAndCounts(int width, string theme)
+    {
+        await _context.AddCookiesAsync([new() { Name = "cg-theme", Value = theme, Url = Site }]);
+        await _page.SetViewportSizeAsync(width, 950);
+        await _page.GotoAsync(Site + "/examine?Id=917");
+        var root = _page.Locator(".record-comparison");
+        var added = root.Locator("[data-kind=added]");
+        var count = root.Locator("[data-group-count]");
+        await Expect(root.Locator("[data-filter=added]")).ToHaveTextAsync("新增 7 项");
+        await Expect(count).ToHaveTextAsync("7 项");
+        await Expect(added).ToHaveCountAsync(1);
+        await Expect(added.Locator("header strong")).ToHaveTextAsync("标签");
+        var tags = added.GetByRole(AriaRole.Link);
+        await Expect(tags).ToHaveCountAsync(7);
+        await Expect(tags.First).ToHaveTextAsync("视觉小说（VNG）");
+        await Expect(tags.Last).ToHaveTextAsync("红颜知己");
+        for (var i = 0; i < 7; i++)
+            await Expect(tags.Nth(i)).ToHaveAttributeAsync("href", $"/tags/index/{i + 1}");
+        await Expect(root.Locator("output")).ToHaveTextAsync("1 处");
+        await NoOverflow();
+        Assert.That(await tags.EvaluateAllAsync<bool>("""
+            links => {
+                const dock = document.querySelector('.floating-action-toolbar').getBoundingClientRect();
+                return links.every(link => link.getBoundingClientRect().right <= dock.left);
+            }
+            """), Is.True, "The floating toolbar should never cover a tag link");
+        await root.ScreenshotAsync(new() { Path = Path.Combine(OutputDirectory(), $"added-tags-{width}.png") });
+
+        await _page.GotoAsync(Site + "/examine?Id=116");
+        await Expect(root.Locator("[data-filter='']")).ToContainTextAsync("全部 8");
+        await Expect(count).ToHaveTextAsync("8 项");
+        await Expect(root.Locator("output")).ToHaveTextAsync("2 处");
+        await root.Locator("[data-filter=added]").ClickAsync();
+        await Expect(count).ToHaveTextAsync("7 项");
+        await Expect(root.Locator("output")).ToHaveTextAsync("1 处");
+        await root.Locator("[data-step='1']").ClickAsync();
+        await Expect(added).ToHaveAttributeAsync("data-diff-current", "");
+        await Expect(root.Locator("[data-step='1']")).ToBeDisabledAsync();
+        await root.Locator("[data-filter=removed]").ClickAsync();
+        await Expect(count).ToHaveTextAsync("1 项");
+        await Expect(added).ToBeHiddenAsync();
+        await Expect(root.Locator("[data-kind=removed]")).ToContainTextAsync("旧标签");
+        await root.Locator("[data-filter='']").ClickAsync();
+        await Expect(count).ToHaveTextAsync("8 项");
+        await NoOverflow();
+    }
+
     [TestCase(360)]
     [TestCase(1440)]
     public async Task ComparisonToolsPreserveContext(int width)
@@ -507,6 +605,7 @@ public class ExamineBrowserTests
         await Expect(groupSelect).ToHaveTextAsync("全部分组");
         var gallery = root.Locator("cg-image-gallery").First;
         await Expect(root.GetByText("打开原图", new() { Exact = false })).ToHaveCountAsync(0);
+        await Expect(gallery.Locator(".record-image img")).ToBeVisibleAsync();
         await gallery.Locator(".cg-image-gallery__preview-slide").ClickAsync();
         await Expect(gallery.Locator("[data-cg-image-gallery-fullscreen]")).ToBeVisibleAsync();
         await _page.Keyboard.PressAsync("Escape");
@@ -528,6 +627,39 @@ public class ExamineBrowserTests
         await Expect(root.Locator("[data-filter=modified]")).ToHaveAttributeAsync("aria-pressed", "true");
         await Expect(root.Locator("[data-diff-group][open]")).ToHaveCountAsync(2);
         await NoOverflow();
+    }
+
+    [Test]
+    public async Task PlayedGameReviewLinksTheGameAndShowsTheSubmittedImpressionsEvenWithAnOldApi()
+    {
+        foreach (var id in new[] { 118, 119, 120 })
+        {
+            await _page.GotoAsync(Site + "/examine?Id=" + id);
+            var summary = _page.Locator(".record-object");
+            await Expect(summary.Locator("h2")).ToHaveTextAsync("夏日回响");
+            await Expect(summary.GetByRole(AriaRole.Link, new() { Name = "查看游戏词条" }))
+                .ToHaveAttributeAsync("href", "/entries/index/42");
+            var root = _page.Locator(".record-comparison");
+            await Expect(root).ToContainTextAsync("终于通关了，很喜欢结局。");
+            await Expect(root).Not.ToContainTextAsync("无变化");
+            await Expect(root).Not.ToContainTextAsync("关联内容");
+            await Expect(root).Not.ToContainTextAsync("夏日回响");
+            if (id == 119)
+            {
+                await Expect(root.Locator("[data-headings]")).ToBeVisibleAsync();
+                await _page.SetViewportSizeAsync(375, 850);
+                var sides = root.Locator(".row-side");
+                await Expect(sides.First.GetByText("上次通过内容")).ToBeVisibleAsync();
+                await Expect(sides.First).ToContainTextAsync("还没通关。");
+                await Expect(sides.Last.GetByText("本次通过内容")).ToBeVisibleAsync();
+                await Expect(sides.Last).ToContainTextAsync("终于通关了，很喜欢结局。");
+            }
+            else
+            {
+                await Expect(root).ToContainTextAsync("提交内容");
+                await Expect(root.Locator("[data-diff-bar]")).ToHaveCountAsync(0);
+            }
+        }
     }
 
     [Test]

@@ -191,6 +191,18 @@ namespace CnGalWebSite.APIServer.Controllers
 
             model.IsAdmin = await _editRecordService.CheckUserExaminePermission(examine, user);
 
+            if (examine.Operation == Operation.EditPlayedGameMain && !model.IsAdmin && user?.Id != examine.ApplicationUserId)
+            {
+                var visible = examine.ApplicationUser?.IsShowGameRecord == true
+                    && await _playedGameRepository.GetAll().AsNoTracking()
+                        .AnyAsync(g => g.Id == examine.PlayedGameId && g.ApplicationUserId == examine.ApplicationUserId
+                            && g.ShowPublicly && !g.IsHidden && g.Entry != null && !g.Entry.IsHidden);
+                if (!visible)
+                {
+                    return NotFound();
+                }
+            }
+
             if (await _examineService.GetExamineView(model, examine) == false)
             {
                 return NotFound();

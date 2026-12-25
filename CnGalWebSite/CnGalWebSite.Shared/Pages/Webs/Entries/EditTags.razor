@@ -40,7 +40,7 @@ else
         }
 
         <CnGalWebSite.Components.Containers.MasaTitleContainer @key="Model" Title="@($"编辑 {Model.Name}（Id:{Model.Id}）")"  Icon="@IconType.Entry.ToIconString()" Outline>
-            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.TagsCard Model="Model"  TagItems="TagItems" Class="mb-4" />
+            <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Entries.TagsCard Model="Model" EntryType="Model.Type" TagTree="TagTree" Class="mb-4" />
             <CnGalWebSite.Shared.MasaComponent.Shared.Editors.Buttons.SubmitButton OnSubmit="OnSubmit" Model="Model" />
         </CnGalWebSite.Components.Containers.MasaTitleContainer>
 
@@ -54,7 +54,7 @@ else
     public EditEntryTagViewModel Model { get; set; } = new EditEntryTagViewModel();
 
     private bool isReady = false;
-    private List<string> TagItems { get; set; } = new List<string>();
+    private List<TagTreeModel> TagTree { get; set; } = [];
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
@@ -69,7 +69,7 @@ else
                 //获取词条信息
                 Model = await _httpService.GetAsync<EditEntryTagViewModel>("api/entries/edittags/" + Id);
                 //获取所有标签
-                TagItems = await _httpService.GetAsync<List<string>>("api/tags/GetAllTags");
+                TagTree = TagTreeModel.FromFlat(await _httpService.GetAsync<List<TagTreeModel>>("api/tags/GetTagsTreeView?flat=true") ?? []);
 
                 isReady = true;
                 StateHasChanged();
