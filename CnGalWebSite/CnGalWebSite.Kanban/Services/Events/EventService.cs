@@ -1,4 +1,3 @@
-﻿using Blazored.LocalStorage;
 using CnGalWebSite.DataModel.Helper;
 using CnGalWebSite.Kanban.Models;
 using CnGalWebSite.Kanban.Services.Configs;
@@ -16,7 +15,7 @@ namespace CnGalWebSite.Kanban.Services.Events
 {
     public class EventService : IEventService, IDisposable
     {
-        private readonly ILocalStorageService _localStorageService;
+        private readonly KanbanStorage _localStorageService;
         private readonly IRemoteConfigService _remoteConfigService;
         private readonly IDialogBoxService _dialogBoxService;
         private readonly ILogger<EventService> _logger;
@@ -36,7 +35,7 @@ namespace CnGalWebSite.Kanban.Services.Events
             }
         }
 
-        public EventService(ILocalStorageService localStorageService, IRemoteConfigService remoteConfigService, IDialogBoxService dialogBoxService, ILogger<EventService> logger, NavigationManager navigationManager, IJSRuntime jSRuntime)
+        public EventService(KanbanStorage localStorageService, IRemoteConfigService remoteConfigService, IDialogBoxService dialogBoxService, ILogger<EventService> logger, NavigationManager navigationManager, IJSRuntime jSRuntime)
         {
             _localStorageService = localStorageService;
             _remoteConfigService = remoteConfigService;
@@ -51,13 +50,8 @@ namespace CnGalWebSite.Kanban.Services.Events
         {
             try
             {
-                var localData = await _localStorageService.GetItemAsync<EventGroupModel>(_localKey);
-                if (localData == null)
-                {
-                    localData = new EventGroupModel();
-                }
-
                 _eventGroupModel = await _remoteConfigService.GetEventGroupAsync();
+                var localData = await _localStorageService.GetItemAsync<EventGroupModel>(_localKey) ?? new();
 
                 //复制最后执行时间
                 CopyData(localData.CustomEvents, _eventGroupModel.CustomEvents);
@@ -110,7 +104,7 @@ namespace CnGalWebSite.Kanban.Services.Events
             var item = _eventGroupModel.MouseOverEvents.FirstOrDefault(s => s.Id == id);
             if (item != null)
             {
-                await TriggerEventAsync(item, new CancellationTokenSource().Token);
+                await TriggerEventAsync(item);
             }
         }
 
@@ -125,7 +119,7 @@ namespace CnGalWebSite.Kanban.Services.Events
             var item = _eventGroupModel.CustomEvents.FirstOrDefault(s => s.Name == name);
             if (item != null)
             {
-                await TriggerEventAsync(item, new CancellationTokenSource().Token);
+                await TriggerEventAsync(item);
             }
         }
 
@@ -133,9 +127,8 @@ namespace CnGalWebSite.Kanban.Services.Events
         /// 触发事件
         /// </summary>
         /// <param name="model"></param>
-        /// <param name="token"></param>
         /// <returns></returns>
-        private async Task TriggerEventAsync(BaseEventModel model, CancellationToken token)
+        private async Task TriggerEventAsync(BaseEventModel model)
         {
             try
             {
@@ -194,7 +187,7 @@ namespace CnGalWebSite.Kanban.Services.Events
                 //触发事件
                 foreach (var item in list)
                 {
-                    await TriggerEventAsync(item, token);
+                    await TriggerEventAsync(item);
 
                     //取消
                     if (token.IsCancellationRequested)
@@ -225,7 +218,7 @@ namespace CnGalWebSite.Kanban.Services.Events
             var item = _eventGroupModel.NavigationEvents.FirstOrDefault(s => s.Url == url);
             if (item != null)
             {
-                await TriggerEventAsync(item, new CancellationTokenSource().Token);
+                await TriggerEventAsync(item);
             }
         }
 
@@ -251,11 +244,7 @@ namespace CnGalWebSite.Kanban.Services.Events
         /// 保存最后执行时间
         /// </summary>
         /// <returns></returns>
-        public async Task SaveAsync()
-        {
-            //保存
-            await _localStorageService.SetItemAsync(_localKey, _eventGroupModel);
-        }
+        public Task SaveAsync() => _localStorageService.SetItemAsync(_localKey, _eventGroupModel);
 
         public void Dispose()
         {

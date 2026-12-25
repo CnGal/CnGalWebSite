@@ -80,8 +80,9 @@ public static class ServiceCollectionExtensions
             options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
             options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
             options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-            options.CircuitBreaker.MinimumThroughput = 4;
-        });
+            options.CircuitBreaker.MinimumThroughput = 10;
+            options.CircuitBreaker.FailureRatio = 0.5;
+        }).SelectPipelineByAuthority();
 
         RegisterSdkHttpClient<IAdminQueryService, AdminQueryService>(services, apiBase, createClient);
         RegisterSdkHttpClient<IAdminCommandService, AdminCommandService>(services, apiBase, createClient);
@@ -134,7 +135,8 @@ public static class ServiceCollectionExtensions
                 options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(12);
                 options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
-                options.CircuitBreaker.MinimumThroughput = 4;
+                options.CircuitBreaker.MinimumThroughput = 10;
+                options.CircuitBreaker.FailureRatio = 0.5;
             });
         }
 

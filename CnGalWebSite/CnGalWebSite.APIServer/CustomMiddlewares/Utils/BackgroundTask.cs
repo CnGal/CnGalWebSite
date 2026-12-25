@@ -44,8 +44,17 @@ namespace CnGalWebSite.APIServer.Application.BackgroundTasks
                 {
                     try
                     {
-                        await eventBus.RecieveRunTimedTaskAsync(HandleTaskAsync, stoppingToken);
-                        break;
+                        await eventBus.ConsumeTimedTasksAsync(HandleTaskAsync, connected =>
+                        {
+                            if (connected)
+                            {
+                                delaySeconds = 5;
+                                backgroundTaskService.Runing();
+                                logger.LogInformation("定时任务订阅成功");
+                            }
+                            else backgroundTaskService.Fail();
+                        }, stoppingToken);
+                        logger.LogWarning("定时任务订阅已中断，将在 {DelaySeconds} 秒后重试", delaySeconds);
                     }
                     catch (ConfigurationException ex)
                     {
@@ -55,22 +64,17 @@ namespace CnGalWebSite.APIServer.Application.BackgroundTasks
                     catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                     {
                         logger.LogWarning(ex, "订阅定时任务失败，将在 {DelaySeconds} 秒后重试", delaySeconds);
-                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
-                        delaySeconds = Math.Min(delaySeconds * 2, 30);
                     }
+                    finally
+                    {
+                        backgroundTaskService.Fail();
+                    }
+                    await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
+                    delaySeconds = Math.Min(delaySeconds * 2, 30);
                 }
-
-                stoppingToken.ThrowIfCancellationRequested();
-                backgroundTaskService.Runing();
-                logger.LogInformation("定时任务订阅成功");
-                await Task.Delay(Timeout.Infinite, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-            }
-            finally
-            {
-                backgroundTaskService.Fail();
             }
         }
     }

@@ -1,4 +1,3 @@
-﻿using Blazored.LocalStorage;
 using Live2DTest.DataRepositories;
 using CnGalWebSite.Kanban.Models;
 using System;
@@ -11,7 +10,7 @@ namespace CnGalWebSite.Kanban.Services.UserDatas
 {
     public class UserDataService : IUserDataService
     {
-        private readonly ILocalStorageService _localStorageService;
+        private readonly KanbanStorage _localStorageService;
         private readonly IRepository<ClothesModel> _clothesRepository;
         private readonly IRepository<StockingsModel> _strockingsRepository;
         private readonly IRepository<ShoesModel> _shoesRepository;
@@ -29,7 +28,7 @@ namespace CnGalWebSite.Kanban.Services.UserDatas
             }
         }
 
-        public UserDataService(ILocalStorageService localStorageService, IRepository<ClothesModel> clothesRepository, IRepository<StockingsModel> strockingsRepository, IRepository<ShoesModel> shoesRepository)
+        public UserDataService(KanbanStorage localStorageService, IRepository<ClothesModel> clothesRepository, IRepository<StockingsModel> strockingsRepository, IRepository<ShoesModel> shoesRepository)
         {
             _localStorageService = localStorageService;
             _clothesRepository = clothesRepository;

@@ -1,4 +1,9 @@
 ﻿using System.Net;
+using CnGalWebSite.APIServer.Application.Ranks;
+using CnGalWebSite.APIServer.Application.Users;
+using CnGalWebSite.EventBus.Configuration;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
@@ -78,7 +83,7 @@ public class ServiceReliabilityTests
         var factory = provider.GetRequiredService<IHttpClientFactory>();
 
         using var feed = factory.CreateClient(ApiHttpClients.ExternalRead);
-        for (var attempt = 0; attempt < 2; attempt++)
+        for (var attempt = 0; attempt < 5; attempt++)
         {
             using var unavailable = await feed.GetAsync("https://feed.invalid/items");
             Assert.That(unavailable.StatusCode, Is.EqualTo(HttpStatusCode.ServiceUnavailable));
@@ -88,6 +93,68 @@ public class ServiceReliabilityTests
         Assert.CatchAsync<BrokenCircuitException>(() => other.GetAsync("https://feed.invalid/other"));
         using var healthy = await other.GetAsync("https://steam.invalid/games");
         Assert.That(healthy.IsSuccessStatusCode, Is.True);
+    }
+
+    [Test]
+    public async Task ExternalRead_IsolatedFailureDoesNotBlockHealthyRequests()
+    {
+        var services = new ServiceCollection().AddLogging().AddApiHttpClients();
+        services.PostConfigureAll<HttpStandardResilienceOptions>(o => o.Retry.Delay = TimeSpan.Zero);
+        var calls = 0;
+        services.AddHttpClient(ApiHttpClients.ExternalRead).ConfigurePrimaryHttpMessageHandler(() =>
+            new Handler(_ => new HttpResponseMessage(++calls == 4 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)));
+        await using var provider = services.BuildServiceProvider();
+        using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(ApiHttpClients.ExternalRead);
+        for (var i = 0; i < 12; i++)
+        {
+            using var response = await client.GetAsync("https://feed.invalid/items");
+            Assert.That(response.IsSuccessStatusCode, Is.True);
+        }
+        Assert.That(calls, Is.EqualTo(13));
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task SteamBinding_FetchesBeforeLockAndRechecksBinding(bool concurrentChange, bool unavailable)
+    {
+        await using var db = await OpenDatabaseAsync();
+        var user = new ApplicationUser { Id = "u", UserName = "member", SteamId = "111" };
+        db.Add(user);
+        await db.SaveChangesAsync();
+        var transactions = new List<bool>();
+        var services = new ServiceCollection().AddMemoryCache();
+        services.AddHttpClient(ApiHttpClients.ExternalRead).ConfigurePrimaryHttpMessageHandler(() => new Handler(uri =>
+        {
+            transactions.Add(db.Database.CurrentTransaction != null);
+            if (concurrentChange)
+                db.Users.Where(x => x.Id == user.Id).ExecuteUpdate(setters => setters.SetProperty(x => x.SteamId, "333"));
+            var body = uri.AbsolutePath.Contains("GetPlayerSummaries")
+                ? """{"response":{"players":[{"personaname":"new"}]}}"""
+                : unavailable ? """{"response":{}}""" : """{"response":{"game_count":0}}""";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+        }));
+        await using var provider = services.BuildServiceProvider();
+        var helper = DispatchProxy.Create<IAppHelper, SectionProxy>();
+        ((SectionProxy)helper).Actor = user;
+        var dependencies = new Dictionary<Type, object>
+        {
+            [typeof(IAppHelper)] = helper, [typeof(ISteamInforService)] = SteamService(db, provider),
+            [typeof(IUserService)] = DispatchProxy.Create<IUserService, SectionProxy>()
+        };
+        var resolver = new RealRecordServices(db, dependencies);
+        dependencies[typeof(IRankService)] = resolver.Get<RankService>();
+        var result = (await resolver.Get<SpaceAPIController>().EditUserDataAsync(new()
+        {
+            UserName = user.UserName, SteamIds = [" 222 "], Birthday = new DateTime(2000, 1, 1)
+        })).Value!;
+        Assert.That(transactions, Is.EqualTo(unavailable ? new[] { false } : new[] { false, false }));
+        var saved = await db.Users.AsNoTracking().SingleAsync(x => x.Id == user.Id);
+        Assert.That(result.Successful, Is.EqualTo(!concurrentChange && !unavailable), result.Error);
+        if (concurrentChange) Assert.That(result.Code, Is.EqualTo("STEAM_CHANGED"));
+        Assert.That(saved.SteamId, Is.EqualTo(concurrentChange ? "333" : unavailable ? "111" : "222"));
+        Assert.That(saved.Birthday.HasValue, Is.EqualTo(result.Successful));
+        Assert.That(await db.Set<SteamUserInfor>().AnyAsync(x => x.SteamId == "222"), Is.EqualTo(result.Successful));
     }
 
     [TestCase("111", null, false)]
@@ -225,6 +292,91 @@ public class ServiceReliabilityTests
     }
 
     [Test]
+    public async Task TimedTasks_ResubscribeAfterConsumerCancellationAndReportStatus()
+    {
+        var transport = new Transport();
+        var status = new BackgroundTaskService();
+        await using var provider = new ServiceCollection().AddLogging()
+            .AddSingleton<IEventBus>(transport)
+            .AddSingleton<IEventBusService, EventBusService>()
+            .AddSingleton<IBackgroundTaskService>(status).BuildServiceProvider();
+        using var worker = new BackgroundTask(provider);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await worker.StartAsync(timeout.Token);
+        try
+        {
+            await transport.Subscribed.Task.WaitAsync(timeout.Token);
+            Assert.That(status.IsRuning, Is.True);
+            transport.Disconnect.SetResult();
+            await transport.Disconnected.Task.WaitAsync(timeout.Token);
+            Assert.That(status.IsRuning, Is.False);
+            await transport.Resubscribed.Task.WaitAsync(timeout.Token);
+            Assert.That(status.IsRuning, Is.True);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+        Assert.That(status.IsRuning, Is.False);
+    }
+
+    [Test]
+    public async Task TimedTask_ChannelLostDuringExecution_RedeliveryIsAcknowledgedWithoutRepeatingWork()
+    {
+        await using var bus = new EventBusRabbitMQ(Options.Create(new RabbitMqOptions()), NullLogger<EventBusRabbitMQ>.Instance);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var runs = 0;
+        var connected = false;
+        var acknowledgements = 0;
+        var open = true;
+        AsyncEventingBasicConsumer? consumer = null;
+        var channel = DispatchProxy.Create<IChannel, MainSiteEditorStateTests.ServiceProxy>();
+        ((MainSiteEditorStateTests.ServiceProxy)channel).Handler = (method, args) =>
+        {
+            switch (method.Name)
+            {
+                case "add_ChannelShutdownAsync": return null;
+                case "get_IsOpen": return open;
+                case "QueueDeclareAsync": return Task.FromResult(new QueueDeclareOk("timed_task", 0, 0));
+                case "BasicQosAsync": return Task.CompletedTask;
+                case "BasicConsumeAsync":
+                    consumer = args!.OfType<AsyncEventingBasicConsumer>().Single();
+                    return Task.FromResult("tag");
+                case "BasicAckAsync":
+                    acknowledgements++;
+                    return ValueTask.CompletedTask;
+                default: throw new NotSupportedException(method.Name);
+            }
+        };
+        Task Subscribe() => bus.ConsumeOnChannelAsync<RunTimedTaskModel>(channel, "timed_task",
+            _ => { runs++; return finished.Task; }, value => connected = value, timeout.Token);
+        Task Deliver(string id, bool redelivered) => consumer!.HandleBasicDeliverAsync("tag", 1, redelivered, "", "timed_task",
+            new BasicProperties { MessageId = id }, "{}"u8.ToArray(), timeout.Token);
+
+        var subscription = Subscribe();
+        await consumer!.HandleBasicConsumeOkAsync("tag", timeout.Token);
+        Assert.That(connected, Is.True);
+        var delivery = Deliver("first", false);
+        Assert.That(acknowledgements, Is.Zero);
+        open = false;
+        finished.SetResult();
+        await delivery;
+        await subscription.WaitAsync(timeout.Token);
+        Assert.That(connected, Is.False);
+        open = true;
+        var next = Subscribe();
+        await consumer!.HandleBasicConsumeOkAsync("tag", timeout.Token);
+        Assert.That(connected, Is.True);
+        await Deliver("first", true);
+        await Deliver("second", false);
+        Assert.That((runs, acknowledgements), Is.EqualTo((2, 2)));
+        await consumer!.HandleBasicCancelAsync("tag", timeout.Token);
+        await next.WaitAsync(timeout.Token);
+        Assert.That(connected, Is.False);
+    }
+
+    [Test]
     public void Moderation_NullReplyDoesNotPassChecks()
     {
         var checks = new SensitiveWordService(NullLogger<SensitiveWordService>.Instance, new EventBusService(new Transport()));
@@ -309,9 +461,23 @@ public class ServiceReliabilityTests
         public TaskCompletionSource<Func<RunTimedTaskModel, Task>> Subscribed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int RpcInitializations { get; private set; }
         public Task SubscribeMessagesAsync<T>(string queue, Func<T, Task> handler, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public TaskCompletionSource Disconnect { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Disconnected { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resubscribed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task ConsumeMessagesAsync<T>(string queue, Func<T, Task> handler, Action<bool> setConnected, CancellationToken cancellationToken)
         {
-            Subscribed.SetResult((Func<RunTimedTaskModel, Task>)(object)handler);
-            return Task.CompletedTask;
+            setConnected(true);
+            if (!Subscribed.TrySetResult((Func<RunTimedTaskModel, Task>)(object)handler))
+            {
+                Resubscribed.SetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+            await Disconnect.Task.WaitAsync(cancellationToken);
+            setConnected(false);
+            Disconnected.SetResult();
         }
 
         public Task InitRpcClientAsync(CancellationToken cancellationToken = default)

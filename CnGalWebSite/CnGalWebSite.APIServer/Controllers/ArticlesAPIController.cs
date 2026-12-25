@@ -354,8 +354,16 @@ namespace CnGalWebSite.APIServer.Controllers
 
         }
 
+        private IQueryable<Article> EditableArticles(long id)
+        {
+            // 管理员可以在取消隐藏前修订已发布文章。隐藏的创建占位稿仍禁止恢复。
+            var admin = _userService.CheckCurrentUserRole("Admin");
+            return _articleRepository.GetAll().Where(s => s.Id == id &&
+                (!s.IsHidden || (admin && !string.IsNullOrWhiteSpace(s.Name))));
+        }
+
         protected override Task<Target> FindTargetAsync(long id) =>
-            _articleRepository.GetAll().Where(s => s.Id == id && !s.IsHidden)
+            EditableArticles(id)
                 .Select(s => new Target(s.Name, s.CreateUserId)).SingleOrDefaultAsync();
 
         protected override Task ReplayAsync(Article value, Examine record) => _articleService.UpdateArticleData(value, record);
@@ -368,7 +376,7 @@ namespace CnGalWebSite.APIServer.Controllers
 
         protected override IQueryable<Article> EditQuery(long id, Operation? part)
         {
-            var query = _articleRepository.GetAll().Where(s => s.Id == id && !s.IsHidden);
+            var query = EditableArticles(id);
             if (part is null or Operation.EditArticleRelevanes)
                 query = query
                     .Include(s => s.ArticleRelationFromArticleNavigation).ThenInclude(s => s.ToArticleNavigation)

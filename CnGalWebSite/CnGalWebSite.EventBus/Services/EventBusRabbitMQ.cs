@@ -24,6 +24,9 @@ namespace CnGalWebSite.EventBus.Services
         private readonly ConcurrentDictionary<string, TaskCompletionSource<byte[]>> _callbackMapper = new();
         private readonly ConcurrentBag<IChannel> _consumerChannels = new();
         private readonly RabbitMqChannelPool _publishChannelPool;
+        // 保留近期已完成的消息 ID，断线后同一进程内的重复投递只补发确认。
+        private readonly Queue<(string Queue, string Id)> _completed = new();
+        private const int RecentMessageLimit = 128;
 
         private IConnection _connection;
         private IChannel _rpcReplyChannel;
@@ -63,24 +66,28 @@ namespace CnGalWebSite.EventBus.Services
                     return _connection;
                 }
 
-                var settings = _options.GetOptional(RabbitMqOptions.SectionName);
-                var factory = new ConnectionFactory
-                {
-                    HostName = settings.HostName,
-                    Port = settings.Port,
-                    UserName = settings.UserName,
-                    Password = settings.Password,
-                    AutomaticRecoveryEnabled = true,
-                    TopologyRecoveryEnabled = true,
-                };
-
-                _connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
+                _connection = await CreateConnectionAsync(true, cancellationToken).ConfigureAwait(false);
                 return _connection;
             }
             finally
             {
                 _connectionLock.Release();
             }
+        }
+
+        private Task<IConnection> CreateConnectionAsync(bool autoRecover, CancellationToken cancellationToken)
+        {
+            var settings = _options.GetOptional(RabbitMqOptions.SectionName);
+            var factory = new ConnectionFactory
+            {
+                HostName = settings.HostName,
+                Port = settings.Port,
+                UserName = settings.UserName,
+                Password = settings.Password,
+                AutomaticRecoveryEnabled = autoRecover,
+                TopologyRecoveryEnabled = autoRecover,
+            };
+            return factory.CreateConnectionAsync(cancellationToken);
         }
 
         private async Task<IChannel> CreateChannelInternalAsync(CancellationToken cancellationToken)
@@ -106,6 +113,7 @@ namespace CnGalWebSite.EventBus.Services
                 var props = new BasicProperties
                 {
                     Persistent = true,
+                    MessageId = Guid.NewGuid().ToString("N"),
                     ContentType = "application/json",
                 };
 
@@ -129,6 +137,45 @@ namespace CnGalWebSite.EventBus.Services
             return RegisterConsumerAsync(channel => SubscribeOnChannelAsync(channel, queue, handler, cancellationToken), cancellationToken);
         }
 
+        // 专用连接只由外层循环恢复。共享连接仍由客户端恢复，避免同时恢复出两个消费者。
+        public async Task ConsumeMessagesAsync<T>(string queue, Func<T, Task> handler, Action<bool> setConnected, CancellationToken cancellationToken)
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            await using var connection = await CreateConnectionAsync(false, cancellationToken).ConfigureAwait(false);
+            await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await ConsumeOnChannelAsync(channel, queue, handler, setConnected, cancellationToken).ConfigureAwait(false);
+        }
+
+        internal async Task ConsumeOnChannelAsync<T>(IChannel channel, string queue, Func<T, Task> handler, Action<bool> setConnected, CancellationToken cancellationToken)
+        {
+            var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var consumer = new AsyncEventingBasicConsumer(channel);
+            consumer.RegisteredAsync += (_, _) =>
+            {
+                setConnected(channel.IsOpen);
+                return Task.CompletedTask;
+            };
+            channel.ChannelShutdownAsync += (_, reason) =>
+            {
+                setConnected(false);
+                if (!cancellationToken.IsCancellationRequested)
+                    _logger.LogWarning("队列 {Queue} 消费通道关闭：{Reason}", queue, reason.ReplyText);
+                return Task.CompletedTask;
+            };
+            // 消费者的通知与投递按顺序派发，等当前任务退出后再允许重新订阅。
+            consumer.ShutdownAsync += (_, _) => { stopped.TrySetResult(); return Task.CompletedTask; };
+            consumer.UnregisteredAsync += (_, _) => { stopped.TrySetResult(); return Task.CompletedTask; };
+            try
+            {
+                await SubscribeOnChannelAsync(channel, queue, handler, cancellationToken, consumer, stopped).ConfigureAwait(false);
+                await stopped.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                setConnected(false);
+            }
+        }
+
         private async Task RegisterConsumerAsync(Func<IChannel, Task> subscribe, CancellationToken cancellationToken)
         {
             var channel = await CreateChannelInternalAsync(cancellationToken).ConfigureAwait(false);
@@ -144,7 +191,22 @@ namespace CnGalWebSite.EventBus.Services
             }
         }
 
-        private async Task SubscribeOnChannelAsync<T>(IChannel channel, string queue, Func<T, Task> handler, CancellationToken cancellationToken)
+        private bool IsCompleted(string queue, string id)
+        {
+            lock (_completed) return _completed.Contains((queue, id));
+        }
+
+        private void RememberCompleted(string queue, string id)
+        {
+            lock (_completed)
+            {
+                if (_completed.Count >= RecentMessageLimit) _completed.Dequeue();
+                _completed.Enqueue((queue, id));
+            }
+        }
+
+        private async Task SubscribeOnChannelAsync<T>(IChannel channel, string queue, Func<T, Task> handler, CancellationToken cancellationToken,
+            AsyncEventingBasicConsumer consumer = null, TaskCompletionSource stopped = null)
         {
             await channel.QueueDeclareAsync(
                 queue: queue,
@@ -156,7 +218,7 @@ namespace CnGalWebSite.EventBus.Services
 
             await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-            var consumer = new AsyncEventingBasicConsumer(channel);
+            consumer ??= new AsyncEventingBasicConsumer(channel);
             consumer.ReceivedAsync += async (_, ea) =>
             {
                 T obj;
@@ -167,14 +229,21 @@ namespace CnGalWebSite.EventBus.Services
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "反序列化队列 {Queue} 消息失败，已丢弃无效消息", queue);
-                    await SafeBasicNackAsync(channel, ea.DeliveryTag, requeue: false).ConfigureAwait(false);
+                    if (!await SafeBasicNackAsync(channel, ea.DeliveryTag, requeue: false).ConfigureAwait(false))
+                        stopped?.TrySetResult();
                     return;
                 }
 
                 try
                 {
-                    await handler(obj).ConfigureAwait(false);
-                    await SafeBasicAckAsync(channel, ea.DeliveryTag).ConfigureAwait(false);
+                    var id = stopped == null ? null : ea.BasicProperties.MessageId;
+                    if (string.IsNullOrEmpty(id) || !ea.Redelivered || !IsCompleted(queue, id))
+                    {
+                        await handler(obj).ConfigureAwait(false);
+                        if (!string.IsNullOrEmpty(id)) RememberCompleted(queue, id);
+                    }
+                    if (!await SafeBasicAckAsync(channel, ea.DeliveryTag).ConfigureAwait(false))
+                        stopped?.TrySetResult();
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -183,7 +252,8 @@ namespace CnGalWebSite.EventBus.Services
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "处理队列 {Queue} 消息失败", queue);
-                    await SafeBasicNackAsync(channel, ea.DeliveryTag, requeue: false).ConfigureAwait(false);
+                    if (!await SafeBasicNackAsync(channel, ea.DeliveryTag, requeue: false).ConfigureAwait(false))
+                        stopped?.TrySetResult();
                 }
             };
 
@@ -428,34 +498,38 @@ namespace CnGalWebSite.EventBus.Services
             return JsonSerializer.Deserialize<T>(payload);
         }
 
-        private async Task SafeBasicAckAsync(IChannel channel, ulong deliveryTag)
+        private async Task<bool> SafeBasicAckAsync(IChannel channel, ulong deliveryTag)
         {
             try
             {
                 if (channel.IsOpen)
                 {
                     await channel.BasicAckAsync(deliveryTag: deliveryTag, multiple: false).ConfigureAwait(false);
+                    return true;
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "确认 RabbitMQ 消息失败 (deliveryTag={DeliveryTag})", deliveryTag);
             }
+            return false;
         }
 
-        private async Task SafeBasicNackAsync(IChannel channel, ulong deliveryTag, bool requeue)
+        private async Task<bool> SafeBasicNackAsync(IChannel channel, ulong deliveryTag, bool requeue)
         {
             try
             {
                 if (channel.IsOpen)
                 {
                     await channel.BasicNackAsync(deliveryTag: deliveryTag, multiple: false, requeue: requeue).ConfigureAwait(false);
+                    return true;
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "拒绝 RabbitMQ 消息失败 (deliveryTag={DeliveryTag})", deliveryTag);
             }
+            return false;
         }
 
         public async ValueTask DisposeAsync()

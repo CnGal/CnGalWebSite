@@ -532,16 +532,43 @@ namespace CnGalWebSite.APIServer.Controllers
             //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
             if (user == null) return Unauthorized();
+            var originalSteamId = user.SteamId ?? "";
+            if (model.SteamIds == null)
+                return new Result { Successful = false, Error = "SteamId列表不能为空；解除绑定请提交空列表" };
+
+            // GET 将旧数据中的空项滤掉。原样提交时保留数据库原值，避免误解绑和触发同步。
+            var previous = originalSteamId.Split(',').Where(id => !string.IsNullOrWhiteSpace(id));
+            var steamId = previous.SequenceEqual(model.SteamIds) ? originalSteamId : string.Join(",", model.SteamIds);
+            // 未修改旧绑定时允许保存其它资料；新增或修改绑定使用与前端相同的校验。
+            if (steamId != originalSteamId)
+            {
+                if (!model.TryNormalizeSteamIds(out var normalized))
+                {
+                    return new Result { Successful = false, Error = "请输入正确的 SteamID64（纯数字），多个 ID 请用逗号分隔，不要留空项" };
+                }
+                steamId = string.Join(",", normalized);
+            }
+
+            SteamSyncSnapshot snapshot = null;
+            if (steamId != originalSteamId && steamId.Length > 0)
+            {
+                snapshot = await _steamInforService.FetchSteamAsync(steamId, HttpContext?.RequestAborted ?? default);
+                if (snapshot == null)
+                    return new Result { Error = "无法获取 Steam 信息，请检查 SteamID、库存公开设置或稍后重试。" };
+            }
+
             return await _editWork.RunAsync(async () =>
             {
                 await _editWork.LockAsync<ApplicationUser>(user.Id);
                 var profile = await _editWork.Db.Users.AsTracking().SingleAsync(u => u.Id == user.Id);
                 await _editWork.Db.Entry(profile).ReloadAsync();
-                return await SaveProfileAsync(profile, model);
+                if ((profile.SteamId ?? "") != originalSteamId)
+                    return new Result { Code = "STEAM_CHANGED", Error = "Steam 绑定已变化，请刷新资料后再试。" };
+                return await SaveProfileAsync(profile, model, steamId, snapshot);
             }, result => result.Successful);
         }
 
-        private async Task<Result> SaveProfileAsync(ApplicationUser user, EditUserDataViewModel model)
+        private async Task<Result> SaveProfileAsync(ApplicationUser user, EditUserDataViewModel model, string steamId, SteamSyncSnapshot snapshot)
         {
             var current = user;
             var pending = await _examineService.GetUserInforActiveExamineAsync(user.Id, Operation.EditUserMain);
@@ -566,24 +593,6 @@ namespace CnGalWebSite.APIServer.Controllers
                 }
             }
 
-
-            if (model.SteamIds == null)
-                return new Result { Successful = false, Error = "SteamId列表不能为空；解除绑定请提交空列表" };
-
-            // GET 将旧数据中的空项滤掉。原样提交时保留数据库原值，避免误解绑和触发同步。
-            var previous = (user.SteamId ?? "").Split(',').Where(id => !string.IsNullOrWhiteSpace(id));
-            var steamId = previous.SequenceEqual(model.SteamIds) ? user.SteamId ?? "" : string.Join(",", model.SteamIds);
-            // 未修改旧绑定时允许保存其它资料；新增或修改绑定使用与前端相同的校验。
-            if (steamId != (user.SteamId ?? ""))
-            {
-                if (!model.TryNormalizeSteamIds(out var normalized))
-                {
-                    return new Result { Successful = false, Error = "请输入正确的 SteamID64（纯数字），多个 ID 请用逗号分隔，不要留空项" };
-                }
-                steamId = string.Join(",", normalized);
-                model.SteamIds = normalized;
-            }
-
             var ranks = await _rankService.GetUserRankListForEdit(user);
             var ranksChanged = model.Ranks != null && !ranks.OrderBy(r => r.Name).Select(r => (r.Name, r.IsShow))
                 .SequenceEqual(model.Ranks.OrderBy(r => r.Name).Select(r => (r.Name, r.IsShow)));
@@ -600,25 +609,10 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断SteamId是否改变
             if (steamId != (user.SteamId ?? ""))
             {
-                // 判断SteamId是否已经被绑定
-                //foreach(var item in model.SteamIds)
-                //{
-                //    if(await _userRepository.AnyAsync(s=>s.SteamId.Contains(item)))
-                //    {
-                //        return new Result { Successful = false, Error = $"SteamId被其他用户绑定：{item}" };
-                //    }
-                //}
-
-
                 user.SteamId = steamId;
-                user = await _userRepository.UpdateAsync(user);
-                if (string.IsNullOrWhiteSpace(steamId) == false)
+                if (snapshot != null)
                 {
-                    //更新游戏信息
-                    if (await _steamInforService.UpdateUserSteam(user) == false)
-                    {
-                        return new Result { Successful = false, Error = "无法获取Steam信息，请检查SteamId是否正确；也可能是服务器网络波动，不填写该项以保存其他修改的内容" };
-                    }
+                    await _steamInforService.ApplySteamAsync(user, snapshot);
                     //尝试添加G币
                     await _userService.TryAddGCoins(user.Id, UserIntegralSourceType.BindSteamId, 10, null);
 

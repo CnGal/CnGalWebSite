@@ -833,6 +833,20 @@ namespace CnGalWebSite.UnitTest
             });
         }
 
+        [TestCase("2026-12-24 18:00:00")]
+        [TestCase("2026-12-24T18:00:00+08:00")]
+        [TestCase("2026-12-24T10:00:00Z")]
+        [TestCase("2026-12-24T05:00:00-05:00")]
+        public void HeyBox_OnlyUnzonedTimesUseBeijingTime(string raw)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(new { data = new[] { new { create_at = raw } } });
+            var expected = new DateTime(2026, 12, 24, 10, 0, 0, DateTimeKind.Utc);
+            var actual = RSSHelper.ParseHeyBoxJson(json, expected.AddSeconds(-1)).Single().PublishTime;
+            Assert.That(actual, Is.EqualTo(expected));
+            Assert.That(actual.Kind, Is.EqualTo(DateTimeKind.Utc));
+            Assert.That(RSSHelper.ParseHeyBoxJson(json, expected), Is.Empty);
+        }
+
         // ===================== Test Helpers =====================
 
         private static ClaimsPrincipal CreatePrincipal(string sub, string? sessionId)
