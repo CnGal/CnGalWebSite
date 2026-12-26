@@ -1,9 +1,11 @@
-﻿@* CgAutoComplete — 现代可检索自动补全下拉（完整键盘导航、清空与空态提示） *@
+﻿@implements IDisposable
+@* CgAutoComplete — 现代可检索自动补全下拉（完整键盘导航、清空与空态提示） *@
 <div class="cg-autocomplete @ClassName"
      data-cg-autocomplete="true"
      @oncgfocusleave="OnFocusLeave"
      tabindex="-1">
     <input @key="_inputKey"
+           id="@Id"
            class="cg-autocomplete__input @(CanClear ? "cg-autocomplete__input--has-clear" : string.Empty)"
            type="text"
            role="combobox"
@@ -46,7 +48,7 @@
             }
             else
             {
-                <div class="cg-autocomplete__empty" role="status">无匹配候选项</div>
+                <div class="cg-autocomplete__empty" role="status">@(_searching ? "正在搜索…" : "无匹配候选项")</div>
             }
         </cg-autocomplete-menu>
     }
@@ -83,6 +85,12 @@
     private bool _initialized;
     private bool _editing;
 
+    [Parameter] public string? Id { get; set; }
+    /// <summary>可选的远程搜索，使用返回的候选项代替本地 Items 过滤。</summary>
+    [Parameter] public Func<string, CancellationToken, Task<IReadOnlyList<string>>>? SearchAsync { get; set; }
+    private CancellationTokenSource? _search;
+    private bool _searching;
+
     [Parameter] public string? Value { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
@@ -106,6 +114,7 @@
     {
         if (Disabled)
         {
+            CancelSearch();
             _isOpen = false;
             _activeIndex = -1;
         }
@@ -113,6 +122,7 @@
         // 外部主动更改 Value 时才替换输入，不在候选项异步加载时校验已有值。
         if (!_initialized || !string.Equals(Value ?? string.Empty, _boundValue ?? string.Empty, StringComparison.Ordinal))
         {
+            CancelSearch();
             _inputKey++;
             _draft = Value;
             _boundValue = Value;
@@ -123,6 +133,7 @@
 
     private void UpdateFiltered(string? text)
     {
+        if (SearchAsync is not null) return;
         if (string.IsNullOrWhiteSpace(text))
         {
             _filtered = Items.Take(MaxResults).ToList();
@@ -147,6 +158,33 @@
         _draft = text;
         _editing = true;
         _activeIndex = -1;
+        if (SearchAsync is { } searchAsync)
+        {
+            CancelSearch();
+            var update = SetValueAsync(RestrictToItems ? null : text);
+            _filtered.Clear();
+            _isOpen = !string.IsNullOrWhiteSpace(text);
+            if (!_isOpen) { await update; return; }
+            using var search = _search = new();
+            _searching = true;
+            try
+            {
+                await update;
+                await Task.Delay(250, search.Token);
+                var matches = await searchAsync(text!.Trim(), search.Token);
+                if (!search.IsCancellationRequested) _filtered = matches.Take(MaxResults).ToList();
+            }
+            catch (OperationCanceledException) when (search.IsCancellationRequested) { }
+            finally
+            {
+                if (_search == search)
+                {
+                    _search = null;
+                    _searching = false;
+                }
+            }
+            return;
+        }
         await SetValueAsync(RestrictToItems ? FindItem(text) : text);
         UpdateFiltered(text);
         _isOpen = _filtered.Any() || !string.IsNullOrWhiteSpace(text);
@@ -202,12 +240,12 @@
         }
 
         UpdateFiltered(_draft);
-        _isOpen = _filtered.Any() || !string.IsNullOrWhiteSpace(_draft);
+        _isOpen = _filtered.Any() || (SearchAsync is null && !string.IsNullOrWhiteSpace(_draft));
     }
 
     private string? FindItem(string? text) => string.IsNullOrEmpty(text)
         ? null
-        : Items.FirstOrDefault(item => string.Equals(item, text, StringComparison.OrdinalIgnoreCase));
+        : (SearchAsync is null ? Items : _filtered).FirstOrDefault(item => string.Equals(item, text, StringComparison.OrdinalIgnoreCase));
 
     private async Task SetValueAsync(string? value)
     {
@@ -217,6 +255,8 @@
 
     private async Task ClearAsync()
     {
+        CancelSearch();
+        if (SearchAsync is not null) _filtered.Clear();
         if (Disabled)
         {
             return;
@@ -233,6 +273,7 @@
     private async Task OnFocusLeave(CgFocusLeaveEventArgs args)
     {
         if (args.IsInternal) return;
+        CancelSearch();
         _isOpen = false;
         _activeIndex = -1;
         if (RestrictToItems && _editing)
@@ -243,6 +284,15 @@
             await SetValueAsync(_draft);
         }
     }
+
+    private void CancelSearch()
+    {
+        _search?.Cancel();
+        _search = null;
+        _searching = false;
+    }
+
+    public void Dispose() => CancelSearch();
 
     private async Task SelectOption(string item)
     {

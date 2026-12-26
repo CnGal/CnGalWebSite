@@ -8,6 +8,7 @@
 
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CnGalWebSite.UnitTest" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

@@ -155,6 +155,8 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     ? _examineRepository.GetAll().AsNoTracking().Where(s => s.ApplicationUserId == userId)
                     : _examineRepository.GetAll().AsNoTracking();
 
+            if (!input.IncludeOwnBanners || string.IsNullOrWhiteSpace(userId))
+                query = query.Where(e => e.Operation != Operation.SubmitHomeBanner);
             //判断是否是条件筛选
             if (!string.IsNullOrWhiteSpace(input.ScreeningConditions))
             {
@@ -336,6 +338,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                                   && n.PlayedGame.Entry != null && !n.PlayedGame.Entry.IsHidden
                                   ? new { n.PlayedGame.Entry.Id, n.PlayedGame.Entry.Name, n.PlayedGame.Entry.DisplayName }
                                   : null,
+                              BannerContext = n.Operation == Operation.SubmitHomeBanner ? n.Context : null,
                               n.FavoriteFolderId,
                               n.VideoId,
                               TagName = n.Tag == null ? "" : n.Tag.Name,
@@ -374,6 +377,13 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     PlayedGameEntryId = item.GameEntry?.Id,
                     RelatedName = item.EntryId != null ? item.EntryName : item.ArticleId != null ? item.ArticleName : item.TagId != null ? item.TagName : item.DisambigId != null ? item.DisambigName : item.PeripheryId != null ? item.PeripheryName : item.CommentId != null ? "" : item.PlayedGameId != null ? gameName ?? "" : item.VideoId != null ? item.VideoName : item.FavoriteFolderId != null ? item.FavoriteFolderName : item.UserName
                 };
+                if (item.Operation == Operation.SubmitHomeBanner)
+                {
+                    var draft = JsonConvert.DeserializeObject<CnGalWebSite.DataModel.ViewModel.Home.HomeBannerEditModel>(item.BannerContext);
+                    tempModel.Type = ExaminedNormalListModelType.HomeBanner;
+                    tempModel.RelatedId = draft.GameEntryId.ToString();
+                    tempModel.RelatedName = draft.AltText;
+                }
                 result.Add(tempModel);
             }
 
@@ -400,6 +410,17 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
             foreach (var item in examines)
             {
+                if (item.Operation == Operation.SubmitHomeBanner)
+                {
+                    var banner = JsonConvert.DeserializeObject<CnGalWebSite.DataModel.ViewModel.Home.HomeBannerEditModel>(item.Context);
+                    model.Add(new UserPendingDataModel
+                    {
+                        Id = item.Id.ToString(), Link = $"/examine?Id={item.Id}", Name = banner.AltText,
+                        MainPicture = banner.Image, Thumbnail = banner.Image, BriefIntroduction = "首页横幅申请",
+                        Type = ExaminedNormalListModelType.HomeBanner
+                    });
+                    continue;
+                }
                 if (item.EntryId!=null&& item.EntryId != 0)
                 {
                     var infor = entries.FirstOrDefault(s => s.Id == item.EntryId);
@@ -4171,6 +4192,18 @@ namespace CnGalWebSite.APIServer.Application.Examines
                 var serializer = new JsonSerializer();
                 serializer.Serialize(text, examineData);
                 resulte = text.ToString();
+            }
+
+            // 横幅只借用作品作为审核对象，不写入词条历史或触发直接发布。
+            if (operation == Operation.SubmitHomeBanner)
+            {
+                if (examineData is not CnGalWebSite.DataModel.ViewModel.Home.HomeBannerEditModel)
+                    throw new ArgumentException("横幅稿件类型不正确");
+                return await _examineRepository.InsertAsync(new Examine
+                {
+                    Operation = operation, Context = resulte, ApplicationUserId = user.Id,
+                    ApplyTime = DateTime.UtcNow, Note = note, IsPassed = null
+                });
             }
 
             // 作者提交待审稿后可能获得直接编辑权限。沿用原记录及其前置关系，避免旧稿继续待审。

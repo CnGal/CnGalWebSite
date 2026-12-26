@@ -61,6 +61,9 @@
 
 .cg-markdown-editor ::deep .vditor-toolbar__item button.vditor-menu--current,
 .cg-markdown-editor ::deep .vditor-toolbar__item button.vditor-menu--current:hover {
+    /* Vditor 用这两个变量强制设置选中项的前景色和下拉菜单的悬停背景。 */
+    --toolbar-icon-hover-color: var(--cg-color-on-primary);
+    --toolbar-background-color: var(--cg-color-primary-solid);
     background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
 }

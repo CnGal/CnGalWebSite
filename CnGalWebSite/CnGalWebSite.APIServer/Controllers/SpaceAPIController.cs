@@ -208,7 +208,7 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             //拉取审核数据
-            var examines = await _examineRepository.GetAll().Where(s => s.ApplicationUserId == user.Id)
+            var examines = await _examineRepository.GetAll().Where(s => s.ApplicationUserId == user.Id && s.Operation != Operation.SubmitHomeBanner)
                 .Select(n => new Examine { IsPassed = n.IsPassed, Operation = n.Operation, Context = n.Context, EntryId = n.EntryId, ArticleId = n.ArticleId, TagId = n.TagId, ApplyTime = n.ApplyTime, Id = n.Id })
                 .ToListAsync();
             //如果是当前用户 则加载待审核的用户信息
@@ -269,10 +269,13 @@ namespace CnGalWebSite.APIServer.Controllers
 
         [AllowAnonymous]
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<PagedResultDto<ExaminedNormalListModel>> GetUserEditRecordAsync([FromQuery] string userId, [FromQuery, System.ComponentModel.DataAnnotations.EnumDataType(typeof(ExamineSortField))] ExamineSortField sortField, [FromQuery, System.ComponentModel.DataAnnotations.EnumDataType(typeof(SortDirection))] SortDirection sortDirection, [FromQuery] int maxResultCount, [FromQuery] int currentPage, [FromQuery] string screeningConditions)
         {
+            var viewer = await _appHelper.GetAPICurrentUserAsync(HttpContext);
             return await _examineService.GetPaginatedResult(new GetExamineInput
             {
+                IncludeOwnBanners = viewer != null && viewer.Id == userId,
                 ScreeningConditions = screeningConditions,
                 Sorts = [new(sortField, sortDirection)],
                 CurrentPage = currentPage,
@@ -755,7 +758,7 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 IsSignIn = await _signInDayRepository.GetAll().AnyAsync(s => s.ApplicationUserId == user.Id && s.Time.Date == dateTime.Date),
                 IsComment = await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == true && s.ApplyTime.Date == dateTime.Date && s.Operation == Operation.PubulishComment),
-                IsEdit = await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == true && s.ApplyTime.Date == dateTime.Date && s.Operation != Operation.PubulishComment),
+                IsEdit = await _examineRepository.GetAll().AnyAsync(s => s.ApplicationUserId == user.Id && s.IsPassed == true && s.ApplyTime.Date == dateTime.Date && s.Operation != Operation.PubulishComment && s.Operation != Operation.SubmitHomeBanner),
                 IsAnniversariesLiveBookings = await _userIntegralRepository.AnyAsync(s => s.ApplicationUserId == user.Id && s.SourceType == UserIntegralSourceType.AnniversariesLiveBookings && s.Type == UserIntegralType.GCoins && s.Time.AddDays(270) > dateTime),
                 IsAnniversariesLottery = await _userIntegralRepository.AnyAsync(s => s.ApplicationUserId == user.Id && s.SourceType == UserIntegralSourceType.AnniversariesLotteries && s.Type == UserIntegralType.GCoins && s.Time.AddDays(270) > dateTime),
                 IsAnniversariesShare = await _userIntegralRepository.AnyAsync(s => s.ApplicationUserId == user.Id && s.SourceType == UserIntegralSourceType.AnniversariesShare && s.Type == UserIntegralType.GCoins && s.Time.AddDays(270) > dateTime),

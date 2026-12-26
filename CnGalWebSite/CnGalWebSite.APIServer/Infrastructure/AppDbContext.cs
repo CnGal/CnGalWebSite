@@ -176,6 +176,8 @@ namespace CnGalWebSite.APIServer.Infrastructure
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Carousel>().HasIndex(c => c.SourceExamineId).IsUnique();
+            modelBuilder.Entity<Carousel>().HasIndex(c => new { c.GameEntryId, c.PublishAt }).IsUnique();
 
             //关闭级联删除
             var foreignKeys = modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys());
@@ -344,16 +346,12 @@ namespace CnGalWebSite.APIServer.Infrastructure
             const string EDITOR_ROLE_ID = "a18be9c0-aa65-4af8-bd17-00bd9344e578";
 
 
-            //创建种子角色
-            modelBuilder.Entity<IdentityRole>().HasData(new IdentityRole
-            {
-                Id = ROLE_ID,
-                Name = "Admin",
-                NormalizedName = "Admin"
-            }, new IdentityRole { Name = "User", NormalizedName = "USER", Id = USER_ROLE_ID }
-            , new IdentityRole { Name = "SuperAdmin", NormalizedName = "SUPERADMIN", Id = SUPER_ADMIN_ROLE_ID }
-            , new IdentityRole { Name = "Editor", NormalizedName = "EDITOR", Id = EDITOR_ROLE_ID }
-            );
+            // 与迁移快照保持一致，避免 Identity 构造函数在每次建模时生成新的并发标记。
+            modelBuilder.Entity<IdentityRole>().HasData(
+                new IdentityRole { Id = ROLE_ID, Name = "Admin", NormalizedName = "Admin", ConcurrencyStamp = null },
+                new IdentityRole { Id = USER_ROLE_ID, Name = "User", NormalizedName = "USER", ConcurrencyStamp = null },
+                new IdentityRole { Id = SUPER_ADMIN_ROLE_ID, Name = "SuperAdmin", NormalizedName = "SUPERADMIN", ConcurrencyStamp = null },
+                new IdentityRole { Id = EDITOR_ROLE_ID, Name = "Editor", NormalizedName = "EDITOR", ConcurrencyStamp = null });
 
             //创建超级管理员
             var hasher = new PasswordHasher<ApplicationUser>();
@@ -368,7 +366,9 @@ namespace CnGalWebSite.APIServer.Infrastructure
                 PersonalSignature = "这个人太懒了，什么也没写额(～￣▽￣)～",
                 MainPageContext = "### 这个人太懒了，什么也没写额(～￣▽￣)～",
                 Birthday = null,
-                RegistTime = DateTime.Now.ToCstTime(),
+                ConcurrencyStamp = "25bdb96b-818f-4d68-a00b-ab6c286610e5",
+                // 保存时转换器会加 8 小时，对应快照中的 2025-09-20 21:37:37.9055287。
+                RegistTime = new DateTime(2025, 9, 20, 13, 37, 37, 905, DateTimeKind.Utc).AddTicks(5287),
                 PasswordHash = "AQAAAAEAACcQAAAAEDecloBliZOnB0dNPQmr8qhoodaLmPdrKN10/bvLDrHaAJSxqWOnrEsvBhl5kzrZmQ==",//hasher.HashPassword(null, "CngalAdmin123.."),
                 SecurityStamp = string.Empty
             });

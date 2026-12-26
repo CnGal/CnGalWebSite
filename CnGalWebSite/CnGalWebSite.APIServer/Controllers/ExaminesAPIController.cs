@@ -44,7 +44,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [Route("api/examines/[action]")]
     [ApiController]
-    public class ExaminesAPIController : ControllerBase
+    public partial class ExaminesAPIController : ControllerBase
     {
         private static readonly SortMap<UserMonitor, UserMonitorSortField> ListUserMonitorsSorting =
             new SortMap<UserMonitor, UserMonitorSortField>(UserMonitorSortField.Id, UserMonitorSortField.Id)
@@ -145,6 +145,7 @@ namespace CnGalWebSite.APIServer.Controllers
         [AllowAnonymous]
         [HttpGet("{id}")]
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<ActionResult<ExamineViewModel>> GetExamineViewAsync(long id)
         {
             //获取当前用户ID
@@ -160,6 +161,9 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 return NotFound();
             }
+            var banner = examine.Operation == Operation.SubmitHomeBanner;
+            if (banner && user?.Id != examine.ApplicationUserId && !_userService.CheckCurrentUserRole("Admin"))
+                return NotFound();
             //对应赋值
             var model = new ExamineViewModel
             {
@@ -189,7 +193,10 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
 
-            model.IsAdmin = await _editRecordService.CheckUserExaminePermission(examine, user);
+            model.IsAdmin = banner ? _userService.CheckCurrentUserRole("Admin")
+                : await _editRecordService.CheckUserExaminePermission(examine, user);
+            if (banner)
+                return await GetBannerDetailAsync(model, examine);
 
             if (examine.Operation == Operation.EditPlayedGameMain && !model.IsAdmin && user?.Id != examine.ApplicationUserId)
             {
@@ -229,6 +236,8 @@ namespace CnGalWebSite.APIServer.Controllers
             var target = await SectionQuery.Headers(_examineRepository.GetAll().AsNoTracking()
                 .Where(e => e.Id == model.Id)).SingleOrDefaultAsync();
             if (target == null) return NotFound();
+            if (target.Operation == Operation.SubmitHomeBanner)
+                return await ReviewBannerAsync(model);
             var result = await _unitOfWork.RunAsync(async () =>
             {
                 await _unitOfWork.LockTargetAsync(target);
@@ -590,7 +599,7 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<ExaminesOverviewViewModel>> GetExaminesOverview(long id)
         {
-            var examine = await _examineRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == id && s.IsPassed == true);
+            var examine = await _examineRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == id && s.IsPassed == true && s.Operation != Operation.SubmitHomeBanner);
             if (examine == null)
             {
                 return NotFound("无法找到该审核");
@@ -969,7 +978,7 @@ namespace CnGalWebSite.APIServer.Controllers
         /// </summary>
         [Authorize]
         [HttpPost]
-        public async Task<QueryResultModel<ExamineOverviewModel, ExamineSortField>> ListExamines(QueryParameterModel<ExamineSortField> model)
+        public async Task<QueryResultModel<ExamineOverviewModel, ExamineSortField>> ListExamines(QueryParameterModel<ExamineSortField> model, [FromQuery] bool bannersOnly = false)
         {
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
             var _query = _examineRepository.GetAll().Include(s => s.ApplicationUser).AsNoTracking();
@@ -987,6 +996,8 @@ namespace CnGalWebSite.APIServer.Controllers
                     _query = _query.Where(s => s.EntryId == certifiedEntryId);
                 }
             }
+            if (bannersOnly)
+                _query = _query.Where(e => e.Operation == Operation.SubmitHomeBanner);
             var (items, total) = await _queryService.QueryAsync<Examine, ExamineSortField>(_query.AsSingleQuery(), model,
                 s => string.IsNullOrWhiteSpace(model.SearchText) || (s.ApplicationUser.UserName.Contains(model.SearchText) || s.Comments.Contains(model.SearchText) || s.PassedAdminName.Contains(model.SearchText)), ListExaminesSorting);
 

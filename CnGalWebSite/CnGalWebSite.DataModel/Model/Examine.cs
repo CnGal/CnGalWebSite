@@ -182,5 +182,7 @@ namespace CnGalWebSite.DataModel.Model
         EditFavoriteFolderMain,
         [Display(Name = "编辑词条官网模板补充信息")]
         EstablishWebsite,
+        [Display(Name = "申请首页横幅")]
+        SubmitHomeBanner,
     }
 }

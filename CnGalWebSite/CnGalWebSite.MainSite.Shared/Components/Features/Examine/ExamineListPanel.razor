@@ -20,6 +20,10 @@
              DefaultSortDesc="true"
              @ref="_dataTable">
 
+    <ToolbarContent>
+        <CgButton Variant="soft" Size="sm" OnClick="ToggleBannersAsync">@(_bannersOnly ? "全部类型" : "只看首页横幅")</CgButton>
+    </ToolbarContent>
+    <ChildContent>
     <CgDataTableColumn TItem="ExamineOverviewModel" TSort="ExamineSortField" Title="Id" SortField="ExamineSortField.Id" Value="item => item.Id" Width="80px" />
 
     <CgDataTableColumn TItem="ExamineOverviewModel" TSort="ExamineSortField" Title="变更类型" SortField="ExamineSortField.Operation" Value="item => item.Operation" Sortable="false">
@@ -60,7 +64,7 @@
         <ChildContent Context="item">
             <div class="examine-actions">
                 <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/examine?Id={item.Id}")" AriaLabel="@($"查看审核 {item.Id}")" Title="查看详情" />
-                @if (item.IsPassed == null)
+                @if (item.IsPassed == null && item.Operation != Operation.SubmitHomeBanner)
                 {
                     <CgIconButton Icon="mdiCheck" Variant="success" AriaLabel="@($"通过审核 {item.Id}")" Title="通过" Async OnClick="() => ProcItem(item, true)" />
                     <CgIconButton Icon="mdiClose" Variant="danger" AriaLabel="@($"驳回审核 {item.Id}")" Title="驳回" OnClick="() => RequestReject(item)" />
@@ -69,6 +73,7 @@
         </ChildContent>
     </CgDataTableColumn>
 
+    </ChildContent>
 </CgDataTable>
 
 <CgConfirmDialog IsOpen="_rejectTarget is not null"
@@ -91,7 +96,7 @@
     {
         var parameter = request.ToQueryParameter();
 
-        var result = await ExamineQueryService.GetExaminesAsync(parameter);
+        var result = await ExamineQueryService.GetExaminesAsync(parameter, bannersOnly: _bannersOnly);
         if (result.Success && result.Data != null)
         {
             return new CgDataTableResult<ExamineOverviewModel>(
@@ -100,6 +105,13 @@
         }
 
         return new CgDataTableResult<ExamineOverviewModel>([], 0, Success: false);
+    }
+
+    private bool _bannersOnly;
+    private async Task ToggleBannersAsync()
+    {
+        _bannersOnly = !_bannersOnly;
+        if (_dataTable != null) await _dataTable.RefreshAsync();
     }
 
     private void RequestReject(ExamineOverviewModel model)

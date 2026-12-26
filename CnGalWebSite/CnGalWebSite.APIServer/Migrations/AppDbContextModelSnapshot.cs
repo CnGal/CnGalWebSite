@@ -766,6 +766,21 @@ namespace CnGalWebSite.APIServer.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("GameEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("SourceExamineId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("PublishAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("PinStartAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("PinEndAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Image")
                         .HasColumnType("longtext");
 
@@ -782,6 +797,10 @@ namespace CnGalWebSite.APIServer.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SourceExamineId").IsUnique();
+
+                    b.HasIndex("GameEntryId", "PublishAt").IsUnique();
 
                     b.ToTable("Carousels");
                 });

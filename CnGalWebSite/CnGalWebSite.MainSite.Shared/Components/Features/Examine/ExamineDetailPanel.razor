@@ -102,6 +102,9 @@
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = new();
+        if (_source?.Id != Model.Id && Model.IsAdmin && Model.IsPassed == null &&
+            Model.Banner?.RecentSubmissions is { Count: > 0 } recent)
+            ToastService.Show($"同组近期另有 {recent.Count} 份投稿", variant: "warning");
         _source = Model;
         _record = Model;
         _comments = "";

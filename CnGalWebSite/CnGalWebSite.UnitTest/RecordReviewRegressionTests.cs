@@ -746,7 +746,7 @@ public class RecordReviewRegressionTests
         Assert.That(await db.Entries.Where(e => e.Id == entryId).Select(e => e.Booking.LotteryId).SingleAsync(), Is.EqualTo(expectedId));
     }
 
-    private static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser? actor, bool isAdmin = true)
+    internal static RealRecordServices ApprovalServices(AppDbContext db, ApplicationUser? actor, bool isAdmin = true)
     {
         var helper = DispatchProxy.Create<IAppHelper, ReviewApprovalProxy>();
         ((ReviewApprovalProxy)helper).Actor = actor;

@@ -32,6 +32,7 @@ using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
 using CnGalWebSite.MainSite.Shared.Pages.Admin;
 using CnGalWebSite.MainSite.Shared.Pages.UserCenter;
 using CnGalWebSite.MainSite.Shared.Services;
+using CnGalWebSite.MainSite.Shared.Services.Editing;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.Search;
@@ -87,6 +88,33 @@ public class MainSiteEditorStateTests
             Assert.That(html, Does.Contain($"href=\"/articles/index/{articleId}\"").And.Contain("target=\"_blank\""));
         else
             Assert.That(html, Does.Not.Contain("/articles/index/"));
+    }
+
+    [Test]
+    public async Task BannerAltTextFollowsGameSelectionUntilCustomized()
+    {
+        List<BannerGame> games = [new() { Id = 1, Name = "星光" }, new() { Id = 2, Name = "夏日" }];
+        var query = DispatchProxy.Create<IExamineQueryService, ServiceProxy>();
+        ((ServiceProxy)(object)query).Handler = (method, args) => method.Name switch
+        {
+            nameof(IExamineQueryService.SearchBannerGamesAsync) => Task.FromResult(SdkResult<List<BannerGame>>.Ok(games)),
+            nameof(IExamineQueryService.GetBannerGameAsync) => Task.FromResult(SdkResult<BannerGame>.Ok(games.Single(g => g.Id == (int)args![0]!))),
+            _ => throw new NotSupportedException(method.Name)
+        };
+        await using var session = new BannerEditSession(null, "author", query,
+            DispatchProxy.Create<IExamineCommandService, ServiceProxy>(), new TestNavigation(), new CgToastService());
+        await session.InitializeAsync();
+        var items = await session.SearchAsync("游戏", CancellationToken.None);
+        await session.SelectAsync(items[0]);
+        Assert.That(session.Draft.AltText, Is.EqualTo("星光"));
+        await session.SelectAsync(null);
+        Assert.That(session.Draft.AltText, Is.Empty);
+        await session.SelectAsync(items[1]);
+        Assert.That(session.Draft.AltText, Is.EqualTo("夏日"));
+        session.Draft.AltText = "夏季特卖";
+        await session.SelectAsync(null);
+        await session.SelectAsync(items[0]);
+        Assert.That(session.Draft.AltText, Is.EqualTo("夏季特卖"));
     }
 
     [Test]
@@ -453,6 +481,30 @@ public class MainSiteEditorStateTests
         await renderer.EventAsync(component, "oncgfocusleave", new CgFocusLeaveEventArgs());
         Assert.That(renderer.Attribute(component, "value")?.ToString() ?? "", Is.EqualTo(expected));
         Assert.That(host.Value, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task RemoteAutoCompleteConfirmsOnlyReturnedGamesAndClearsSelectionOnEdit()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (host, root) = await renderer.MountAsync<AutoCompleteHost>();
+        await renderer.Dispatcher.InvokeAsync(() =>
+        {
+            host.Search = (query, _) => Task.FromResult<IReadOnlyList<string>>(
+                query == "42" ? ["游戏 · #42"] : []);
+            host.Redraw();
+        });
+        var component = renderer.ChildId<CgAutoComplete>(root);
+        await renderer.EventAsync(component, "oncginputcommit", new ChangeEventArgs { Value = "42" });
+        Assert.That(host.Value, Is.Empty);
+        await renderer.EventAsync(component, "onkeydown", new KeyboardEventArgs { Key = "ArrowDown" });
+        await renderer.EventAsync(component, "onkeydown", new KeyboardEventArgs { Key = "Enter" });
+        Assert.That(host.Value, Is.EqualTo("游戏 · #42"));
+        await renderer.EventAsync(component, "oncginputcommit", new ChangeEventArgs { Value = "未知" });
+        Assert.That(host.Value, Is.Empty);
+        await renderer.EventAsync(component, "oncgfocusleave", new CgFocusLeaveEventArgs());
+        Assert.That(renderer.Attribute(component, "value")?.ToString() ?? "", Is.Empty);
     }
 
     [Test]
@@ -1171,6 +1223,7 @@ public class MainSiteEditorStateTests
     {
         public string Value = "词条";
         public bool Restrict = true;
+        public Func<string, CancellationToken, Task<IReadOnlyList<string>>>? Search;
         public IEnumerable<string> Items = Enumerable.Range(0, 30).Select(i => $"Item{i}").Append("词条");
         public void Redraw() => StateHasChanged();
         protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -1180,6 +1233,7 @@ public class MainSiteEditorStateTests
             builder.AddAttribute(2, "Items", Items);
             builder.AddAttribute(3, "RestrictToItems", Restrict);
             builder.AddAttribute(4, "ValueChanged", EventCallback.Factory.Create<string?>(this, value => Value = value ?? ""));
+            builder.AddAttribute(5, "SearchAsync", Search);
             builder.CloseComponent();
         }
     }

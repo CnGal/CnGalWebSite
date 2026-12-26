@@ -12,18 +12,20 @@
 
 <CgModal IsOpen="_isOpen" Title="创建内容" Width="560px" OnClose="Close">
     <div class="cg-drawer-create__options">
-        @foreach (var item in CreateContentItems.All)
-        {
-            <a class="cg-drawer-create__option" href="@item.Href" data-cg-action="drawer-close" @onclick="Close">
-                <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--@item.Tone" aria-hidden="true">
-                    <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
-                </span>
-                <span class="cg-drawer-create__option-content">
-                    <span class="cg-drawer-create__option-title">@item.Title</span>
-                    <span class="cg-drawer-create__option-desc">@item.Description</span>
-                </span>
-            </a>
-        }
+        <AuthorizeView Context="viewer">
+            @foreach (var item in CreateContentItems.VisibleTo(viewer.User))
+            {
+                <a class="cg-drawer-create__option" href="@item.Href" data-cg-action="drawer-close" @onclick="Close">
+                    <span class="cg-drawer-create__option-icon cg-drawer-create__option-icon--@item.Tone" aria-hidden="true">
+                        <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
+                    </span>
+                    <span class="cg-drawer-create__option-content">
+                        <span class="cg-drawer-create__option-title">@item.Title</span>
+                        <span class="cg-drawer-create__option-desc">@item.Description</span>
+                    </span>
+                </a>
+            }
+        </AuthorizeView>
     </div>
 </CgModal>
 

@@ -31,6 +31,15 @@ public sealed class EditRecordUnitOfWork(AppDbContext db, ILogger<EditRecordUnit
         _ => Task.CompletedTask
     };
 
+    // All home carousel writers lock the same first row before snapshot reads.
+    // The empty-table range lock may deadlock on first insert, so callers retry.
+    internal async Task LockCarouselScheduleAsync()
+    {
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("需要在事务内锁定轮播排期");
+        if (db.Database.IsMySql())
+            await db.Database.ExecuteSqlRawAsync("SELECT Id FROM Carousels ORDER BY Id LIMIT 1 FOR UPDATE");
+    }
+
     internal async Task LockAsync<T>(object id) where T : class
     {
         if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("需要在事务内锁定编辑对象");

@@ -72,6 +72,7 @@ public sealed class FileCommandService(
             ImageAspectType._16_9 => (460, 215),
             ImageAspectType._9_16 => (9, 16),
             ImageAspectType._4_1A2 => (4, 1.2),
+            ImageAspectType.HomeBanner => (2048, 400),
             _ => (0, 0)
         };
     }

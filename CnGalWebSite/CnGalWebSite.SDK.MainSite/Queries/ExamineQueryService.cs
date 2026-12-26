@@ -55,7 +55,7 @@ public sealed class ExamineQueryService(
         return WithIdentityAsync((scope, token) => userCache.GetOrCreateAsync(
             HttpClient.BaseAddress, scope, requestKey,
             loadToken => LoadListAsync<T, TSort>(apiPath, errorDomain, displayName, query, loadToken), token,
-            apiPath == "api/examines/ListExamines" ? userCache.GetReviewQueueGeneration(HttpClient.BaseAddress) : null), cancellationToken);
+            apiPath.StartsWith("api/examines/ListExamines", StringComparison.Ordinal) ? userCache.GetReviewQueueGeneration(HttpClient.BaseAddress) : null), cancellationToken);
     }
 
     private async Task<SdkResult<QueryResultModel<T, TSort>>> LoadListAsync<T, TSort>(
@@ -113,6 +113,15 @@ public sealed class ExamineQueryService(
         }
     }
 
+    public Task<SdkResult<List<BannerGame>>> SearchBannerGamesAsync(string query, CancellationToken token = default) =>
+        GetAsync<List<BannerGame>>($"api/examines/SearchBannerGames?query={Uri.EscapeDataString(query)}", "BANNER_SEARCH", "搜索游戏", token);
+
+    public Task<SdkResult<BannerGame>> GetBannerGameAsync(int id, CancellationToken token = default) =>
+        GetAsync<BannerGame>($"api/examines/GetBannerGame?id={id}", "BANNER_GAME", "游戏发行信息", token);
+
+    public Task<SdkResult<PublishedBanners>> ListPublishedBannersAsync(int page, CancellationToken token = default) =>
+        GetAsync<PublishedBanners>($"api/banners/ListPublished?page={page}", "BANNER_LIST", "已上线横幅", token);
+
     // ─── 审核列表 ───
 
     public Task<SdkResult<bool>> GetExamineAccessAsync(CancellationToken cancellationToken = default)
@@ -120,8 +129,10 @@ public sealed class ExamineQueryService(
             "api/examines/GetExamineAccess", "EXAMINE_ACCESS", "审核列表权限", token), cancellationToken);
 
     public Task<SdkResult<QueryResultModel<ExamineOverviewModel, ExamineSortField>>> GetExaminesAsync(
-        QueryParameterModel<ExamineSortField> parameter, CancellationToken cancellationToken = default)
-        => QueryListAsync<ExamineOverviewModel, ExamineSortField>("api/examines/ListExamines", "EXAMINE", "审核", parameter, cancellationToken);
+        QueryParameterModel<ExamineSortField> parameter, CancellationToken cancellationToken = default, bool bannersOnly = false)
+        => QueryListAsync<ExamineOverviewModel, ExamineSortField>(
+            bannersOnly ? "api/examines/ListExamines?bannersOnly=true" : "api/examines/ListExamines",
+            "EXAMINE", "审核", parameter, cancellationToken);
 
     // ─── 审阅记录列表 ───
 
@@ -243,7 +254,8 @@ public sealed class ExamineQueryService(
                 "EXAMINE_DETAIL",
                 "审核详情",
                 token),
-            cancellationToken, userCache.GetExamineGeneration(HttpClient.BaseAddress, examineId));
+            cancellationToken, userCache.GetExamineGeneration(HttpClient.BaseAddress, examineId),
+            shouldCache: detail => detail.Banner == null);
     }
 
     public async Task<SdkResult<EditRecordComparison>> GetEditRecordComparisonAsync(

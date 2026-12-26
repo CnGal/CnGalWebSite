@@ -16,6 +16,39 @@
         { <div><dt>处理时间</dt><dd><time datetime="@Model.PassedTime.Value.ToString("O")">@Model.PassedTime.Value.ToString("yyyy-MM-dd HH:mm")</time></dd></div> }
         @if (!string.IsNullOrWhiteSpace(Model.PassedAdminName))
         { <div><dt>处理人</dt><dd>@Model.PassedAdminName</dd></div> }
+        @if (Model.IsAdmin && Model.IsPassed == null && Model.Banner?.Game?.Releases is { Count: > 0 } releases)
+        {
+            <div>
+                <dt>发行记录</dt>
+                @foreach (var release in releases)
+                {
+                    <dd class="record-meta__release">
+                        @if (UrlSafety.GetSafeHref(release.Link) is { } link)
+                        {
+                            <a href="@link" target="_blank" rel="noopener noreferrer">@release.Name</a>
+                        }
+                        else
+                        {
+                            <span>@release.Name</span>
+                        }
+                        @if (BannerTime.Beijing(release.Date) is DateTime date)
+                        {
+                            <time datetime="@date.ToString("yyyy-MM-dd")">@date.ToString("yyyy-MM-dd")</time>
+                        }
+                    </dd>
+                }
+            </div>
+        }
+        @if (Model.IsAdmin && Model.IsPassed == null && Model.Banner?.RecentSubmissions is { Count: > 0 } recent)
+        {
+            <div>
+                <dt>同组投稿</dt>
+                @foreach (var item in recent)
+                {
+                    <dd>@item</dd>
+                }
+            </div>
+        }
     </dl>
     @ChildContent
 </header>

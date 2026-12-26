@@ -17,6 +17,29 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteSdkRegressionTests
 {
+    [Test]
+    public async Task HomeBannerIsRefetchedWhenTheRestOfHomeIsCached()
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        int tables = 0, banners = 0;
+        using var client = CreateClient((request, _) =>
+        {
+            var path = request.RequestUri!.PathAndQuery;
+            if (path.Contains("GetTableView"))
+            {
+                Interlocked.Increment(ref tables);
+                return Task.FromResult(Json(HttpStatusCode.OK, "{}"));
+            }
+            if (path.EndsWith("GetHomeCarouselsView?selectedOnly=true"))
+                return Task.FromResult(Json(HttpStatusCode.OK, $$"""[{"image":"https://image.cngal.org/{{Interlocked.Increment(ref banners)}}.png","link":"/entries/index/42"}]"""));
+            return Task.FromResult(Json(HttpStatusCode.OK, "[]"));
+        });
+        var home = new HomeQueryService(client, new(storage, new User()), NullLogger<HomeQueryService>.Instance);
+        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
+        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/2.png"));
+        Assert.That(tables, Is.EqualTo(1));
+    }
+
     [TestCase(2, 50, 2, 50)]
     [TestCase(0, 100, 1, 50)]
     public async Task UserEditRecordsReportEffectivePaging(int requestedPage, int requestedSize, int effectivePage, int effectiveSize)

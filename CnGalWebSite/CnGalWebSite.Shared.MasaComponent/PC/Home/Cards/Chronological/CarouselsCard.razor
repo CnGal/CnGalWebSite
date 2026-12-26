@@ -1,8 +1,6 @@
 ﻿@inject IHttpService _httpService
-@inject IDataCacheService _dataCacheService
 @inject IEventService _eventService
 @inject IStructuredDataService _structuredDataService
-@inject IPageModelCatche<List<CarouselViewModel>> _pageModelCatche
 @inject NavigationManager NavigationManager
 
 <section class="carousels-card">
@@ -31,18 +29,8 @@
     {
         try
         {
-            var Carousels = await _pageModelCatche.GetCache(ToolHelper.WebApiPath + "api/home/GetHomeCarouselsView");
-
-            Images = Carousels.OrderByDescending(s => s.Priority).Take(3).ToList();
-            if (Carousels.Count >= 6)
-            {
-                Images.AddRange(Carousels.Where(s => Images.Any(x => s.Image == x.Image) == false).ToList().Random().Take(3));
-
-            }
-            else
-            {
-                Images.AddRange(Carousels.Where(s => Images.Any(x => s.Image == x.Image) == false));
-            }
+            Images = await _httpService.GetAsync<List<CarouselViewModel>>(
+                ToolHelper.WebApiPath + "api/home/GetHomeCarouselsView?selectedOnly=true") ?? [];
 
             //生成轮播结构数据
             //await GenerateCarouselStructuredDataJson();
