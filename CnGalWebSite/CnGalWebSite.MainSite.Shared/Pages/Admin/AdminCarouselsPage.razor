@@ -127,9 +127,9 @@
                                     @(start.ToUniversalTime() > now ? $"置顶开始 {BannerTime.Beijing(start):MM-dd HH:mm}" : $"置顶结束 {BannerTime.Beijing(end):MM-dd HH:mm}")
                                 </span>
                             }
-                            else if (!row.PublishAt.HasValue)
+                            else
                             {
-                                <span class="carousel-muted">—</span>
+                                <span class="carousel-muted">@(row.PinEndAt.HasValue ? "置顶已结束" : "未置顶")</span>
                             }
                         </div>
                     }
@@ -140,7 +140,7 @@
                 <ChildContent Context="row">
                     <div class="admin-actions">
                         <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => OnEditPriorityAsync(row, 1)" />
-                        <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => OnEditPriorityAsync(row, -1)" />
+                        <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" Disabled="@(row.Type == CarouselType.Home && row.Priority <= -1)" OnClick="() => OnEditPriorityAsync(row, -1)" />
                         <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(row)" />
                     </div>
                 </ChildContent>
@@ -177,9 +177,9 @@
                         <CgInput @bind-Value="_editModel.GameEntryId" @bind-Value:after="RefreshReleaseAsync"
                                  Disabled="@(_editModel.SourceExamineId.HasValue || _lockGame)" />
                     </CgFormGroup>
-                    <BannerScheduleFields Schedule="_schedule" ReleaseAt="_releaseAt" Published="@(_editModel.PublishAt?.ToUniversalTime() <= DateTime.UtcNow)" />
+                    <BannerScheduleFields Schedule="_schedule" IsNew="_isNew" ReleaseAt="_releaseAt" Published="@(_editModel.PublishAt?.ToUniversalTime() <= DateTime.UtcNow)" />
                 }
-                <CgFormGroup Label="权重" HelpText="@(_editModel.Type == CarouselType.Home ? "负数表示下架。仅历史横幅按权重排序。" : null)">
+                <CgFormGroup Label="权重" HelpText="@(_editModel.Type == CarouselType.Home ? "-1 表示下架。置顶横幅按权重从高到低排列，权重相同时新上线的排在前面。权重不影响置顶时段或随机池入选概率。" : null)">
                     <CgInput @bind-Value="_editModel.Priority" />
                 </CgFormGroup>
             }

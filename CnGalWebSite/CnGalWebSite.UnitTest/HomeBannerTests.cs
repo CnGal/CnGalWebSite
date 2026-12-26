@@ -6,12 +6,17 @@ using CnGalWebSite.APIServer.Models;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Home;
 using CnGalWebSite.MainSite.Shared.Components.Features.Examine;
+using CnGalWebSite.MainSite.Shared.Components.Features.Home;
 using CnGalWebSite.MainSite.Shared.Components.Layout;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MySqlConnector;
 using static CnGalWebSite.UnitTest.RecordReviewRegressionTests;
 
@@ -45,16 +50,64 @@ public class HomeBannerTests
     [TestCase(0), TestCase(1), TestCase(2), TestCase(3), TestCase(110)]
     public void DrawWithoutReplacementAndPublicOdds(int pool)
     {
-        var rows = Enumerable.Range(1, pool + 3).Select(i => Row(i)).ToList();
+        var rows = Enumerable.Range(1, pool + 5).Select(i => Row(i)).ToList();
+        foreach (var row in rows.Take(5))
+        {
+            row.PinStartAt = row.PublishAt;
+            row.PinEndAt = row.PublishAt!.Value.AddDays(14);
+        }
         rows.Add(new Carousel { Image = rows[0].Image });
         rows.Add(new Carousel { Type = CarouselType.Activity, Image = "other" });
         var ranked = HomeBannerSelection.Rank(rows, Now, new Dictionary<int, string>(), x => x);
         var drawn = HomeBannerSelection.Draw(ranked, new Random(23));
-        Assert.That(drawn.Take(3).Select(r => r.Id), Is.EqualTo(new[] { 1, 2, 3 }));
-        Assert.That(drawn.Select(c => c.Image).Distinct().Count(), Is.EqualTo(Math.Min(6, pool + 3)));
+        Assert.That(drawn.Take(5).Select(r => r.Id), Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+        Assert.That(drawn, Has.Count.EqualTo(5 + Math.Min(3, pool)));
+        Assert.That(drawn.Select(c => c.Image).Distinct().Count(), Is.EqualTo(drawn.Count));
         var list = new PublishedBanners { Total = ranked.Count, Pinned = ranked.Count(x => x.IsPinned) };
         Assert.That(list.Pool, Is.EqualTo(pool));
         Assert.That(list.Probability, Is.EqualTo(pool == 0 ? (double?)null : Math.Min(3d / pool, 1d)));
+    }
+
+    [TestCase(0), TestCase(4)]
+    public async Task HomepageReceivesAndRendersOnlyOneBatchWhileBannerListKeepsThePool(int pins)
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var home = ApprovalServices(db, await Seed(db)).Get<HomeService>();
+        var api = new RealRecordServices(db, new Dictionary<Type, object> { [typeof(IHomeService)] = home }).Get<HomeAPIController>();
+        var now = DateTime.UtcNow;
+        for (var id = 1; id <= pins + 6; id++)
+        {
+            db.Carousels.Add(new Carousel
+            {
+                Id = id, Image = $"/{id}.jpg", Link = $"/entries/index/{id}", Priority = id,
+                PublishAt = now.AddDays(-1),
+                PinStartAt = id <= pins ? now.AddDays(-1) : null,
+                PinEndAt = id <= pins ? now.AddDays(1) : null
+            });
+        }
+        await db.SaveChangesAsync();
+
+        var list = await api.ListPublished();
+        Assert.That(list.Items, Has.Count.EqualTo(pins + 6));
+        Assert.That(list.Pool, Is.EqualTo(6));
+        Assert.That(list.Probability, Is.EqualTo(0.5));
+        var banners = (await api.GetHomeCarouselsViewAsync()).Value!;
+        Assert.That(banners, Has.Count.EqualTo(pins + 3));
+        Assert.That(banners.Take(pins).Select(x => x.Id), Is.EqualTo(Enumerable.Range(1, pins).Reverse()));
+        Assert.That(banners.Skip(pins).Select(x => x.Id), Is.Unique.And.All.GreaterThan(pins));
+
+        await using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+        var html = await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync<HomeHero>(ParameterView.FromDictionary(
+                new Dictionary<string, object?> { [nameof(HomeHero.Carousels)] = banners }))).ToHtmlString());
+        Assert.That(html.AsSpan().Count("<img"), Is.EqualTo(banners.Count));
+        Assert.That(html, Does.Not.Contain("<template"));
+        var rendered = System.Text.RegularExpressions.Regex.Matches(html, "src=\"([^\"]+)\"").Select(m => m.Groups[1].Value);
+        Assert.That(rendered, Is.EqualTo(banners.Select(x => x.Image)));
     }
 
     [Test]
@@ -74,7 +127,7 @@ public class HomeBannerTests
     }
 
     [Test]
-    public void SpecialSlotsRespectReleaseWeeksReplacementAndHalfOpenBoundaries()
+    public void OnlyActivePinsAreSortedByWeightThenNewestPublication()
     {
         var rows = Enumerable.Range(1, 7).Select(i => Row(i, i)).ToList();
         var games = rows.ToDictionary(c => c.Id, c => c.Image);
@@ -83,47 +136,69 @@ public class HomeBannerTests
             row.PinStartAt = Now.AddHours(row.Id - 7);
             row.PinEndAt = Now.AddDays(1);
         }
-        int[] Pinned(DateTime time) => HomeBannerSelection.Rank(rows, time, games, x => x)
-            .Where(r => r.IsPinned).Select(r => r.Id).ToArray();
-        Assert.That(Pinned(Now), Is.EqualTo(new[] { 4, 5, 6 }));
-        Assert.That(Pinned(Now.AddDays(1)), Is.EqualTo(new[] { 1, 2, 3 }));
-        rows.RemoveAt(6);
-        var pin = new BannerSchedule { PinStartAt = Now.Date, PinEndAt = Now.AddDays(7) };
-        Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now, rows, 7, Now), Does.Contain("已满"));
-        Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now.AddDays(1), rows, 7, Now), Is.Null);
-        rows.Add(new Carousel { Id = 8, GameEntryId = 4, PublishAt = Now });
-        Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now, rows, 7, Now), Is.Null);
-        Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now, rows, 4, Now), Does.Contain("已有排期"));
+        rows[0].Priority = 100; // 随机池不按权重补位置
+        rows[1].PinStartAt = rows[1].PublishAt;
+        rows[1].PinEndAt = rows[1].PublishAt!.Value.AddDays(14);
+        rows[1].Priority = 2;
+        rows[2].Priority = -1;
+        rows[2].PinStartAt = Now;
+        rows[2].PinEndAt = Now.AddDays(1);
+        rows[4].Priority = 2;
+        rows[6].Priority = 5;
+        List<PublishedBanner> Rank(DateTime time) => HomeBannerSelection.Rank(rows, time, games, x => x);
+        var ranked = Rank(Now);
+        Assert.That(ranked.Where(r => r.IsPinned).Select(r => r.Id), Is.EqualTo(new[] { 7, 2, 5, 4, 6 }));
+        Assert.That(ranked.Single(r => !r.IsPinned).Id, Is.EqualTo(1));
+        Assert.That(ranked.Select(r => r.Priority), Is.EqualTo(new[] { 5, 2, 2, 0, 0, 100 }));
+        Assert.That(Rank(Now.AddTicks(-1)).Single(r => r.Id == 7).IsPinned, Is.False);
+        Assert.That(Rank(Now.AddDays(1)).Single(r => r.IsPinned).Id, Is.EqualTo(2));
+        Assert.That(Rank(Now.AddDays(12)).Any(r => r.IsPinned), Is.False);
+        Assert.That(HomeBannerSelection.Draw(Rank(Now.AddDays(12)), new Random(1)), Has.Count.EqualTo(3));
     }
 
     [Test]
-    public void ReschedulingChecksThePredecessorUntilItsActualReplacement()
+    public async Task AdminPinsDefaultOnlyOnCreationAndSurviveReschedulingAndHiding()
     {
-        var original = Row(1, 42);
-        original.PinStartAt = Now.AddDays(1);
-        original.PinEndAt = Now.AddDays(10);
-        var rows = new List<Carousel> { original };
-        for (var id = 2; id <= 4; id++)
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var services = ApprovalServices(db, await Seed(db));
+        var admin = services.Get<HomeAPIController>();
+        var publish = DateTime.UtcNow.Date.AddDays(2);
+        var model = new CarouselEditModel { Image = "banner", GameEntryId = 42, PublishAt = publish };
+        Assert.That((await admin.EditCarouselAsync(model)).Value?.Successful, Is.True);
+        Assert.That((await admin.EditCarouselAsync(model)).Value?.Error, Does.Contain("已有排期"));
+        var id = await db.Carousels.Select(c => c.Id).SingleAsync();
+        async Task<CarouselEditModel> Read() => (await admin.EditCarouselAsync(id)).Value!;
+        model = await Read();
+        Assert.That(model.PinStartAt, Is.EqualTo(publish));
+        Assert.That(model.PinEndAt, Is.EqualTo(publish.AddDays(14)));
+        model.PublishAt = publish.AddDays(4);
+        Assert.That((await admin.EditCarouselAsync(model)).Value?.Successful, Is.True);
+        model = await Read();
+        Assert.That(model.PublishAt, Is.EqualTo(publish.AddDays(4)));
+        Assert.That(model.PinStartAt, Is.EqualTo(publish));
+        Assert.That(model.PinEndAt, Is.EqualTo(publish.AddDays(14)));
+
+        model.PublishAt = null;
+        model.PinStartAt = publish;
+        model.PinEndAt = publish.AddDays(7);
+        Assert.That((await admin.EditCarouselAsync(model)).Value?.Successful, Is.True);
+        foreach (var delta in new[] { -1, -1, 1 })
         {
-            var activity = Row(id);
-            activity.PinStartAt = Now.AddDays(3);
-            activity.PinEndAt = Now.AddDays(5);
-            rows.Add(activity);
+            Assert.That((await admin.EditCarouselPriorityAsync(new() { Ids = [id], PlusPriority = delta })).Value?.Successful, Is.True);
+            model = await Read();
+            Assert.That(model.Priority, Is.EqualTo(delta < 0 ? -1 : 0));
+            Assert.That(model.PinStartAt, Is.EqualTo(publish));
+            Assert.That(model.PinEndAt, Is.EqualTo(publish.AddDays(7)));
         }
-
-        string? Check(int day, bool visible = true) =>
-            HomeBannerSelection.ValidateSchedule(new(), Now.AddDays(day), rows, 42, Now, visible);
-
-        Assert.That(Check(2), Is.Null);
-        Assert.That(Check(6), Does.Contain("已满"));
-        Assert.That(Check(6, visible: false), Does.Contain("已满"));
-        Assert.That(Check(3), Is.Null);
-        var latePin = new BannerSchedule { PinStartAt = Now.AddDays(7), PinEndAt = Now.AddDays(8) };
-        Assert.That(HomeBannerSelection.ValidateSchedule(latePin, Now.AddDays(6), rows, 42, Now), Does.Contain("已满"));
-
-        // A hidden version still supersedes its predecessor.
-        rows.Add(new Carousel { GameEntryId = 42, PublishAt = Now.AddDays(2), Priority = -1 });
-        Assert.That(Check(6), Is.Null);
+        model.PinStartAt = model.PinEndAt = null;
+        model.Priority = 10;
+        Assert.That((await admin.EditCarouselAsync(model)).Value?.Successful, Is.True);
+        Assert.That((await Read()).PinStartAt, Is.Null);
+        var visible = await services.Get<HomeService>().ListPublishedBannersAsync();
+        Assert.That(visible.Single().IsPinned, Is.False);
     }
 
     [Test]
@@ -131,13 +206,19 @@ public class HomeBannerTests
     {
         var draft = Draft();
         var limit = DateTime.SpecifyKind(DateTime.MaxValue.AddHours(-8), DateTimeKind.Utc);
-        draft.PublishAt = limit;
+        draft.PublishAt = limit.AddDays(-14);
         Assert.That(ExaminesAPIController.ValidateBanner(draft), Is.Null);
-        draft.PublishAt = limit.AddTicks(1);
+        draft.PublishAt = draft.PublishAt.Value.AddTicks(1);
         Assert.That(ExaminesAPIController.ValidateBanner(draft), Is.Not.Null);
-        Assert.That(HomeBannerSelection.ValidateSchedule(new(), draft.PublishAt, [], 42, Now), Is.Not.Null);
-        var pin = new BannerSchedule { PinStartAt = Now, PinEndAt = draft.PublishAt };
-        Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now, [], 42, Now), Is.Not.Null);
+        Assert.That(HomeBannerSelection.ValidateSchedule(new() { PublishAt = limit.AddTicks(1) }), Is.Not.Null);
+        var pin = new BannerSchedule { PublishAt = Now, PinStartAt = Now, PinEndAt = limit.AddTicks(1) };
+        Assert.That(HomeBannerSelection.ValidateSchedule(pin), Is.Not.Null);
+        pin.PinEndAt = null;
+        Assert.That(HomeBannerSelection.ValidateSchedule(pin), Is.Not.Null);
+        pin.PinEndAt = Now;
+        Assert.That(HomeBannerSelection.ValidateSchedule(pin), Is.Not.Null);
+        pin.PinStartAt = Now.AddDays(-1);
+        Assert.That(HomeBannerSelection.ValidateSchedule(pin), Does.Contain("晚于上线时间"));
     }
 
     [TestCase("javascript:alert(1)"), TestCase("//other.com"), TestCase("https://a@b.com")]
@@ -257,7 +338,13 @@ public class HomeBannerTests
         Assert.That((await admin.ProcAsync(scheduled)).Value?.Successful, Is.True);
         Assert.That(await db.Messages.CountAsync(), Is.EqualTo(3));
         Assert.That(await db.Carousels.CountAsync(), Is.EqualTo(2));
+        foreach (var banner in await db.Carousels.AsNoTracking().ToListAsync())
+        {
+            Assert.That(banner.PinStartAt, Is.EqualTo(banner.PublishAt));
+            Assert.That(banner.PinEndAt, Is.EqualTo(banner.PublishAt!.Value.AddDays(14)));
+        }
         var visible = await services.Get<HomeService>().ListPublishedBannersAsync();
+        Assert.That(visible.Single().IsPinned, Is.True);
         Assert.That(visible.Single().Link, Is.EqualTo("/entries/index/42"));
         var scheduledTime = reservation.PublishAt.Value.AddHours(8).ToString("yyyy-MM-dd HH:mm");
         Assert.That((await admin.GetExamineViewAsync(scheduled.Id)).Value?.Banner.PublicationStatus, Is.EqualTo($"待上线 · {scheduledTime}"));
@@ -344,9 +431,9 @@ public class HomeBannerTests
                 });
                 return response.Value!.Successful;
             }
-            var finalSlot = await Task.WhenAll(PinActivity("one"), PinActivity("two"));
-            Assert.That(finalSlot.Count(x => x), Is.EqualTo(1));
-            Assert.That(await db.Carousels.CountAsync(c => c.PinStartAt != null), Is.EqualTo(3));
+            var activities = await Task.WhenAll(PinActivity("one"), PinActivity("two"));
+            Assert.That(activities, Is.All.True);
+            Assert.That(await db.Carousels.CountAsync(c => c.PinStartAt != null), Is.EqualTo(6));
             Assert.That(await db.Messages.CountAsync(), Is.EqualTo(2));
         }
         finally

@@ -73,7 +73,7 @@ public partial class ExaminesAPIController
     internal static string ValidateBanner(HomeBannerEditModel draft)
     {
         if (draft == null || draft.Version != 1 || draft.GameEntryId <= 0) return "请选择已收录的游戏。";
-        if (draft.PublishAt > HomeBannerSelection.LatestDisplayableUtc) return "预约时间超出有效范围。";
+        if (draft.PublishAt > HomeBannerSelection.LatestDefaultPublishUtc) return "预约时间超出有效范围。";
         if (string.IsNullOrWhiteSpace(draft.AltText) || draft.AltText.Length > 160 || draft.Note?.Length > 1000)
             return "请填写 160 字以内的图片说明，补充信息最多 1000 字。";
         if (draft.Image?.Length > 2048 || !UrlSafety.IsExternalHttpUrl(draft.Image) ||
@@ -231,6 +231,7 @@ public partial class ExaminesAPIController
                 {
                     GameEntryId = draft.GameEntryId, SourceExamineId = record.Id, Type = CarouselType.Home,
                     Image = draft.Image, Note = draft.AltText, PublishAt = publish,
+                    PinStartAt = publish, PinEndAt = publish.AddDays(BannerSchedule.DefaultPinDays),
                     Link = BannerLink(draft)
                 });
             }

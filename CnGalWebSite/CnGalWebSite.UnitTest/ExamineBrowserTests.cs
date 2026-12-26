@@ -243,10 +243,19 @@ public class ExamineBrowserTests
             });
         }
         await NoOverflow();
-        await pictures.First.GetByRole(AriaRole.Button, new() { Name = "全屏查看" }).ClickAsync();
-        await Expect(pictures.First.Locator("dialog")).ToBeVisibleAsync();
+        var open = pictures.First.GetByRole(AriaRole.Button, new() { Name = "全屏查看" });
+        var viewer = pictures.First.Locator("dialog");
+        await open.ClickAsync();
+        await Expect(viewer).ToBeVisibleAsync();
+        await viewer.Locator("[data-cg-image-gallery-fs-image]").ClickAsync();
+        await Expect(viewer).ToBeVisibleAsync();
+        await viewer.Locator(".cg-image-gallery__fullscreen-image-wrap").ClickAsync(new() { Position = new() { X = 4, Y = 4 } });
+        await Expect(viewer).ToBeHiddenAsync();
+        await Expect(open).ToBeFocusedAsync();
+        await open.ClickAsync();
+        await Expect(viewer).ToBeVisibleAsync();
         await _page.Keyboard.PressAsync("Escape");
-        await Expect(pictures.First.Locator("dialog")).ToBeHiddenAsync();
+        await Expect(viewer).ToBeHiddenAsync();
     }
 
     [Test]

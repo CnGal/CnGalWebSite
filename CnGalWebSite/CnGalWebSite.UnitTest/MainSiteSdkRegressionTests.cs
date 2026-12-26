@@ -54,7 +54,7 @@ public class MainSiteSdkRegressionTests
     }
 
     [Test]
-    public async Task HomeRefreshReplacesOnlyHotRecommendationWarnings()
+    public async Task HomeRefreshReplacesBannerAndRecommendationWarnings()
     {
         using var storage = new MemoryCache(new MemoryCacheOptions());
         var status = HttpStatusCode.ServiceUnavailable;
@@ -76,19 +76,18 @@ public class MainSiteSdkRegressionTests
         var failed = (await home.GetHomeSummaryAsync()).Data!;
         Assert.That(failed.Warnings.Select(w => w.Code), Is.EquivalentTo(failures));
         Assert.That(failed.Warnings.Single(w => w.Code == "HOME_HOT_RECOMMENDS_FAILED").StatusCode, Is.EqualTo(400));
-        Assert.That(failed.Warnings.Single(w => w.Code == "HOME_CAROUSELS_FAILED").StatusCode, Is.EqualTo(503));
+        Assert.That(failed.Warnings.Single(w => w.Code == "HOME_CAROUSELS_FAILED").StatusCode, Is.EqualTo(400));
 
         status = HttpStatusCode.OK;
         var recovered = (await home.GetHomeSummaryAsync()).Data!;
-        Assert.That(recovered.Warnings.Select(w => w.Code),
-            Is.EquivalentTo(new[] { "HOME_TABLE_FAILED", "HOME_CAROUSELS_FAILED" }));
+        Assert.That(recovered.Warnings.Select(w => w.Code), Is.EquivalentTo(new[] { "HOME_TABLE_FAILED" }));
     }
 
     [Test]
-    public async Task HomeBannersAreCachedWithTheRestOfHome()
+    public async Task HomeRefreshFetchesBannersAndRecommendationsOnceWhileReusingOtherSections()
     {
         using var storage = new MemoryCache(new MemoryCacheOptions());
-        int tables = 0, banners = 0;
+        int tables = 0, banners = 0, recommendations = 0;
         using var client = CreateClient((request, _) =>
         {
             var path = request.RequestUri!.PathAndQuery;
@@ -99,12 +98,15 @@ public class MainSiteSdkRegressionTests
             }
             if (path.EndsWith("GetHomeCarouselsView"))
                 return Task.FromResult(Json(HttpStatusCode.OK, $$"""[{"image":"https://image.cngal.org/{{Interlocked.Increment(ref banners)}}.png","link":"/entries/index/42"}]"""));
+            if (path.Contains("ListHotRecommends"))
+                Interlocked.Increment(ref recommendations);
             return Task.FromResult(Json(HttpStatusCode.OK, "[]"));
         });
         var home = new HomeQueryService(client, new(storage, new User()), NullLogger<HomeQueryService>.Instance);
         Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
-        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
-        Assert.That(banners, Is.EqualTo(1));
+        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/2.png"));
+        Assert.That(banners, Is.EqualTo(2));
+        Assert.That(recommendations, Is.EqualTo(2));
         Assert.That(tables, Is.EqualTo(1));
     }
 
