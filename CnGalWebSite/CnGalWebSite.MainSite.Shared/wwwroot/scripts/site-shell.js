@@ -321,7 +321,20 @@ export function install(blazor) {
         });
     }
 
+    function saveAiPreference(mode) {
+        if (mode === 'mask') {
+            clearCookie('cg-ai-content');
+        } else {
+            setCookie('cg-ai-content', 'v1:' + mode);
+        }
+        setCookie('cg-ai-guide', 'dismissed');
+    }
+
     function ensureAiPreference() {
+        // 旧版会保存默认模式，清除后仍保持引导已关闭。
+        if (cookie('cg-ai-content') === 'v1:mask') {
+            saveAiPreference('mask');
+        }
         applyAiMode();
         syncAiGuideBubble();
     }
@@ -546,8 +559,7 @@ export function install(blazor) {
                 const mode = target.dataset.aiMode;
                 if (!['hide', 'mask', 'none', 'only'].includes(mode)) break;
                 setAiMenuState('closed');
-                setCookie('cg-ai-content', 'v1:' + mode);
-                setCookie('cg-ai-guide', 'dismissed');
+                saveAiPreference(mode);
                 applyAiMode();
                 syncAiGuideBubble();
                 const url = new URL(location.href);

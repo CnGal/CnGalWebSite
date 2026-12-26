@@ -48,6 +48,32 @@ public class ExamineBrowserTests
     }
 
     [Test]
+    public async Task DefaultAiModeRestoresSharedCachingWithoutReopeningGuide()
+    {
+        await _page.SetViewportSizeAsync(375, 850);
+        await _context.ClearCookiesAsync();
+        await _context.AddCookiesAsync([new() { Name = "cg-ai-content", Value = "v1:mask", Url = Site }]);
+        await _page.GotoAsync(Site + "/entries/index/42");
+        var root = _page.Locator("html");
+        await Expect(root).ToHaveAttributeAsync("data-ai-guide", "hidden");
+        Assert.That((await _context.CookiesAsync()).Any(c => c.Name == "cg-ai-content"), Is.False);
+
+        foreach (var mode in new[] { "hide", "none", "only", "mask" })
+        {
+            await _page.Locator("[data-cg-action='ai-menu-toggle']:visible").ClickAsync();
+            var response = await _page.RunAndWaitForResponseAsync(
+                () => _page.Locator($"[data-cg-action='ai-content-save'][data-ai-mode='{mode}']:visible").ClickAsync(),
+                r => r.Request.IsNavigationRequest && r.Url == Site + "/entries/index/42");
+            await Expect(root).ToHaveAttributeAsync("data-ai-mode", mode);
+            await Expect(root).ToHaveAttributeAsync("data-ai-guide", "hidden");
+            var cookies = (await _context.CookiesAsync()).ToDictionary(c => c.Name, c => c.Value);
+            Assert.That(cookies["cg-ai-guide"], Is.EqualTo("dismissed"));
+            Assert.That(cookies.GetValueOrDefault("cg-ai-content"), Is.EqualTo(mode == "mask" ? null : $"v1:{mode}"));
+            Assert.That(response.Headers["cache-control"], Does.Contain(mode == "mask" ? "s-maxage=300" : "private, no-store"));
+        }
+    }
+
+    [Test]
     public async Task ProfileEditRecordsPreserveFiltersSortingAndHistory()
     {
         await _page.SetViewportSizeAsync(375, 850);
