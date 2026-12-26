@@ -8,6 +8,15 @@
     <UserSecretsId>98ccc002-c5c6-4af3-8e3d-c5aa3eae73c7</UserSecretsId>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
+
+  <!-- .NET 11 包默认允许省略入口脚本指纹。静态部署时强制带上指纹，避免命中旧版 Blazor 缓存。 -->
+  <Target Name="FingerprintBlazorBootScript" AfterTargets="ReadPackageStaticWebAssetManifests">
+    <ItemGroup>
+      <StaticWebAsset Condition="'%(StaticWebAsset.RelativePath)' == '_framework/blazor.webassembly#[.{fingerprint}]?.js'">
+        <RelativePath>_framework/blazor.webassembly#[.{fingerprint}]!.js</RelativePath>
+      </StaticWebAsset>
+    </ItemGroup>
+  </Target>
   
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
