@@ -6,7 +6,7 @@
 @implements IDisposable
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 
-<CgPageMeta Title="@PageHeadTitle" Description="@PageDescription" />
+<CgPageMeta Title="@(Type == 0 ? $"{CurrentDate:yyyy年M月}{PageHeadTitle}" : PageHeadTitle)" Description="@PageDescription" />
 
 <div class="publish-times-page">
     <div class="publish-times-header">

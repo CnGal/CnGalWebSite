@@ -6,6 +6,7 @@
 @page "/entries/edit/{Id:int}"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("创建词条", EditTitle = "编辑词条")]
 @attribute [Authorize]
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Editor
@@ -21,8 +22,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Id is null or <= 0 ? "创建词条" : "编辑词条")" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

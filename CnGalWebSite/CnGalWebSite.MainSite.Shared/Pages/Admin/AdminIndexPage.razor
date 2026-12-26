@@ -2,6 +2,7 @@
 @page "/admin/index"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("管理后台概览")]
 @layout AdminLayout
 @inject IAdminQueryService AdminQueryService
 @implements IAsyncDisposable
@@ -9,8 +10,6 @@
 @using CnGalWebSite.Core.Helpers
 @using CnGalWebSite.DataModel.ViewModel.Admin
 @using CnGalWebSite.MainSite.Shared.Components.Features.Admin
-
-<CgPageMeta Title="管理后台" />
 
 <div class="admin-index-page">
     <h1 class="admin-page-title">

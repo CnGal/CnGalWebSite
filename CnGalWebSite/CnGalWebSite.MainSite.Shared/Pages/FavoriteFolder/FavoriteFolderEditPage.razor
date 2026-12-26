@@ -5,6 +5,7 @@
 @page "/favoritefolders/create"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("创建收藏夹", EditTitle = "编辑收藏夹")]
 
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel.Favorites
@@ -22,8 +23,6 @@
 @inject ICgToastService ToastService
 
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Id == 0 ? "创建收藏夹" : "编辑收藏夹")" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

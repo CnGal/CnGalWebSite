@@ -109,6 +109,7 @@
   - 加载态、错误态、成功态三分支渲染
 - 页面中禁止出现复杂可复用 UI 结构（抽取到组件层）。
 - SEO 由每页单个 `CgPageMeta` 统一设置标题、描述、主图与 JSON-LD；`CgStructuredData` 只输出数据标签。
+- 关闭预渲染的路由页使用 `@attribute [RouteTitle("页面名称")]`，由 `Routes.razor` 在首屏输出 `CgPageMeta`。共用创建和编辑路由的页面可设置 `EditTitle`，在路由参数 `Id` 为正数时使用编辑标题。
 - 可被 CDN 共享的页面须通过 `PageResponseState` 标记成功/失败；主数据失败时返回 `Failed`，不得让错误页进入公共缓存。
 
 ### 4.2 组件分层（MUST）

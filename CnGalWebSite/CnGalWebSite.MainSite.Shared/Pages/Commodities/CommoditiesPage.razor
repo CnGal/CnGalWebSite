@@ -15,7 +15,7 @@
 @inject IKanbanCommodityOwnershipService OwnershipService
 @implements IDisposable
 
-<CgPageMeta Title="看板娘的小卖铺" />
+<CgPageMeta Title="@PageTitle" />
 
 @if (_loadingError is not null)
 {
@@ -136,6 +136,12 @@ else
 
     // ── 当前激活 Tab ──
     private string _activeTab = "shop";
+    private string PageTitle => _activeTab switch
+    {
+        "code" => "G币兑换 - 看板娘的小卖铺",
+        "record" => "G币记录 - 看板娘的小卖铺",
+        _ => "看板娘的小卖铺"
+    };
 
     // ── 取消令牌 ──
     private CancellationTokenSource? _cts;

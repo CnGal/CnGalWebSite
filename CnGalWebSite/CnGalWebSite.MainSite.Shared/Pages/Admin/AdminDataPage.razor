@@ -2,12 +2,11 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("数据概览")]
 @inject IAdminQueryService AdminQueryService
 @implements IDisposable
 @using CnGalWebSite.DataModel.ViewModel.Others
 @using CnGalWebSite.MainSite.Shared.Components.DesignSystem
-
-<CgPageMeta Title="数据概览" />
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">

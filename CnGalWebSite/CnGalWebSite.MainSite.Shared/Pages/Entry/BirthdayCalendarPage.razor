@@ -5,7 +5,7 @@
 @implements IDisposable
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail
 
-<CgPageMeta Title="角色生日日历" Description="可以在这里按月份查看所有角色的生日" />
+<CgPageMeta Title="@($"{_displayDate:yyyy年M月}角色生日日历")" Description="可以在这里按月份查看所有角色的生日" />
 
 @if (_errorMessage is not null)
 {

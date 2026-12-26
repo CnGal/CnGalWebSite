@@ -5,6 +5,7 @@
 @page "/articles/edit/{Id:long}"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("发表文章", EditTitle = "编辑文章")]
 @attribute [Authorize]
 @using CnGalWebSite.DataModel.ViewModel.Articles
 @using CnGalWebSite.MainSite.Shared.Components.Features.Article.Editor
@@ -18,8 +19,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Id is null or <= 0 ? "发表文章" : "编辑文章")" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

@@ -6,7 +6,8 @@
 @using CnGalWebSite.MainSite.Shared.Components.Features.Lottery.Detail
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail
 
-<CgPageMeta Title="@(_model is null ? null : GetDisplayTitle())" Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" />
+<CgPageMeta Title="@PageTitles.Detail("抽奖", GetDisplayTitle(), PageResponse.FailureStatusCode)"
+            Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" />
 
 @if (_errorMessage is not null)
 {

@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("轮播图管理")]
 @inject IAdminQueryService QueryService
 @inject IExamineQueryService ExamineQueries
 @inject IAdminCommandService CommandService
@@ -14,8 +15,6 @@
 @using CnGalWebSite.DataModel.ViewModel.Home
 @using CnGalWebSite.SDK.MainSite.Models
 @using CnGalWebSite.Extensions
-
-<CgPageMeta Title="轮播图管理" />
 
 <div class="admin-list-page admin-carousels">
     <h1 class="admin-page-title">

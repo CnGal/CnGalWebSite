@@ -9,7 +9,7 @@
 @using CnGalWebSite.DataModel.ViewModel.Home
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 
-<CgPageMeta Title="搜索" />
+<CgPageMeta Title="@PageTitle" />
 
 <div class="search-page">
     <div class="search-page__header">
@@ -142,6 +142,18 @@
     private string? ErrorMessage;
 
     private string _paginationHrefTemplate = "";
+
+    private string PageTitle
+    {
+        get
+        {
+            var scope = FilterTypes.Count == 1 ? SearchFilterPanel.GetTypeLabel(FilterTypes[0]) : "";
+            var title = string.IsNullOrWhiteSpace(SearchText)
+                ? $"{scope}搜索"
+                : $"{SearchText.Trim()} - {scope}搜索结果";
+            return CurrentPage > 1 ? $"{title} - 第 {CurrentPage} 页" : title;
+        }
+    }
 
     private string ClearTextUrl
     {

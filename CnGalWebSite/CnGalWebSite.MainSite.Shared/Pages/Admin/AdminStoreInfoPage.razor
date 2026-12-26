@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("商店信息管理")]
 @inject IAdminQueryService QueryService
 @inject IAdminCommandService CommandService
 @inject ICgToastService ToastService
@@ -13,8 +14,6 @@
 @using CnGalWebSite.DataModel.ViewModel.Steam
 @using CnGalWebSite.SDK.MainSite.Models
 @using CnGalWebSite.Extensions
-
-<CgPageMeta Title="商店信息管理" />
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">

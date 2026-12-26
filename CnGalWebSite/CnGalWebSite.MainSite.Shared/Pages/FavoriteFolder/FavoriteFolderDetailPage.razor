@@ -11,6 +11,9 @@
 @inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 
+<CgPageMeta Title="@PageTitles.Detail("收藏夹", _model?.Name, PageResponse.FailureStatusCode)"
+            Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" />
+
 @if (_isNotFound)
 {
     <section class="cg-ff-not-found">
@@ -21,7 +24,6 @@
 }
 else if (_model != null)
 {
-    <CgPageMeta Title="@($"收藏夹 - {_model.Name}")" Description="@(_model.BriefIntroduction)" Image="@(_model.MainPicture)" />
     <TrackingMeta Type="favorite-folder" Id="@_model.Id.ToString()" Name="@_model.Name" />
 
     <article class="cg-ff-page">

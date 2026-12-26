@@ -1,6 +1,7 @@
 ﻿@page "/examine"
 @page "/home/examines"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("审核详情")]
 
 @using CnGalWebSite.DataModel.ViewModel.Admin
 @using CnGalWebSite.MainSite.Shared.Components.Features.Examine
@@ -8,8 +9,6 @@
 @inject IExamineQueryService ExamineQueryService
 @inject NavigationManager NavigationManager
 @implements IDisposable
-
-<CgPageMeta Title="审核详情" />
 
 <div class="examine-detail-page">
     @* ── 页面标题 ── *@
