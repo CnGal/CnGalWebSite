@@ -24,11 +24,8 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore ${{ env.PROJECT_PATH }}
 
-    - name: Build project
-      run: dotnet build ${{ env.PROJECT_PATH }} --configuration Release --no-restore
-
     - name: Publish project
-      run: dotnet publish ${{ env.PROJECT_PATH }} -o ${{ env.PUBLISH_PATH }} -c Release --no-build
+      run: dotnet publish ${{ env.PROJECT_PATH }} -o ${{ env.PUBLISH_PATH }} -c Release --no-restore
 
     - name: Setup OSS Upload Tool
       env:
