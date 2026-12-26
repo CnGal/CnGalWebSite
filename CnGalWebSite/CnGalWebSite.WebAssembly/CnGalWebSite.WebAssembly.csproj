@@ -8,6 +8,15 @@
     <UserSecretsId>98ccc002-c5c6-4af3-8e3d-c5aa3eae73c7</UserSecretsId>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
+
+  <!-- 等 SDK 解析完包和项目的静态资源，再强制为 Blazor 入口脚本添加指纹，避免命中旧缓存。 -->
+  <Target Name="FingerprintBlazorBootScript" AfterTargets="ResolveCoreStaticWebAssets">
+    <ItemGroup>
+      <StaticWebAsset Condition="'%(StaticWebAsset.RelativePath)' == '_framework/blazor.webassembly#[.{fingerprint}]?.js'">
+        <RelativePath>_framework/blazor.webassembly#[.{fingerprint}]!.js</RelativePath>
+      </StaticWebAsset>
+    </ItemGroup>
+  </Target>
   
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
@@ -22,6 +31,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 只裁剪 HTML 解析库及其未使用的 XML 依赖，保留共享程序集中的动态路由。 -->
+    <TrimmableAssembly Include="HtmlAgilityPack" />
     <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
   </ItemGroup>
 

@@ -105,8 +105,6 @@
     <!--html保存图片-->
     <script src="https://res.cngal.org/js/html2canvas.min.js"></script>
 
-    <script src="https://res.cngal.org/live2d/js/bundle.js"></script>
-    <!-- <script src="http://localhost:5000/Samples/TypeScript/Demo/dist/bundle.js"></script> -->
     <!--埋点数据采集-->
     <script async src="https://umami.cngal.top/script.js" data-website-id="c190d5e2-f859-430c-8463-be388f6875b0"></script>
 
@@ -131,7 +129,7 @@
             loadBootResource: function (type, name, defaultUri, integrity) {
                 if (type !== 'dotnetjs' && location.hostname !== 'localhost' && name != '../appsettings.json') {
                     return (async function () {
-                        const response = await fetch(defaultUri + '.br', { cache: 'no-cache' });
+                        const response = await fetch(defaultUri + '.br');
                         if (!response.ok) {
                             throw new Error(response.statusText);
                         }

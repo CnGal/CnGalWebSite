@@ -22,7 +22,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Configuration;
@@ -66,10 +65,6 @@ namespace CnGalWebSite.WebAssembly
 
             //主站
             builder.Services.AddMainSite();
-
-            builder.Services.BuildServiceProvider(validateScopes: false);
-
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
             //设置Json格式化配置
             ToolHelper.options.Converters.Add(new DateTimeConverterUsingDateTimeParse());
