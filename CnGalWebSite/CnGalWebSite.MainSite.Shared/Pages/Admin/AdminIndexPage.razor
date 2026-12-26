@@ -14,7 +14,7 @@
 
 <div class="admin-index-page">
     <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiViewDashboard" aria-hidden="true" />
+        <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
         网站数据概览
     </h1>
 
@@ -24,7 +24,7 @@
     }
 
     <h2 class="admin-overview-subtitle">
-        <CgMdiIcon Name="mdiServerNetwork" />
+        <CgMdiIcon Name="mdiServerNetworkOutline" aria-hidden="true" />
         运行状态概览
         @if (_lastRefreshTime.HasValue)
         {
@@ -98,7 +98,7 @@
         <!-- Blazor Server Card -->
         <div class="server-card">
             <div class="server-card-header">
-                <CgMdiIcon Name="mdiApplicationBrackets" />
+                <CgMdiIcon Name="mdiApplicationBracketsOutline" aria-hidden="true" />
                 <span>Blazor Server 状态 (SSR)</span>
             </div>
             
@@ -149,13 +149,13 @@
     </div>
 
     <h2 class="admin-overview-subtitle">
-        <CgMdiIcon Name="mdiAccountGroup" />
+        <CgMdiIcon Name="mdiAccountGroupOutline" aria-hidden="true" />
         用户数据
     </h2>
     <div class="admin-stats-grid">
-        <AdminStatCard Label="总用户数" Value="@(_userModel?.UserTotalNumber.ToString() ?? "—")" Icon="mdiAccountMultiple" Color="var(--cg-color-primary)" />
-        <AdminStatCard Label="已验证邮箱" Value="@(_userModel?.UserVerifyEmailNumber.ToString() ?? "—")" Icon="mdiEmailCheck" Color="var(--cg-color-success)" />
-        <AdminStatCard Label="二次身份验证" Value="@(_userModel?.UserSecondaryVerificationNumber.ToString() ?? "—")" Icon="mdiShieldCheck" Color="var(--cg-color-warning)" />
+        <AdminStatCard Label="总用户数" Value="@(_userModel?.UserTotalNumber.ToString() ?? "—")" Icon="mdiAccountMultipleOutline" Color="var(--cg-color-primary)" />
+        <AdminStatCard Label="已验证邮箱" Value="@(_userModel?.UserVerifyEmailNumber.ToString() ?? "—")" Icon="mdiEmailCheckOutline" Color="var(--cg-color-success)" />
+        <AdminStatCard Label="二次身份验证" Value="@(_userModel?.UserSecondaryVerificationNumber.ToString() ?? "—")" Icon="mdiShieldCheckOutline" Color="var(--cg-color-warning)" />
         <AdminStatCard Label="7天活跃在线" Value="@(_userModel?.UserActiveNumber.ToString() ?? "—")" Icon="mdiRun" Color="var(--cg-color-secondary)" />
         <AdminStatCard Label="邮箱验证比例" Value="@(_userModel != null && _userModel.UserTotalNumber > 0 ? $"{_userModel.UserVerifyEmailNumber * 100.0 / _userModel.UserTotalNumber:F1}%" : "—")" Icon="mdiPercent" Color="var(--cg-color-text-muted)" />
         <AdminStatCard Label="活跃用户比例" Value="@(_userModel != null && _userModel.UserTotalNumber > 0 ? $"{_userModel.UserActiveNumber * 100.0 / _userModel.UserTotalNumber:F1}%" : "—")" Icon="mdiPercent" Color="var(--cg-color-text-muted)" />

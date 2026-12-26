@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listcarousels"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -29,16 +29,13 @@
                  DefaultSortDesc="true"
                  @ref="_table">
         <ToolbarContent>
-            <CgButton Variant="outline" OnClick="OnCreateAsync">
-                <CgMdiIcon Name="mdiPlus" />
-                添加轮播图
-            </CgButton>
+            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加轮播图</CgButton>
         </ToolbarContent>
         <ChildContent>
             <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="ID" SortField="CarouselSortField.Id" Value="item => item.Id" Width="100px" />
         <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="展示图" Width="160px">
             <ChildContent Context="context">
-                <img src="@context.Image" alt="轮播图" style="max-height: 40px; border-radius: 4px;" />
+                <img src="@context.Image" alt="轮播图" class="admin-thumb--wide" />
             </ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="类型" Width="120px">
@@ -52,9 +49,9 @@
         <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="操作" Width="140px">
             <ChildContent Context="context">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--up" title="增加权重" @onclick="() => OnEditPriorityAsync(context, 1)"><CgMdiIcon Name="mdiArrowUpBold" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--down" title="降低权重" @onclick="() => OnEditPriorityAsync(context, -1)"><CgMdiIcon Name="mdiArrowDownBold" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAsync(context)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                    <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => OnEditPriorityAsync(context, 1)" />
+                    <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => OnEditPriorityAsync(context, -1)" />
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(context)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
@@ -99,8 +96,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showEditModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showEditModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>

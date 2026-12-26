@@ -9,6 +9,8 @@
 @using CnGalWebSite.MainSite.Shared.Components.Features.Comment
 
 @inject ICommentQueryService CommentQueryService
+@inject IMainSiteAuthRequestService AuthRequestService
+@inject NavigationManager NavigationManager
 
 <CgMiniModeContainer>
     <section class="comment-section" aria-label="评论区">
@@ -36,16 +38,22 @@
                 </Authorized>
                 <NotAuthorized>
                     @if (_errorMessage is not null) { <CgAlert>@_errorMessage</CgAlert> }
-                    @* 未登录用户：纯静态只读评论列表 *@
+                    @* 未登录用户：纯静态只读评论列表（支持 URL 查询参数翻页） *@
                     @if (_items is not null)
                     {
-                        <CommentList Items="_items" ShowActions="false" />
+                        <CommentList Items="_items"
+                                     ShowActions="false"
+                                     InitialPage="GetCommentPage()"
+                                     PaginationHrefTemplate="@GetCommentPageHrefTemplate()" />
                     }
 
                     <div class="comment-section__login-prompt">
-                        <CgMdiIcon Name="mdiLoginVariant" />
-                        <span>登入后可以发表评论</span>
-                        <CgButton Variant="primary" Href="/account/login" class="comment-section__login-btn">去登录</CgButton>
+                        <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
+                        <span>登录后可以发表评论</span>
+                        <CgButton Variant="primary"
+                                  Icon="mdiLogin"
+                                  Href="@AuthRequestService.BuildLoginUrl(NavigationManager.ToBaseRelativePath(NavigationManager.Uri) is { Length: > 0 } rel ? $"/{rel}" : "/")"
+                                  class="comment-section__login-btn">去登录</CgButton>
                     </div>
                 </NotAuthorized>
             </AuthorizeView>
@@ -142,5 +150,31 @@
             _totalCount = 0;
         }
     }
+    private int GetCommentPage()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        return query.TryGetValue("commentPage", out var value) && int.TryParse(value, out var page) && page > 0
+            ? page
+            : 1;
+    }
+
+    private string GetCommentPageHrefTemplate()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        var pairs = new List<string>();
+        foreach (var kv in query)
+        {
+            if (string.Equals(kv.Key, "commentPage", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var v in kv.Value)
+            {
+                pairs.Add($"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(v ?? string.Empty)}");
+            }
+        }
+        pairs.Add("commentPage={0}");
+        return $"{uri.AbsolutePath}?{string.Join("&", pairs)}";
+    }
+
     public void Dispose() { _version++; _request?.Cancel(); _request?.Dispose(); }
 }

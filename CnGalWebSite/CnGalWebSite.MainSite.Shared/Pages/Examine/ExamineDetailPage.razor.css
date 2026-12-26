@@ -1,4 +1,4 @@
-.examine-detail-page {
+﻿.examine-detail-page {
     max-width: 1200px;
     margin: 0 auto;
     padding-bottom: var(--cg-spacing-8);
@@ -34,6 +34,12 @@
     gap: var(--cg-spacing-2);
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-link);
+    border-radius: var(--cg-radius-sm);
+}
+
+.examine-detail-page__back:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .examine-detail-page__back ::deep svg {

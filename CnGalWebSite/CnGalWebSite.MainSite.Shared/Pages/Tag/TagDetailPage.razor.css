@@ -1,4 +1,4 @@
-.tag-page {
+﻿.tag-page {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -17,12 +17,6 @@
     gap: var(--cg-spacing-3);
 }
 
-.tag-main-content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--cg-spacing-3);
-}
-
 .tag-footer-related {
     position: relative;
     z-index: 1;
@@ -31,33 +25,13 @@
     gap: var(--cg-spacing-3);
 }
 
-.tag-not-found {
-    text-align: center;
-    padding: var(--cg-spacing-10) var(--cg-spacing-4);
-}
-
-.tag-not-found h1 {
-    font-size: var(--cg-font-size-xl);
-    color: var(--cg-color-text);
-    margin-bottom: var(--cg-spacing-2);
-}
-
-.tag-not-found p {
-    color: var(--cg-color-text-muted);
-    margin-bottom: var(--cg-spacing-4);
-}
-
-.tag-not-found a {
-    color: var(--cg-color-link);
-}
-
 .tag-loading {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-4);
-    min-height: 40vh;
+    min-height: 40dvh;
 }
 
 .tag-loading-text {
@@ -71,15 +45,11 @@
    ═══════════════════════════════════════════════ */
 @media (min-width: 768px) {
     .tag-page {
-        padding: var(--cg-spacing-6) var(--cg-spacing-5) var(--cg-spacing-10);
+        padding: var(--cg-spacing-6) 0 var(--cg-spacing-10);
         gap: var(--cg-spacing-6);
     }
 
     .tag-header {
-        gap: var(--cg-spacing-6);
-    }
-
-    .tag-main-content {
         gap: var(--cg-spacing-6);
     }
 

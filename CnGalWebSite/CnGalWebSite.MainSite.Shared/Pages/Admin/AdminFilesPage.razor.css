@@ -1,4 +1,4 @@
-/* SHA-1 和用户 ID 平分剩余空间，窄屏使用表格自带的横向滚动。 */
+﻿/* SHA-1 和用户 ID 平分剩余空间，窄屏使用表格自带的横向滚动。 */
 .admin-files ::deep .cg-datatable__table {
     table-layout: fixed;
     min-width: 60rem;
@@ -26,11 +26,11 @@
 }
 
 .file-type.admin-badge--primary {
-    color: color-mix(in srgb, var(--cg-color-primary) 65%, var(--cg-color-text));
+    color: var(--cg-color-info-text);
 }
 
 .file-type.admin-badge--success {
-    color: color-mix(in srgb, var(--cg-color-success) 65%, var(--cg-color-text));
+    color: var(--cg-color-success-text);
 }
 
 .file-type ::deep .cg-mdi-icon,
@@ -54,11 +54,12 @@
 .file-identifier code {
     overflow: hidden;
     text-overflow: ellipsis;
-    font: var(--cg-font-size-xs) ui-monospace, Consolas, monospace;
+    font-family: var(--cg-font-mono);
+    font-size: var(--cg-font-size-xs);
     user-select: all;
 }
 
-.file-identifier .admin-action-btn {
+.file-identifier ::deep .file-copy-btn {
     flex: none;
     width: 1.5rem;
     height: 1.5rem;
@@ -66,7 +67,7 @@
     color: var(--cg-color-text-muted);
 }
 
-.file-identifier button:is(:hover, :focus-visible) {
+.file-identifier ::deep .file-copy-btn:is(:hover, :focus-visible) {
     background: var(--cg-color-hover-overlay);
     color: var(--cg-color-primary);
 }

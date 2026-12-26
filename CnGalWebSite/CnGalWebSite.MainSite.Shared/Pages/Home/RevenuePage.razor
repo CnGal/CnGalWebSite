@@ -13,7 +13,32 @@
     <div class="revenue-page__header">
         <h1 class="revenue-page__title">国G销量年榜</h1>
 
-        <div class="revenue-page__info">
+        <div class="revenue-page__controls">
+            <!-- Year filter -->
+            <CgSelect Value="@Year.ToString()" ValueChanged="OnYearStringChanged" Options="YearOptions" />
+
+            <!-- Order switch buttons -->
+            <div class="revenue-page__toggle-group">
+                <button type="button"
+                        class="revenue-page__toggle @(Order == 0 ? "revenue-page__toggle--active" : "")"
+                        @onclick="() => OnOrderChanged(0)">
+                    <CgMdiIcon Name="mdiCurrencyCny" aria-hidden="true" />
+                    <span>预估销售额</span>
+                </button>
+                <button type="button"
+                        class="revenue-page__toggle @(Order == 1 ? "revenue-page__toggle--active" : "")"
+                        @onclick="() => OnOrderChanged(1)">
+                    <CgMdiIcon Name="mdiCartOutline" aria-hidden="true" />
+                    <span>预估销量</span>
+                </button>
+            </div>
+        </div>
+
+        <details class="revenue-page__info">
+            <summary class="revenue-page__info-summary">
+                <CgMdiIcon Name="mdiInformationOutline" aria-hidden="true" />
+                <span>数据统计口径与第三方估算说明</span>
+            </summary>
             <ul class="revenue-page__info-list">
                 <li>
                     CnGal资料站收录范围是：以美少女为主要角色或以美少女为主要攻略对象的冒险、视觉小说、养成、角色扮演等类型的游戏
@@ -31,26 +56,7 @@
                     剩余部分还需要用于支付外包、项目人员工资或分成等成本。回本不易，开坑需谨慎。
                 </li>
             </ul>
-        </div>
-
-        <div class="revenue-page__controls">
-            <!-- Year filter -->
-            <CgSelect Value="@Year.ToString()" ValueChanged="OnYearStringChanged" Options="YearOptions" />
-
-            <!-- Order switch buttons -->
-            <div class="revenue-page__toggle-group">
-                <button class="revenue-page__toggle @(Order == 0 ? "revenue-page__toggle--active" : "")"
-                        @onclick="() => OnOrderChanged(0)">
-                    <CgMdiIcon Name="mdiCurrencyCny" aria-hidden="true" />
-                    <span>预估销售额</span>
-                </button>
-                <button class="revenue-page__toggle @(Order == 1 ? "revenue-page__toggle--active" : "")"
-                        @onclick="() => OnOrderChanged(1)">
-                    <CgMdiIcon Name="mdiAccountGroupOutline" aria-hidden="true" />
-                    <span>预估销量</span>
-                </button>
-            </div>
-        </div>
+        </details>
     </div>
 
     @if (IsLoading)
@@ -61,11 +67,7 @@
     }
     else if (ErrorMessage is not null)
     {
-        <div class="revenue-page__error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@ErrorMessage</p>
-            <a href="/" class="revenue-page__error-link">返回首页</a>
-        </div>
+        <CgErrorState Title="销量年榜加载失败" Message="@ErrorMessage" HeadingLevel="2" Compact="true" />
     }
     else
     {

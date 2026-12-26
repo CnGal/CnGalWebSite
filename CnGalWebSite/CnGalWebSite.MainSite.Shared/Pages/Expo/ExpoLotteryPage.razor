@@ -16,11 +16,11 @@
             Items="_tabs"
             DefaultActiveKey="lottery"
             HrefTemplate="/expo/{0}" />
-    <div class="title-card">
+    <h1 class="title-card">
         <span>
             别忘了每日签到哦
         </span>
-    </div>
+    </h1>
     <div class="booking-card">
         <GridCard Model="_model" OnChanged="OnChangedAsync" />
         <TasksCard Model="_model" OnChanged="OnChangedAsync" />
@@ -29,8 +29,8 @@
 
 @code {
     private static readonly IReadOnlyList<CgTabItem> _tabs = [
-        new("lottery", "预约抽奖"),
-        new("anniversary", "直播抽号")
+        new("lottery", "预约抽奖", "mdiTicketConfirmationOutline"),
+        new("anniversary", "直播抽号", "mdiTelevisionPlay")
     ];
 
     private ExpoUserTaskModel _model = new();

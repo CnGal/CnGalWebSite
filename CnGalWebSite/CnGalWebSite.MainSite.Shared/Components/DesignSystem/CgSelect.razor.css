@@ -1,5 +1,5 @@
 ﻿/* ═══════════════════════════════════════════════════
-   CgSelect — 通用下拉选择器
+   CgSelect — 现代通用下拉选择器
    ═══════════════════════════════════════════════════ */
 
 .cg-select {
@@ -9,39 +9,53 @@
 
 .cg-select__trigger {
     width: 100%;
-    min-height: 36px;
+    min-height: var(--cg-control-height);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--cg-spacing-2);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
-    padding: 0.4rem 0.75rem;
-    background-color: var(--cg-color-surface);
+    border: 1px solid var(--cg-control-border);
+    border-radius: var(--cg-control-radius);
+    padding: 0.45rem 0.65rem 0.45rem var(--cg-control-padding-x);
+    background-color: var(--cg-control-bg);
     color: var(--cg-color-text);
     font-family: var(--cg-font-family);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-medium);
+    font-weight: var(--cg-font-weight-normal);
     line-height: 1.4;
     cursor: pointer;
     text-align: left;
-    transition: border-color var(--cg-transition-fast),
-                box-shadow var(--cg-transition-fast),
-                background-color var(--cg-transition-fast);
+    transition:
+        border-color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast);
+}
+
+@media (pointer: coarse) and (max-width: 767px) {
+    .cg-select__trigger {
+        min-height: 2.75rem;
+    }
 }
 
 .cg-select__trigger:hover:not(:disabled) {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
+    border-color: var(--cg-control-border-hover);
 }
 
-.cg-select__trigger[aria-expanded="true"],
-.cg-select__trigger:focus-visible {
-    outline: none;
+.cg-select__trigger[aria-expanded="true"] {
     border-color: var(--cg-color-primary);
-    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+    box-shadow: var(--cg-focus-ring-shadow);
+}
+
+.cg-select__trigger:focus-visible {
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
+    border-color: var(--cg-color-primary);
+    box-shadow: var(--cg-focus-ring-shadow);
 }
 
 .cg-select__value {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -49,27 +63,24 @@
 
 .cg-select__value--placeholder {
     color: var(--cg-color-text-muted);
-    font-weight: normal;
+    font-weight: var(--cg-font-weight-normal);
 }
 
-.cg-select__arrow {
-    width: 7px;
-    height: 7px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
+::deep .cg-select__arrow {
+    width: 1.125rem;
+    height: 1.125rem;
     flex-shrink: 0;
     color: var(--cg-color-text-muted);
-    transition: transform var(--cg-transition-fast), color var(--cg-transition-fast);
+    transition: transform var(--cg-duration-normal) var(--cg-ease-spring), color var(--cg-transition-fast);
 }
 
-.cg-select__trigger:hover:not(:disabled) .cg-select__arrow,
-.cg-select__trigger[aria-expanded="true"] .cg-select__arrow {
+.cg-select__trigger:hover:not(:disabled) ::deep .cg-select__arrow,
+.cg-select__trigger[aria-expanded="true"] ::deep .cg-select__arrow {
     color: var(--cg-color-primary);
 }
 
-.cg-select__trigger[aria-expanded="true"] .cg-select__arrow {
-    transform: translateY(2px) rotate(-135deg);
+.cg-select__trigger[aria-expanded="true"] ::deep .cg-select__arrow {
+    transform: rotate(180deg);
 }
 
 .cg-select__backdrop {
@@ -79,57 +90,111 @@
     padding: 0;
     margin: 0;
     background: transparent;
-    z-index: 1009;
+    z-index: calc(var(--cg-z-dropdown) - 1);
+}
+
+.cg-select__menu-host {
+    display: contents;
 }
 
 .cg-select__menu {
     position: absolute;
-    top: calc(100% + var(--cg-spacing-1));
+    top: calc(100% + 6px);
     left: 0;
     right: 0;
     min-width: 100%;
     list-style: none;
     margin: 0;
-    padding: var(--cg-spacing-1);
+    padding: 0.375rem;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
-    background-color: var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-lg);
-    max-height: 16rem;
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
+    background-color: var(--cg-color-surface-elevated);
+    box-shadow: var(--cg-shadow-popover);
+    max-height: var(--cg-select-max-height, 17.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
-    z-index: 1010;
+    transform-origin: top center;
+    z-index: var(--cg-z-dropdown);
 }
 
-.cg-select--dropup .cg-select__menu {
+.cg-select--dropup .cg-select__menu,
+.cg-select__menu[data-placement="top"] {
     top: auto;
-    bottom: calc(100% + var(--cg-spacing-1));
-    box-shadow: 0 -8px 20px -4px rgba(0, 0, 0, 0.12), 0 -2px 6px -2px rgba(0, 0, 0, 0.06);
+    bottom: calc(100% + 6px);
+    transform-origin: bottom center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-select__menu {
+        animation: cg-select-pop-down var(--cg-duration-fast) var(--cg-ease-spring);
+    }
+
+    .cg-select--dropup .cg-select__menu,
+    .cg-select__menu[data-placement="top"] {
+        animation: cg-select-pop-up var(--cg-duration-fast) var(--cg-ease-spring);
+    }
+}
+
+@keyframes cg-select-pop-down {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cg-select-pop-up {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 .cg-select__option {
     width: 100%;
     flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-2);
     border: 0;
     background: transparent;
     color: var(--cg-color-text);
     font-size: var(--cg-font-size-sm);
-    font-weight: normal;
+    font-weight: var(--cg-font-weight-normal);
     line-height: 1.4;
     text-align: left;
-    padding: 0.4rem 0.65rem;
-    border-radius: var(--cg-radius-sm);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    padding: 0.475rem 0.65rem;
+    border-radius: var(--cg-radius-md);
     cursor: pointer;
     user-select: none;
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.cg-select__option-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+::deep .cg-select__check {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    color: var(--cg-color-primary);
 }
 
 .cg-select__option:hover,
@@ -138,20 +203,34 @@
 }
 
 .cg-select__option.is-selected {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    background-color: var(--cg-color-primary-subtle);
     color: var(--cg-color-primary);
     font-weight: var(--cg-font-weight-semibold);
 }
 
 .cg-select__option.is-selected:hover,
 .cg-select__option.is-selected.is-active {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 18%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-surface-elevated));
 }
 
 .cg-select__trigger:disabled {
-    background-color: var(--cg-color-section-bg);
+    background-color: var(--cg-color-surface-disabled);
     color: var(--cg-color-text-muted);
-    border-color: var(--cg-color-border);
+    border-color: var(--cg-color-border-subtle);
+    box-shadow: none;
     cursor: not-allowed;
-    opacity: 0.65;
+    opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::deep .cg-select__arrow {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-select__option.is-active {
+        outline: 2px solid Highlight;
+        outline-offset: -3px;
+    }
 }

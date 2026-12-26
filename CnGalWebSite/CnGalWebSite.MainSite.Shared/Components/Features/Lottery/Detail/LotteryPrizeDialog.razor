@@ -1,11 +1,14 @@
-@using CnGalWebSite.DataModel.ViewModel.Lotteries
+﻿@using CnGalWebSite.DataModel.ViewModel.Lotteries
+@using Microsoft.JSInterop
 @inject ILotteryCommandService LotteryCommandService
+@inject ICgToastService ToastService
+@inject IJSRuntime JS
 
 <CgModal IsOpen="_isOpen" OnClose="Close" Title="@(_prize?.Type == LotteryAwardType.ActivationCode ? "查看激活码" : "查看快递单号")">
     <ChildContent>
         @if (_isLoading)
         {
-            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; padding: 32px;">
+            <div class="lottery-prize-dialog__loading">
                 <CgProgressRing />
                 <span>加载中…</span>
             </div>
@@ -18,20 +21,29 @@
         {
             @if (_prize.Type == LotteryAwardType.ActivationCode)
             {
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <span style="font-weight: var(--cg-font-weight-medium);">激活码</span>
-                    <span style="font-size: var(--cg-font-size-lg); word-break: break-all; padding: 12px; background: var(--cg-color-surface-container); border-radius: var(--cg-radius-md);">@_prize.Context</span>
+                <div class="lottery-prize-dialog__field">
+                    <span class="lottery-prize-dialog__label">激活码</span>
+                    <code class="lottery-prize-dialog__value">@_prize.Context</code>
                 </div>
             }
             else if (_prize.Type == LotteryAwardType.RealThing)
             {
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <span style="font-weight: var(--cg-font-weight-medium);">快递单号</span>
-                    <span style="font-size: var(--cg-font-size-lg); word-break: break-all; padding: 12px; background: var(--cg-color-surface-container); border-radius: var(--cg-radius-md);">@_prize.Context</span>
+                <div class="lottery-prize-dialog__field">
+                    <span class="lottery-prize-dialog__label">快递单号</span>
+                    <code class="lottery-prize-dialog__value">@_prize.Context</code>
                 </div>
             }
         }
     </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" OnClick="Close">关闭</CgButton>
+        @if (_prize is not null && !string.IsNullOrWhiteSpace(_prize.Context))
+        {
+            <CgButton Variant="primary" Icon="mdiContentCopy" OnClick="CopyPrizeContextAsync">
+                @(_prize.Type == LotteryAwardType.ActivationCode ? "复制激活码" : "复制单号")
+            </CgButton>
+        }
+    </Footer>
 </CgModal>
 
 @code {
@@ -63,6 +75,28 @@
 
         _isLoading = false;
         StateHasChanged();
+    }
+
+    private async Task CopyPrizeContextAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_prize?.Context))
+        {
+            return;
+        }
+
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "/_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            var copied = await module.InvokeAsync<bool>("copyText", _prize.Context);
+            ToastService.Show(copied ? "已复制到剪贴板" : "复制失败，请手动选中复制", null, copied ? "success" : "warning");
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (JSException)
+        {
+            ToastService.Show("复制失败，请手动选中复制", null, "warning");
+        }
     }
 
     private void Close()

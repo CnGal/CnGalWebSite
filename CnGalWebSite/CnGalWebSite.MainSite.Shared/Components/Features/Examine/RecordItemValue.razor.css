@@ -36,7 +36,7 @@
 }
 .record-value__relations a:is(:hover, :focus-visible) {
     border-color: currentColor;
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
 }
 
 .record-value dl {
@@ -69,7 +69,6 @@
     grid-column: 1 / -1;
     grid-row: 1;
     justify-self: center;
-    position: static;
     display: block;
     width: fit-content;
     max-width: 100%;
@@ -96,8 +95,9 @@
     padding: 0;
     opacity: 1;
     background: transparent;
-    color: var(--cg-color-text-muted);
     backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--cg-color-text-muted);
 }
 .record-value__picture ::deep .cg-image-gallery__preview-fullscreen-btn .cg-mdi-icon { color: inherit; }
 .record-value__picture ::deep .cg-image-gallery__preview-fullscreen-btn:hover {
@@ -116,12 +116,12 @@
 .record-value ::deep :is(img, video, iframe, table, pre) { max-width: 100%; }
 .record-value ::deep :is(table, pre) { overflow-x: auto; }
 .record-value__body-diff ::deep ins[data-diff-pos] {
-    color: var(--cg-color-text);
-    background: color-mix(in srgb, var(--cg-color-success) 20%, transparent);
+    color: var(--cg-diff-add-text);
+    background: var(--cg-diff-add-strong);
     text-decoration: none;
 }
 .record-value__body-diff ::deep del[data-diff-pos] {
-    color: var(--cg-color-text);
-    background: color-mix(in srgb, var(--cg-color-error) 15%, transparent);
+    color: var(--cg-diff-del-text);
+    background: var(--cg-diff-del-strong);
     text-decoration: line-through var(--cg-color-error);
 }

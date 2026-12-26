@@ -2,42 +2,19 @@
 .cg-edit-sidebar {
     width: 280px;
     min-width: 280px;
-    border-right: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     background-color: var(--cg-color-surface);
     display: flex;
     flex-direction: column;
     padding: var(--cg-spacing-4);
     position: sticky;
     top: calc(var(--cg-header-height) + var(--cg-spacing-8) + var(--cg-spacing-6));
-    max-height: calc(100vh - var(--cg-header-height) - 60px);
+    max-height: calc(100dvh - var(--cg-header-height) - 60px);
     align-self: flex-start;
     overflow-y: auto;
     z-index: 10;
     border-radius: var(--cg-radius-lg);
     margin: var(--cg-spacing-8) 0 var(--cg-spacing-8) var(--cg-spacing-8);
-    box-shadow: var(--cg-shadow-sm);
-    scrollbar-width: thin;
-    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
-}
-
-/* 自定义滚动条（旧版 WebKit 回退） */
-@supports not (scrollbar-color: auto) {
-    .cg-edit-sidebar {
-        scrollbar-width: auto;
-    }
-
-    .cg-edit-sidebar::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .cg-edit-sidebar::-webkit-scrollbar-track {
-        background: var(--cg-scrollbar-track);
-    }
-
-    .cg-edit-sidebar::-webkit-scrollbar-thumb {
-        background: var(--cg-scrollbar-thumb);
-        border-radius: 10px;
-    }
 }
 
 /* ── 统一提示卡片基础样式 ── */
@@ -67,13 +44,12 @@
 .cg-edit-sidebar__card h3 {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-bold);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin: 0;
+    margin: 0 0 2px;
 }
 
 .cg-edit-sidebar__card p {
-    font-size: 0.625rem;
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.45;
     margin: 0;
 }
 
@@ -84,16 +60,16 @@
 
 /* ── primary 变体（编辑/创建模式与只读提示） ── */
 .cg-edit-sidebar__card--primary {
-    background: color-mix(in oklab, var(--cg-color-primary) 6%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    background: var(--cg-color-info-bg);
+    border-color: var(--cg-color-info-border);
 }
 
 .cg-edit-sidebar__card--primary ::deep .cg-mdi-icon {
-    color: var(--cg-color-primary);
+    color: var(--cg-color-info-text);
 }
 
 .cg-edit-sidebar__card--primary h3 {
-    color: var(--cg-color-primary);
+    color: var(--cg-color-info-text);
 }
 
 .cg-edit-sidebar__card--primary p {
@@ -107,28 +83,36 @@
     cursor: pointer;
     line-height: 1.8;
 }
+
 .cg-edit-sidebar__guide {
     display: inline-flex;
     align-items: center;
     gap: var(--cg-spacing-1);
 }
-.cg-edit-sidebar__guide ::deep .cg-mdi-icon { width: 1em; height: 1em; }
+
+.cg-edit-sidebar__guide ::deep .cg-mdi-icon {
+    width: 1em;
+    height: 1em;
+}
+
 .cg-edit-sidebar__guide:hover,
-.cg-edit-sidebar__video-guide summary:hover { text-decoration: underline; }
+.cg-edit-sidebar__video-guide summary:hover {
+    text-decoration: underline;
+}
 
 /* ── warning 变体（草稿恢复与只读锁定） ── */
 .cg-edit-sidebar__card--warning {
-    background: color-mix(in oklab, var(--cg-color-warning) 6%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-warning) 20%, transparent);
-    color: var(--cg-color-editor-warning-text);
+    background: var(--cg-color-warning-bg);
+    border-color: var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-edit-sidebar__card--warning ::deep .cg-mdi-icon {
-    color: var(--cg-color-warning);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-edit-sidebar__card--warning h3 {
-    color: var(--cg-color-warning);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-edit-sidebar__card--warning p {
@@ -141,7 +125,7 @@
     flex-direction: column;
     gap: 2px;
     padding-top: var(--cg-spacing-2);
-    border-top: 1px solid color-mix(in oklab, var(--cg-color-error) 16%, transparent);
+    border-top: 1px solid var(--cg-color-error-border);
     overflow-wrap: anywhere;
 }
 
@@ -159,17 +143,17 @@
 
 /* ── error 变体（Staff 人物提示与驳回记录） ── */
 .cg-edit-sidebar__card--error {
-    background: color-mix(in oklab, var(--cg-color-error) 6%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-error) 20%, transparent);
-    color: var(--cg-color-editor-error-text);
+    background: var(--cg-color-error-bg);
+    border-color: var(--cg-color-error-border);
+    color: var(--cg-color-error-text);
 }
 
 .cg-edit-sidebar__card--error ::deep .cg-mdi-icon {
-    color: var(--cg-color-error);
+    color: var(--cg-color-error-text);
 }
 
 .cg-edit-sidebar__card--error h3 {
-    color: var(--cg-color-error);
+    color: var(--cg-color-error-text);
 }
 
 .cg-edit-sidebar__card--error p {
@@ -193,11 +177,11 @@
 }
 
 .cg-edit-sidebar__icon-btn--primary {
-    color: var(--cg-color-primary);
+    color: var(--cg-color-info-text);
 }
 
 .cg-edit-sidebar__icon-btn--primary:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 14%, transparent);
 }
 
 .cg-edit-sidebar__icon-actions {
@@ -208,19 +192,19 @@
 }
 
 .cg-edit-sidebar__icon-btn--warning {
-    color: var(--cg-color-warning);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-edit-sidebar__icon-btn--warning:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-warning) 14%, transparent);
 }
 
 .cg-edit-sidebar__icon-btn--error {
-    color: var(--cg-color-error);
+    color: var(--cg-color-error-text);
 }
 
 .cg-edit-sidebar__icon-btn--error:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-error) 14%, transparent);
 }
 
 .cg-edit-sidebar__icon-btn:disabled {
@@ -229,8 +213,8 @@
 }
 
 .cg-edit-sidebar__icon-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 /* ── 导航列表 ── */
@@ -239,6 +223,11 @@
     flex-direction: column;
     gap: 2px;
     flex: 1;
+    min-height: 8rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
+    scroll-target-group: auto;
 }
 
 .cg-edit-nav-item {
@@ -250,7 +239,7 @@
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);
     text-decoration: none;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
     cursor: pointer;
     user-select: none;
 }
@@ -261,21 +250,19 @@
 }
 
 .cg-edit-nav-item:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .cg-edit-nav-item--active {
-    background: linear-gradient(135deg, var(--cg-color-primary), var(--cg-color-primary-hover));
-    color: var(--cg-color-on-primary);
+    background: var(--cg-color-primary-container);
+    color: var(--cg-color-on-primary-container);
     font-weight: var(--cg-font-weight-semibold);
-    box-shadow: 0 4px 12px color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
 }
 
 .cg-edit-nav-item--active:hover {
-    background: linear-gradient(135deg, var(--cg-color-primary), var(--cg-color-primary-hover));
-    color: var(--cg-color-on-primary);
-    filter: brightness(1.05);
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-on-primary-container);
 }
 
 .cg-edit-nav-item ::deep .cg-mdi-icon {
@@ -286,7 +273,7 @@
 }
 
 .cg-edit-nav-item--active ::deep .cg-mdi-icon {
-    color: var(--cg-color-on-primary);
+    color: var(--cg-color-on-primary-container);
 }
 
 .cg-edit-nav-item__badge {
@@ -296,7 +283,7 @@
     gap: 2px;
     padding: 2px var(--cg-spacing-2);
     border-radius: var(--cg-radius-full);
-    font-size: 0.6875rem;
+    font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     line-height: 1.3;
     white-space: nowrap;
@@ -304,24 +291,19 @@
 }
 
 .cg-edit-nav-item__badge--lock {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-    color: var(--cg-color-editor-warning-text);
+    background: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-edit-nav-item__badge--recovered {
-    background: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
-    color: var(--cg-color-error);
+    background: var(--cg-color-error-bg);
+    color: var(--cg-color-error-text);
 }
 
 .cg-edit-nav-item .cg-edit-nav-item__badge ::deep .cg-mdi-icon {
     width: 12px;
     height: 12px;
     color: currentColor;
-}
-
-.cg-edit-nav-item--active .cg-edit-nav-item__badge {
-    background: rgba(255, 255, 255, 0.22);
-    color: var(--cg-color-on-primary);
 }
 
 /* ── 底部提交区 ── */
@@ -331,7 +313,7 @@
     gap: var(--cg-spacing-3);
     margin-top: var(--cg-spacing-6);
     padding-top: var(--cg-spacing-4);
-    border-top: 1px solid var(--cg-color-border);
+    border-top: 1px solid var(--cg-color-border-subtle);
 }
 
 .cg-edit-sidebar__note {
@@ -368,27 +350,6 @@
     font-weight: var(--cg-font-weight-bold);
 }
 
-.cg-edit-sidebar__actions ::deep .cg-btn--primary {
-    box-shadow: 0 4px 12px color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
-}
-
-.cg-edit-sidebar__actions ::deep .cg-btn--primary:hover:not(:disabled) {
-    filter: brightness(1.05);
-}
-
-.cg-spinner {
-    width: 16px;
-    height: 16px;
-    border: 2px solid rgba(255,255,255,0.3);
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: cg-spin 1s linear infinite;
-}
-
-@keyframes cg-spin {
-    to { transform: rotate(360deg); }
-}
-
 /* ── 响应式：窄屏折叠 ── */
 @media (max-width: 1024px) {
     .cg-edit-sidebar {
@@ -398,8 +359,8 @@
         max-height: none;
         position: static;
         top: auto;
-        border-right: none;
-        border-bottom: 1px solid var(--cg-color-border);
+        border: none;
+        border-bottom: 1px solid var(--cg-color-border-subtle);
         border-radius: 0;
         margin: 0;
         padding: var(--cg-spacing-3);
@@ -411,8 +372,10 @@
     }
 
     .cg-edit-sidebar__nav {
+        min-height: 0;
         flex-direction: row;
         overflow-x: auto;
+        overflow-y: visible;
         gap: var(--cg-spacing-1);
         padding-bottom: var(--cg-spacing-2);
     }

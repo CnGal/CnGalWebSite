@@ -19,11 +19,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="tag-not-found">
-        <h1>标签加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="标签加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else if (_model is not null)
 {

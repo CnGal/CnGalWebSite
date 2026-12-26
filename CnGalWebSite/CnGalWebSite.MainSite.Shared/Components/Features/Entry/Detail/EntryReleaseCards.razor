@@ -42,7 +42,7 @@
                         else if (release.StoreInfor.PriceNow > 0)
                         {
                             <div class="entry-release-price-row">
-                                <CgMdiIcon Name="mdiCurrencyCny" />
+                                <CgMdiIcon Name="@GetCurrencyIcon(release.StoreInfor.CurrencyCode)" aria-hidden="true" />
                                 <span>当前价格：</span>
                                 @if (release.StoreInfor.CutNow > 0 && release.StoreInfor.OriginalPrice.HasValue)
                                 {
@@ -92,7 +92,7 @@
                     @if (!string.IsNullOrWhiteSpace(release.Engine))
                     {
                         <li>
-                            <CgMdiIcon Name="mdiEngineOutline" />
+                            <CgMdiIcon Name="mdiCodeTags" aria-hidden="true" />
                             <span>@release.Engine</span>
                         </li>
                     }
@@ -106,9 +106,11 @@
                     @if (ShowStoreLinks && !string.IsNullOrWhiteSpace(release.Link)
                         && UrlSafety.GetSafeHref(release.GetLink()) is { } storeUrl)
                     {
-                        <li>
-                            <CgMdiIcon Name="mdiLinkVariant" />
-                            <a href="@storeUrl" target="_blank" rel="noopener noreferrer">前往平台商店查看</a>
+                        <li class="entry-release-store-row">
+                            <a href="@storeUrl" target="_blank" rel="noopener noreferrer" class="entry-release-store-btn">
+                                <span>前往平台商店查看</span>
+                                <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
+                            </a>
                         </li>
                     }
                 </ul>
@@ -170,4 +172,11 @@
 
     [Parameter]
     public Func<GamePlatformType, string> GetGamePlatformName { get; set; } = t => t.ToString();
+
+    private static string GetCurrencyIcon(CurrencyCode code) => code switch
+    {
+        CurrencyCode.CNY => "mdiCurrencyCny",
+        CurrencyCode.USD => "mdiCurrencyUsd",
+        _ => "mdiTagOutline"
+    };
 }

@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listalmanacs"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -23,10 +23,7 @@
                  DefaultSortField="AlmanacSortField.Id"
                  DefaultSortDesc="true">
         <ToolbarContent>
-            <CgButton Variant="outline" OnClick="@(() => NavigationManager.NavigateTo("/almanac/edit"))">
-                <CgMdiIcon Name="mdiPlus" />
-                添加年鉴
-            </CgButton>
+            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" Href="/almanac/edit">添加年鉴</CgButton>
         </ToolbarContent>
         <ChildContent>
         <CgDataTableColumn TItem="AlmanacOverviewModel" TSort="AlmanacSortField" Title="Id" SortField="AlmanacSortField.Id" Value="item => item.Id" Width="80px" />
@@ -47,14 +44,8 @@
         <CgDataTableColumn TItem="AlmanacOverviewModel" TSort="AlmanacSortField" Title="操作" Sortable="false" Width="100px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--up" title="编辑"
-                            @onclick="@(() => NavigationManager.NavigateTo($"/almanac/edit/{item.Id}"))">
-                        <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                    </button>
-                    <button class="admin-action-btn admin-action-btn--show" title="查看"
-                            @onclick="@(() => NavigationManager.NavigateTo($"/almanac/{item.Id}"))">
-                        <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" Href="@($"/almanac/edit/{item.Id}")" AriaLabel="编辑年鉴" Title="编辑年鉴" />
+                    <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/almanac/{item.Id}")" AriaLabel="查看年鉴" Title="查看年鉴" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>

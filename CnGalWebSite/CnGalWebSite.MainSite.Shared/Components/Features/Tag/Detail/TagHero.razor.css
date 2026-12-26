@@ -1,10 +1,8 @@
 ﻿/* ── Tag Hero mobile-first ── */
 
 .tag-hero {
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
+    border: 1px solid var(--cg-color-border-subtle);
     background: var(--cg-color-surface);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-sm);
     padding: 1rem;
@@ -28,8 +26,8 @@
     width: 100%;
     aspect-ratio: 460 / 215;
     object-fit: cover;
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
-    background: color-mix(in oklab, var(--cg-color-bg) 90%, white);
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface-subtle);
     border-radius: var(--cg-radius-lg);
     box-shadow: var(--cg-shadow-md);
     max-width: 100%;
@@ -62,13 +60,11 @@
     align-items: center;
     gap: 0.35rem;
     border-radius: var(--cg-radius-sm);
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
-    padding: 0.15rem 0.55rem;
-    font-size: 0.65rem;
+    padding: 0.15rem 0.6rem;
+    font-size: var(--cg-font-size-xs);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 ::deep .tag-type .cg-mdi-icon {
@@ -100,28 +96,42 @@
 
 .tag-hero-actions {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
     margin-top: 0.4rem;
     flex-wrap: wrap;
+}
+
+.tag-hero-actions ::deep .cg-btn--sm {
+    min-height: 36px;
+    padding: 0.4rem 0.95rem;
+    font-size: 0.8125rem;
 }
 
 .tag-edit-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.45rem 1rem;
+    min-height: 36px;
+    padding: 0.4rem 1.05rem;
     border-radius: var(--cg-radius-full);
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     text-decoration: none;
-    transition: var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-primary);
-    background: var(--cg-color-primary);
-    color: #fff;
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    border: 1px solid transparent;
+    background: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
 }
 
 .tag-edit-btn:hover {
-    opacity: 0.9;
+    background: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    color: var(--cg-color-on-primary);
+}
+
+.tag-edit-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
 }
 
 .tag-edit-btn ::deep .cg-mdi-icon {
@@ -130,13 +140,14 @@
 }
 
 .tag-edit-btn--login {
-    background: transparent;
+    background: var(--cg-color-primary-subtle);
+    border-color: transparent;
     color: var(--cg-color-primary);
 }
 
 .tag-edit-btn--login:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
-    opacity: 1;
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
 }
 
 /* ── Responsive: desktop grid ── */
@@ -148,25 +159,20 @@
         align-items: center;
         border-radius: var(--cg-radius-xl);
     }
-    
+
     .tag-hero-main {
         gap: 1rem;
-    }
-    
-    .tag-type {
-        font-size: 0.7rem;
-        padding: 0.15rem 0.6rem;
     }
 
     .tag-hero-main h1 {
         font-size: clamp(1.8rem, 4vw, 2.5rem);
     }
-    
+
     .tag-brief {
         font-size: 0.95rem;
         line-height: 1.7;
     }
-    
+
     .tag-hero-side {
         gap: 1rem;
     }

@@ -17,7 +17,11 @@
     { <div class="edit-record-page__state" role="status"><CgProgressRing /><span>正在加载编辑记录…</span></div> }
     else if (_pageError is not null)
     {
-        <div class="edit-record-page__state" role="alert"><p>@_pageError</p><CgButton OnClick="LoadDataAsync">重试</CgButton><a href="/">返回首页</a></div>
+        <div class="edit-record-page__state" role="alert">
+            <p>@_pageError</p>
+            <CgButton Variant="primary" Icon="mdiRefresh" OnClick="LoadDataAsync">重试</CgButton>
+            <CgButton Variant="outline" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
+        </div>
     }
     else if (_overview is not null)
     {
@@ -41,8 +45,8 @@
                 </aside>
                 <div class="edit-record-page__main">
                     <nav class="edit-record-page__modes" aria-label="记录查看方式">
-                        <a class="@(!IsCompare ? "is-active" : "")" href="@ModeUrl(false)" aria-current="@(!IsCompare ? "page" : null)">该次修改</a>
-                        <a class="@(IsCompare ? "is-active" : "")" href="@ModeUrl(true)" aria-current="@(IsCompare ? "page" : null)">历史版本对比</a>
+                        <a class="@(!IsCompare ? "is-active" : "")" href="@ModeUrl(false)" aria-current="@(!IsCompare ? "page" : null)"><CgMdiIcon Name="mdiFileDocumentOutline" Size="1em" aria-hidden="true" />该次修改</a>
+                        <a class="@(IsCompare ? "is-active" : "")" href="@ModeUrl(true)" aria-current="@(IsCompare ? "page" : null)"><CgMdiIcon Name="mdiCompareHorizontal" Size="1em" aria-hidden="true" />历史版本对比</a>
                     </nav>
                     @if (IsCompare)
                     {
@@ -56,10 +60,10 @@
                     else if (_contentNotice is not null)
                     { <p class="edit-record-page__notice" role="status">@_contentNotice</p> }
                     else if (_contentError is not null)
-                    { <div class="edit-record-page__notice" role="alert"><p>@_contentError</p><CgButton Variant="secondary" OnClick="LoadDataAsync">重试</CgButton></div> }
+                    { <div class="edit-record-page__notice" role="alert"><p>@_contentError</p><CgButton Variant="outline" Icon="mdiRefresh" OnClick="LoadDataAsync">重试</CgButton></div> }
                     else if (IsCompare && _comparison is not null)
                     {
-                        <div class="edit-record-page__comparison-heading"><h2>版本 #@_comparison.ContrastId → #@_comparison.CurrentId</h2></div>
+                        <div class="edit-record-page__comparison-heading"><h2>版本 #@_comparison.ContrastId <CgMdiIcon Name="mdiArrowRight" Size="1em" aria-hidden="true" /> #@_comparison.CurrentId</h2></div>
                         <RecordContentComparison Before="_comparison.Before" After="_comparison.After"
                             BeforeTitle="@($"基准版本 #{_comparison.ContrastId}")" AfterTitle="@($"目标版本 #{_comparison.CurrentId}")"
                             />

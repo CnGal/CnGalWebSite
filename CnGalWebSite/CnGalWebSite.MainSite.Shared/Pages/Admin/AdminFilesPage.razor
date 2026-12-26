@@ -1,4 +1,4 @@
-@using CnGalWebSite.DrawingBed.Models.Sorting
+﻿@using CnGalWebSite.DrawingBed.Models.Sorting
 @page "/admin/listfiles"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -96,10 +96,7 @@
         {
             <span @key="id" class="file-identifier">
                 <code id="@id" title="@value">@value</code>
-                <button type="button" class="admin-action-btn" command="--copy" commandfor="@id"
-                        title="@($"复制{label}")" aria-label="@($"复制{label}")">
-                    <CgMdiIcon Name="mdiContentCopy" aria-hidden="true" />
-                </button>
+                <CgIconButton Icon="mdiContentCopy" Variant="ghost" Class="file-copy-btn" AriaLabel="@($"复制{label}")" command="--copy" commandfor="@id" />
                 <span role="status"></span>
             </span>
         }

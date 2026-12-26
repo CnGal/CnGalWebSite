@@ -1,4 +1,4 @@
-.space-game-record-view__cover {
+﻿.space-game-record-view__cover {
     display: block;
     width: 100%;
     margin-bottom: var(--cg-spacing-3);
@@ -21,6 +21,7 @@
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-secondary);
     line-height: 1.6;
+    overflow-wrap: anywhere;
     margin-bottom: var(--cg-spacing-3);
 }
 
@@ -55,12 +56,25 @@
     color: var(--cg-color-text-secondary);
     line-height: 1.6;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     margin: 0;
 }
 
 .space-game-record-view__footer {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--cg-spacing-2);
     align-items: center;
     width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .space-game-record-view__cover img {
+        transition: none;
+    }
+
+    .space-game-record-view__cover:hover img {
+        transform: none;
+    }
 }

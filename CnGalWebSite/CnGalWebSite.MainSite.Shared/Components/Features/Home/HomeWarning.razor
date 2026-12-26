@@ -1,12 +1,13 @@
-﻿<section class="home-warning">
-    <h2>部分模块加载异常</h2>
-    <ul>
-        @foreach (var warning in Warnings)
-        {
-            <li>@warning.Message</li>
-        }
-    </ul>
-</section>
+﻿<div class="home-warning">
+    <CgAlert Variant="warning" Title="部分模块加载异常">
+        <ul class="home-warning__list">
+            @foreach (var warning in Warnings)
+            {
+                <li>@warning.Message</li>
+            }
+        </ul>
+    </CgAlert>
+</div>
 
 @code {
     [Parameter]

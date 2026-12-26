@@ -1,0 +1,129 @@
+﻿/* ── CgIconButton — M3 圆形图标按钮（零投影，纯 State Layer） ── */
+
+.cg-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--cg-radius-md);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    text-decoration: none;
+    flex-shrink: 0;
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+}
+
+.cg-icon-btn--sm {
+    width: 2rem;
+    height: 2rem;
+}
+
+.cg-icon-btn--md {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.cg-icon-btn--circle {
+    border-radius: var(--cg-radius-full);
+}
+
+.cg-icon-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
+.cg-icon-btn:disabled,
+.cg-icon-btn--disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-icon-btn:active:not(:disabled):not(.cg-icon-btn--disabled) {
+        transform: scale(0.92);
+    }
+}
+
+.cg-icon-btn--ghost:hover:not(:disabled) {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
+}
+
+.cg-icon-btn--subtle {
+    background: var(--cg-surface-container);
+    color: var(--cg-color-text-muted);
+}
+
+.cg-icon-btn--subtle:hover:not(:disabled) {
+    background: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+}
+
+.cg-icon-btn--outline {
+    background: transparent;
+    border-color: var(--cg-control-border);
+    color: var(--cg-color-text);
+}
+
+.cg-icon-btn--outline:hover:not(:disabled) {
+    background: var(--cg-color-hover-overlay);
+    border-color: var(--cg-control-border-hover);
+    color: var(--cg-color-primary);
+}
+
+.cg-icon-btn--primary {
+    color: var(--cg-color-primary);
+}
+
+.cg-icon-btn--primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    color: var(--cg-color-primary-hover);
+}
+
+.cg-icon-btn--success {
+    color: var(--cg-color-success);
+}
+
+.cg-icon-btn--success:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-success) 12%, transparent);
+}
+
+.cg-icon-btn--warning {
+    color: var(--cg-color-warning);
+}
+
+.cg-icon-btn--warning:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+}
+
+.cg-icon-btn--danger {
+    color: var(--cg-color-error);
+}
+
+.cg-icon-btn--danger:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
+}
+
+.cg-icon-btn--selected {
+    background: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+}
+
+@media (pointer: coarse) {
+    .cg-icon-btn--sm {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .cg-icon-btn--md {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+}

@@ -1,4 +1,4 @@
-.admin-comments-page {
+﻿.admin-comments-page {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-6);
@@ -7,11 +7,17 @@
 
 /* ─── Comment cells ─── */
 
+.admin-comment-time {
+    white-space: nowrap;
+    color: var(--cg-color-text-muted);
+}
+
 .admin-comment-user {
     font-weight: var(--cg-font-weight-medium);
     color: var(--cg-color-primary);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    white-space: nowrap;
+    transition: color var(--cg-transition-fast);
 }
 
 .admin-comment-user:hover {
@@ -21,20 +27,38 @@
 
 .admin-comment-text {
     white-space: pre-line;
-    max-width: 300px;
-    word-break: break-all;
+    max-width: 24rem;
+    overflow-wrap: anywhere;
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text);
     line-height: 1.5;
+}
+
+.admin-comment-target {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    max-width: 26rem;
+    min-width: 0;
 }
 
 .admin-comment-object {
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-link);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    transition: color var(--cg-transition-fast);
 }
 
 .admin-comment-object:hover {
     text-decoration: underline;
+}
+
+.admin-comment-object--plain {
+    color: var(--cg-color-text);
+}
+
+.admin-comment-object--plain:hover {
+    text-decoration: none;
 }

@@ -1,4 +1,5 @@
 @using CnGalWebSite.DataModel.ViewModel
+@using CnGalWebSite.MainSite.Shared.Components.DesignSystem
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail
 
 @if (Pictures.Count > 0)
@@ -6,20 +7,16 @@
     <EntrySection Title="图片" Icon="mdiImageMultipleOutline">
         @foreach (var group in Pictures)
         {
+            @if (group.Pictures.Count == 0)
+            {
+                continue;
+            }
+
             @if (!string.IsNullOrWhiteSpace(group.Modifier))
             {
                 <h3 class="periphery-gallery-group-title">@group.Modifier</h3>
             }
-            <ul class="periphery-gallery-grid">
-                @foreach (var pic in group.Pictures.Take(MaxPerGroup))
-                {
-                    <li>
-                        <a href="@pic.Url" target="_blank" rel="noopener noreferrer">
-                            <img src="@pic.Url" alt="@(!string.IsNullOrWhiteSpace(pic.Note) ? pic.Note : "周边图片")" loading="lazy" decoding="async" />
-                        </a>
-                    </li>
-                }
-            </ul>
+            <CgImageGallery Items="group.Pictures.Select(p => new CgImageGallery.CgImageGalleryItem(p.Url, !string.IsNullOrWhiteSpace(p.Note) ? p.Note : group.Modifier)).ToList()" />
         }
     </EntrySection>
 }

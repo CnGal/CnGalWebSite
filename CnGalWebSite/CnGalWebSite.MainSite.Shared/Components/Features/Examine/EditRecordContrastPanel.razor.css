@@ -1,4 +1,4 @@
-.record-selector {
+﻿.record-selector {
     padding: var(--cg-spacing-5);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
@@ -28,7 +28,7 @@ p {
     margin: var(--cg-spacing-3) 0 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .record-selector__fields {
         grid-template-columns: minmax(0, 1fr);
     }

@@ -1,0 +1,134 @@
+﻿/* ── ToolboxBatchDialog — 工具箱批处理弹窗共享样式 ── */
+
+.toolbox-dialog {
+    display: grid;
+    gap: var(--cg-spacing-5);
+}
+
+.toolbox-dialog__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--cg-spacing-3);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.55;
+    color: var(--cg-color-text-muted);
+    padding: var(--cg-spacing-3) var(--cg-spacing-4);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__hint-arrow {
+    color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
+    margin: 0 var(--cg-spacing-2);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__sample {
+    font-family: var(--cg-font-mono);
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-primary);
+    word-break: break-all;
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__form {
+    display: grid;
+    gap: var(--cg-spacing-4);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__two-col,
+.toolbox-dialog ::deep .toolbox-dialog__row-split {
+    display: grid;
+    gap: var(--cg-spacing-4);
+}
+
+@media (min-width: 768px) {
+    .toolbox-dialog ::deep .toolbox-dialog__two-col {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+    }
+
+    .toolbox-dialog ::deep .toolbox-dialog__row-split {
+        grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__results {
+    display: grid;
+    gap: var(--cg-spacing-3);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cg-spacing-3);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
+    padding: var(--cg-spacing-4);
+    background: var(--cg-color-surface);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result--success {
+    border-color: var(--cg-color-success-border);
+    background: var(--cg-color-success-bg);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result--error {
+    border-color: var(--cg-color-error-border);
+    background: var(--cg-color-error-bg);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result--success .toolbox-dialog__result-icon {
+    color: var(--cg-color-success-text);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result--error .toolbox-dialog__result-icon {
+    color: var(--cg-color-error-text);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result-content {
+    display: grid;
+    gap: var(--cg-spacing-1);
+    word-break: break-word;
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-muted);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result-content strong {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    font-size: var(--cg-font-size-base);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-text-primary);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__result-content strong .cg-mdi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--cg-color-text-muted);
+}
+
+.toolbox-dialog ::deep .toolbox-dialog__error {
+    color: var(--cg-color-error-text);
+}
+
+/* CgAlert 所在容器已通过 gap 提供间距，避免重复添加底部间距 */
+.toolbox-dialog > ::deep .cg-alert {
+    --cg-alert-margin-bottom: 0;
+}

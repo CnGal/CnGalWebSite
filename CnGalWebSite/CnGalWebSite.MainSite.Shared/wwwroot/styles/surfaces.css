@@ -1,0 +1,52 @@
+﻿@layer surfaces {
+    .cg-surface-card {
+        background: var(--cg-color-surface);
+        border: 1px solid var(--cg-color-border-subtle);
+        border-radius: var(--cg-radius-lg);
+    }
+
+    .cg-surface-card--interactive {
+        transition:
+            background-color var(--cg-transition-fast),
+            box-shadow var(--cg-transition-fast),
+            border-color var(--cg-transition-fast);
+    }
+
+    .cg-surface-card--interactive:hover {
+        background: var(--cg-color-surface-elevated);
+        box-shadow: var(--cg-shadow-card-hover);
+        border-color: var(--cg-color-primary-border);
+    }
+
+    .cg-surface-subtle {
+        background: var(--cg-surface-container-low);
+        border: 1px solid var(--cg-color-border-subtle);
+        border-radius: var(--cg-radius-lg);
+    }
+
+    .cg-surface-elevated {
+        background: var(--cg-color-surface-elevated);
+        border: 1px solid var(--cg-color-border-subtle);
+        border-radius: var(--cg-radius-lg);
+        box-shadow: var(--cg-shadow-md);
+    }
+
+    .cg-surface-popover {
+        background: var(--cg-color-surface-elevated);
+        border: 1px solid var(--cg-color-border-subtle);
+        border-radius: var(--cg-radius-lg);
+        box-shadow: var(--cg-shadow-popover);
+    }
+
+    .cg-surface-glass {
+        background: var(--cg-color-surface-glass);
+        backdrop-filter: blur(14px) saturate(160%);
+        -webkit-backdrop-filter: blur(14px) saturate(160%);
+    }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .cg-surface-glass {
+            background: var(--cg-color-surface);
+        }
+    }
+}

@@ -1,0 +1,74 @@
+﻿<span class="@CssClass" @attributes="ForwardedAttributes">
+    @if (Dot)
+    {
+        <span class="cg-badge__dot" aria-hidden="true"></span>
+    }
+    @if (!string.IsNullOrWhiteSpace(Icon))
+    {
+        <CgMdiIcon Name="@Icon" Size="xs" aria-hidden="true" />
+    }
+    @ChildContent
+</span>
+
+@code {
+    /// <summary>
+    /// 语义变体："neutral" | "primary" | "secondary" | "info" | "success" | "warning" | "error" |
+    /// "entry" | "article" | "tag" | "video" | "periphery"
+    /// </summary>
+    [Parameter] public string Variant { get; set; } = "neutral";
+
+    /// <summary>尺寸："sm" | "md"</summary>
+    [Parameter] public string Size { get; set; } = "md";
+
+    /// <summary>是否显示语义状态圆点</summary>
+    [Parameter] public bool Dot { get; set; }
+
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass
+    {
+        get
+        {
+            var cls = $"cg-badge cg-badge--{Variant} cg-badge--{Size}";
+            if (!string.IsNullOrWhiteSpace(Class))
+            {
+                cls += " " + Class.Trim();
+            }
+            if (AdditionalAttributes is not null &&
+                AdditionalAttributes.TryGetValue("class", out var extra) &&
+                extra?.ToString() is { Length: > 0 } extraText)
+            {
+                cls += " " + extraText.Trim();
+            }
+            return cls;
+        }
+    }
+
+    private IReadOnlyDictionary<string, object>? ForwardedAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || AdditionalAttributes.Count == 0)
+            {
+                return null;
+            }
+            if (!AdditionalAttributes.ContainsKey("class"))
+            {
+                return AdditionalAttributes;
+            }
+
+            var filtered = new Dictionary<string, object>(AdditionalAttributes.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in AdditionalAttributes)
+            {
+                if (!string.Equals(pair.Key, "class", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered[pair.Key] = pair.Value;
+                }
+            }
+            return filtered;
+        }
+    }
+}

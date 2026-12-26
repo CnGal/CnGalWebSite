@@ -1,9 +1,9 @@
-@inject NavigationManager Navigation
+﻿@inject NavigationManager Navigation
 
 @if (ErrorMessage == null)
 {
     <section class="cg-edit-page-state" aria-label="加载中">
-        <div class="cg-edit-page-state__spinner"></div>
+        <CgProgressRing Size="lg" />
         <p role="status">正在获取数据...</p>
     </section>
 }
@@ -15,16 +15,16 @@ else
         <div class="cg-edit-page-state__actions">
             @if (ReEditId.HasValue)
             {
-                <CgButton Variant="outline" Href="@($"/examine?Id={ReEditId}")">查看原记录</CgButton>
-                <CgButton Variant="outline" Href="@Navigation.GetUriWithQueryParameter("reEditId", (long?)null)">进入普通编辑</CgButton>
+                <CgButton Variant="outline" Icon="mdiOpenInNew" Href="@($"/examine?Id={ReEditId}")">查看原记录</CgButton>
+                <CgButton Variant="outline" Icon="mdiPencilOutline" Href="@Navigation.GetUriWithQueryParameter("reEditId", (long?)null)">进入普通编辑</CgButton>
             }
             @if (OnRetry.HasDelegate)
             {
-                <CgButton Variant="primary" OnClick="OnRetry" Async>重试</CgButton>
+                <CgButton Variant="primary" Icon="mdiRefresh" OnClick="OnRetry" Async>重试</CgButton>
             }
             else
             {
-                <CgButton Variant="primary" Href="/">返回首页</CgButton>
+                <CgButton Variant="primary" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
             }
         </div>
     </section>

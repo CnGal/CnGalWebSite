@@ -1,0 +1,33 @@
+@* CgShareButton — 静态 SSR 兼容的一键分享链接按钮（由 site-shell.js 在浏览器点击手势内同步复制并触发 Toast，零电路开销、零布局抖动） *@
+
+@if (IconOnly)
+{
+    <CgIconButton Icon="mdiShareVariantOutline"
+                  Variant="@Variant"
+                  Size="@(Size is "sm" or "small" ? "sm" : "md")"
+                  AriaLabel="@Label"
+                  Title="@Label"
+                  Class="@Class"
+                  data-cg-action="share"
+                  data-cg-share-url="@(string.IsNullOrWhiteSpace(Url) ? null : Url)" />
+}
+else
+{
+    <CgButton Variant="@Variant"
+              Size="@Size"
+              Icon="mdiShareVariantOutline"
+              Class="@Class"
+              data-cg-action="share"
+              data-cg-share-url="@(string.IsNullOrWhiteSpace(Url) ? null : Url)">
+        @Label
+    </CgButton>
+}
+
+@code {
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string Label { get; set; } = "分享";
+    [Parameter] public string Variant { get; set; } = "outline";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public bool IconOnly { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

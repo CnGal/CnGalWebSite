@@ -1,4 +1,4 @@
-@using CnGalWebSite.SDK.MainSite.Models.SpaceEdit
+﻿@using CnGalWebSite.SDK.MainSite.Models.SpaceEdit
 @using CnGalWebSite.SDK.MainSite.Infrastructure
 
 @inject ISpaceCommandService SpaceCommandService
@@ -15,9 +15,8 @@
             </div>
 
             <div class="space-steam-edit__actions">
-                <CgButton Variant="primary" OnClick="NavigateToSteamOAuth">
-                    <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
-                    <span>添加 Steam 账号</span>
+                <CgButton Variant="soft" Icon="mdiSteam" OnClick="NavigateToSteamOAuth">
+                    添加 Steam 账号
                 </CgButton>
             </div>
 
@@ -47,9 +46,7 @@
                                     <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
                                     <span>@steamId</span>
                                 </div>
-                                <CgButton Variant="outline" OnClick="() => RemoveSteamId(steamId)" Title="删除">
-                                    <CgMdiIcon Name="mdiTrashCanOutline" aria-hidden="true" />
-                                </CgButton>
+                                <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="移除该 Steam 账号" Title="移除该 Steam 账号" OnClick="() => RemoveSteamId(steamId)" />
                             </div>
                         }
                     }
@@ -69,17 +66,9 @@
     </ChildContent>
     <Footer>
         <div class="space-steam-edit__footer">
-            <CgButton Variant="outline" OnClick="CloseModal">取消</CgButton>
-            <CgButton Variant="primary" Disabled="_isSubmitting" OnClick="SubmitAsync">
-                @if (_isSubmitting)
-                {
-                    <CgProgressRing />
-                }
-                else
-                {
-                    <CgMdiIcon Name="mdiContentSaveOutline" aria-hidden="true" />
-                }
-                <span>保存</span>
+            <CgButton Variant="ghost" OnClick="CloseModal">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Loading="_isSubmitting" OnClick="SubmitAsync">
+                保存
             </CgButton>
         </div>
     </Footer>
@@ -97,13 +86,19 @@
 
     private bool _isLoading;
     private bool _isSubmitting;
+    private bool _wasVisible;
     private SpaceEditViewModel? _model;
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Visible && !_isLoading && _model == null)
+        if (Visible && !_wasVisible)
         {
+            _wasVisible = true;
             await LoadDataAsync();
+        }
+        else if (!Visible)
+        {
+            _wasVisible = false;
         }
     }
 

@@ -1,4 +1,4 @@
-/* ── TaskCard ── */
+﻿/* ── TaskCard ── */
 
 .task-card {
     display: flex;
@@ -8,8 +8,9 @@
     padding: var(--cg-spacing-3) var(--cg-spacing-4);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
-    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    border: 1px solid var(--cg-color-border-subtle);
+    box-shadow: var(--cg-shadow-sm);
+    transition: border-color var(--cg-transition-fast);
 }
 
 @media (min-width: 640px) {
@@ -21,17 +22,15 @@
 }
 
 .task-card:hover {
-    box-shadow: var(--cg-shadow-md);
     border-color: color-mix(in oklab, var(--cg-color-primary) 30%, var(--cg-color-border));
 }
 
 .task-card--finished {
-    background: var(--cg-color-bg);
+    background: var(--cg-color-surface-subtle);
 }
 
 .task-card--finished:hover {
-    box-shadow: none;
-    border-color: var(--cg-color-border);
+    border-color: var(--cg-color-border-subtle);
 }
 
 /* ── Icon ── */
@@ -137,10 +136,11 @@
     gap: var(--cg-spacing-1);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-medium);
-    color: var(--cg-color-success);
+    color: var(--cg-color-success-text);
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     border-radius: var(--cg-radius-full);
-    background: color-mix(in oklab, var(--cg-color-success) 10%, transparent);
+    background: var(--cg-color-success-bg);
+    border: 1px solid var(--cg-color-success-border);
 }
 
 .task-card__done-badge ::deep .cg-mdi-icon {

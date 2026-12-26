@@ -1,30 +1,32 @@
-.lottery-tasks-card {
+﻿.lottery-tasks-card {
     display: flex;
     width: 100%;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--cg-spacing-3);
 }
 
 .lottery-tasks-card .task-card {
-    border: 2px solid transparent;
-    background-clip: padding-box, border-box;
-    background-origin: padding-box, border-box;
-    background-image: linear-gradient(to right, var(--cg-color-surface), var(--cg-color-surface)), linear-gradient(45deg, var(--cg-color-primary) 0%, var(--cg-color-primary-hover) 100%);
-    border-top-right-radius: 24px;
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface);
+    border-radius: var(--cg-radius-lg);
+    box-shadow: var(--cg-shadow-sm);
+    overflow: hidden;
 }
 
 .lottery-tasks-card .task-card > div {
     display: flex;
     justify-content: space-between;
-    padding: .5rem 1rem;
-    background: linear-gradient(45deg, color-mix(in oklab, var(--cg-color-primary) 20%, transparent) 0%) no-repeat;
-    background-size: calc(100% - 200px) 100%;
-    margin: 5px;
+    gap: var(--cg-spacing-3);
+    padding: var(--cg-spacing-3) var(--cg-spacing-4);
     align-items: center;
 }
 
 .lottery-tasks-card .task-card .name-card {
-    font-size: larger;
+    font-size: var(--cg-font-size-md);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-text);
+    min-width: 0;
+    flex: 1;
 }
 
 .lottery-tasks-card .task-card .name-card a {
@@ -33,106 +35,107 @@
 }
 
 .lottery-tasks-card .task-card .name-card a:hover {
-    text-decoration: underline !important;
-}
-
-.lottery-tasks-card .task-card .action-card {
-    border: 2px solid transparent;
-    background-clip: padding-box, border-box;
-    background-origin: padding-box, border-box;
-    background-image: linear-gradient(to right, var(--cg-color-surface), var(--cg-color-surface)), linear-gradient(45deg, var(--cg-color-primary) 0%, var(--cg-color-primary-hover) 100%);
-    padding: .5rem 3rem;
-    display: flex;
-    align-items: center;
-    color: var(--cg-color-primary) !important;
-    font-size: larger;
-    cursor: pointer;
-}
-
-.lottery-tasks-card .task-card .action-card:hover,
-.lottery-tasks-card .task-card .action-card.active {
-    background-image: linear-gradient(45deg, var(--cg-color-primary) 0%, var(--cg-color-primary-hover) 100%);
-    color: white !important;
-}
-
-.lottery-tasks-card .task-card .action-card.active {
-    cursor: inherit;
+    color: var(--cg-color-primary);
+    text-decoration: underline;
 }
 
 .lottery-tasks-card .task-card .content-card {
     display: flex;
     align-items: center;
-    gap: 3rem;
-}
-
-.lottery-tasks-card .task-card .content-card ::deep svg {
-    border: 2px solid transparent;
-    border-radius: 50%;
-    background-clip: padding-box, border-box;
-    background-origin: padding-box, border-box;
-    background-image: linear-gradient(to right, var(--cg-color-surface), var(--cg-color-surface)), linear-gradient(45deg, var(--cg-color-primary) 0%, var(--cg-color-primary-hover) 100%);
-    color: var(--cg-color-primary) !important;
-    width: 36px;
-    height: 36px;
-    padding: 1rem;
-    box-sizing: content-box;
-}
-
-.lottery-tasks-card .task-card .count-card {
-    position: absolute;
-    width: 67px;
-    text-align: center;
-    bottom: -2px;
-    background-image: linear-gradient(45deg, var(--cg-color-primary) 0%, var(--cg-color-primary-hover) 100%);
-    left: 4px;
-    color: white;
-    line-height: 1;
-    font-size: larger;
-    border-radius: 4px;
+    gap: var(--cg-spacing-4);
+    flex-shrink: 0;
 }
 
 .lottery-tasks-card .task-card .gift-card {
-    border: 2px solid transparent;
-    border-radius: 50%;
-    background-clip: padding-box, border-box;
-    background-origin: padding-box, border-box;
-    background-image: linear-gradient(to right, var(--cg-color-surface), var(--cg-color-surface)), linear-gradient(45deg, var(--cg-color-primary) 0%, var(--cg-color-primary-hover) 100%);
-    padding: 2px;
-    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    padding: 0.25rem var(--cg-spacing-3);
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-primary-subtle);
+    border: 1px solid var(--cg-color-primary-border);
+    color: var(--cg-color-primary);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 960px) {
-    .lottery-tasks-card .task-card .action-card {
-        padding: .5rem 1rem;
-        font-size: inherit;
-    }
+.lottery-tasks-card .task-card .gift-card ::deep .cg-mdi-icon {
+    width: 1rem;
+    height: 1rem;
+    color: var(--cg-color-primary);
+}
 
-    .lottery-tasks-card .task-card .content-card {
-        gap: 1rem;
-    }
+.lottery-tasks-card .task-card .count-card {
+    line-height: 1.2;
+    white-space: nowrap;
+}
 
-    .lottery-tasks-card .task-card .content-card ::deep svg {
-        width: 24px;
-        height: 24px;
-        padding: .5rem;
-    }
+.lottery-tasks-card .task-card .action-card {
+    gap: var(--cg-spacing-1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--cg-control-height);
+    min-width: 5.5rem;
+    padding: 0 var(--cg-spacing-5);
+    border: 1px solid var(--cg-color-primary-solid);
+    border-radius: var(--cg-radius-full);
+    background: transparent;
+    color: var(--cg-color-primary);
+    font-family: inherit;
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+}
 
-    .lottery-tasks-card .task-card .count-card {
-        width: 50px;
-        left: 0px;
-        font-size: inherit;
-    }
+.lottery-tasks-card .task-card .action-card:hover:not(:disabled) {
+    background: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
+}
 
+.lottery-tasks-card .task-card .action-card:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
+.lottery-tasks-card .task-card .action-card:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.lottery-tasks-card .task-card .action-card--done {
+    background: var(--cg-color-success-bg);
+    border-color: var(--cg-color-success-border);
+    color: var(--cg-color-success-text);
+    cursor: default;
+}
+
+.lottery-tasks-card .task-card .action-card--done:hover {
+    background: var(--cg-color-success-bg);
+    color: var(--cg-color-success-text);
+}
+
+@media (max-width: 767px) {
     .lottery-tasks-card .task-card > div {
-        padding: .5rem .5rem;
+        padding: var(--cg-spacing-3);
+        gap: var(--cg-spacing-2);
     }
 
     .lottery-tasks-card .task-card .name-card {
-        font-size: inherit;
-        width: calc(100% - 160px);
+        font-size: var(--cg-font-size-sm);
     }
 
-    .lottery-tasks-card .task-card > div {
-        background-size: calc(100% - 100px) 100%;
+    .lottery-tasks-card .task-card .content-card {
+        gap: var(--cg-spacing-2);
+    }
+
+    .lottery-tasks-card .task-card .action-card {
+    gap: var(--cg-spacing-1);
+        min-width: 4.5rem;
+        padding: 0 var(--cg-spacing-3);
+        font-size: var(--cg-font-size-xs);
     }
 }

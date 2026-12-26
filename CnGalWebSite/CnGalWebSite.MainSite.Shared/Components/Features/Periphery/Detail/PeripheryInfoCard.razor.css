@@ -1,7 +1,8 @@
-.periphery-info-card {
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
+﻿.periphery-info-card {
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-xl);
     background: var(--cg-color-surface);
+    box-shadow: var(--cg-shadow-sm);
     padding: 1.5rem;
 }
 
@@ -63,18 +64,24 @@
     align-items: center;
     gap: 0.4rem;
     margin-top: 1rem;
+    min-height: 40px;
     padding: 0.5rem 1.25rem;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-bold);
     text-decoration: none;
-    transition: background var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast);
     width: 100%;
     justify-content: center;
 }
 
 .periphery-sale-link:hover {
-    background: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
+}
+
+.periphery-sale-link:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }

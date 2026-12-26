@@ -1,29 +1,64 @@
-.cg-hide-toggle-btn {
+﻿.cg-hide-toggle-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.4rem;
-    padding: 0.45rem 1rem;
+    min-height: 36px;
+    padding: 0.4rem 0.85rem;
     border-radius: var(--cg-radius-full);
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: var(--cg-font-weight-medium);
+    font-family: inherit;
+    line-height: 1.25;
     cursor: pointer;
-    transition: var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-warning);
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+    border: 1px solid transparent;
     background: transparent;
-    color: var(--cg-color-warning);
+    color: var(--cg-color-text-muted);
     white-space: nowrap;
 }
 
-.cg-hide-toggle-btn:hover {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
+.cg-hide-toggle-btn:hover:not(:disabled) {
+    background: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
 }
 
-.cg-hide-toggle-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+.cg-hide-toggle-btn--hidden {
+    background: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
+}
+
+.cg-hide-toggle-btn--hidden:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cg-color-warning) 18%, var(--cg-color-surface));
 }
 
 .cg-hide-toggle-btn ::deep .cg-mdi-icon {
     width: 16px;
     height: 16px;
+}
+
+.cg-hide-toggle-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
+.cg-hide-toggle-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-hide-toggle-btn:active:not(:disabled) {
+        transform: scale(0.97);
+    }
+}
+
+@media (pointer: coarse) {
+    .cg-hide-toggle-btn {
+        min-height: 2.5rem;
+    }
 }

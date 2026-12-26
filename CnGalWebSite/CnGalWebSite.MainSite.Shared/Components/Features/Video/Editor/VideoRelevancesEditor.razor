@@ -2,6 +2,7 @@
 @using CnGalWebSite.DataModel.ViewModel.Videos
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Editor
 @using CnGalWebSite.SDK.MainSite.Models.VideoEdit
+@inject ICgToastService ToastService
 
 <section class="entry-editor-section" id="section-relevances">
     <h2><CgMdiIcon Name="mdiHub" Class="entry-section-icon" aria-hidden="true"/>关联信息</h2>
@@ -21,7 +22,7 @@
 
         <CgFormSection Title="自定义链接" Icon="mdiLinkPlus" Flat>
             <HeaderActions>
-                <CgButton Variant="primary" OnClick="AddOtherLink">添加</CgButton>
+                <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddOtherLink">添加链接</CgButton>
             </HeaderActions>
             <ChildContent>
                 <CgTable HasData="@Model.others.Any()" MaxHeight="400px">
@@ -45,12 +46,8 @@
                                 <td>@link.Link</td>
                                 <td>@link.DisPlayValue</td>
                                 <td class="cg-actions">
-                                    <CgButton Variant="ghost" OnClick="() => EditOtherLink(link)" aria-label="编辑">
-                                        <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                                    </CgButton>
-                                    <CgButton Variant="ghost-danger" OnClick="() => DeleteOtherLink(link)" aria-label="删除">
-                                        <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                                    </CgButton>
+                                    <CgIconButton Icon="mdiPencilOutline" Variant="ghost" Size="sm" AriaLabel="编辑" Title="编辑" OnClick="() => EditOtherLink(link)" />
+                                    <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="删除" Title="删除" OnClick="() => DeleteOtherLink(link)" />
                                 </td>
                             </tr>
                         }
@@ -91,8 +88,8 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="outline" OnClick="CloseDialog">取消</CgButton>
-        <CgButton Variant="primary" OnClick="SaveOtherLink">保存</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseDialog">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" OnClick="SaveOtherLink">保存</CgButton>
     </Footer>
 </CgModal>
 
@@ -131,7 +128,12 @@
 
     private void SaveOtherLink()
     {
-        if (_editing == null || string.IsNullOrWhiteSpace(_editing.DisplayName)) return;
+        if (_editing == null) return;
+        if (string.IsNullOrWhiteSpace(_editing.DisplayName))
+        {
+            ToastService.Show("请填写自定义链接名称", null, "warning");
+            return;
+        }
 
         if (_editTarget == null)
         {

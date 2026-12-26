@@ -1,0 +1,85 @@
+﻿@if (!string.IsNullOrWhiteSpace(Href))
+{
+    <a class="@CssClass" href="@Href" @attributes="ForwardedAttributes">
+        @ChildContent
+    </a>
+}
+else
+{
+    <div class="@CssClass" @attributes="ForwardedAttributes">
+        @ChildContent
+    </div>
+}
+
+@code {
+    /// <summary>表面层级："default" | "subtle" | "elevated" | "outlined"</summary>
+    [Parameter] public string Variant { get; set; } = "default";
+
+    /// <summary>内边距："none" | "sm" | "md" | "lg"</summary>
+    [Parameter] public string Padding { get; set; } = "md";
+
+    /// <summary>启用交互悬停物理效果（带 Href 时自动启用）。</summary>
+    [Parameter] public bool Interactive { get; set; }
+
+    /// <summary>显式启用 inline-size 容器查询（仅在需要 @container 响应时开启，避免自适应宽度容器中固有宽度坍缩）。</summary>
+    [Parameter] public bool ContainerQuery { get; set; }
+
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool IsInteractive => Interactive || !string.IsNullOrWhiteSpace(Href);
+
+    private string CssClass
+    {
+        get
+        {
+            var cls = $"cg-card cg-card--{Variant} cg-card--pad-{Padding}";
+            if (IsInteractive)
+            {
+                cls += " cg-card--interactive";
+            }
+            if (ContainerQuery)
+            {
+                cls += " cg-card--container";
+            }
+            if (!string.IsNullOrWhiteSpace(Class))
+            {
+                cls += " " + Class.Trim();
+            }
+            if (AdditionalAttributes is not null &&
+                AdditionalAttributes.TryGetValue("class", out var extra) &&
+                extra?.ToString() is { Length: > 0 } extraText)
+            {
+                cls += " " + extraText.Trim();
+            }
+            return cls;
+        }
+    }
+
+    private IReadOnlyDictionary<string, object>? ForwardedAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || AdditionalAttributes.Count == 0)
+            {
+                return null;
+            }
+            if (!AdditionalAttributes.ContainsKey("class"))
+            {
+                return AdditionalAttributes;
+            }
+
+            var filtered = new Dictionary<string, object>(AdditionalAttributes.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in AdditionalAttributes)
+            {
+                if (!string.Equals(pair.Key, "class", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered[pair.Key] = pair.Value;
+                }
+            }
+            return filtered;
+        }
+    }
+}

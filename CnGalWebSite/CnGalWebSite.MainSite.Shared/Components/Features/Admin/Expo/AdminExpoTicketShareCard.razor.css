@@ -1,4 +1,4 @@
-.ticket-share-card {
+﻿.ticket-share-card {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-4);
@@ -73,7 +73,7 @@
 }
 
 .ticket-share-card__code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--cg-font-mono);
     color: var(--cg-color-text);
 }
 
@@ -114,7 +114,7 @@
 .ticket-share-card__icon-btn:hover {
     color: var(--cg-color-primary);
     border-color: var(--cg-color-primary);
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
     text-decoration: none;
 }
 
@@ -136,7 +136,7 @@
 .ticket-share-card__icon-btn[data-copied] {
     color: var(--cg-color-success);
     border-color: var(--cg-color-success);
-    background: color-mix(in srgb, var(--cg-color-success) 10%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-success) 10%, var(--cg-color-surface));
 }
 
 .ticket-share-card__icon-btn[data-copied] .ticket-share-card__icon--copy {
@@ -150,7 +150,7 @@
 .ticket-share-card__icon-btn[data-failed] {
     color: var(--cg-color-error);
     border-color: var(--cg-color-error);
-    background: color-mix(in srgb, var(--cg-color-error) 10%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-error) 10%, var(--cg-color-surface));
 }
 
 .ticket-share-card__copy-tip {
@@ -199,7 +199,7 @@
     margin-top: 1px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .ticket-share-card__value-row {
         flex-direction: column;
         align-items: stretch;
@@ -210,7 +210,7 @@
     }
 }
 
-@media (max-width: 768px), (pointer: coarse) {
+@media (max-width: 767px), (pointer: coarse) {
     .ticket-share-card__icon-btn {
         min-inline-size: 44px;
         min-block-size: 44px;

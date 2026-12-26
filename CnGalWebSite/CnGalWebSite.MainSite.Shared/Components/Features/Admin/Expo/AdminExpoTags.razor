@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -13,10 +13,7 @@
              DefaultSortDesc="true"
              @ref="_table">
     <ToolbarContent>
-        <CgButton Variant="outline" OnClick="OnCreateAsync">
-            <CgMdiIcon Name="mdiPlus" />
-            添加标签
-        </CgButton>
+        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加标签</CgButton>
     </ToolbarContent>
     <ChildContent>
         <CgDataTableColumn TItem="ExpoTagOverviewModel" TSort="ExpoTagSortField" Title="Id" SortField="ExpoTagSortField.Id" Value="item => item.Id" Width="80px" />
@@ -36,7 +33,7 @@
         <CgDataTableColumn TItem="ExpoTagOverviewModel" TSort="ExpoTagSortField" Title="操作" Sortable="false" Width="60px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" Title="编辑" AriaLabel="编辑" OnClick="() => OnEditAsync(item)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
@@ -66,14 +63,10 @@
                             var index = _editModel.Games.IndexOf(game);
                             <div class="admin-tag-row">
                                 <CgInput @bind-Value="_editModel.Games[index].Name" Placeholder="游戏词条名称" />
-                                <CgButton Variant="ghost-danger" OnClick="() => _editModel.Games.RemoveAt(index)" style="flex-shrink: 0;">
-                                    <CgMdiIcon Name="mdiClose" />
-                                </CgButton>
+                                <CgIconButton Icon="mdiClose" Variant="danger" Title="移除游戏" AriaLabel="移除游戏" OnClick="() => _editModel.Games.RemoveAt(index)" Class="admin-tag-remove" />
                             </div>
                         }
-                        <CgButton Variant="outline" Size="small" OnClick="() => _editModel.Games.Add(new ExpoGameTagOverviewModel())">
-                            <CgMdiIcon Name="mdiPlus" /> 添加游戏
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="() => _editModel.Games.Add(new ExpoGameTagOverviewModel())">添加游戏</CgButton>
                     </div>
                 </CgFormGroup>
             }
@@ -88,8 +81,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>

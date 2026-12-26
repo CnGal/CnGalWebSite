@@ -1,13 +1,25 @@
-<label class="cg-checkbox @(Disabled ? "cg-checkbox--disabled" : string.Empty)">
-    <input class="cg-checkbox-input"
+﻿<label class="cg-checkbox @(IsSwitch ? "cg-checkbox--switch" : string.Empty) @(Disabled ? "cg-checkbox--disabled" : string.Empty)">
+    <input class="cg-checkbox-input @(IsSwitch ? "cg-checkbox-input--switch" : string.Empty)"
            type="checkbox"
+           role="@(IsSwitch ? "switch" : null)"
+           aria-label="@(string.IsNullOrWhiteSpace(AriaLabel) ? null : AriaLabel)"
            checked="@Value"
            disabled="@Disabled"
            @onchange="OnChanged" />
-    <span class="cg-checkbox-label">@Label</span>
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else if (!string.IsNullOrEmpty(Label))
+    {
+        <span class="cg-checkbox-label">@Label</span>
+    }
 </label>
 
 @code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     [Parameter]
     public bool Value { get; set; }
 
@@ -18,7 +30,18 @@
     public string Label { get; set; } = string.Empty;
 
     [Parameter]
+    public string? AriaLabel { get; set; }
+
+    /// <summary>
+    /// 外观模式："checkbox"（圆角复选框，默认）| "switch"（现代拨动开关）
+    /// </summary>
+    [Parameter]
+    public string Variant { get; set; } = "checkbox";
+
+    [Parameter]
     public bool Disabled { get; set; }
+
+    private bool IsSwitch => string.Equals(Variant, "switch", StringComparison.OrdinalIgnoreCase);
 
     private Task OnChanged(ChangeEventArgs args)
     {

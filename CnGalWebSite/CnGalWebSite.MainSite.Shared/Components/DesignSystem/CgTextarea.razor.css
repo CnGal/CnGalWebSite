@@ -1,35 +1,49 @@
 ﻿.cg-textarea {
-    padding: var(--cg-spacing-3);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-sm);
-    background-color: var(--cg-color-surface);
+    padding: 0.625rem var(--cg-control-padding-x);
+    border: 1px solid var(--cg-control-border);
+    border-radius: var(--cg-control-radius);
+    background-color: var(--cg-control-bg);
     color: var(--cg-color-text-primary);
     font-family: inherit;
     font-size: var(--cg-font-size-sm);
-    transition: border-color var(--cg-transition-fast);
+    transition:
+        border-color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        box-shadow var(--cg-transition-fast);
     resize: vertical;
     width: 100%;
     box-sizing: border-box;
-    min-height: 72px;
+    min-height: 5.25rem;
     line-height: 1.6;
 }
 
-.cg-textarea:focus {
+.cg-textarea:hover:not(:disabled):not(:focus) {
+    border-color: var(--cg-control-border-hover);
+}
+
+.cg-textarea:focus,
+.cg-textarea:focus-visible {
     border-color: var(--cg-color-primary);
-    outline: 2px solid var(--cg-color-focus-ring);
+    box-shadow: var(--cg-focus-ring-shadow);
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
+.cg-textarea::placeholder {
+    color: var(--cg-color-text-muted);
 }
 
 .cg-textarea:disabled {
-    background-color: var(--cg-color-surface-2, color-mix(in oklab, var(--cg-color-surface) 92%, black));
-    color: var(--cg-color-text-muted, color-mix(in oklab, var(--cg-color-text) 65%, transparent));
-    border-color: var(--cg-color-border-muted, color-mix(in oklab, var(--cg-color-border) 75%, transparent));
+    background-color: var(--cg-color-surface-disabled);
+    color: var(--cg-color-text-muted);
+    border-color: var(--cg-color-border-subtle);
     cursor: not-allowed;
-    opacity: 0.85;
+    opacity: 0.65;
     resize: none;
 }
 
 .cg-textarea--mono {
-    font-family: monospace;
+    font-family: var(--cg-font-mono);
 }
 
 .cg-textarea--auto-grow {
@@ -48,4 +62,10 @@
 .cg-textarea:user-invalid,
 .cg-textarea[aria-invalid="true"] {
     border-color: var(--cg-color-error);
+}
+
+.cg-textarea:user-invalid:focus,
+.cg-textarea[aria-invalid="true"]:focus {
+    border-color: var(--cg-color-error);
+    box-shadow: var(--cg-focus-ring-error);
 }

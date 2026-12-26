@@ -1,9 +1,17 @@
 ﻿@using CnGalWebSite.SDK.MainSite.Models
+@inject IMainSiteAuthRequestService AuthRequestService
+@inject NavigationManager NavigationManager
 
 <section class="entry-score-overview" aria-label="评分概览">
     <header class="entry-score-header">
-        <h2><CgMdiIcon Name="mdiStarBoxMultipleOutline" />用户评分</h2>
-        <span class="entry-score-count">@Model.ScoredCount 人评分</span>
+        <h2><CgMdiIcon Name="mdiStarBoxMultipleOutline" aria-hidden="true" />用户评分</h2>
+        <div class="entry-score-header-right">
+            <span class="entry-score-count">@Model.ScoredCount 人评分</span>
+            @if (Model.TotalScores.IsScored)
+            {
+                @ActionContent("soft", "sm")
+            }
+        </div>
     </header>
 
     @if (Model.TotalScores.IsScored)
@@ -14,56 +22,20 @@
                 <span class="entry-score-total__label">综合评分</span>
             </div>
             <div class="entry-score-dimensions">
-                <div class="entry-score-dim">
-                    <span class="entry-score-dim__label">音乐</span>
-                    <div class="entry-score-dim__bar">
-                        <div class="entry-score-dim__fill" style="width: @((Model.TotalScores.MusicScore / 10.0 * 100).ToString("0"))%"></div>
-                    </div>
-                    <span class="entry-score-dim__value">@Model.TotalScores.MusicScore.ToString("0.0")</span>
-                </div>
-                <div class="entry-score-dim">
-                    <span class="entry-score-dim__label">美术</span>
-                    <div class="entry-score-dim__bar">
-                        <div class="entry-score-dim__fill" style="width: @((Model.TotalScores.PaintScore / 10.0 * 100).ToString("0"))%"></div>
-                    </div>
-                    <span class="entry-score-dim__value">@Model.TotalScores.PaintScore.ToString("0.0")</span>
-                </div>
-                <div class="entry-score-dim">
-                    <span class="entry-score-dim__label">剧本</span>
-                    <div class="entry-score-dim__bar">
-                        <div class="entry-score-dim__fill" style="width: @((Model.TotalScores.ScriptScore / 10.0 * 100).ToString("0"))%"></div>
-                    </div>
-                    <span class="entry-score-dim__value">@Model.TotalScores.ScriptScore.ToString("0.0")</span>
-                </div>
-                <div class="entry-score-dim">
-                    <span class="entry-score-dim__label">演出</span>
-                    <div class="entry-score-dim__bar">
-                        <div class="entry-score-dim__fill" style="width: @((Model.TotalScores.ShowScore / 10.0 * 100).ToString("0"))%"></div>
-                    </div>
-                    <span class="entry-score-dim__value">@Model.TotalScores.ShowScore.ToString("0.0")</span>
-                </div>
-                <div class="entry-score-dim">
-                    <span class="entry-score-dim__label">程序</span>
-                    <div class="entry-score-dim__bar">
-                        <div class="entry-score-dim__fill" style="width: @((Model.TotalScores.SystemScore / 10.0 * 100).ToString("0"))%"></div>
-                    </div>
-                    <span class="entry-score-dim__value">@Model.TotalScores.SystemScore.ToString("0.0")</span>
-                </div>
+                @RenderDimension("音乐", Model.TotalScores.MusicScore)
+                @RenderDimension("美术", Model.TotalScores.PaintScore)
+                @RenderDimension("剧本", Model.TotalScores.ScriptScore)
+                @RenderDimension("演出", Model.TotalScores.ShowScore)
+                @RenderDimension("程序", Model.TotalScores.SystemScore)
                 @if (Model.IsDubbing)
                 {
-                    <div class="entry-score-dim">
-                        <span class="entry-score-dim__label">配音</span>
-                        <div class="entry-score-dim__bar">
-                            <div class="entry-score-dim__fill" style="width: @((Model.TotalScores.CVScore / 10.0 * 100).ToString("0"))%"></div>
-                        </div>
-                        <span class="entry-score-dim__value">@Model.TotalScores.CVScore.ToString("0.0")</span>
-                    </div>
+                    @RenderDimension("配音", Model.TotalScores.CVScore)
                 }
             </div>
         </div>
 
         @* SEO schema.org 结构化数据 *@
-        <div itemscope itemtype="https://schema.org/VideoGame" style="display:none">
+        <div itemscope itemtype="https://schema.org/VideoGame" hidden>
             <meta itemprop="name" content="@Model.GameName" />
             <div itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating">
                 <meta itemprop="ratingValue" content="@Model.TotalScores.TotalScore" />
@@ -81,7 +53,7 @@
             </div>
             <p>暂无评分，快来成为第一个评分的人吧！</p>
             <div class="entry-score-empty-action">
-                @ActionContent("primary")
+                @ActionContent("primary", "md")
             </div>
         </div>
     }
@@ -104,10 +76,10 @@
         </div>
     }
 
-    @if (Model.TotalScores.IsScored)
+    @if (Model.TotalScores.IsScored && reviews.Count > PreviewCount)
     {
         <div class="entry-score-footer-action">
-            @ActionContent("outline")
+            @ActionContent("outline", "sm")
         </div>
     }
 </section>
@@ -119,18 +91,35 @@
     private const int PreviewCount = 6;
     [Parameter] public EventCallback OnSaved { get; set; }
 
-    private RenderFragment ActionContent(string variant) => __builder =>
+    private static RenderFragment RenderDimension(string label, double score) => __builder =>
+    {
+        var pct = Math.Clamp(score / 10.0 * 100.0, 0, 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        <div class="entry-score-dim">
+            <span class="entry-score-dim__label">@label</span>
+            <div class="entry-score-dim__bar" role="progressbar" aria-label="@($"{label}评分")" aria-valuemin="0" aria-valuemax="10" aria-valuenow="@score.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)">
+                <div class="entry-score-dim__fill" style="--_bar-pct: @(pct)%;"></div>
+            </div>
+            <span class="entry-score-dim__value">@score.ToString("0.0")</span>
+        </div>
+    };
+
+    private RenderFragment ActionContent(string variant, string size = "md") => __builder =>
     {
         <AuthorizeView>
             <Authorized>
                 <EntryScoreAction GameId="Model.GameId"
                                   IsDubbing="Model.IsDubbing"
                                   IsCurrentUserScoreExist="Model.IsCurrentUserScoreExist"
-                                  Variant="@variant" OnSaved="OnSaved" />
+                                  Variant="@variant"
+                                  Size="@size"
+                                  OnSaved="OnSaved" />
             </Authorized>
             <NotAuthorized>
-                <CgButton Href="/authentication/login" Variant="@variant">
-                    <CgMdiIcon Name="mdiLogin" /> 登录后添加游玩记录
+                <CgButton Href="@AuthRequestService.BuildLoginUrl(NavigationManager.ToBaseRelativePath(NavigationManager.Uri) is { Length: > 0 } rel ? $"/{rel}" : $"/entries/index/{Model.GameId}")"
+                          Variant="@variant"
+                          Size="@size"
+                          Icon="mdiLogin">
+                    登录后添加游玩记录
                 </CgButton>
             </NotAuthorized>
         </AuthorizeView>

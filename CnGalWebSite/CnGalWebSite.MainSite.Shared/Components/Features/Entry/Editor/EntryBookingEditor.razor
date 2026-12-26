@@ -1,4 +1,5 @@
 @using CnGalWebSite.DataModel.ViewModel
+@inject ICgToastService ToastService
 
 <CgFormSection Title="预约" Icon="mdiCalendarCheckOutline" Flat>
     <ChildContent>
@@ -24,7 +25,7 @@
 
             <CgFormSection Title="预约目标" Icon="mdiBullseyeArrow" Flat>
                 <HeaderActions>
-                    <CgButton Variant="primary" OnClick="AddBookingGoal">添加目标</CgButton>
+                    <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddBookingGoal">添加目标</CgButton>
                 </HeaderActions>
                 <ChildContent>
                     <CgTable HasData="@Booking.Goals.Any()">
@@ -46,8 +47,8 @@
                                         <td>@goal.Target</td>
                                         <td>@goal.Name</td>
                                         <td class="cg-actions">
-                                            <CgButton Variant="outline" OnClick="() => EditBookingGoal(goal)">编辑</CgButton>
-                                            <CgButton Variant="danger" OnClick="() => RemoveBookingGoal(goal)">删除</CgButton>
+                                            <CgIconButton Icon="mdiPencilOutline" Variant="ghost" Size="sm" AriaLabel="编辑目标" Title="编辑目标" OnClick="() => EditBookingGoal(goal)" />
+                                            <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="删除目标" Title="删除目标" OnClick="() => RemoveBookingGoal(goal)" />
                                         </td>
                                     </tr>
                                 }
@@ -77,8 +78,8 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="outline" OnClick="CloseBookingGoalDialog">取消</CgButton>
-        <CgButton Variant="primary" OnClick="SaveBookingGoal">保存</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseBookingGoalDialog">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" OnClick="SaveBookingGoal">保存</CgButton>
     </Footer>
 </CgModal>
 
@@ -118,8 +119,13 @@
 
     private void SaveBookingGoal()
     {
-        if (_bookingGoalEditing == null || string.IsNullOrWhiteSpace(_bookingGoalEditing.Name))
+        if (_bookingGoalEditing == null)
         {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_bookingGoalEditing.Name))
+        {
+            ToastService.Show("请输入目标名称", null, "warning");
             return;
         }
 

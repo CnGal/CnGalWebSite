@@ -2,16 +2,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 var(--cg-spacing-3);
+    gap: var(--cg-spacing-2) var(--cg-spacing-3);
     min-width: 0;
-    padding: var(--cg-spacing-1) var(--cg-spacing-3);
+    padding: var(--cg-spacing-2) var(--cg-spacing-3);
     position: sticky;
     top: calc(var(--cg-header-height) + var(--cg-spacing-1));
-    z-index: 5;
+    z-index: var(--cg-z-sticky);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-xl);
     font-size: var(--cg-font-size-sm);
     font-variant-numeric: tabular-nums;
 }
@@ -26,13 +25,14 @@
 .diff-bar__groups { max-width: 45%; }
 .diff-bar ::deep .cg-btn:not([data-step]) {
     font: inherit;
+    font-size: var(--cg-font-size-xs);
     cursor: pointer;
     background: transparent;
     border: 1px solid transparent;
-    min-height: 44px;
-    min-width: 44px;
+    min-height: 36px;
+    min-width: 36px;
     white-space: nowrap;
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-btn-radius);
     padding-inline: var(--cg-spacing-3);
 }
 .diff-bar__groups ::deep .diff-bar__select {
@@ -41,8 +41,8 @@
     max-width: 10rem;
 }
 .diff-bar__groups ::deep .diff-bar__select .cg-select__trigger {
-    min-height: 44px;
-    font-size: inherit;
+    min-height: 36px;
+    font-size: var(--cg-font-size-xs);
     padding-inline: var(--cg-spacing-3);
 }
 .diff-bar__groups ::deep .diff-bar__select .cg-select__menu {
@@ -50,18 +50,27 @@
     min-width: max(100%, 10rem);
     max-width: min(18rem, calc(100vw - 3rem));
 }
-.diff-bar ::deep .cg-btn[data-toggle-all] { border-color: var(--cg-color-border); }
+.diff-bar ::deep .cg-btn[data-toggle-all] {
+    border-color: var(--cg-control-border);
+    color: var(--cg-color-text);
+}
 .diff-bar ::deep .cg-btn { flex: none; }
 .diff-bar ::deep .cg-btn:not([data-step]):hover { background: var(--cg-color-hover-overlay); }
 .diff-bar ::deep .cg-btn:focus-visible { outline: 2px solid var(--cg-color-primary); outline-offset: -2px; }
+@media (pointer: coarse) {
+    .diff-bar ::deep .cg-btn:not([data-step]),
+    .diff-bar__groups ::deep .diff-bar__select .cg-select__trigger {
+        min-height: 44px;
+    }
+}
 .diff-bar__counts ::deep [data-filter] { --ink: var(--diff-edit); color: var(--ink); font-weight: var(--cg-font-weight-medium); }
 .diff-bar__counts ::deep [data-filter="added"] { --ink: var(--diff-add); }
 .diff-bar__counts ::deep [data-filter="removed"] { --ink: var(--diff-remove); }
 .diff-bar__counts ::deep [data-filter="unknown"] { --ink: var(--cg-color-warning); }
 .diff-bar__counts ::deep [data-filter] span { font-weight: bold; margin-right: .2em; }
 .diff-bar__counts ::deep [data-filter][aria-pressed="true"] {
-    background: color-mix(in srgb, var(--ink) 11%, transparent);
-    border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+    background: color-mix(in oklab, var(--ink) 11%, transparent);
+    border-color: color-mix(in oklab, var(--ink) 26%, transparent);
     font-weight: var(--cg-font-weight-semibold);
 }
 @container comparison (width < 1024px) {

@@ -11,7 +11,7 @@
         @if (_record.IsPassed == true && RecordPresentation.SupportsHistory(_record.Type))
         {
             <a class="record-object__action" href="@($"/home/editrecord?ContrastId={_record.Id}&Mode=record")">
-                查看编辑记录 <span aria-hidden="true">→</span>
+                查看编辑记录 <CgMdiIcon Name="mdiArrowRight" Size="1em" aria-hidden="true" />
             </a>
         }
         <ReEditAction RecordId="_record.Id" Operation="_record.Operation" ObjectId="@_record.ObjectId.ToString()"
@@ -26,7 +26,7 @@
                     <span>
                         请先处理前置审核
                         <a href="/examine?Id=@_record.PrepositionExamineId" aria-label="查看前置审核 #@_record.PrepositionExamineId">
-                            #@_record.PrepositionExamineId <span aria-hidden="true">→</span>
+                            #@_record.PrepositionExamineId <CgMdiIcon Name="mdiArrowRight" Size="1em" aria-hidden="true" />
                         </a>
                     </span>
                 </div>
@@ -46,7 +46,7 @@
     { <p class="examine-detail-panel__contribution">附加贡献值 <strong>@_record.ContributionValue</strong></p> }
     @if (_record.SensitiveWords is { Count: > 0 })
     {
-        <section class="examine-detail-panel__alert"><h3>敏感词检测 · @_record.SensitiveWords.Count</h3><ul>
+        <section class="examine-detail-panel__alert"><h3><CgMdiIcon Name="mdiAlertOutline" Size="1em" aria-hidden="true" /> 敏感词检测 · @_record.SensitiveWords.Count</h3><ul>
             @foreach (var word in _record.SensitiveWords) { <li>@word</li> }
         </ul></section>
     }
@@ -64,12 +64,10 @@
                 </div>
                 @if (_error is not null) { <p class="examine-detail-panel__error" role="alert">@_error</p> }
                 <div class="examine-detail-panel__action-buttons">
-                    <CgButton Variant="primary" OnClick="() => HandleProc(true)" Disabled="@(!CanProcess || _processing)">
-                        <CgMdiIcon Name="mdiCheck" aria-hidden="true" />
+                    <CgButton Variant="primary" Icon="mdiCheck" OnClick="() => HandleProc(true)" Disabled="@(!CanProcess || _processing)">
                         通过
                     </CgButton>
-                    <CgButton Variant="danger" OnClick="() => HandleProc(false)" Disabled="@(!CanProcess || _processing)">
-                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                    <CgButton Variant="soft-danger" Icon="mdiClose" OnClick="() => HandleProc(false)" Disabled="@(!CanProcess || _processing)">
                         驳回
                     </CgButton>
                 </div>

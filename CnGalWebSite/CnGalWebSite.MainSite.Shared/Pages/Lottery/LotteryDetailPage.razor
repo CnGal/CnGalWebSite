@@ -1,8 +1,6 @@
-@page "/lotteries/index/{Id:long}"
+﻿@page "/lotteries/index/{Id:long}"
 @inject ILotteryQueryService LotteryQueryService
 @inject PageResponseState PageResponse
-
-
 @implements IDisposable
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.MainSite.Shared.Components.Features.Lottery.Detail
@@ -13,9 +11,7 @@
 @if (_errorMessage is not null)
 {
     <section class="lottery-not-found">
-        <h1>抽奖加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
+        <CgErrorState Title="抽奖加载失败" Message="@_errorMessage" HomeHref="/" />
     </section>
 }
 else if (_model is not null)
@@ -42,26 +38,9 @@ else if (_model is not null)
 
         <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="抽奖" />
 
-        <section class="lottery-layout lottery-layout--desktop" aria-label="桌面详情布局">
-            <main class="lottery-main-col">
-                @if (!string.IsNullOrWhiteSpace(_model.MainPage))
-                {
-                    <EntryCard Title="活动详情" Icon="mdiTextBoxOutline">
-                        <CgHtmlContent Content="@_model.MainPage" />
-                    </EntryCard>
-                }
-
-                <LotteryAwardList Awards="_model.Awards" />
-
-                <LotteryWinnerList Awards="_model.Awards" />
-
-                <CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentSection
-                    Type="CommentType.CommentLottery"
-                    ObjectId="@_model.Id.ToString()"
-                    CanComment="_model.CanComment" />
-            </main>
-
-            <aside class="lottery-side-col">
+        @* 单 DOM 响应式双栏布局：移动端先呈现信息与参与区，桌面端左主右辅，杜绝重复挂载电路 *@
+        <div class="lottery-layout">
+            <aside class="lottery-side-col" aria-label="抽奖信息与操作">
                 <LotteryInfoCard BeginTime="@_model.BeginTime"
                                  EndTime="@_model.EndTime"
                                  LotteryTime="@_model.LotteryTime"
@@ -83,54 +62,33 @@ else if (_model is not null)
                     </NotAuthorized>
                 </AuthorizeView>
             </aside>
-        </section>
 
-        <section class="lottery-layout lottery-layout--mobile" aria-label="移动端详情布局">
-            <LotteryInfoCard BeginTime="@_model.BeginTime"
-                             EndTime="@_model.EndTime"
-                             LotteryTime="@_model.LotteryTime"
-                             Type="@_model.Type"
-                             ConditionType="@_model.ConditionType"
-                             Count="@_model.Count"
-                             ReaderCount="@_model.ReaderCount"
-                             CommentCount="@_model.CommentCount" />
+            <div class="lottery-main-col">
+                @if (!string.IsNullOrWhiteSpace(_model.MainPage))
+                {
+                    <EntryCard Title="活动详情" Icon="mdiTextBoxOutline">
+                        <CgHtmlContent Content="@_model.MainPage" />
+                    </EntryCard>
+                }
 
-            <AuthorizeView>
-                <Authorized>
-                    <LotteryOperationCard LotteryId="@_model.Id"
-                                          BeginTime="@_model.BeginTime"
-                                          EndTime="@_model.EndTime"
-                                          IsEnd="@_model.IsEnd" />
-                </Authorized>
-                <NotAuthorized>
-                    <LotteryLoginGuide IsEnd="@_model.IsEnd" />
-                </NotAuthorized>
-            </AuthorizeView>
+                <LotteryAwardList Awards="_model.Awards" />
 
-            @if (!string.IsNullOrWhiteSpace(_model.MainPage))
-            {
-                <EntryCard Title="活动详情" Icon="mdiTextBoxOutline">
-                    <CgHtmlContent Content="@_model.MainPage" />
-                </EntryCard>
-            }
+                <LotteryWinnerList Awards="_model.Awards" />
 
-            <LotteryAwardList Awards="_model.Awards" />
-
-            <LotteryWinnerList Awards="_model.Awards" />
-
-            <CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentSection
-                Type="CommentType.CommentLottery"
-                ObjectId="@_model.Id.ToString()"
-                CanComment="_model.CanComment" />
-        </section>
+                <CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentSection
+                    Type="CommentType.CommentLottery"
+                    ObjectId="@_model.Id.ToString()"
+                    CanComment="_model.CanComment" />
+            </div>
+        </div>
     </article>
 }
 else
 {
     <section class="lottery-loading" aria-label="加载中">
-        <div class="lottery-loading-block lottery-loading-block--wide"></div>
-        <div class="lottery-loading-block"></div>
-        <div class="lottery-loading-block"></div>
+        <CgSkeleton Height="220px" Radius="var(--cg-radius-lg)" />
+        <CgSkeleton Height="150px" Radius="var(--cg-radius-lg)" />
+        <CgSkeleton Height="150px" Radius="var(--cg-radius-lg)" />
     </section>
 }
 
@@ -194,8 +152,4 @@ else
         _cts?.Cancel();
         _cts?.Dispose();
     }
-
-
-
-
 }

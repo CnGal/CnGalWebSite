@@ -1,7 +1,7 @@
-<div class="cg-form-group">
+﻿<div class="cg-form-group @(string.IsNullOrWhiteSpace(ErrorText) ? string.Empty : "cg-form-group--error")">
     @if (!string.IsNullOrWhiteSpace(Label))
     {
-        <label class="cg-form-group__label">
+        <label class="cg-form-group__label" for="@For">
             @Label
             @if (Required)
             {
@@ -9,12 +9,35 @@
             }
         </label>
     }
+    @if (!string.IsNullOrWhiteSpace(HelpText))
+    {
+        <p class="cg-form-group__help" id="@HelpId">@HelpText</p>
+    }
     @ChildContent
+    @if (!string.IsNullOrWhiteSpace(ErrorText))
+    {
+        <p class="cg-form-group__error" id="@ErrorId" role="alert">@ErrorText</p>
+    }
 </div>
 
 @code {
     [Parameter]
     public string? Label { get; set; }
+
+    [Parameter]
+    public string? For { get; set; }
+
+    [Parameter]
+    public string? HelpText { get; set; }
+
+    [Parameter]
+    public string? HelpId { get; set; }
+
+    [Parameter]
+    public string? ErrorText { get; set; }
+
+    [Parameter]
+    public string? ErrorId { get; set; }
 
     [Parameter]
     public bool Required { get; set; }

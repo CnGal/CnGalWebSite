@@ -1,0 +1,82 @@
+﻿<CgModal IsOpen="IsOpen"
+         Title="@Title"
+         Width="@Width"
+         CloseOnBackdropClick="@(Step != 2)"
+         CloseOnEscape="@(Step != 2)"
+         ShowCloseButton="@(Step != 2)"
+         OnClose="HandleCloseAsync">
+    <ChildContent>
+        <div class="toolbox-dialog">
+            @if (Step == 1)
+            {
+                @InputContent
+            }
+            else if (Step == 2)
+            {
+                @ProgressContent
+            }
+            else
+            {
+                @ResultContent
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <div class="toolbox-dialog__footer">
+            @if (Step == 1)
+            {
+                <CgButton Variant="ghost" OnClick="HandleCloseAsync">取消</CgButton>
+                <CgButton Variant="primary" Icon="@StartButtonIcon" OnClick="OnStart" Async>@StartButtonText</CgButton>
+            }
+            else if (Step == 2)
+            {
+                <CgButton Variant="soft" Loading="true" Disabled="true">处理中...</CgButton>
+            }
+            else
+            {
+                <CgButton Variant="outline" Icon="mdiRestart" OnClick="OnRetry">重新输入</CgButton>
+                <CgButton Variant="primary" Icon="mdiCheck" OnClick="HandleCloseAsync">完成</CgButton>
+            }
+        </div>
+    </Footer>
+</CgModal>
+
+@code {
+    private Task HandleCloseAsync() => Step == 2 ? Task.CompletedTask : OnClose.InvokeAsync();
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Width { get; set; } = "760px";
+
+    [Parameter]
+    public int Step { get; set; } = 1;
+
+    [Parameter]
+    public string StartButtonText { get; set; } = "开始处理";
+
+    [Parameter]
+    public string StartButtonIcon { get; set; } = "mdiPlayOutline";
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback OnStart { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter]
+    public RenderFragment? InputContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ProgressContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ResultContent { get; set; }
+}

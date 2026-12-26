@@ -8,42 +8,50 @@
 <div class="comment-reply-form @(IsChild ? "comment-reply-form--child" : "")">
     @if (UseMarkdown)
     {
-        <CgMarkdownEditor @ref="_markdownEditor" Value="@_text" ValueChanged="OnTextChanged" Placeholder="请在留言板中友善发言，理性讨论" />
+        <CgMarkdownEditor @ref="_markdownEditor" Value="@_text" ValueChanged="OnTextChanged" Placeholder="@EffectivePlaceholder" />
     }
     else
     {
         <CgTextarea Value="@_text"
                     ValueChanged="OnTextChanged"
                     Rows="3"
-                    Placeholder="请在留言板中友善发言，理性讨论" />
+                    Placeholder="@EffectivePlaceholder" />
     }
 
     <div class="comment-reply-form__actions">
-        <CgButton Variant="primary"
-                  Async
-                  Disabled="_isSubmitting"
-                  OnClick="OnSubmitAsync">
-            @(_isSubmitting ? "发送中..." : "发表评论")
-        </CgButton>
+        <div class="comment-reply-form__tools">
+            <CgImageUpload Text="上传图片"
+                           Variant="ghost"
+                           Size="sm"
+                           ShowPreview="false"
+                           OnImageUploaded="OnImageUploaded" />
 
-        <CgButton Variant="ghost"
-                  OnClick="OnToggleEditor">
-            @(UseMarkdown ? "切换纯文本" : "切换 Markdown")
-        </CgButton>
-
-        <CgImageUpload Text="上传图片"
-                       Variant="ghost"
-                       ShowPreview="false"
-                       OnImageUploaded="OnImageUploaded"
-                       />
-
-        @if (ShowCancel)
-        {
             <CgButton Variant="ghost"
-                      OnClick="OnCancelAsync">
-                取消
+                      Size="sm"
+                      Icon="@(UseMarkdown ? "mdiFormatText" : "mdiLanguageMarkdownOutline")"
+                      OnClick="OnToggleEditor">
+                @(UseMarkdown ? "切换纯文本" : "切换 Markdown")
             </CgButton>
-        }
+        </div>
+
+        <div class="comment-reply-form__submit">
+            @if (ShowCancel)
+            {
+                <CgButton Variant="ghost"
+                          Size="sm"
+                          OnClick="OnCancelAsync">
+                    取消
+                </CgButton>
+            }
+
+            <CgButton Variant="primary"
+                      Size="sm"
+                      Icon="mdiSendOutline"
+                      Loading="_isSubmitting"
+                      OnClick="OnSubmitAsync">
+                @(IsChild ? "发送回复" : "发表评论")
+            </CgButton>
+        </div>
     </div>
 </div>
 
@@ -59,6 +67,13 @@
 
     [Parameter]
     public bool ShowCancel { get; set; }
+
+    [Parameter]
+    public string? ReplyToName { get; set; }
+
+    private string EffectivePlaceholder => string.IsNullOrWhiteSpace(ReplyToName)
+        ? "请在留言板中友善发言，理性讨论"
+        : $"回复 {ReplyToName}...";
 
     [Parameter]
     public EventCallback OnSubmitted { get; set; }

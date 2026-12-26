@@ -37,7 +37,7 @@
     font-size: var(--cg-font-size-sm);
 }
 
-/* ── 加载 / 错误 ── */
+/* ── 加载 ── */
 .sedai-page__loading {
     display: flex;
     flex-direction: column;
@@ -48,41 +48,6 @@
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text-muted);
-}
-
-.sedai-page__error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-10) var(--cg-spacing-4);
-    background: var(--cg-color-surface);
-    border-radius: var(--cg-radius-lg);
-    text-align: center;
-}
-
-.sedai-page__error ::deep .cg-mdi-icon {
-    width: 3rem;
-    height: 3rem;
-    color: var(--cg-color-error);
-}
-
-.sedai-page__error h2 {
-    margin: 0;
-    font-size: var(--cg-font-size-xl);
-    font-weight: var(--cg-font-weight-semibold);
-}
-
-.sedai-page__error p {
-    margin: 0;
-    color: var(--cg-color-text-muted);
-}
-
-.sedai-page__error-actions {
-    display: flex;
-    gap: var(--cg-spacing-3);
-    flex-wrap: wrap;
-    justify-content: center;
 }
 
 /* ── 主卡片（导出目标） ── */
@@ -144,6 +109,7 @@
     grid-template-columns: 4.5rem 1fr;
     min-height: 4rem;
     border-top: 1px solid var(--cg-color-border);
+    overflow: hidden;
 }
 
 .sedai-card__year {
@@ -151,16 +117,20 @@
     align-items: center;
     justify-content: center;
     padding: var(--cg-spacing-2);
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-bold);
     font-size: var(--cg-font-size-md);
+    font-variant-numeric: tabular-nums;
     word-break: break-word;
 }
 
 .sedai-card__games {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-left: 1px solid var(--cg-color-border);
+    margin-right: -1px;
+    margin-bottom: -1px;
 }
 
 .sedai-card__game {
@@ -170,8 +140,9 @@
     justify-content: center;
     padding: var(--cg-spacing-2);
     border: none;
-    border-left: 1px solid var(--cg-color-border);
-    background: transparent;
+    border-right: 1px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border);
+    background: var(--cg-color-surface);
     color: var(--cg-color-text);
     font-family: inherit;
     font-size: var(--cg-font-size-sm);
@@ -182,26 +153,23 @@
     min-height: 44px;
 }
 
-.sedai-card__game:first-child {
-    border-left: none;
-}
-
 .sedai-card__game:hover {
     background: var(--cg-color-hover-overlay);
 }
 
 .sedai-card__game:focus-visible {
-    outline: 2px solid var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
     outline-offset: -2px;
+    z-index: 1;
 }
 
 .sedai-card__game--active {
-    background: var(--cg-color-secondary);
-    color: var(--cg-color-on-primary);
+    background: var(--cg-color-secondary-solid);
+    color: var(--cg-color-on-secondary);
 }
 
 .sedai-card__game--active:hover {
-    background: var(--cg-color-secondary-hover);
+    background: var(--cg-color-secondary-solid-hover);
 }
 
 .sedai-card__game-text {
@@ -263,16 +231,35 @@
     .sedai-card__row {
         grid-template-columns: 5rem 1fr;
     }
+
     .sedai-card__games {
         grid-template-columns: repeat(6, minmax(0, 1fr));
     }
-    .sedai-card__game {
-        font-size: var(--cg-font-size-md);
-    }
 }
 
-@media (min-width: 1024px) {
-    .sedai-card__games {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
+/* ── 导出图片快照布局（保证移动端与桌面端导出一致的横版网格） ── */
+.sedai-card.sedai-card--capturing .sedai-card__row {
+    grid-template-columns: 5.5rem 1fr;
+}
+
+.sedai-card.sedai-card--capturing .sedai-card__games {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.sedai-card.sedai-card--capturing .sedai-card__game {
+    font-size: var(--cg-font-size-xs);
+    padding: var(--cg-spacing-2) var(--cg-spacing-1);
+}
+
+/* html2canvas@1.4.1 不支持解析 oklab()，导出快照时将 AI 遮罩降级为纯 rgb/rgba 色值 */
+.sedai-card.sedai-card--capturing ::deep .cg-ai-mask {
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.sedai-card.sedai-card--capturing ::deep .cg-ai-mask__badge {
+    background: rgba(15, 23, 42, 0.88);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: none;
 }

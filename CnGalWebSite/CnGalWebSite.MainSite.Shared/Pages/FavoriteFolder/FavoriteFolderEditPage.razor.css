@@ -1,4 +1,4 @@
-.cg-ff-edit-page {
+﻿.cg-ff-edit-page {
     --cg-alert-margin-bottom: 0;
 }
 
@@ -9,8 +9,9 @@
     gap: var(--cg-spacing-1);
     padding: 3px var(--cg-spacing-3);
     border-radius: var(--cg-radius-full);
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-    color: var(--cg-color-editor-warning-text);
+    background: var(--cg-color-warning-bg);
+    border: 1px solid var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     line-height: 1.4;

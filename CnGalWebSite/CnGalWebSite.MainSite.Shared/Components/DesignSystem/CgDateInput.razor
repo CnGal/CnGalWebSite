@@ -1,23 +1,21 @@
-@* CgDateInput — 自定义日期/时间选择器（4 种模式） *@
-<div class="cg-date-input">
+﻿@* CgDateInput — 自定义日期/时间选择器（4 种模式） *@
+<div class="cg-date-input" @onkeydown="OnKeyDown">
     <button type="button"
             class="cg-date-input__trigger"
             disabled="@Disabled"
             aria-haspopup="dialog"
-            aria-expanded="@_isOpen"
+            aria-expanded="@(_isOpen ? "true" : "false")"
             @onclick="TogglePanel">
         <span class="@(_hasValue ? "cg-date-input__value" : "cg-date-input__value cg-date-input__value--placeholder")">@DisplayText</span>
-        <CgMdiIcon Name="@TriggerIcon" Size="18" />
+        <CgMdiIcon Name="@TriggerIcon" Class="cg-date-input__icon" aria-hidden="true" />
     </button>
 
     @if (_isOpen)
     {
-        <button type="button"
-                class="cg-date-input__backdrop"
-                aria-label="关闭"
-                @onclick="ClosePanel"></button>
+        <div class="cg-date-input__backdrop" aria-hidden="true" @onclick="ClosePanel"></div>
 
-        <div class="cg-date-input__panel" role="dialog" aria-modal="false">
+        <cg-date-panel class="cg-date-input__panel-host">
+            <div class="cg-date-input__panel" role="dialog" aria-modal="false" aria-label="@PanelLabel">
             @* ── 日历部分（Date / DateTime / MonthDay） ── *@
             @if (Mode != CgDateInputMode.Time)
             {
@@ -131,6 +129,7 @@
                                     var isToday = IsDayToday(c.Day);
                                     <button type="button"
                                             class="cg-date-input__cell @(isSelected ? "is-selected" : "") @(isToday ? "is-today" : "")"
+                                            aria-pressed="@(isSelected ? "true" : "false")"
                                             @onclick="() => SelectDay(c.Day)">
                                         @c.Day
                                     </button>
@@ -150,8 +149,8 @@
                 }
 
                 <div class="cg-date-input__time">
-                    <div class="cg-date-input__time-col">
-                        <label class="cg-date-input__time-label">时</label>
+                    <div class="cg-date-input__time-col" role="group" aria-label="时">
+                        <span class="cg-date-input__time-label">时</span>
                         <div class="cg-date-input__scroll-col">
                             @for (var h = 0; h < 24; h++)
                             {
@@ -164,8 +163,8 @@
                             }
                         </div>
                     </div>
-                    <div class="cg-date-input__time-col">
-                        <label class="cg-date-input__time-label">分</label>
+                    <div class="cg-date-input__time-col" role="group" aria-label="分">
+                        <span class="cg-date-input__time-label">分</span>
                         <div class="cg-date-input__scroll-col">
                             @for (var m = 0; m < 60; m += 5)
                             {
@@ -193,6 +192,7 @@
                 }
             </div>
         </div>
+        </cg-date-panel>
     }
 </div>
 
@@ -217,6 +217,14 @@
 
     private bool _hasValue => Value.HasValue;
 
+    private string PanelLabel => Mode switch
+    {
+        CgDateInputMode.Time => "选择时间",
+        CgDateInputMode.DateTime => "选择日期时间",
+        CgDateInputMode.MonthDay => "选择月日",
+        _ => "选择日期"
+    };
+
     private string TriggerIcon => Mode is CgDateInputMode.Time
         ? "mdiClockOutline"
         : "mdiCalendarBlankOutline";
@@ -227,14 +235,7 @@
         {
             if (!_hasValue)
             {
-                return Placeholder ?? Mode switch
-                {
-                    CgDateInputMode.Date => "选择日期",
-                    CgDateInputMode.Time => "选择时间",
-                    CgDateInputMode.DateTime => "选择日期时间",
-                    CgDateInputMode.MonthDay => "选择月日",
-                    _ => "选择"
-                };
+                return Placeholder ?? PanelLabel;
             }
 
             var v = Value!.Value;
@@ -251,6 +252,7 @@
 
     protected override void OnParametersSet()
     {
+        if (Disabled) ClosePanel();
         if (Value.HasValue)
         {
             _selectedHour = Value.Value.Hour;
@@ -299,6 +301,14 @@
         _isOpen = false;
         _showMonthPicker = false;
         _showYearPicker = false;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (_isOpen && args.Key == "Escape")
+        {
+            ClosePanel();
+        }
     }
 
     // ── 月份 / 年份选择器 ──

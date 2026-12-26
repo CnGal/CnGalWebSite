@@ -12,7 +12,7 @@
             @onkeydown="OnKeyDown"
             @onclick="OnTriggerClickAsync">
         <span class="@(HasSelectedOption ? "cg-select__value" : "cg-select__value cg-select__value--placeholder")">@CurrentText</span>
-        <span class="cg-select__arrow" aria-hidden="true"></span>
+        <CgMdiIcon Name="mdiChevronDown" Class="cg-select__arrow" aria-hidden="true" />
     </button>
 
     @if (_isOpen)
@@ -21,24 +21,30 @@
              aria-hidden="true"
              @onclick="CloseDropdown"></div>
 
-        <ul id="@_listboxId" class="cg-select__menu" role="listbox" aria-label="@(AriaLabel ?? "选项")">
-            @for (var i = 0; i < _entries.Count; i++)
-            {
-                var index = i;
-                var entry = _entries[i];
-                var isSelected = entry.IsPlaceholder
-                    ? string.IsNullOrEmpty(Value)
-                    : string.Equals(entry.Key, Value, StringComparison.Ordinal);
-                <li id="@GetOptionId(index)"
-                    role="option"
-                    aria-selected="@(isSelected ? "true" : "false")"
-                    class="cg-select__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
-                    @onmouseenter="() => OnOptionMouseEnter(index)"
-                    @onclick="() => SelectOption(entry.Key)">
-                    @entry.Label
-                </li>
-            }
-        </ul>
+        <cg-select-menu class="cg-select__menu-host" data-cg-dropup="@(DropUp ? "true" : null)">
+            <ul id="@_listboxId" class="cg-select__menu" role="listbox" aria-label="@(AriaLabel ?? "选项")">
+                @for (var i = 0; i < _entries.Count; i++)
+                {
+                    var index = i;
+                    var entry = _entries[i];
+                    var isSelected = entry.IsPlaceholder
+                        ? string.IsNullOrEmpty(Value)
+                        : string.Equals(entry.Key, Value, StringComparison.Ordinal);
+                    <li id="@GetOptionId(index)"
+                        role="option"
+                        aria-selected="@(isSelected ? "true" : "false")"
+                        class="cg-select__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
+                        @onmouseenter="() => OnOptionMouseEnter(index)"
+                        @onclick="() => SelectOption(entry.Key)">
+                        <span class="cg-select__option-label">@entry.Label</span>
+                        @if (isSelected)
+                        {
+                            <CgMdiIcon Name="mdiCheck" Class="cg-select__check" aria-hidden="true" />
+                        }
+                    </li>
+                }
+            </ul>
+        </cg-select-menu>
     }
 </div>
 

@@ -14,15 +14,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="perfection-page__error">
-        <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-        <h1 class="perfection-page__error-title">完善度数据加载失败</h1>
-        <p class="perfection-page__error-text">@_errorMessage</p>
-        <div class="perfection-page__error-actions">
-            <CgButton Variant="primary" OnClick="@LoadAllDataAsync">重试</CgButton>
-            <a href="/" class="perfection-page__error-link">返回首页</a>
-        </div>
-    </section>
+    <CgErrorState Title="完善度数据加载失败" Message="@_errorMessage" OnRetry="@LoadAllDataAsync" HomeHref="/" />
 }
 else if (_isLoaded)
 {
@@ -52,7 +44,12 @@ else if (_isLoaded)
                                             HighChecks="@_highChecks"
                                             MiddleChecks="@_middleChecks"
                                             OnStatisticalTimeRangeChanged="@ReloadStatisticalChartAsync"
-                                            OnPerfectionLevelTimeRangeChanged="@ReloadPerfectionLevelChartAsync" />
+                                            OnPerfectionLevelTimeRangeChanged="@ReloadPerfectionLevelChartAsync"
+                                            OnRefreshExcellent="@RefreshExcellentAsync"
+                                            OnRefreshToBeImproved="@RefreshToBeImprovedAsync"
+                                            OnRefreshGood="@RefreshGoodAsync"
+                                            OnRefreshHighChecks="@RefreshHighChecksAsync"
+                                            OnRefreshMiddleChecks="@RefreshMiddleChecksAsync" />
                         break;
 
                     case "perfection-list":
@@ -99,9 +96,9 @@ else
 
     private static IReadOnlyList<CgTabItem> GetTabs() =>
     [
-        new CgTabItem("overview", "概览", "mdiChartPie"),
-        new CgTabItem("perfection-list", "完善度列表", "mdiFormatListBulleted"),
-        new CgTabItem("check-list", "单项检查列表", "mdiAlertCircleOutline"),
+        new CgTabItem("overview", "概览", "mdiChartPieOutline"),
+        new CgTabItem("perfection-list", "完善度列表", "mdiProgressCheck"),
+        new CgTabItem("check-list", "单项检查列表", "mdiPlaylistCheck"),
     ];
 
     protected override async Task OnInitializedAsync()
@@ -256,6 +253,39 @@ else
         catch (Exception ex)
         {
             CgToastService.Show("完善度趋势折线图数据刷新失败", ex.Message, "warning");
+        }
+    }
+
+    private Task RefreshExcellentAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Excellent, ct), items => _excellentEntries = items);
+
+    private Task RefreshToBeImprovedAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.ToBeImproved, ct), items => _toBeImprovedEntries = items);
+
+    private Task RefreshGoodAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Good, ct), items => _goodEntries = items);
+
+    private Task RefreshHighChecksAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.High, ct), items => _highChecks = items);
+
+    private Task RefreshMiddleChecksAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.Middle, ct), items => _middleChecks = items);
+
+    private async Task RefreshListAsync<T>(Func<CancellationToken, Task<SdkResult<T>>> load, Action<T> apply)
+    {
+        if (_cts is not { IsCancellationRequested: false }) return;
+        var token = _cts.Token;
+        try
+        {
+            var result = await load(token);
+            if (token.IsCancellationRequested) return;
+            if (result.Success && result.Data is not null) apply(result.Data);
+            else CgToastService.Show("换一组失败", result.Error?.Message, "warning");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            CgToastService.Show("换一组失败", ex.Message, "warning");
         }
     }
 

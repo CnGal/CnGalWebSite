@@ -1,0 +1,25 @@
+﻿@if (Orientation == "vertical")
+{
+    <span class="cg-divider cg-divider--vertical cg-divider--space-@Spacing @Class" role="separator" aria-orientation="vertical"></span>
+}
+else if (!string.IsNullOrWhiteSpace(Label))
+{
+    <div class="cg-divider cg-divider--labeled cg-divider--space-@Spacing @Class">
+        <span class="cg-divider__label">@Label</span>
+    </div>
+}
+else
+{
+    <hr class="cg-divider cg-divider--horizontal cg-divider--space-@Spacing @Class" />
+}
+
+@code {
+    /// <summary>方向："horizontal" | "vertical"</summary>
+    [Parameter] public string Orientation { get; set; } = "horizontal";
+
+    /// <summary>留白："sm" | "md" | "lg"</summary>
+    [Parameter] public string Spacing { get; set; } = "md";
+
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

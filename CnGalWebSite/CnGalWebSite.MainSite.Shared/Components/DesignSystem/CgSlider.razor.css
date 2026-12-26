@@ -1,33 +1,31 @@
-/* ── Container ── */
+﻿/* ── CgSlider — M3 扁平滑块（44px 触控热区，零凹槽阴影） ── */
 .cg-slider {
     display: flex;
     flex-direction: column;
-    gap: var(--cg-spacing-2);
+    gap: var(--cg-spacing-1);
     width: 100%;
 }
 
 .cg-slider--disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     pointer-events: none;
 }
 
-/* ── Label ── */
 .cg-slider__label {
     font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-medium);
+    font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-text-muted);
     user-select: none;
 }
 
-/* ── Track wrapper ── */
+/* ── Track wrapper（44px M3/HIG 标准热区） ── */
 .cg-slider__track-wrap {
     position: relative;
-    height: 24px;
+    height: 2.75rem;
     display: flex;
     align-items: center;
 }
 
-/* Thin background track */
 .cg-slider__track-wrap::before {
     content: '';
     position: absolute;
@@ -35,99 +33,122 @@
     right: 0;
     top: 50%;
     transform: translateY(-50%);
-    height: 6px;
-    border-radius: 3px;
-    background: var(--cg-color-border);
+    height: 4px;
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-surface-container-highest);
     pointer-events: none;
 }
 
-/* ── Fill bar ── */
 .cg-slider__fill {
     position: absolute;
     left: 0;
     top: 50%;
     transform: translateY(-50%);
-    height: 6px;
-    border-radius: 3px;
-    background: var(--cg-color-primary);
+    height: 4px;
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-primary-solid);
     pointer-events: none;
     transition: width 60ms ease-out;
 }
 
-/* ── Native range input ── */
 .cg-slider__input {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 24px;
+    height: 2.75rem;
     background: transparent;
-    outline: none;
     cursor: pointer;
     position: relative;
     z-index: 1;
     margin: 0;
 }
 
-/* ── Thumb – WebKit ── */
+.cg-slider__input:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+    border-radius: var(--cg-radius-sm);
+}
+
+/* ── M3 纯色圆点滑块 + 状态层环 ── */
 .cg-slider__input::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 18px;
     height: 18px;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     border: 2px solid var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
     cursor: pointer;
     transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .cg-slider__input:hover::-webkit-slider-thumb {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    box-shadow: 0 0 0 6px var(--cg-color-focus-ring);
 }
 
 .cg-slider__input:active::-webkit-slider-thumb {
     transform: scale(1.1);
+    box-shadow: 0 0 0 8px var(--cg-color-focus-ring);
 }
 
-/* ── Thumb – Firefox ── */
 .cg-slider__input::-moz-range-thumb {
     width: 18px;
     height: 18px;
+    box-sizing: border-box;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     border: 2px solid var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
     cursor: pointer;
     transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .cg-slider__input:hover::-moz-range-thumb {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cg-color-primary) 20%, transparent);
+    box-shadow: 0 0 0 6px var(--cg-color-focus-ring);
 }
 
 .cg-slider__input::-moz-range-track {
-    height: 6px;
-    border-radius: 3px;
+    height: 4px;
+    border-radius: var(--cg-radius-full);
     background: transparent;
     border: none;
 }
 
-/* ── Make native track transparent so fill shows through ── */
 .cg-slider__input::-webkit-slider-runnable-track {
     background: transparent;
 }
 
-/* ── Value badge ── */
 .cg-slider__value {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
-    padding: 0.15rem 0.5rem;
+    background: var(--cg-color-primary-subtle);
+    padding: 0.15rem 0.6rem;
     border-radius: var(--cg-radius-full);
     width: fit-content;
     align-self: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-slider__fill,
+    .cg-slider__input::-webkit-slider-thumb,
+    .cg-slider__input::-moz-range-thumb {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-slider__track-wrap::before {
+        border: 1px solid ButtonBorder;
+    }
+
+    .cg-slider__fill {
+        background: Highlight;
+    }
+
+    .cg-slider__input::-webkit-slider-thumb,
+    .cg-slider__input::-moz-range-thumb {
+        background: Highlight;
+        border: 2px solid ButtonText;
+    }
 }

@@ -1,13 +1,13 @@
 ﻿/* ═══════════════════════════════════════════════
-   CgTabs — 通用 Tab 切换组件
-   支持任意数量 Tab，视觉保持一致，兼容静态 SSR 与高对比度模式
+   CgTabs — Material Design 3 × Apple HIG 标签切换
+   pill: 纯净平面胶囊分段器（无凹槽投影）
+   underline: 纯粹 M3 底部发丝线 + 圆角指示条（无多余卡片外框）
    ═══════════════════════════════════════════════ */
 
 .cg-tabs {
     display: block;
 }
 
-/* ── Tab 栏 ── */
 .cg-tabs__bar {
     display: flex;
     overflow-x: auto;
@@ -22,13 +22,12 @@
     }
 }
 
-/* ── Tab 项 ── */
 .cg-tabs__tab {
     display: flex;
     align-items: center;
-    gap: var(--cg-spacing-2);
+    gap: 0.45rem;
     flex: none;
-    border: none;
+    border: 1px solid transparent;
     background: transparent;
     white-space: nowrap;
     cursor: pointer;
@@ -36,36 +35,35 @@
     font-family: var(--cg-font-family);
     text-decoration: none;
     color: inherit;
-    transition: color var(--cg-transition-fast),
-                background-color var(--cg-transition-fast),
-                box-shadow var(--cg-transition-fast);
+    transition:
+        color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast);
 }
 
 .cg-tabs__tab:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: -2px;
 }
 
 .cg-tabs__tab ::deep .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
     flex-shrink: 0;
 }
 
-/* ── Badge ── */
 .cg-tabs__badge {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
-    background-color: var(--cg-color-border);
-    color: var(--cg-color-text-secondary);
-    padding: 1px 7px;
+    font-variant-numeric: tabular-nums;
+    background-color: var(--cg-surface-container-high);
+    color: var(--cg-color-text-muted);
+    padding: 0.0625rem 0.45rem;
     border-radius: var(--cg-radius-full);
     line-height: 1.4;
-    transition: background-color var(--cg-transition-fast),
-                color var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
-/* ── Panels ── */
 .cg-tabs__panel {
     display: block;
 }
@@ -81,19 +79,20 @@
 }
 
 /* ═══════════════════════════════════════════════
-   Variant: pill（药丸填充）
+   Variant: pill（现代平面胶囊分段器）
    ═══════════════════════════════════════════════ */
 .cg-tabs--pill > .cg-tabs__bar {
-    gap: var(--cg-spacing-1);
-    padding: var(--cg-spacing-2);
-    background: var(--cg-color-surface);
-    border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
+    gap: 0.25rem;
+    padding: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--cg-surface-container);
+    border-radius: var(--cg-radius-full);
 }
 
 .cg-tabs--pill .cg-tabs__tab {
-    padding: var(--cg-spacing-2) var(--cg-spacing-4);
-    border-radius: var(--cg-radius-md);
+    padding: 0.45rem 1rem;
+    border-radius: var(--cg-radius-full);
     background: transparent;
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
@@ -103,38 +102,39 @@
 .cg-tabs--pill .cg-tabs__tab:hover {
     background-color: var(--cg-color-hover-overlay);
     color: var(--cg-color-text);
+    text-decoration: none;
 }
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"],
 .cg-tabs--pill .cg-tabs__tab--active {
-    background-color: var(--cg-color-primary);
-    color: var(--cg-color-on-primary);
+    background-color: var(--cg-color-surface);
+    color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
     box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"]:hover,
 .cg-tabs--pill .cg-tabs__tab--active:hover {
-    background-color: var(--cg-color-primary-hover);
-    color: var(--cg-color-on-primary);
-}
-
-.cg-tabs--pill .cg-tabs__tab:is([aria-selected="true"], .cg-tabs__tab--active):focus-visible {
-    outline-color: var(--cg-color-surface);
+    background-color: var(--cg-color-surface);
+    color: var(--cg-color-primary);
 }
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"] .cg-tabs__badge,
 .cg-tabs--pill .cg-tabs__tab--active .cg-tabs__badge {
-    background-color: color-mix(in oklab, var(--cg-color-on-primary) 25%, transparent);
-    color: var(--cg-color-on-primary);
+    background-color: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
 }
 
 /* ═══════════════════════════════════════════════
-   Variant: underline（底部下划线）
+   Variant: underline（纯 M3 底线式标签栏，去卡片外框）
    ═══════════════════════════════════════════════ */
 .cg-tabs--underline > .cg-tabs__bar {
-    background-color: var(--cg-color-surface);
-    border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
+    gap: var(--cg-spacing-1);
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    border-radius: 0;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
@@ -143,10 +143,11 @@
 }
 
 .cg-tabs--underline .cg-tabs__tab {
-    padding: var(--cg-spacing-3) var(--cg-spacing-5);
-    color: var(--cg-color-text-secondary);
+    padding: 0.65rem 1rem 0.75rem;
+    border-radius: var(--cg-radius-md) var(--cg-radius-md) 0 0;
+    color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     position: relative;
 }
 
@@ -154,17 +155,19 @@
     content: '';
     position: absolute;
     bottom: 0;
-    left: var(--cg-spacing-5);
-    right: var(--cg-spacing-5);
-    border-bottom: 2px solid var(--cg-color-primary);
-    border-radius: 1px 1px 0 0;
+    left: 0.75rem;
+    right: 0.75rem;
+    height: 3px;
+    border-bottom: 3px solid var(--cg-color-primary);
+    border-radius: var(--cg-radius-full) var(--cg-radius-full) 0 0;
     transform: scaleX(0);
-    transition: transform var(--cg-transition-fast);
+    transition: transform var(--cg-duration-normal) var(--cg-ease-out);
 }
 
 .cg-tabs--underline .cg-tabs__tab:hover {
-    color: var(--cg-color-text-primary);
+    color: var(--cg-color-text);
     background-color: var(--cg-color-hover-overlay);
+    text-decoration: none;
 }
 
 .cg-tabs--underline .cg-tabs__tab[aria-selected="true"],
@@ -172,6 +175,7 @@
 .cg-tabs--underline .cg-tabs__tab--active,
 .cg-tabs--underline .cg-tabs__tab--active:hover {
     color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
 }
 
 .cg-tabs--underline .cg-tabs__tab[aria-selected="true"]::after,
@@ -181,13 +185,10 @@
 
 .cg-tabs--underline .cg-tabs__tab[aria-selected="true"] .cg-tabs__badge,
 .cg-tabs--underline .cg-tabs__tab--active .cg-tabs__badge {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 15%, transparent);
+    background-color: var(--cg-color-primary-subtle);
     color: var(--cg-color-primary);
 }
 
-/* ═══════════════════════════════════════════════
-   Forced Colors 高对比度模式增强
-   ═══════════════════════════════════════════════ */
 @media (forced-colors: active) {
     .cg-tabs--pill .cg-tabs__tab[aria-selected="true"],
     .cg-tabs--pill .cg-tabs__tab--active {
@@ -201,27 +202,28 @@
     }
 }
 
-/* ═══════════════════════════════════════════════
-   Responsive
-   ═══════════════════════════════════════════════ */
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .cg-tabs--pill > .cg-tabs__bar {
-        padding: var(--cg-spacing-1);
+        padding: 0.2rem;
         gap: 2px;
     }
 
     .cg-tabs--pill .cg-tabs__tab {
-        padding: var(--cg-spacing-2) var(--cg-spacing-3);
+        padding: 0.4rem 0.8rem;
         font-size: var(--cg-font-size-xs);
     }
 
     .cg-tabs--underline .cg-tabs__tab {
-        padding: var(--cg-spacing-2) var(--cg-spacing-3);
+        padding: 0.55rem 0.75rem 0.65rem;
         font-size: var(--cg-font-size-xs);
     }
 
     .cg-tabs--underline .cg-tabs__tab::after {
-        left: var(--cg-spacing-3);
-        right: var(--cg-spacing-3);
+        left: 0.65rem;
+        right: 0.65rem;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-tabs--underline .cg-tabs__tab::after { transition: none; }
 }

@@ -1,4 +1,4 @@
-.cg-heatmap {
+﻿.cg-heatmap {
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-4);
@@ -96,23 +96,23 @@
 }
 
 .cg-heatmap__cell--lv0 {
-    background: #ebedf0;
+    background: var(--cg-heatmap-lv0);
 }
 
 .cg-heatmap__cell--lv1 {
-    background: #9be9a8;
+    background: var(--cg-heatmap-lv1);
 }
 
 .cg-heatmap__cell--lv2 {
-    background: #40c463;
+    background: var(--cg-heatmap-lv2);
 }
 
 .cg-heatmap__cell--lv3 {
-    background: #30a14e;
+    background: var(--cg-heatmap-lv3);
 }
 
 .cg-heatmap__cell--lv4 {
-    background: #216e39;
+    background: var(--cg-heatmap-lv4);
 }
 
 /* --- Legend --- */

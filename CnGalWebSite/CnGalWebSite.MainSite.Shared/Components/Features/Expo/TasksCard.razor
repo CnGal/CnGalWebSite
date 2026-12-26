@@ -1,4 +1,4 @@
-@inject IExpoQueryService ExpoQueryService
+﻿@inject IExpoQueryService ExpoQueryService
 @inject IExpoCommandService ExpoCommandService
 @inject ICgToastService ToastService
 @inject ICgDeviceIdentificationService DeviceIdentificationService
@@ -26,24 +26,26 @@
                 </div>
                 <div class="content-card">
                     <div class="gift-card">
-                        <CgMdiIcon Name="mdiGift" />
+                        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
                         <div class="count-card">@task.Points 点</div>
                     </div>
                     @if (task.IsCompleted)
                     {
-                        <div class="action-card active">
-                            已完成
-                        </div>
+                        <span class="action-card action-card--done">
+                            <CgMdiIcon Name="mdiCheckCircleOutline" Size="1em" aria-hidden="true" />
+                            <span>已完成</span>
+                        </span>
                     }
                     else if (task.IsSignedIn)
                     {
-                        <div class="action-card active">
-                            已签到
-                        </div>
+                        <span class="action-card action-card--done">
+                            <CgMdiIcon Name="mdiCheckCircleOutline" Size="1em" aria-hidden="true" />
+                            <span>已签到</span>
+                        </span>
                     }
                     else
                     {
-                        <div class="action-card" @onclick="task.OnClick">
+                        <button type="button" class="action-card" disabled="@task.IsLoading" @onclick="task.OnClick">
                             @if (task.IsLoading)
                             {
                                 <span>@task.LoadingText</span>
@@ -51,8 +53,9 @@
                             else
                             {
                                 <span>去完成</span>
+                                <CgMdiIcon Name="mdiArrowRight" Size="1em" aria-hidden="true" />
                             }
-                        </div>
+                        </button>
                     }
                 </div>
             </div>
@@ -60,7 +63,7 @@
     }
 </div>
 
-<SpaceSteamEditModal @bind-Visible="_showSteamModal" />
+<SpaceSteamEditModal @bind-Visible="_showSteamModal" OnSaved="OnChanged" />
 
 @code {
     [Parameter]

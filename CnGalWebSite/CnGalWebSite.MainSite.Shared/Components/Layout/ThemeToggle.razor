@@ -1,7 +1,17 @@
-@* 纯静态实现：通过 JS onclick 直接调用 window.cngalTheme.setCookie()，无需交互模式 *@
+﻿@* 纯静态 SSR 兼容三态主题切换（浅色 → 暗黑 → 跟随系统），图标由 html[data-theme-pref] 动态同步 *@
 
-<button class="cg-theme-toggle"
+<button type="button"
+        class="cg-theme-toggle"
         data-cg-action="theme-toggle"
+        title="切换颜色主题"
         aria-label="切换颜色主题">
-    <CgMdiIcon Name="mdiThemeLightDark" aria-hidden="true" />
+    <span class="cg-theme-toggle__icon cg-theme-toggle__icon--light" aria-hidden="true">
+        <CgMdiIcon Name="mdiWeatherSunny" aria-hidden="true" />
+    </span>
+    <span class="cg-theme-toggle__icon cg-theme-toggle__icon--dark" aria-hidden="true">
+        <CgMdiIcon Name="mdiWeatherNight" aria-hidden="true" />
+    </span>
+    <span class="cg-theme-toggle__icon cg-theme-toggle__icon--system" aria-hidden="true">
+        <CgMdiIcon Name="mdiMonitor" aria-hidden="true" />
+    </span>
 </button>

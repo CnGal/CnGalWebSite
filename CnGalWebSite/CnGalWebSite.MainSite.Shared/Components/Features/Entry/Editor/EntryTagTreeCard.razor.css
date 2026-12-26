@@ -2,7 +2,7 @@
 
 .tag-tree-card {
     margin-top: var(--cg-spacing-4);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
     overflow: hidden;
@@ -14,8 +14,8 @@
     align-items: center;
     gap: var(--cg-spacing-2);
     padding: var(--cg-spacing-3) var(--cg-spacing-4);
-    border-bottom: 1px solid var(--cg-color-border);
-    background: color-mix(in srgb, var(--cg-color-primary) 4%, var(--cg-color-surface));
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-surface-container-low);
 }
 
 ::deep .tag-tree-card__header-icon {
@@ -35,7 +35,7 @@
 /* ── 搜索框 ── */
 .tag-tree-card__search {
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    border-bottom: 1px solid var(--cg-color-border);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
 }
 
 ::deep .tag-tree-card__search .cg-input {
@@ -45,29 +45,9 @@
 
 /* ── 树区域 ── */
 .tag-tree-card__tree {
-    padding: var(--cg-spacing-2) var(--cg-spacing-2);
+    padding: var(--cg-spacing-3);
     max-height: 400px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
-}
-
-/* 滚动条美化（旧版 WebKit 回退） */
-@supports not (scrollbar-color: auto) {
-    .tag-tree-card__tree {
-        scrollbar-width: auto;
-    }
-
-    .tag-tree-card__tree::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .tag-tree-card__tree::-webkit-scrollbar-thumb {
-        background: var(--cg-scrollbar-thumb);
-        border-radius: var(--cg-radius-full);
-    }
-
-    .tag-tree-card__tree::-webkit-scrollbar-track {
-        background: var(--cg-scrollbar-track);
-    }
 }

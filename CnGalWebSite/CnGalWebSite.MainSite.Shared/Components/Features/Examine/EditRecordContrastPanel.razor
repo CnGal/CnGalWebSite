@@ -4,7 +4,7 @@
     <div class="record-selector__fields">
         <div class="record-selector__field"><span>基准版本</span><CgSelect AriaLabel="基准版本" Value="@_contrastId" ValueChanged="v => _contrastId = v" Options="ExamineOptions" /></div>
         <div class="record-selector__field"><span>目标版本</span><CgSelect AriaLabel="目标版本" Value="@_currentId" ValueChanged="v => _currentId = v" Options="ExamineOptions" /></div>
-        <CgButton OnClick="NavigateToContrast" Disabled="@(SelectionError is not null)">对比版本</CgButton>
+        <CgButton Variant="primary" Icon="mdiCompareHorizontal" OnClick="NavigateToContrast" Disabled="@(SelectionError is not null)">对比版本</CgButton>
     </div>
     @if (SelectionError is { } error) { <p role="status">@error</p> }
 </section>

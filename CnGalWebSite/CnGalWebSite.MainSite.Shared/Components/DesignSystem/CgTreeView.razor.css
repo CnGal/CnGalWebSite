@@ -1,23 +1,32 @@
-/* ── CgTreeView ── */
+﻿/* ── CgTreeView — 克制清爽的现代树形选择列表 ── */
 
 .cg-tree,
 .cg-tree__children {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cg-tree__children {
+    position: relative;
+    margin-top: 2px;
 }
 
 /* ── 单行 ── */
 .cg-tree__row {
     display: flex;
     align-items: center;
-    gap: var(--cg-spacing-1);
+    gap: var(--cg-spacing-2);
+    min-height: 2.125rem;
     padding-top: 4px;
     padding-bottom: 4px;
-    padding-right: var(--cg-spacing-2);
-    border-radius: var(--cg-radius-sm);
+    padding-right: var(--cg-spacing-3);
+    border-radius: var(--cg-radius-md);
     cursor: default;
-    transition: background var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
     user-select: none;
 }
 
@@ -25,8 +34,19 @@
     background: var(--cg-color-hover-overlay);
 }
 
+/* 选中态：克制的浅色胶囊高亮 + 清晰勾选框与主色文本，行间留 2px 呼吸感不粘连 */
 .cg-tree__row--selected {
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 7%, transparent);
+    color: var(--cg-color-text);
+}
+
+.cg-tree__row--selected:hover {
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+}
+
+.cg-tree__row--selected .cg-tree__text {
+    color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-medium);
 }
 
 /* ── 展开/折叠 ── */
@@ -35,15 +55,18 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 1.5rem;
+    height: 1.5rem;
     border: none;
     border-radius: var(--cg-radius-sm);
     background: transparent;
     color: var(--cg-color-text-muted);
     cursor: pointer;
     padding: 0;
-    transition: transform var(--cg-transition-fast), color var(--cg-transition-fast);
+    transition:
+        transform var(--cg-duration-fast) var(--cg-ease-spring),
+        color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast);
 }
 
 .cg-tree__toggle:hover {
@@ -51,34 +74,46 @@
     background: var(--cg-color-hover-overlay);
 }
 
+.cg-tree__toggle:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 1px;
+}
+
 .cg-tree__toggle--open {
     transform: rotate(90deg);
 }
 
 ::deep .cg-tree__toggle .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
 }
 
 .cg-tree__toggle-placeholder {
     display: inline-block;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 /* ── 图标 ── */
 ::deep .cg-tree__icon {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
     color: var(--cg-color-primary);
     flex-shrink: 0;
 }
 
-/* ── 文本 ── */
+/* ── 文本按钮（键盘可达） ── */
 .cg-tree__text {
+    border: none;
+    background: transparent;
+    padding: 0.15rem 0.3rem;
+    margin: 0;
+    border-radius: var(--cg-radius-sm);
+    font-family: inherit;
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text);
+    text-align: left;
     cursor: pointer;
     flex: 1;
     min-width: 0;
@@ -87,7 +122,45 @@
     white-space: nowrap;
 }
 
+.cg-tree__text:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 1px;
+}
+
+.cg-tree__text--static {
+    cursor: default;
+}
+
 /* ── checkbox 对齐 ── */
-::deep .cg-tree__row .cg-checkbox {
-    flex-shrink: 0;
+.cg-tree__row ::deep .cg-checkbox {
+    flex: 1;
+    min-width: 0;
+    min-height: auto;
+    padding-block: 0;
+}
+
+.cg-tree__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cg-spacing-2);
+    padding: var(--cg-spacing-5) var(--cg-spacing-3);
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+}
+
+.cg-tree__empty ::deep .cg-mdi-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-tree__toggle {
+        transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    }
+}
+
+@media (pointer: coarse) {
+    .cg-tree__toggle, .cg-tree__toggle-placeholder { width: 2.75rem; height: 2.75rem; }
 }

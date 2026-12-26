@@ -1,6 +1,32 @@
 @using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.Core.Models
 <div class="search-filter-panel">
+    @if (HasActiveFilters)
+    {
+        <div class="search-filter-panel__active-bar">
+            <span class="search-filter-panel__active-label">已选条件</span>
+            <div class="search-filter-panel__tags">
+                @foreach (var type in SelectedTypes)
+                {
+                    <a href="@GetTypeToggleUrl(type)" class="search-filter-panel__tag search-filter-panel__tag--active search-filter-panel__tag--removable" title="点击移除">
+                        <span>@GetTypeLabel(type)</span>
+                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                    </a>
+                }
+                @foreach (var time in SelectedTimes)
+                {
+                    <a href="@GetTimeToggleUrl(time)" class="search-filter-panel__tag search-filter-panel__tag--active search-filter-panel__tag--removable" title="点击移除">
+                        <span>@GetTimeLabel(time)</span>
+                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                    </a>
+                }
+                <a href="@ResetFiltersUrl" class="search-filter-panel__reset-link">
+                    <CgMdiIcon Name="mdiRestart" aria-hidden="true" />
+                    <span>重置筛选</span>
+                </a>
+            </div>
+        </div>
+    }
     @* ── Type filters ── *@
     <div class="search-filter-panel__section">
         <h3 class="search-filter-panel__section-title">
@@ -84,7 +110,7 @@
                 <a href="@GetSortOrderToggleUrl()"
                    class="search-filter-panel__tag search-filter-panel__tag--active search-filter-panel__tag--order">
                     <CgMdiIcon Name="@(IsAscending ? "mdiSortAscending" : "mdiSortDescending")" aria-hidden="true" />
-                    @(IsAscending ? "顺序" : "逆序")
+                    @(IsAscending ? "升序" : "降序")
                 </a>
             }
         </div>
@@ -146,6 +172,14 @@
 
     private SearchSortField CurrentSortField => CurrentSort;
     private bool IsAscending => Direction == SortDirection.Ascending;
+    private bool HasActiveFilters => SelectedTypes.Count > 0 || SelectedTimes.Count > 0 || CurrentSort != SearchSortField.Default;
+    private string ResetFiltersUrl => string.IsNullOrWhiteSpace(SearchText) ? "/search" : "/search?Text=" + Uri.EscapeDataString(SearchText);
+
+    private static string GetTypeLabel(string key) =>
+        EntryTypes.Concat(ArticleTypes).Concat(OtherTypes).FirstOrDefault(x => x.Key == key).Value ?? key;
+
+    private static string GetTimeLabel(string key) =>
+        AvailableTimes.FirstOrDefault(x => x.Key == key).Value ?? key;
 
     private string GetTypeToggleUrl(string type)
     {

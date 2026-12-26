@@ -44,7 +44,7 @@
 
         <CgFormSection Title="自定义链接" Icon="mdiLinkPlus" Flat>
             <HeaderActions>
-                <CgButton Variant="primary" OnClick="AddCustomLink">添加</CgButton>
+                <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddCustomLink">添加链接</CgButton>
             </HeaderActions>
             <ChildContent>
                 <CgTable HasData="@GetCustomLinks().Any()" MaxHeight="400px">
@@ -68,12 +68,8 @@
                                 <td>@link.Link</td>
                                 <td>@link.DisPlayValue</td>
                                 <td class="cg-actions">
-                                    <CgButton Variant="ghost" OnClick="() => EditCustomLink(link)" aria-label="编辑">
-                                        <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                                    </CgButton>
-                                    <CgButton Variant="ghost-danger" OnClick="() => DeleteCustomLink(link)" aria-label="删除">
-                                        <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                                    </CgButton>
+                                    <CgIconButton Icon="mdiPencilOutline" Variant="ghost" Size="sm" AriaLabel="编辑" Title="编辑" OnClick="() => EditCustomLink(link)" />
+                                    <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="删除" Title="删除" OnClick="() => DeleteCustomLink(link)" />
                                 </td>
                             </tr>
                         }
@@ -105,8 +101,8 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="outline" OnClick="CloseCustomLinkDialog">取消</CgButton>
-        <CgButton Variant="primary" OnClick="SaveCustomLink">保存</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseCustomLinkDialog">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" OnClick="SaveCustomLink">保存</CgButton>
     </Footer>
 </CgModal>
 
@@ -180,8 +176,13 @@
 
     private void SaveCustomLink()
     {
-        if (_customLinkEditing == null || string.IsNullOrWhiteSpace(_customLinkEditing.DisplayName))
+        if (_customLinkEditing == null)
         {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_customLinkEditing.DisplayName))
+        {
+            ToastService.Show("请填写自定义链接名称", null, "warning");
             return;
         }
 

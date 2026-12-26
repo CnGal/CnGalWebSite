@@ -1,4 +1,4 @@
-@inject PageResponseState PageResponse
+﻿@inject PageResponseState PageResponse
 @inject IEntryPageQueryService EntryPageQueryService
 @page "/entries/index/{Id:int}"
 
@@ -30,11 +30,7 @@
 
 @if (ErrorMessage is not null)
 {
-    <section class="entry-not-found">
-        <h1>条目加载失败</h1>
-        <p>@ErrorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="条目加载失败" Message="@ErrorMessage" HomeHref="/" />
 }
 else if (Model is not null)
 {
@@ -42,12 +38,12 @@ else if (Model is not null)
     <article class="entry-page">
         @if (HasAtmosphere())
         {
-            <EntryAtmosphere BackgroundPicture="@Model.BackgroundPicture" SmallBackgroundPicture="@Model.SmallBackgroundPicture" />
+            <CgAtmosphere BackgroundPicture="@Model.BackgroundPicture" SmallBackgroundPicture="@Model.SmallBackgroundPicture" />
         }
 
         <EntryHero Name="@Model.Name" AnotherName="@Model.AnotherName" BriefIntroduction="@Model.BriefIntroduction"
                    TypeText="@GetTypeText(Model.Type)" IsEdit="Model.IsEdit" HeroImageUrl="@GetHeroImageUrl()"
-                   IsSquareCover="IsSquareCover()" ProductionGroups="Model.ProductionGroups" Publishers="Model.Publishers"
+                   IsSquareCover="IsSquareCover()" ShowScoreLink="Model.Type == EntryType.Game && ScoreOverview is not null" ProductionGroups="Model.ProductionGroups" Publishers="Model.Publishers"
                    BuildEntryUrl="BuildEntryUrl" EntryId="Id"
                    IsHidden="Model.IsHidden" />
 
@@ -106,7 +102,7 @@ else if (Model is not null)
                 </div>
 
                 <div class="entry-cell entry-cell--articles">
-                    <EntrySection Title="相关文章" Icon="mdiTextBoxOutline" Show="Model.ArticleRelevances.Count > 0">
+                    <EntrySection Title="相关文章" Icon="mdiFileDocumentOutline" Show="Model.ArticleRelevances.Count > 0">
                         <EntryCardList LimitCount="9" ShowExpandButton="Model.ArticleRelevances.Count > 9">
                             @foreach (var item in Model.ArticleRelevances)
                             {
@@ -123,7 +119,7 @@ else if (Model is not null)
                     <EntryPeripheryCard Model="PeripheryOverview" />
                 </div>
 
-                <div class="entry-cell entry-cell--score">
+                <div id="entry-score" class="entry-cell entry-cell--score">
                     <CgMiniModeContainer>
                         @if (_page?.Score?.Error is { } scoreError) { <CgAlert>@scoreError.Message</CgAlert> }
                         @* 仅游戏类词条显示评分区域 *@
@@ -414,7 +410,7 @@ else
         {
             var lowerName = release.PublishPlatformName.ToLower();
             if (lowerName.Contains("b站") || lowerName.Contains("bilibili")) return "mdiTelevisionPlay";
-            if (lowerName.Contains("微博")) return "mdiWechat";
+            if (lowerName.Contains("微博")) return "mdiSinaWeibo";
         }
         return release.PublishPlatformType switch
         {
@@ -513,13 +509,13 @@ else
     private RenderFragment RenderRelevancesBlocks => __builder =>
     {
         @RenderRelevanceGroup("配音作品", "mdiMicrophoneOutline", GetCastWorks())
-        @RenderRelevanceGroup("制作作品", "mdiHammerWrench", GetProductionGroupWorks())
-        @RenderRelevanceGroup("发行作品", "mdiPublish", GetPublisherWorks())
+        @RenderRelevanceGroup("制作作品", "mdiWrenchOutline", GetProductionGroupWorks())
+        @RenderRelevanceGroup("发行作品", "mdiRocketLaunchOutline", GetPublisherWorks())
         @RenderRelevanceGroup("参与作品", "mdiHandshakeOutline", GetParticipationWorks())
         @RenderRelevanceGroup("特别感谢", "mdiHeartOutline", GetAppreciatedParticWorks())
 
         @RenderRelevanceGroup("相关游戏", "mdiGamepadVariantOutline", GetGameRelevances())
-        @RenderRelevanceGroup("相关组织", "mdiDomain", GetGroupRelevances())
+        @RenderRelevanceGroup("相关组织", "mdiOfficeBuildingOutline", GetGroupRelevances())
         @RenderRelevanceGroup("相关STAFF", "mdiAccountTieOutline", GetStaffRelevances())
         @RenderRelevanceGroup("相关角色", "mdiAccountStarOutline", GetRoleRelevances())
     };

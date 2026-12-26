@@ -1,12 +1,22 @@
-@rendermode InteractiveServer
+﻿@rendermode InteractiveServer
 @implements IDisposable
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
 
-<button class="cg-hide-toggle-btn" @onclick="HandleToggle" disabled="@_isToggling"
-        title="@(_isHidden ? "公开显示" : "隐藏")" type="button">
-    <CgMdiIcon Name="@(_isToggling ? "mdiLoading" : (_isHidden ? "mdiEyeOutline" : "mdiEyeOffOutline"))"
-               Class="@(_isToggling ? "cg-spin" : "")" aria-hidden="true" />
+<button class="cg-hide-toggle-btn @(_isHidden ? "cg-hide-toggle-btn--hidden" : "")"
+        @onclick="HandleToggle"
+        disabled="@_isToggling"
+        title="@(_isHidden ? "已隐藏，点击公开显示" : "隐藏此内容")"
+        aria-pressed="@_isHidden.ToString().ToLowerInvariant()"
+        type="button">
+    @if (_isToggling)
+    {
+        <CgProgressRing Decorative="true" Size="sm" />
+    }
+    else
+    {
+        <CgMdiIcon Name="@(_isHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" Size="sm" aria-hidden="true" />
+    }
     <span>@(_isToggling ? "处理中..." : (_isHidden ? "显示" : "隐藏"))</span>
 </button>
 
@@ -19,17 +29,15 @@
     private bool _isToggling;
     private CancellationTokenSource? _cts;
 
-    protected override void OnInitialized()
-    {
-        _isHidden = IsHidden;
-    }
+    private (string Type, long Id, bool Hidden)? _lastParameters;
 
     protected override void OnParametersSet()
     {
-        if (!_isToggling && IsHidden != _isHidden)
-        {
-            _isHidden = IsHidden;
-        }
+        var current = (Type, Id, IsHidden);
+        if (_lastParameters == current) return;
+        _lastParameters = current;
+        _cts?.Cancel();
+        _isHidden = IsHidden;
     }
 
     private async Task HandleToggle()
@@ -62,14 +70,15 @@
                 _ => throw new InvalidOperationException($"Unknown entity type: {Type}")
             };
 
+            _cts.Token.ThrowIfCancellationRequested();
             if (r.Success)
             {
                 _isHidden = hide;
-                ToastService.Show(hide ? $"已隐藏{typeName}" : $"已公开显示{typeName}", "success");
+                ToastService.Show(hide ? $"已隐藏{typeName}" : $"已公开显示{typeName}", variant: "success");
             }
             else
             {
-                ToastService.Show(r.Error?.Message ?? "操作失败", "error");
+                ToastService.Show(r.Error?.Message ?? "操作失败", variant: "error");
             }
         }
         catch (OperationCanceledException) { }
@@ -84,6 +93,5 @@
     public void Dispose()
     {
         _cts?.Cancel();
-        _cts?.Dispose();
     }
 }

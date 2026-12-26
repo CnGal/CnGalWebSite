@@ -1,4 +1,5 @@
 @* 游玩记录列表 + Steam 信息 *@
+@using CnGalWebSite.DataModel.Model
 
 <SpaceSteamInfoCard SteamUsers="SteamUsers" GameRecords="VisibleRecords" TotalGameCount="TotalGameCount" />
 
@@ -9,19 +10,60 @@
 
 @if (VisibleRecords.Count > 0)
 {
-    <ul class="space-game-record-list__grid">
-        @foreach (var record in VisibleRecords)
-        {
-            <li>
-                <SpaceGameRecordItem Model="record" OnClick="() => OnCardClick(record)" />
-            </li>
-        }
-    </ul>
+    <div class="space-game-record-list__toolbar">
+        <div class="space-game-record-list__chips" role="group" aria-label="按游玩状态筛选">
+            <button type="button"
+                    class="space-game-record-list__chip @(_selectedType is null ? "is-active" : "")"
+                    aria-pressed="@(_selectedType is null ? "true" : "false")"
+                    @onclick="() => _selectedType = null">
+                <span>全部</span>
+                <span class="space-game-record-list__chip-count">@VisibleRecords.Count</span>
+            </button>
+            @foreach (var filter in _statusFilters)
+            {
+                var count = VisibleRecords.Count(r => r.Type == filter.Value);
+                if (count == 0) continue;
+                var active = _selectedType == filter.Value;
+                <button type="button"
+                        class="space-game-record-list__chip @(active ? "is-active" : "")"
+                        aria-pressed="@(active ? "true" : "false")"
+                        @onclick="() => _selectedType = filter.Value">
+                    <CgMdiIcon Name="@filter.Icon" aria-hidden="true" />
+                    <span>@filter.Label</span>
+                    <span class="space-game-record-list__chip-count">@count</span>
+                </button>
+            }
+        </div>
+        <div class="space-game-record-list__search">
+            <CgInput @bind-Value="_searchText" Placeholder="搜索游戏名称..." Clearable="true" AriaLabel="搜索游玩记录" />
+        </div>
+    </div>
+
+    var filtered = FilteredRecords;
+    @if (filtered.Count > 0)
+    {
+        <ul class="space-game-record-list__grid">
+            @foreach (var record in filtered)
+            {
+                <li>
+                    <SpaceGameRecordItem Model="record" OnClick="() => OnCardClick(record)" />
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <div class="space-game-record-list__empty">
+            <CgMdiIcon Name="mdiFilterOffOutline" aria-hidden="true" />
+            <p>没有匹配的游玩记录</p>
+            <CgButton Variant="outline" Size="sm" Icon="mdiFilterOffOutline" OnClick="ResetFilter">重置筛选</CgButton>
+        </div>
+    }
 }
 else
 {
     <div class="space-game-record-list__empty">
-        <CgMdiIcon Name="mdiGamepadVariantOutline" />
+        <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
         <p>暂无游玩记录</p>
     </div>
 }
@@ -64,10 +106,39 @@ else
     private SpaceGameRecordViewModal? _viewModal;
     private SpaceGameRecordEditModal? _editModal;
     private GameRecordItem? _currentRecord;
+    private PlayedGameType? _selectedType;
+    private string? _searchText;
 
-    private IReadOnlyList<GameRecordItem> VisibleRecords => Model.Records
-        .Where(r => IsCurrentUser || (!r.IsHidden && r.ShowPublicly))
+    private static readonly (PlayedGameType Value, string Label, string Icon)[] _statusFilters =
+    [
+        (PlayedGameType.Played, "已玩", "mdiCheckCircleOutline"),
+        (PlayedGameType.Playing, "正在玩", "mdiPlayCircleOutline"),
+        (PlayedGameType.WantToPlay, "想玩", "mdiBookmarkPlusOutline"),
+        (PlayedGameType.UnPlayed, "未玩", "mdiHelpCircleOutline"),
+        (PlayedGameType.Uninterested, "不感兴趣", "mdiCloseCircleOutline"),
+    ];
+
+    private IReadOnlyList<GameRecordItem> VisibleRecords = [];
+
+    protected override void OnParametersSet()
+    {
+        VisibleRecords = IsCurrentUser ? Model.Records
+            : Model.Records.Where(r => !r.IsHidden && r.ShowPublicly).ToList();
+        if (_selectedType.HasValue && !VisibleRecords.Any(r => r.Type == _selectedType.Value))
+            _selectedType = null;
+    }
+
+    private IReadOnlyList<GameRecordItem> FilteredRecords => VisibleRecords
+        .Where(r => !_selectedType.HasValue || r.Type == _selectedType.Value)
+        .Where(r => string.IsNullOrWhiteSpace(_searchText) ||
+                    (r.GameName?.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) ?? false))
         .ToList();
+
+    private void ResetFilter()
+    {
+        _selectedType = null;
+        _searchText = null;
+    }
 
     /// <summary>
     /// 第1步：点击卡片 → 打开查看弹窗

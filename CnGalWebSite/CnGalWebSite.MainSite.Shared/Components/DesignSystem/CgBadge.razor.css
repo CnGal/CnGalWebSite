@@ -1,0 +1,96 @@
+﻿.cg-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    border-radius: var(--cg-radius-full);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.4;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.cg-badge__dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: var(--cg-radius-full);
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+.cg-badge--sm {
+    padding: 0.08rem 0.475rem;
+}
+
+.cg-badge--md {
+    padding: 0.16rem 0.625rem;
+}
+
+.cg-badge--neutral {
+    background: var(--cg-color-surface-hover);
+    border-color: var(--cg-color-border-subtle);
+    color: var(--cg-color-text-muted);
+}
+
+.cg-badge--primary,
+.cg-badge--info {
+    background: var(--cg-color-info-bg);
+    border-color: var(--cg-color-info-border);
+    color: var(--cg-color-info-text);
+}
+
+.cg-badge--secondary {
+    background: var(--cg-color-secondary-subtle);
+    border-color: color-mix(in oklab, var(--cg-color-secondary) 28%, transparent);
+    color: var(--cg-color-secondary);
+}
+
+.cg-badge--success {
+    background: var(--cg-color-success-bg);
+    border-color: var(--cg-color-success-border);
+    color: var(--cg-color-success-text);
+}
+
+.cg-badge--warning {
+    background: var(--cg-color-warning-bg);
+    border-color: var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
+}
+
+.cg-badge--error {
+    background: var(--cg-color-error-bg);
+    border-color: var(--cg-color-error-border);
+    color: var(--cg-color-error-text);
+}
+
+.cg-badge--entry {
+    background: var(--cg-color-badge-entry);
+    color: var(--cg-color-badge-entry-text);
+}
+
+.cg-badge--article {
+    background: var(--cg-color-badge-article);
+    color: var(--cg-color-badge-article-text);
+}
+
+.cg-badge--tag {
+    background: var(--cg-color-badge-tag);
+    color: var(--cg-color-badge-tag-text);
+}
+
+.cg-badge--video {
+    background: var(--cg-color-badge-video);
+    color: var(--cg-color-badge-video-text);
+}
+
+.cg-badge--periphery {
+    background: var(--cg-color-badge-periphery);
+    color: var(--cg-color-badge-periphery-text);
+}
+
+@media (forced-colors: active) {
+    .cg-badge {
+        border-color: CanvasText;
+    }
+}

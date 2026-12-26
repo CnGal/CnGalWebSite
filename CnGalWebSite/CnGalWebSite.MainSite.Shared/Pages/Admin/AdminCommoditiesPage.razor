@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listcommodities"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -17,7 +17,7 @@
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiStorefrontOutline" aria-hidden="true" />
+        <CgMdiIcon Name="mdiCartOutline" aria-hidden="true" />
         看板娘小卖铺
     </h1>
 
@@ -36,17 +36,14 @@
                              DefaultSortDesc="true"
                              @ref="_commodityTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OnCreateCommodityAsync">
-                            <CgMdiIcon Name="mdiPlus" />
-                            添加商品
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateCommodityAsync">添加商品</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="Id" SortField="CommoditySortField.Id" Value="item => item.Id" Width="80px" />
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="图片" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             @if (!string.IsNullOrWhiteSpace(item.Image))
-                            { <img src="@item.Image" alt="商品图片" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                            { <img src="@item.Image" alt="商品图片" class="admin-thumb" /> }
                         </ChildContent>
                     </CgDataTableColumn>
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="名称" SortField="CommoditySortField.Name" Value="item => item.Name" />
@@ -73,7 +70,7 @@
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditCommodityAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditCommodityAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -89,14 +86,8 @@
                              DefaultSortDesc="true"
                              @ref="_codeTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OnCreateCodeAsync">
-                            <CgMdiIcon Name="mdiPlus" />
-                            添加兑换码
-                        </CgButton>
-                        <CgButton Variant="outline" OnClick="() => _showImportModal = true">
-                            <CgMdiIcon Name="mdiImport" />
-                            批量导入
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateCodeAsync">添加兑换码</CgButton>
+                        <CgButton Variant="outline" Size="sm" Icon="mdiImport" OnClick="() => _showImportModal = true">批量导入</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                     <CgDataTableColumn TItem="CommodityCodeOverviewModel" TSort="CommodityCodeSortField" Title="Id" SortField="CommodityCodeSortField.Id" Value="item => item.Id" Width="80px" />
@@ -131,7 +122,7 @@
                     <CgDataTableColumn TItem="CommodityCodeOverviewModel" TSort="CommodityCodeSortField" Title="操作" Sortable="false" Width="60px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditCodeAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditCodeAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -185,8 +176,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showCommodityModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveCommodityAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showCommodityModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveCommodityAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -225,8 +216,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showCodeModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveCodeAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showCodeModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveCodeAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -261,8 +252,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showImportModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="ImportCodesAsync">导入</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showImportModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiImport" Async OnClick="ImportCodesAsync">导入</CgButton>
         </div>
     </Footer>
 </CgModal>

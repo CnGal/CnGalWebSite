@@ -6,10 +6,14 @@
 {
     <EntryScoreOverview Model="_overview" OnSaved="RefreshAsync" />
 }
+else if (_error is null)
+{
+    <CgProgressRing AriaLabel="正在加载评分" />
+}
 @if (_error is not null)
 {
     <CgAlert>@_error</CgAlert>
-    <CgButton OnClick="RefreshAsync">重试加载评分</CgButton>
+    <CgButton Variant="outline" Icon="mdiRefresh" OnClick="RefreshAsync">重试加载评分</CgButton>
 }
 
 @code {

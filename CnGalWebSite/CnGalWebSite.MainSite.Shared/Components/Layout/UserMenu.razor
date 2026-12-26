@@ -13,8 +13,8 @@
 
 <CgMiniModeContainer>
     <CgPopupMenu>
-        <TriggerContent>
-            <button type="button" class="cg-action-btn" aria-label="用户菜单">
+        <TriggerContent Context="expanded">
+            <button aria-haspopup="menu" aria-expanded="@(expanded ? "true" : "false")" type="button" class="cg-action-btn" aria-label="用户菜单" title="个人中心与账号">
                 @if (_avatarReady)
                 {
                     <img class="cg-user-menu-avatar"
@@ -27,7 +27,7 @@
                 }
                 @if (_unreadCount > 0)
                 {
-                    <span class="cg-badge" aria-label="@($"{_unreadCount} 条未读消息")">@FormatBadge(_unreadCount)</span>
+                    <span class="cg-user-badge" aria-label="@($"{_unreadCount} 条未读消息")">@FormatBadge(_unreadCount)</span>
                 }
             </button>
         </TriggerContent>
@@ -58,39 +58,39 @@
                 </div>
             </div>
             <div class="cg-menu-divider"></div>
-            <div class="cg-menu-list">
-                <a class="cg-menu-item" href="@($"/space/index/{UserId}")">
-                    <span class="cg-menu-item__icon cg-menu-item__icon--blue">
-                        <CgMdiIcon Name="mdiHomeOutline" aria-hidden="true" />
+            <div class="cg-menu-list" role="menu" aria-label="用户快捷导航">
+                <a class="cg-menu-item" role="menuitem" href="@($"/space/index/{UserId}")">
+                    <span class="cg-menu-item__icon" aria-hidden="true">
+                        <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true" />
                     </span>
                     <span class="cg-menu-item__text">个人空间</span>
                 </a>
-                <a class="cg-menu-item" href="/space/messages">
-                    <span class="cg-menu-item__icon cg-menu-item__icon--amber">
+                <a class="cg-menu-item" role="menuitem" href="/space/messages">
+                    <span class="cg-menu-item__icon" aria-hidden="true">
                         <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
                     </span>
-                    <span class="cg-menu-item__text">消息通知</span>
+                    <span class="cg-menu-item__text">消息中心</span>
                     @if (_unreadCount > 0)
                     {
-                        <span class="cg-badge cg-badge--inline" aria-label="@($"{_unreadCount} 条未读")">@FormatBadge(_unreadCount)</span>
+                        <span class="cg-user-badge cg-user-badge--inline" aria-label="@($"{_unreadCount} 条未读")">@FormatBadge(_unreadCount)</span>
                     }
                 </a>
-                <a class="cg-menu-item" href="/usercenter">
-                    <span class="cg-menu-item__icon cg-menu-item__icon--teal">
+                <a class="cg-menu-item" role="menuitem" href="/usercenter">
+                    <span class="cg-menu-item__icon" aria-hidden="true">
                         <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
                     </span>
                     <span class="cg-menu-item__text">内容中心</span>
                 </a>
-                <a class="cg-menu-item" href="/tasks">
-                    <span class="cg-menu-item__icon cg-menu-item__icon--emerald">
+                <a class="cg-menu-item" role="menuitem" href="/tasks">
+                    <span class="cg-menu-item__icon" aria-hidden="true">
                         <CgMdiIcon Name="mdiClipboardCheckOutline" aria-hidden="true" />
                     </span>
                     <span class="cg-menu-item__text">每日任务</span>
                 </a>
                 <AuthorizeView Roles="Admin">
                     <Authorized>
-                        <a class="cg-menu-item" href="/admin">
-                            <span class="cg-menu-item__icon cg-menu-item__icon--purple">
+                        <a class="cg-menu-item" role="menuitem" href="/admin">
+                            <span class="cg-menu-item__icon" aria-hidden="true">
                                 <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
                             </span>
                             <span class="cg-menu-item__text">管理后台</span>
@@ -99,10 +99,10 @@
                 </AuthorizeView>
             </div>
             <div class="cg-menu-divider"></div>
-            <div class="cg-menu-list">
+            <div class="cg-menu-list" role="menu" aria-label="账号操作">
                 <form class="cg-menu-form" method="post" action="@AuthRequestService.BuildLogoutUrl(CurrentReturnUrl)">
-                    <button class="cg-menu-item cg-menu-item--danger" type="submit">
-                        <span class="cg-menu-item__icon cg-menu-item__icon--red">
+                    <button class="cg-menu-item cg-menu-item--danger" role="menuitem" type="submit">
+                        <span class="cg-menu-item__icon" aria-hidden="true">
                             <CgMdiIcon Name="mdiLogout" aria-hidden="true" />
                         </span>
                         <span class="cg-menu-item__text">退出登录</span>
@@ -124,7 +124,7 @@
     private string _personalSignature = string.Empty;
     private IReadOnlyList<RankViewModel>? _ranks;
     private long _unreadCount;
-    private bool _avatarReady => string.IsNullOrWhiteSpace(_avatarUrl) == false;
+    private bool _avatarReady => !string.IsNullOrWhiteSpace(_avatarUrl);
     private CancellationTokenSource? _request;
     private long _requestVersion;
     private bool _disposed;
@@ -140,31 +140,21 @@
         _unreadCount = 0;
         if (string.IsNullOrWhiteSpace(UserId))
         {
-            _avatarUrl = string.Empty;
             _lastLoadedUserId = null;
-            _unreadCount = 0;
             return;
         }
 
         _lastLoadedUserId = UserId;
-        // HttpContext is available only during SSR; an interactive instance owns its own request.
         using var request = CancellationTokenSource.CreateLinkedTokenSource(HttpContext?.RequestAborted ?? CancellationToken.None);
         _request = request;
         try
         {
-            var spaceTask = SpaceQueryService.GetSpaceDetailAsync(UserId, request.Token);
-            var unreadTask = SpaceQueryService.GetUnreadMessageCountAsync(request.Token);
-            await Task.WhenAll(spaceTask, unreadTask);
+            var summary = await ShellUserSummaryLoader.LoadAsync(HttpContext, SpaceQueryService, UserId, request.Token);
             if (request.IsCancellationRequested || version != _requestVersion) return;
-            var result = spaceTask.Result;
-            if (result.Success && result.Data is not null)
-            {
-                _avatarUrl = result.Data.PhotoPath ?? string.Empty;
-                _personalSignature = result.Data.PersonalSignature ?? string.Empty;
-                _ranks = result.Data.Ranks;
-            }
-            var unreadResult = unreadTask.Result;
-            _unreadCount = unreadResult.Success ? unreadResult.Data : 0;
+            _avatarUrl = summary.AvatarUrl;
+            _personalSignature = summary.PersonalSignature;
+            _ranks = summary.Ranks;
+            _unreadCount = summary.UnreadCount;
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {

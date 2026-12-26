@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @using CnGalWebSite.Core.Models
 @using CnGalWebSite.DataModel.ViewModel.Tags
 @page "/admin/listtags"
@@ -54,23 +54,11 @@
                             <div class="admin-actions">
                                 @if (item.IsHidden)
                                 {
-                                    <button type="button"
-                                            class="admin-action-btn admin-action-btn--show"
-                                            title="显示"
-                                            aria-label="显示标签"
-                                            @onclick="() => ToggleHidden(item, false)">
-                                        <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                                    </button>
+                                    <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示标签" Title="显示" Async OnClick="() => ToggleHidden(item, false)" />
                                 }
                                 else
                                 {
-                                    <button type="button"
-                                            class="admin-action-btn admin-action-btn--hide"
-                                            title="隐藏"
-                                            aria-label="隐藏标签"
-                                            @onclick="() => ToggleHidden(item, true)">
-                                        <CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" />
-                                    </button>
+                                    <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏标签" Title="隐藏" Async OnClick="() => ToggleHidden(item, true)" />
                                 }
                             </div>
                         </ChildContent>
@@ -86,10 +74,7 @@
                              DefaultSortDesc="true"
                              @ref="_aiTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OpenAddAiTagModalAsync">
-                            <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
-                            添加 AI 标签
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OpenAddAiTagModalAsync">添加 AI 标签</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                         <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="标签 ID" SortField="AiTagRuleSortField.TagId" Value="item => item.TagId" Width="90px" />
@@ -127,14 +112,7 @@
                         <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="操作" Sortable="false" Width="80px">
                             <ChildContent Context="item">
                                 <div class="admin-actions">
-                                    <button type="button"
-                                            class="admin-action-btn admin-action-btn--delete"
-                                            title="移除 AI 标签规则"
-                                            aria-label="移除 AI 标签规则"
-                                            disabled="@_removingTagIds.Contains(item.TagId)"
-                                            @onclick="() => RemoveAiTagAsync(item)">
-                                        <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                                    </button>
+                                    <CgIconButton Icon="mdiDeleteOutline" Variant="danger" AriaLabel="移除 AI 标签规则" Disabled="@_removingTagIds.Contains(item.TagId)" OnClick="() => _pendingRemoval = item" />
                                 </div>
                             </ChildContent>
                         </CgDataTableColumn>
@@ -159,7 +137,7 @@
         {
             <div class="admin-modal-error">
                 <CgAlert Variant="error">@_tagsLoadError</CgAlert>
-                <CgButton Variant="outline" Size="sm" OnClick="EnsureTagsLoadedAsync">重新加载</CgButton>
+                <CgButton Variant="outline" Size="sm" Icon="mdiRefresh" OnClick="EnsureTagsLoadedAsync">重新加载</CgButton>
             </div>
         }
         else
@@ -248,8 +226,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="CloseAddModal">取消</CgButton>
-            <CgButton Variant="primary" Async Disabled="@(_selectedTags.Count == 0 || _tagsLoading)" OnClick="AddAiTagsAsync">
+            <CgButton Variant="ghost" OnClick="CloseAddModal">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiCheck" Async Disabled="@(_selectedTags.Count == 0 || _tagsLoading)" OnClick="AddAiTagsAsync">
                 @(_selectedTags.Count > 1 ? $"确认添加 ({_selectedTags.Count})" : "确认添加")
             </CgButton>
         </div>
@@ -318,12 +296,23 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="CloseCoverageModal">关闭</CgButton>
+            <CgButton Variant="ghost" OnClick="CloseCoverageModal">关闭</CgButton>
         </div>
     </Footer>
 </CgModal>
 
+<CgConfirmDialog IsOpen="_pendingRemoval is not null"
+                 Title="移除 AI 标签规则"
+                 Message="@($"确定移除「{_pendingRemoval?.Name}」的根规则吗？这可能影响下级标签的 AI 内容标记，标签本身会保留。")"
+                 Variant="danger"
+                 ConfirmText="确认移除"
+                 IsOpenChanged="_ => _pendingRemoval = null"
+                 OnConfirm="ConfirmRemovalAsync" />
+
 @code {
+    private AiTagRuleOverviewModel? _pendingRemoval;
+    private Task ConfirmRemovalAsync() => _pendingRemoval is { } item ? RemoveAiTagAsync(item) : Task.CompletedTask;
+
     private const int MaxDisplayedTags = 50;
 
     private readonly IReadOnlyList<CgTabItem> _tabs =

@@ -34,12 +34,61 @@ export function updatePageMeta(title, description, image, structuredData) {
 }
 
 const setCookie = (name, value) => { document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; };
+const clearCookie = name => { document.cookie = `${name}=; path=/; max-age=0; samesite=lax`; };
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
 function applyTheme() {
-    const theme = cookie('cg-theme');
-    document.documentElement.dataset.theme = ['dark', 'light'].includes(theme) ? theme : systemTheme.matches ? 'dark' : 'light';
+    const raw = cookie('cg-theme');
+    const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
+    const resolved = pref === 'system' ? (systemTheme.matches ? 'dark' : 'light') : pref;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themePref = pref;
+    const nextLabel = pref === 'light'
+        ? '主题：浅色（点击切换暗黑）'
+        : pref === 'dark'
+            ? '主题：暗黑（点击跟随系统）'
+            : `主题：跟随系统（当前${resolved === 'dark' ? '暗黑' : '浅色'}，点击切换浅色）`;
+    document.querySelectorAll('[data-cg-action="theme-toggle"]').forEach(btn => {
+        btn.setAttribute('title', nextLabel);
+        btn.setAttribute('aria-label', nextLabel);
+    });
     document.dispatchEvent(new Event('cg-theme-change'));
+}
+
+function cycleTheme() {
+    const raw = cookie('cg-theme');
+    const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
+    if (pref === 'system') {
+        setCookie('cg-theme', 'light');
+    } else if (pref === 'light') {
+        setCookie('cg-theme', 'dark');
+    } else {
+        clearCookie('cg-theme');
+    }
+    applyTheme();
+}
+
+export async function copyText(text) {
+    if (!text) return false;
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch { }
+    const previousFocus = document.activeElement;
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;contain:strict';
+    document.body.append(field);
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(0, field.value.length);
+    try {
+        return document.execCommand('copy');
+    } finally {
+        field.remove();
+        previousFocus?.focus?.({ preventScroll: true });
+    }
 }
 
 export function getMiniMode() { return cookie('cg-mini-mode') === 'true'; }
@@ -216,6 +265,8 @@ function installCopyCommands() {
 export function install(blazor) {
     let drawerElement = null;
     let drawerController = null;
+    let adminDrawerElement = null;
+    let adminDrawerController = null;
 
     const aiModeLabels = {
         hide: 'AI 作品展示设置（当前：屏蔽 AI 作品）',
@@ -281,6 +332,20 @@ export function install(blazor) {
         });
     }
 
+    function syncAdminDrawerTriggerExpanded(expanded) {
+        document.querySelectorAll('[data-cg-action="admin-drawer-open"]').forEach(btn => {
+            btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
+    }
+
+    function closeFabPanels(exceptGroup = null) {
+        document.querySelectorAll('.floating-action-toolbar__group[data-open]').forEach(group => {
+            if (group === exceptGroup) return;
+            group.removeAttribute('data-open');
+            group.querySelector('[data-cg-action="fab-panel-toggle"]')?.setAttribute('aria-expanded', 'false');
+        });
+    }
+
     function ensureDrawerController() {
         const el = document.getElementById('cg-drawer');
         if (!el || el.tagName !== 'DIALOG') {
@@ -305,6 +370,30 @@ export function install(blazor) {
         return drawerController;
     }
 
+    function ensureAdminDrawerController() {
+        const el = document.getElementById('cg-admin-drawer');
+        if (!el || el.tagName !== 'DIALOG') {
+            adminDrawerController?.dispose();
+            adminDrawerElement = null;
+            adminDrawerController = null;
+            return null;
+        }
+        if (el !== adminDrawerElement) {
+            adminDrawerController?.dispose();
+            adminDrawerElement = el;
+            adminDrawerController = createDialog(el, {
+                animateClose: true,
+                requestClose: () => {
+                    adminDrawer(false);
+                }
+            });
+            el.addEventListener('close', () => {
+                if (el === adminDrawerElement && !el.open) syncAdminDrawerTriggerExpanded(false);
+            });
+        }
+        return adminDrawerController;
+    }
+
     function drawer(open, trigger, { instant = false } = {}) {
         const controller = ensureDrawerController();
         if (!controller) return;
@@ -320,6 +409,21 @@ export function install(blazor) {
         }
     }
 
+    function adminDrawer(open, trigger, { instant = false } = {}) {
+        const controller = ensureAdminDrawerController();
+        if (!controller) return;
+        if (open) {
+            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
+            controller.open(trigger);
+            syncAdminDrawerTriggerExpanded(controller.isOpen);
+        } else if (controller.isOpen) {
+            syncAdminDrawerTriggerExpanded(false);
+            controller.close(true, { instant });
+        } else {
+            syncAdminDrawerTriggerExpanded(false);
+        }
+    }
+
     document.addEventListener('click', event => {
         const maskedCard = event.target.closest?.('.ai-content-mask');
         if (maskedCard && matchMedia('(hover: none)').matches && !maskedCard.classList.contains('ai-content-mask--revealed')) {
@@ -329,6 +433,8 @@ export function install(blazor) {
         }
     }, true);
     document.addEventListener('click', event => {
+        const clearButton = event.target.closest?.('.cg-autocomplete__clear');
+        if (clearButton) clearButton.closest('[data-cg-autocomplete]')?.querySelector('input')?.focus({ preventScroll: true });
         const popupTrigger = event.target.closest?.('.cg-popup-menu__trigger');
         if (popupTrigger) {
             popupOpeners.set(popupTrigger, event.target.closest(popupTriggerControls));
@@ -336,6 +442,8 @@ export function install(blazor) {
         if (document.documentElement.dataset.aiMenu === 'open' && !event.target.closest?.('.floating-action-toolbar__group--ai')) {
             setAiMenuState('closed');
         }
+        const clickedFabGroup = event.target.closest?.('.floating-action-toolbar__group');
+        closeFabPanels(clickedFabGroup);
         const target = event.target.closest?.('[data-cg-action]');
         if (!target) return;
         switch (target.dataset.cgAction) {
@@ -347,14 +455,91 @@ export function install(blazor) {
                 main.focus();
                 break;
             }
+            case 'scroll-to-target': {
+                if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) break;
+                const id = target.dataset.cgScrollTarget;
+                const el = id ? document.getElementById(id) : null;
+                if (!el) break;
+                event.preventDefault();
+                const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+                el.scrollIntoView({ behavior, block: 'start' });
+                try {
+                    const nextUrl = new URL(`#${id}`, location.href);
+                    if (location.href !== nextUrl.href) {
+                        history.replaceState(history.state, '', nextUrl.href);
+                    }
+                } catch { }
+                break;
+            }
+            case 'share': {
+                event.preventDefault();
+                const shareUrl = target.dataset.cgShareUrl || location.href;
+                copyText(shareUrl).then(ok => {
+                    const toastEvent = new CustomEvent('cg-toast', {
+                        cancelable: true,
+                        detail: ok
+                            ? { title: '链接已复制', detail: '可直接粘贴分享给好友', variant: 'success' }
+                            : { title: '复制失败', detail: '请手动复制浏览器地址栏链接', variant: 'warning' }
+                    });
+                    const handledByToast = !document.dispatchEvent(toastEvent);
+                    if (ok) {
+                        target.setAttribute('data-cg-copied', 'true');
+                        if (!handledByToast && target._cgShareTitle === undefined) {
+                            target._cgShareTitle = target.getAttribute('title');
+                            target.setAttribute('title', '链接已复制');
+                        }
+                        clearTimeout(target._cgShareTimer);
+                        target._cgShareTimer = setTimeout(() => {
+                            target.removeAttribute('data-cg-copied');
+                            if (target._cgShareTitle !== undefined) {
+                                if (target._cgShareTitle === null) target.removeAttribute('title');
+                                else target.setAttribute('title', target._cgShareTitle);
+                                delete target._cgShareTitle;
+                            }
+                        }, 1800);
+                    }
+                });
+                break;
+            }
             case 'drawer-open': drawer(true, target); break;
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
-            case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
+            case 'admin-drawer-open': adminDrawer(true, target); break;
+            case 'admin-drawer-close': adminDrawer(false, undefined, { instant: target.tagName === 'A' }); break;
+            case 'theme-toggle': cycleTheme(); break;
+            case 'clear-input': {
+                const container = target.closest('search, .cg-datatable__search, .cg-topbar__search');
+                const input = container?.querySelector('input');
+                if (!input) break;
+                input.value = '';
+                input.dispatchEvent(new CustomEvent('cg-input-commit', {
+                    bubbles: true,
+                    composed: true,
+                    detail: { value: '' }
+                }));
+                input.focus({ preventScroll: true });
+                break;
+            }
             case 'scroll-top': scrollToTop(); break;
             case 'ai-guide-dismiss': dismissAiGuideBubble(); break;
             case 'ai-menu-toggle': {
+                closeFabPanels();
                 dismissAiGuideBubble();
                 setAiMenuState(document.documentElement.dataset.aiMenu === 'open' ? 'closed' : 'open');
+                break;
+            }
+            case 'fab-panel-toggle': {
+                const group = target.closest('.floating-action-toolbar__group');
+                if (!group) break;
+                setAiMenuState('closed');
+                const nextOpen = !group.hasAttribute('data-open');
+                closeFabPanels(nextOpen ? group : null);
+                if (nextOpen) {
+                    group.setAttribute('data-open', '');
+                    target.setAttribute('aria-expanded', 'true');
+                } else {
+                    group.removeAttribute('data-open');
+                    target.setAttribute('aria-expanded', 'false');
+                }
                 break;
             }
             case 'ai-content-save': {
@@ -396,14 +581,44 @@ export function install(blazor) {
             document.querySelector('[data-cg-action="ai-menu-toggle"]')?.focus({ preventScroll: true });
             return;
         }
+        if (event.key === 'Escape') {
+            const openFab = document.querySelector('.floating-action-toolbar__group[data-open]');
+            if (openFab && !openFab.querySelector('dialog[open]')) {
+                const trigger = openFab.querySelector('[data-cg-action="fab-panel-toggle"]');
+                closeFabPanels();
+                trigger?.focus({ preventScroll: true });
+                return;
+            }
+        }
         if (event.target.matches?.('.cg-select__trigger[data-cg-has-options]:not(:disabled)')) {
             const open = event.target.getAttribute('aria-expanded') === 'true';
             if ((navigationKeys.has(event.key) && (open || event.key === 'ArrowDown' || event.key === 'ArrowUp')) ||
                 (event.repeat && event.key === 'Enter')) {
                 event.preventDefault();
             }
+        } else if (event.target.matches?.('.cg-autocomplete__input:not(:disabled)')) {
+            if (!event.isComposing && (event.key === 'ArrowDown' || event.key === 'ArrowUp'
+                || (event.key === 'Enter' && event.target.hasAttribute('aria-activedescendant')))) {
+                event.preventDefault();
+            }
         } else if (navigationKeys.has(event.key) && event.target.closest?.('.cg-popup-menu')?.hasAttribute('data-cg-menu-navigation')) {
             event.preventDefault();
+        } else if (navigationKeys.has(event.key)) {
+            const panel = event.target.closest?.('.cg-popup-menu-panel')
+                ?? event.target.closest?.('.cg-popup-menu__trigger')?.parentElement.querySelector(':scope > .cg-popup-menu-panel');
+            if (panel) {
+                const items = Array.from(panel.querySelectorAll('[role="menuitem"], .cg-menu-item')).filter(el => !el.matches(':disabled') && el.getClientRects().length > 0);
+                if (items.length > 0) {
+                    event.preventDefault();
+                    const idx = items.indexOf(event.target.closest('[role="menuitem"], .cg-menu-item'));
+                    let next = 0;
+                    if (event.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;
+                    else if (event.key === 'ArrowUp') next = idx <= 0 ? items.length - 1 : idx - 1;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = items.length - 1;
+                    items[next]?.focus({ preventScroll: true });
+                }
+            }
         } else if (['Enter', ' '].includes(event.key) && event.target.matches?.('[data-cg-action="audio-select"]')) {
             event.preventDefault(); event.target.click();
         }
@@ -425,25 +640,44 @@ export function install(blazor) {
     const selectObserver = new MutationObserver(records => {
         const triggers = new Set(records.map(record => record.target));
         for (const trigger of triggers) {
-            if (trigger.matches('.cg-select__trigger[aria-activedescendant]')) scrollActiveSelectOption(trigger);
+            if (trigger.matches(':is(.cg-select__trigger, .cg-autocomplete__input)[aria-activedescendant]')) scrollActiveSelectOption(trigger);
         }
     });
     selectObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-activedescendant'] });
-    installStatusTopLayer(blazor, () => drawer(false, undefined, { instant: true }));
+    installStatusTopLayer(blazor, () => {
+        drawer(false, undefined, { instant: true });
+        adminDrawer(false, undefined, { instant: true });
+    });
     installCopyCommands();
     systemTheme.addEventListener('change', applyTheme);
     matchMedia('(min-width: 1024px)').addEventListener('change', e => {
         if (e.matches) drawer(false, undefined, { instant: true });
     });
-    document.addEventListener('cg-navigation-start', () => drawer(false, undefined, { instant: true }));
+    matchMedia('(min-width: 768px)').addEventListener('change', e => {
+        if (e.matches) adminDrawer(false, undefined, { instant: true });
+    });
+    document.addEventListener('cg-navigation-start', () => {
+        drawer(false, undefined, { instant: true });
+        adminDrawer(false, undefined, { instant: true });
+        closeFabPanels();
+        setAiMenuState('closed');
+    });
+    const syncScrollTopVisibility = () => {
+        document.documentElement.dataset.scrollTopVisible = window.scrollY >= 240 ? 'true' : 'false';
+    };
+    window.addEventListener('scroll', syncScrollTopVisibility, { passive: true });
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
+        ensureAdminDrawerController();
         ensureAiPreference();
+        syncScrollTopVisibility();
     });
     applyTheme();
     ensureDrawerController();
+    ensureAdminDrawerController();
     ensureAiPreference();
+    syncScrollTopVisibility();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };
     clarity.async = true;

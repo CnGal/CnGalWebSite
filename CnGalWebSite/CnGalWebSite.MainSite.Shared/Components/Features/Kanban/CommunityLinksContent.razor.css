@@ -1,11 +1,12 @@
-.community-links-content__link-list {
+﻿.community-links-content__link-list {
     display: grid;
     gap: var(--cg-spacing-2);
 }
 
 .community-links-content__link {
     --community-tone: var(--cg-color-primary);
-    --community-on-tone: var(--cg-color-on-dark);
+    --community-solid: var(--cg-color-primary-solid);
+    --community-on-tone: var(--cg-color-on-primary);
 
     display: flex;
     align-items: center;
@@ -26,14 +27,14 @@
 
 .community-links-content__link:hover,
 .community-links-content__link:focus-visible {
-    color: var(--community-tone);
+    color: color-mix(in oklab, var(--community-tone) 65%, var(--cg-color-text));
     background: color-mix(in oklab, var(--community-tone) 12%, transparent);
     text-decoration: none;
     transform: translateX(-2px);
 }
 
 .community-links-content__link:focus-visible {
-    outline: 3px solid color-mix(in oklab, var(--community-tone) 25%, transparent);
+    outline: 2px solid var(--cg-color-primary);
     outline-offset: 2px;
 }
 
@@ -45,14 +46,14 @@
     height: 1.75rem;
     border-radius: var(--cg-radius-md);
     background: color-mix(in oklab, var(--community-tone) 14%, var(--cg-color-surface));
-    color: var(--community-tone);
+    color: color-mix(in oklab, var(--community-tone) 75%, var(--cg-color-text));
     flex-shrink: 0;
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
 .community-links-content__link:hover .community-links-content__icon,
 .community-links-content__link:focus-visible .community-links-content__icon {
-    background: var(--community-tone);
+    background: var(--community-solid);
     color: var(--community-on-tone);
 }
 
@@ -69,28 +70,45 @@
     white-space: nowrap;
 }
 
-/* ── 与主页顶部社区卡片一致的图标色调 ── */
+/* ── 与主页顶部社区卡片一致的图标色调（兼顾明暗高对比度） ── */
 .community-links-content__link.is-primary {
     --community-tone: var(--cg-color-primary);
+    --community-solid: var(--cg-color-primary-solid);
 }
 
 .community-links-content__link.is-secondary {
     --community-tone: var(--cg-color-secondary);
+    --community-solid: var(--cg-color-secondary-solid);
 }
 
 .community-links-content__link.is-purple {
     --community-tone: var(--cg-color-brand-purple);
+    --community-solid: var(--cg-color-brand-purple);
 }
 
 .community-links-content__link.is-pink {
-    --community-tone: var(--cg-color-brand-bilibili);
+    --community-tone: var(--cg-color-secondary);
+    --community-solid: var(--cg-color-secondary-solid);
 }
 
 .community-links-content__link.is-red {
-    --community-tone: var(--cg-color-brand-weibo);
+    --community-tone: var(--cg-color-error);
+    --community-solid: var(--cg-color-error-solid);
 }
 
 .community-links-content__link.is-dark {
     --community-tone: var(--cg-color-brand-zhihu);
+    --community-solid: var(--cg-color-brand-zhihu);
     --community-on-tone: var(--cg-color-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .community-links-content__link {
+        transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    }
+
+    .community-links-content__link:hover,
+    .community-links-content__link:focus-visible {
+        transform: none;
+    }
 }

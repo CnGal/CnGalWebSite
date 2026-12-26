@@ -1015,6 +1015,7 @@ public class ExaminePresentationTests
     private static ServiceProvider AuthorizedServices(IExamineQueryService? query = null, IExamineCommandService? command = null, ISpaceQueryService? spaceQuery = null)
         => new ServiceCollection().AddLogging().AddAuthorizationCore().AddCascadingAuthenticationState().AddSupplyValueFromQueryProvider()
             .AddSingleton<AuthenticationStateProvider, TestAuthStateProvider>()
+            .AddSingleton(Proxy<IMainSiteAuthRequestService>((_, _) => "/account/login"))
             .AddSingleton(query ?? Proxy<IExamineQueryService>((_, _) => throw new NotSupportedException()))
             .AddSingleton(Proxy<ICurrentUserAccessor>((_, _) => ValueTask.FromResult<string?>("test-user")))
             .AddSingleton(command ?? Proxy<IExamineCommandService>((_, _) => throw new NotSupportedException()))

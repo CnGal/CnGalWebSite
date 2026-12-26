@@ -1,20 +1,20 @@
-<div class="toolbox-progress-panel">
+﻿<div class="toolbox-progress-panel">
     <div class="toolbox-progress-panel__row">
         <span>@QueueLabel</span>
-        <CgProgressRing Value="@QueueProgress" Size="sm" />
+        <CgProgressRing Value="@QueueProgress" Size="sm" Decorative="true" />
     </div>
-    <div class="toolbox-progress-panel__bar" aria-hidden="true">
-        <span style="width: @($"{QueueProgress}%")"></span>
+    <div class="toolbox-progress-panel__bar" role="progressbar" aria-label="@QueueLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@QueueProgress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">
+        <span style="--_progress-pct: @($"{QueueProgress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%")"></span>
     </div>
 
     @if (CurrentTask is not null)
     {
         <div class="toolbox-progress-panel__row">
             <span>@CurrentMessage (@CurrentTask.CompleteTaskCount/@CurrentTask.TotalTaskCount)</span>
-            <CgProgressRing Value="@CurrentTask.Progress" Size="sm" />
+            <CgProgressRing Value="@CurrentTask.Progress" Size="sm" Decorative="true" />
         </div>
-        <div class="toolbox-progress-panel__bar" aria-hidden="true">
-            <span style="width: @($"{CurrentTask.Progress}%")"></span>
+        <div class="toolbox-progress-panel__bar" role="progressbar" aria-label="@CurrentMessage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@CurrentTask.Progress.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">
+            <span style="--_progress-pct: @($"{CurrentTask.Progress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%")"></span>
         </div>
     }
 </div>

@@ -1,57 +1,17 @@
-.lottery-card-action {
+﻿.lottery-card-action {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
-}
-
-@media (min-width: 768px) {
-    .lottery-card-action {
-        width: auto;
-    }
 }
 
 ::deep .lottery-card-action-btn {
-    border-radius: var(--cg-radius-full);
-    padding: 0 var(--cg-spacing-6);
-    min-height: 44px;
-    font-size: var(--cg-font-size-base);
-    font-weight: var(--cg-font-weight-semibold);
-    text-decoration: none !important;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    cursor: pointer;
-    border: none;
-    color: var(--cg-color-on-primary) !important;
-    background: var(--cg-color-primary) !important;
-    transition: all var(--cg-transition-fast);
     width: 100%;
 }
 
 @media (min-width: 768px) {
+    .lottery-card-action,
     ::deep .lottery-card-action-btn {
         width: auto;
-        display: inline-flex;
     }
-}
-
-::deep .lottery-card-action-btn:hover {
-    background: var(--cg-color-primary-hover) !important;
-}
-
-::deep .lottery-card-action-btn--outline {
-    color: var(--cg-color-primary) !important;
-    background: transparent !important;
-    border: 1px solid var(--cg-color-primary) !important;
-}
-
-::deep .lottery-card-action-btn--outline:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent) !important;
-}
-
-::deep .lottery-card-action-btn .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
 }

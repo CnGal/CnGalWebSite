@@ -1,20 +1,22 @@
-@rendermode InteractiveServer
+﻿@rendermode InteractiveServer
 @using CnGalWebSite.DataModel.Model
 @inject IFavoriteFolderCommandService FavoriteFolderCommandService
 @inject ICgToastService ToastService
 
-<button class="entry-favorite-btn @(_isFavorited ? "entry-favorite-btn--active" : "")"
+<button type="button"
+        class="entry-favorite-btn @(_isFavorited ? "entry-favorite-btn--active" : "")"
         @onclick="ToggleFavoriteAsync"
-        disabled="@_isLoading"
+        disabled="@(_isSubmitting || !_isInitialized)"
+        aria-pressed="@_isFavorited.ToString().ToLowerInvariant()"
         title="@(_isFavorited ? "取消收藏" : "收藏")"
         aria-label="@(_isFavorited ? "取消收藏" : "收藏")">
-    @if (_isLoading)
+    @if (_isSubmitting)
     {
-        <CgMdiIcon Name="mdiLoading" Class="entry-favorite-btn-spin" />
+        <CgProgressRing Size="sm" Color="currentColor" />
     }
     else
     {
-        <CgMdiIcon Name="@(_isFavorited ? "mdiHeart" : "mdiHeartOutline")" />
+        <CgMdiIcon Name="@(_isFavorited ? "mdiBookmark" : "mdiBookmarkOutline")" aria-hidden="true" />
     }
     <span>@(_isFavorited ? "已收藏" : "收藏")</span>
 </button>
@@ -27,7 +29,8 @@
     public FavoriteObjectType ObjectType { get; set; } = FavoriteObjectType.Entry;
 
     private bool _isFavorited;
-    private bool _isLoading = true;
+    private bool _isInitialized;
+    private bool _isSubmitting;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -35,15 +38,15 @@
         {
             var result = await FavoriteFolderCommandService.IsObjectFavoritedAsync(ObjectId, ObjectType);
             _isFavorited = result.Success && result.Data;
-            _isLoading = false;
+            _isInitialized = true;
             StateHasChanged();
         }
     }
 
     private async Task ToggleFavoriteAsync()
     {
-        if (_isLoading) return;
-        _isLoading = true;
+        if (_isSubmitting || !_isInitialized) return;
+        _isSubmitting = true;
 
         if (_isFavorited)
         {
@@ -72,6 +75,6 @@
             }
         }
 
-        _isLoading = false;
+        _isSubmitting = false;
     }
 }

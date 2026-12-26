@@ -1,4 +1,4 @@
-.cg-rating {
+﻿.cg-rating {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-2);
@@ -15,50 +15,97 @@
 
 .cg-rating__stars {
     display: flex;
+    flex-wrap: wrap;
     gap: 2px;
 }
 
 .cg-rating__star {
-    width: 20px;
-    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
     border: none;
+    border-radius: var(--cg-radius-full);
     padding: 0;
     cursor: pointer;
-    background: none;
-    position: relative;
-    transition: transform var(--cg-transition-fast);
+    background: transparent;
+    color: var(--cg-color-text-subtle);
+    transition:
+        color var(--cg-transition-fast),
+        background-color var(--cg-transition-fast),
+        transform var(--cg-duration-fast) var(--cg-ease-out);
 }
 
-.cg-rating__star::before {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 100%;
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    background-color: var(--cg-color-border);
-    transition: background-color var(--cg-transition-fast);
+::deep .cg-rating__star-icon {
+    width: 1.375rem;
+    height: 1.375rem;
 }
 
-.cg-rating__star--filled::before {
-    background-color: #f59e0b;
+.cg-rating__star--filled {
+    color: var(--cg-color-amber);
 }
 
-.cg-rating__star:not(:disabled):hover {
-    transform: scale(1.2);
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover,
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:has(~ .cg-rating__star:hover) {
+    color: var(--cg-color-amber);
 }
 
-.cg-rating__star:not(:disabled):hover::before {
-    background-color: #fbbf24;
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover {
+    background: color-mix(in oklab, var(--cg-color-amber) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-rating__star:not(:disabled):active {
+        transform: scale(0.9);
+    }
+}
+
+.cg-rating__star:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 1px;
 }
 
 .cg-rating__value {
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text);
-    min-width: 1.5em;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--cg-radius-full);
+    background: color-mix(in oklab, var(--cg-color-amber) 14%, var(--cg-color-surface));
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--cg-color-warning-text);
+}
+
+.cg-rating--disabled {
+    opacity: 0.65;
 }
 
 .cg-rating--disabled .cg-rating__star {
     cursor: default;
+}
+
+@media (pointer: coarse) {
+    .cg-rating__star {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    ::deep .cg-rating__star-icon {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-rating__star {
+        color: GrayText;
+    }
+
+    .cg-rating__star--filled {
+        color: Highlight;
+    }
 }

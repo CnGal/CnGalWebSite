@@ -1,5 +1,6 @@
-@using CnGalWebSite.Extensions
+﻿@using CnGalWebSite.Extensions
 @using CnGalWebSite.DataModel.Model
+@inject IMainSiteAuthRequestService AuthRequestService
 
 <li>
     <div class="lottery-card">
@@ -16,9 +17,15 @@
             </a>
         }
         <div class="lottery-card-body">
-            <a class="lottery-card-title-link" href="@($"/lotteries/index/{Model.Id}")">
-                <h3 class="lottery-card-title">@Model.Name</h3>
-            </a>
+            <div class="lottery-card-title-row">
+                <a class="lottery-card-title-link" href="@($"/lotteries/index/{Model.Id}")">
+                    <h3 class="lottery-card-title">@Model.Name</h3>
+                </a>
+                <span class="lottery-card-status lottery-card-status--@StatusCss">
+                    <CgMdiIcon Name="@StatusIcon" aria-hidden="true" />
+                    @StatusText
+                </span>
+            </div>
             
             <div class="lottery-card-meta">
                 <span class="lottery-card-meta-item">参与人数：@Model.Count</span>
@@ -60,17 +67,21 @@
                         <NotAuthorized>
                             @if (IsEnded)
                             {
-                                <CgButton Href="@($"/lotteries/index/{Model.Id}")" class="lottery-card-btn lottery-card-btn--outline">
-                                    <CgMdiIcon Name="mdiGiftOpenOutline" />
-                                    <span class="lottery-card-btn-text">查看抽奖</span>
+                                <CgButton Href="@($"/lotteries/index/{Model.Id}")" Variant="outline-primary" Size="lg" Pill="true" Icon="mdiEyeOutline" Class="lottery-card-btn">
+                                    查看结果
+                                </CgButton>
+                            }
+                            else if (IsUpcoming)
+                            {
+                                <CgButton Href="@($"/lotteries/index/{Model.Id}")" Variant="outline" Size="lg" Pill="true" Icon="mdiClockOutline" Class="lottery-card-btn">
+                                    即将开始
                                 </CgButton>
                             }
                             else
                             {
-                                <a class="lottery-card-login-btn" href="/authentication/login">
-                                    <CgMdiIcon Name="mdiLogin" />
-                                    <span>登入后参与抽奖</span>
-                                </a>
+                                <CgButton Href="@AuthRequestService.BuildLoginUrl($"/lotteries/index/{Model.Id}")" Variant="primary" Size="lg" Pill="true" Icon="mdiLogin" Class="lottery-card-btn">
+                                    登录后参与抽奖
+                                </CgButton>
                             }
                         </NotAuthorized>
                     </AuthorizeView>

@@ -1,48 +1,47 @@
 ﻿.cg-popup-menu {
     position: relative;
     display: inline-block;
-    z-index: 20;
 }
 
-@keyframes cg-popup-backdrop-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+.cg-popup-menu:has(.cg-popup-menu-panel) {
+    z-index: var(--cg-z-dropdown);
 }
 
 .cg-popup-menu-backdrop {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 100vh;
-    z-index: 19;
+    inset: 0;
+    z-index: calc(var(--cg-z-dropdown) - 1);
 }
 
 @keyframes cg-popup-fade-in {
     from {
         opacity: 0;
-        transform: scale(0.95);
+        transform: scale(0.96) translateY(-4px);
     }
     to {
         opacity: 1;
-        transform: scale(1);
+        transform: scale(1) translateY(0);
     }
 }
 
 .cg-popup-menu-panel {
     position: absolute;
-    z-index: 20;
+    z-index: var(--cg-z-dropdown);
     min-width: 220px;
     margin: 0;
-    padding: var(--cg-spacing-2);
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 70%, transparent);
-    border-radius: var(--cg-radius-lg);
-    background: var(--cg-color-surface);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: var(--cg-shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.02);
+    padding: 0.375rem;
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-xl);
+    background: var(--cg-color-surface-elevated);
+    box-shadow: var(--cg-shadow-popover);
+    white-space: normal;
     overflow: hidden;
-    animation: cg-popup-fade-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-popup-menu-panel {
+        animation: cg-popup-fade-in var(--cg-duration-fast) var(--cg-ease-spring);
+    }
 }
 
 /* ── Placement: bottom (below trigger) ── */
@@ -101,15 +100,24 @@
     list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .cg-popup-menu-item {
     width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
     border: none;
     background: transparent;
     text-align: left;
     border-radius: var(--cg-radius-md);
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    padding: 0.5rem 0.75rem;
+    font-family: inherit;
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
     color: var(--cg-color-text-primary);
     cursor: pointer;
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
@@ -121,6 +129,6 @@
 }
 
 .cg-popup-menu-item:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: -2px;
 }

@@ -6,7 +6,7 @@
 <div id="kanban-chatcard" class="kanban-chat-card">
     <div class="kanban-chat-header">
         <div class="kanban-chat-header-start">
-            <CgMdiIcon Name="mdiChat" aria-hidden="true" />
+            <CgMdiIcon Name="mdiChatOutline" aria-hidden="true" />
             <span class="kanban-chat-title">聊天</span>
         </div>
     </div>
@@ -34,19 +34,20 @@
         }
     </div>
 
-    <div class="kanban-chat-input-area">
+    <form class="kanban-chat-input-area" data-cg-enter-submit @onsubmit="SendMessageCoreAsync" @onsubmit:preventDefault>
         <CgTextarea @bind-Value="@_inputText"
-                    Placeholder="来聊天吧~"
+                    Placeholder="来聊天吧~（Enter 发送，Shift+Enter 换行）"
                     Rows="2"
                     Disabled="@_isSending" />
         <CgButton Variant="primary"
                   Size="sm"
-                  Async
-                  OnClick="SendAsync"
+                  Icon="mdiSendOutline"
+                  Loading="@_isSending"
+                  Type="submit"
                   Disabled="@(string.IsNullOrWhiteSpace(_inputText) || _isSending)">
             发送
         </CgButton>
-    </div>
+    </form>
 </div>
 
 @code {
@@ -72,7 +73,7 @@
         }
     }
 
-    private async Task SendAsync(MouseEventArgs args)
+    private async Task SendMessageCoreAsync()
     {
         if (string.IsNullOrWhiteSpace(_inputText) || _isSending)
         {

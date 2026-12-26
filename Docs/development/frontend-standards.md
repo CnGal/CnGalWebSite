@@ -113,7 +113,7 @@
 
 ### 4.2 组件分层（MUST）
 
-- `Components/DesignSystem/`：基础组件（Button/Input/Modal/图表/上传/SEO 等），当前 47 个 `.razor` 组件，除 `UserAtmosphere` 外使用 `Cg` 前缀。
+- `Components/DesignSystem/`：基础组件（Button/Input/Modal/ConfirmDialog/ShareButton/Card/Badge/Skeleton/IconButton/EmptyState/ErrorState/PageHeader/Avatar/Divider/编辑器通用基元/图表/上传/SEO 等），当前 68 个 `.razor` 组件，除 `UserAtmosphere` 外使用 `Cg` 前缀。
 - `Components/Features/{Domain}/`：业务组件，当前覆盖 `Admin`、`Analytics`、`Article`、`Comment`、`Commodities`、`Entry`、`Examine`、`Expo`、`FavoriteFolder`、`Home`、`Kanban`、`Lottery`、`Message`、`Perfections`、`Periphery`、`Space`、`Tag`、`Toolbox`、`Video`；按 `Detail/`、`Editor/` 等子目录分组。
 - `Components/Layout/`：布局辅助组件（`UserMenu`、`CreateMenu`、`ThemeToggle`、`UserSessionTracker`、`FloatingActionToolbar`、`KanbanToggleContainer`）。
 - `Layout/`：全局壳（`MainLayout`、`AdminLayout`），不承载业务查询逻辑。
@@ -140,7 +140,7 @@
 
 ### 4.6 浏览器模块（MUST）
 
-- `wwwroot/CnGalWebSite.MainSite.Shared.lib.module.js` 是唯一初始化入口，负责注册 IME 事件、`cg-image-gallery`、`cg-carousel`、`cg-edit-nav`、组件生命周期与 `site-shell`。
+- `wwwroot/CnGalWebSite.MainSite.Shared.lib.module.js` 是唯一初始化入口，负责注册 IME 事件、`cg-image-gallery`、`cg-carousel`、`cg-autocomplete-menu`、`cg-select-menu`、`cg-date-panel`、`cg-edit-nav`、`cg-record-diff`、`cg-tabs`、组件生命周期与 `site-shell`。
 - 专用实现放在同名 `.razor.js`；自动挂载契约是 `mount(root, { signal }) => { update, dispose, suspend?, resume? }`，使用 Light DOM。
 - 异步初始化必须检查连接代次与取消信号；`update` 幂等，`dispose` 幂等并清理监听、观察器、定时器、动画及对象 URL。
 - 组件发现不得依赖全局扫描；局部内容变化使用 `observeContent` 等局部观察，并排除嵌套实例。`cg-owned` 只负责 DOM 移除时释放控制器。
@@ -158,41 +158,57 @@
 
 ## 5. 样式与 Design System 规范
 
-### 5.1 Token-first（MUST）
+### 5.1 级联层与 Token-first（MUST）
 
-- 设计变量统一收敛到 `wwwroot/styles/design-tokens.css`，使用 `:root` 声明。
-- 当前 Token 分类：
-  - **颜色**：`--cg-color-bg`、`--cg-color-surface`、`--cg-color-border`、`--cg-color-text`、`--cg-color-text-muted`、`--cg-color-primary`、`--cg-color-secondary`、`--cg-color-error`、`--cg-color-link`、`--cg-color-on-primary`、`--cg-color-focus-ring`、`--cg-color-hover-overlay`、`--cg-color-primary-hover`、`--cg-color-secondary-hover`、`--cg-color-danger`（`var(--cg-color-error)` 别名）、`--cg-color-success`、`--cg-color-warning`、`--cg-color-text-primary`、`--cg-color-text-secondary`、`--cg-color-section-bg` 等。
-  - **间距**：`--cg-spacing-1` 至 `--cg-spacing-6`、`--cg-spacing-8`、`--cg-spacing-10`。
-  - **圆角**：`--cg-radius-sm` / `md` / `lg` / `xl` / `full`。
-  - **字号**：`--cg-font-size-xs` 到 `--cg-font-size-2xl`。
-  - **字重**：`--cg-font-weight-medium` / `semibold` / `bold`。
-  - **阴影**：`--cg-shadow-sm` / `md` / `lg`、`--cg-shadow-card-hover`。
-  - **过渡**：`--cg-transition-fast` / `normal`。
-  - **字体**：`--cg-font-family`（Plus Jakarta Sans）。
-  - **组件 Token**：`--cg-header-height`、`--cg-bottom-nav-height`。
-  - **编辑器状态色**：`--cg-color-editor-warning-text`、`--cg-color-editor-error-text`、`--cg-color-editor-error-bg`、`--cg-color-editor-error-border`。
-  - **覆盖层/暗底文字**：`--cg-color-overlay`、`--cg-color-on-dark`、`--cg-color-on-dark-secondary`、`--cg-color-on-dark-muted`。
-  - **徽章/星标色**：`--cg-color-amber`、`--cg-color-emerald`、`--cg-color-emerald-subtle`。
-  - **品牌色**：`--cg-color-brand-bilibili`、`--cg-color-brand-zhihu`、`--cg-color-brand-weibo`、`--cg-color-brand-purple`、`--cg-color-brand-teal`。
-  - **分类标签色**：`--cg-color-badge-entry`/`-text`、`--cg-color-badge-article`/`-text`、`--cg-color-badge-tag`/`-text`、`--cg-color-badge-video`/`-text`、`--cg-color-badge-periphery`/`-text`。
-- 组件样式与页面样式禁止硬编码重复色值；优先消费 `--cg-*` 变量。
+- 全局样式严格遵循 CSS Cascade Layers 声明顺序：`@layer reset, tokens, base, surfaces, components;`（其中 `components` 预留给可选全局组件工具类；各组件 Blazor 隔离样式 `.razor.css` 有意保持未分层以自然高于 `surfaces`，而 `shell-states.css` 置于隔离样式包之后且不进 `@layer`，从而稳定覆写组件默认样式），入口按序加载于 `MainSite/Components/App.razor`（以及 `EditorHost/App.razor`）：
+  1. `wwwroot/styles/design-tokens.css`：声明 `@layer` 顺序与明暗双主题全部 `:root` / `[data-theme="light"]` / `[data-theme="dark"]` 变量。
+  2. `wwwroot/styles/base.css`：Reset、`box-sizing`、排版、`:focus-visible` 与 `.visually-hidden`。
+  3. `wwwroot/styles/surfaces.css`：通用表面与交互卡片工具类。
+  4. `wwwroot/styles/shell-states.css`：运行态全局状态覆写（如 `html[data-ai-mode]`、`html[data-ai-menu]`、AI 遮罩悬停解模糊等），置于隔离样式包之后且不进 `@layer`，确保稳定覆写组件默认样式。
+- 核心 Token 分类（遵循 Material Design 3 扁平设计 × Apple HIG 克制留白）：
+  - **M3 五档 Surface Container 阶梯与真毛玻璃**：`--cg-surface-container-lowest` / `-low` / `-default` / `-high` / `-highest`，兼容映射 `--cg-color-bg`、`--cg-color-surface`、`--cg-color-surface-subtle`、`--cg-color-surface-elevated`、`--cg-color-surface-hover`、`--cg-color-surface-active`、`--cg-color-surface-disabled`、`--cg-color-surface-glass`（`color-mix(in oklab, ...)`）。
+  - **M3 State Layer 交互叠层**：`--cg-color-hover-overlay`、`--cg-color-press-overlay`，控件悬停/按压通过半透明前景叠层与温和颜色过渡表达，**禁止**伪 3D 顶边反光、按钮光泽渐变或按钮悬停上跳。
+  - **三层边框与扁平轮廓控件边界**：`--cg-color-border-subtle`（装饰细线/卡片默认边框）、`--cg-color-border`（强调边界）、`--cg-control-border` / `--cg-control-border-hover`（扁平 1px 清晰轮廓线，聚焦态采用 `inset 0 0 0 1px` 锐利 2px 描边，零常态投影）。
+  - **文字阶梯**：`--cg-color-text`、`--cg-color-text-muted`、`--cg-color-text-subtle`（均满足 WCAG AA ≥ 4.5:1）。
+  - **语义色解耦（文字强调色 vs 实心填充色 vs 浅底提示色）**：
+    - 主色文字/链接 `--cg-color-primary`（亮 `#2563eb` / 暗 `#7bb3ff`），实心按钮/激活胶囊填充 `--cg-color-primary-solid`（`#2563eb`，配 `--cg-color-on-primary: #ffffff` 对比度 `5.17:1`）及 `--cg-color-primary-solid-hover`；
+    - 辅助/语义色同理拆分为 `--cg-color-{secondary|success|warning|error}-solid` 与 `--cg-color-{info|success|warning|error}-{bg|border|text}`；
+    - 审核差异对比专用 `--cg-diff-{add|del}-{bg|strong|text|border}`。
+  - **间距、同心圆角、字号、字重与行高**：`--cg-spacing-1` 至 `--cg-spacing-12`、`--cg-radius-sm/md/lg/xl/full`、`--cg-btn-radius`（`9999px` 胶囊按钮）、`--cg-control-radius`（`0.625rem` 表单控件）、`1rem`（`16px` 卡片）与 `1.5rem`（`24px` 模态框）形成同心视觉体系；`--cg-font-size-xs` 至 `--cg-font-size-3xl`、`--cg-font-weight-normal/medium/semibold/bold`、`--cg-leading-tight/normal/relaxed`。
+  - **字体栈**：`--cg-font-family`（系统原生无衬线字体栈）与 `--cg-font-mono`（等宽字体栈）。
+  - **克制阴影与焦点环**：仅浮层/抽屉/弹窗/Toast 使用环境阴影（`--cg-shadow-sm/md/lg/popover/modal`），常规按钮、输入框、静态卡片常态零投影；`--cg-focus-ring-shadow` / `--cg-focus-ring-error` 提供高对比焦点指示。
+  - **统一控件、容器与 Z-Index 阶梯**：`--cg-control-height{-sm,,-lg}`、`--cg-header-height`（`4rem`）、`--cg-bottom-nav-height`（移动端仅存在 `.cg-bottom-nav` 时通过 `:has()` 激活）、`--cg-container-{narrow|prose|standard|wide|max}`、`--cg-z-{base|sticky|bottom-nav|fab|kanban|header|dropdown|nav-status|overlay}`。
+  - **覆盖层、热力图、品牌与分类徽章**：`--cg-color-overlay`、`--cg-color-scrim`、`--cg-color-on-dark*`、`--cg-heatmap-lv0..4`、`--cg-color-brand-*`、`--cg-color-badge-*`、`--cg-rank-*`。
+- 组件样式与页面样式禁止硬编码重复色值，优先消费 `--cg-*` 变量；颜色混合统一使用 `color-mix(in oklab, ...)`，禁止 `in srgb`。
 
-### 5.2 样式隔离（MUST）
+### 5.2 样式隔离、表面材质与编码红线（MUST）
 
-- 组件样式使用 Blazor CSS 隔离；有自定义样式的组件使用同名 `.razor.css`，无自定义 CSS 时无需创建。
+- 组件样式使用 Blazor CSS 隔离；有自定义样式的组件使用同名 `.razor.css`，无自定义 CSS 时禁止保留空 `.razor.css` 文件。
 - 跨组件样式穿透仅在必要时使用 `::deep`，并在 PR 说明原因。
+- **真毛玻璃严格受限**：`backdrop-filter: blur(14px) saturate(160%)` 配合 `--cg-color-surface-glass` 仅允许用于吸顶顶栏（置于 `::before` 伪元素避免截断固定定位子元素）、移动底栏、悬浮工具栏/看板操作组以及 `<dialog>::backdrop` / 遮罩层；**禁止**在不透明卡片、Hero、弹窗、浮层或 Toast 上叠加无效假毛玻璃。
+- **禁止以下反模式**：
+  - 禁止伪 3D 装饰：禁止在按钮/控件上使用光泽线性渐变、顶边高光/键帽斜角（`inset 0 1px 0`）、常规按钮/输入框静态投影、以及按钮/分页器悬停上跳（`translateY(-1px/-2px)`）；
+  - 禁止 `transition: all` 或省略属性名的隐式过渡（必须显式列出过渡属性并配合 `@media (prefers-reduced-motion: reduce)`）；
+  - 禁止在生产业务样式中使用 `!important`（`.visually-hidden` 与已加注释豁免的第三方编辑器样式除外）；
+  - 禁止裸 `vh`（如 `100vh`），视口高度统一使用 `dvh` / `svh`；
+  - 禁止在 `:focus-visible` 上直接写 `outline: none` 吞掉焦点（整卡伪元素焦点需保留 `outline-color: transparent` 以兼容 Windows Forced Colors 高对比模式）；
+  - 禁止调用浏览器原生 `window.confirm()` / `window.alert()`，破坏性或不可逆操作统一使用 `CgConfirmDialog`。
+- **优先复用 DesignSystem 基元与操作层级规范**：
+  - 按钮使用 `CgButton`（支持 `primary`/`soft`/`secondary`/`outline`/`outline-primary`/`danger`/`soft-danger`/`ghost`/`ghost-danger`/`text`，并通过 `Icon`、`TrailingIcon`、`Loading`、`Async` 声明图标与加载态）；纯图标动作使用 `CgIconButton`（强制 `AriaLabel`，推荐附带 `Title`）。
+  - 模态框页脚统一采用「左次右主」：`ghost` 变体“取消/关闭”（不加多余图标）居左，`primary` / `danger` 主提交按钮（带准确语义图标 + `Async` / `Loading`）居右。
+  - 管理后台表格行操作色彩遵循统一语义：编辑 `primary`、查看/辅助动作 `ghost`、启用/显示/通过 `success`、置顶/降权/重置等警示项 `warning`、隐藏/删除/驳回 `danger`；页面跳转操作优先使用原生 `Href` 链接。
+  - 勾选与拨动开关使用 `CgCheckbox`（`Variant="checkbox" | "switch"`），卡片使用 `CgCard`，语义标签使用 `CgBadge`（支持 `Dot` 状态点），二次确认使用 `CgConfirmDialog`，一键复制分享使用 `CgShareButton`，空态/错误态/骨架屏分别使用 `CgEmptyState`、`CgErrorState`、`CgSkeleton`，页头使用 `CgPageHeader`，头像/分割线使用 `CgAvatar`、`CgDivider`，编辑器列表/单选卡/图集网格复用 `CgRelevanceListEditor`、`CgCardRadioGroup`、`CgImageCardGrid`。
 
 ### 5.3 命名规范（MUST）
 
-- 基础组件类名前缀统一 `cg-`（如 `.cg-btn`、`.cg-modal`）。
+- 基础组件类名前缀统一 `cg-`（如 `.cg-btn`、`.cg-modal`、`.cg-card`、`.cg-icon-btn`）。
 - 页面块级样式按页面语义命名（如 `.home-hero`、`.entry-detail`），避免通用歧义名。
 
 ### 5.4 可访问性（MUST）
 
-- 可交互元素必须使用语义标签（`button`、`a`、`input`）。
-- 对话框等复杂组件必须包含基本 ARIA（如 `role="dialog"`、`aria-modal="true"`）。
-- 链接按钮必须有可感知文本，禁用仅图标无可读描述的交互入口。
+- 可交互元素必须使用语义标签（`button`、`a`、`input`），纯图标动作统一使用 `CgIconButton`（强制提供 `AriaLabel` 与 `type="button"`）。
+- 对话框与移动端抽屉优先使用原生 `<dialog>` + `showModal()`，复杂组件必须包含基本 ARIA（如 `role="dialog"`、`aria-modal="true"`、`aria-pressed`、`aria-current`）。
+- 链接与按钮必须具备清晰 `:focus-visible` 焦点环与可感知文本，确保浅色、暗黑与高对比（`forced-colors`）模式下均可用。
 
 ### 5.5 图标生成与使用规范（MUST）
 
@@ -202,22 +218,22 @@
 - 当新增、删除或重命名任何 `mdi*` 图标引用后，必须在仓库根目录执行 `python mdi_extract.py` 重新生成映射文件。
 - `mdi_extract.py` 会扫描 `MainSite.Shared` 与 `MainSite` 中的 `.razor` / `.cs` 文件并按实际使用生成最小映射；若报 `non-icon or unresolved names`，必须修正对应名称后再提交。
 - 组件样式中若需从父组件调整 `CgMdiIcon` 尺寸/颜色，需遵循 CSS 隔离规则，使用 `::deep .cg-mdi-icon` 进行穿透，避免样式失效。
+- 图标风格统一优先采用 `@mdi/js` **Outline（线性描边）** 家族以保持全局笔画粗细一致；实心（Filled）图标仅用于激活/已收藏/星级实心等二元状态切换。
+- 具有实质业务语义的按钮（创建、保存、提交、导出、刷新、分享、筛选、删除等）应通过 `CgButton` 的 `Icon` / `TrailingIcon` 配置准确语义图标；模态框内的次要“取消”/“关闭”按钮保持纯文字 `Variant="ghost"` 以避免视觉噪声。
 - 图标默认应标记 `aria-hidden="true"`；若图标承担语义信息，必须提供等价可读文本（可见文本或 `aria-label`）。
 
 ### 5.6 响应式设计规范（MUST）
 
-- 允许使用 `min-width` 和 `max-width` 两种断点方向，但必须统一使用以下断点阈值：
-- 统一断点约定（定义在 `design-tokens.css` 注释中）：
+- 推荐 mobile-first（`min-width`），允许在局部场景使用 `max-width`，全站 `@media` 仅允许使用以下 4 档断点阈值（对应 `max-width` 取减 1px，即 `639px` / `767px` / `1023px` / `1439px`；编辑器壳层为兼容既有浏览器契约测试保留 `1024px` 边界）：
   - `sm`：`640px`（大手机/手机横屏）
   - `md`：`768px`（平板竖屏）
   - `lg`：`1024px`（平板横屏/小笔记本）
   - `xl`：`1440px`（桌面）
-- **禁止使用 C# 条件渲染区分设备类型**（如旧站 `MiniModeContainer`），必须使用 CSS `@media` 查询实现响应式适配。
-- 页面级、组件级均需验证 **360px 最小宽度** 下的基本可用性。
-- 可交互元素最小触控区域 **44×44px**（遵循 WCAG 2.5.5）。
-- 布局网格、卡片列表等必须提供至少一个移动端断点的列数适配。
+- 浏览器基线目标为 Chrome/Edge ≥ 114、Firefox ≥ 125、Safari/iOS Safari ≥ 17.0（最低兼容 Chrome 111 / Firefox 121 / Safari 16.4），可直接采用 `@layer`、`@container`、`color-mix(in oklab, ...)`、`:has()`、`<dialog>`、`dvh`/`svh`、`inert` 与 `color-scheme`。
+- **禁止使用 C# 条件渲染区分设备类型**（如旧站 `MiniModeContainer`），必须使用 CSS `@media` / `@container` 查询实现响应式适配；自适应网格统一采用 `minmax(min(100%, <min>), 1fr)` 防止 360px 窄屏溢出。
+- 页面级、组件级均需验证 **360px 最小宽度** 下的基本可用性；可交互元素在粗指针（`@media (pointer: coarse)`）或移动端满足触控尺寸要求。
 - 间距使用 `--cg-page-gutter`、`--cg-section-gap` 等响应式 Token，禁止在页面/组件中硬编码与断点相关的重复 padding 值。
-- `MainLayout` 中 Footer 在移动端（`< 768px`）隐藏，底部导航栏（`CgBottomNav`）在所有主 tab 页面（HomePage、SearchPage、SquarePage、ShareGamesPage、SpaceIndexPage）的移动端显示。
+- `MainLayout` 在移动端（`< 768px`）保留精简版 Footer（底部自动预留 `--cg-bottom-nav-height`），底部导航栏（`CgBottomNav`）在主 Tab 页面移动端展示。
 - 新增页面 PR 必须附带移动端视窗截图（至少 375px 宽度）。
 
 ---
@@ -232,7 +248,7 @@
   - `Program.cs`、`appsettings.json`、`wwwroot/`
 - `MainSite.Shared` 当前结构：
   - `Pages/{Domain}/`：`Admin`、`Article`、`Commodities`、`Entry`、`Examine`、`Expo`、`FavoriteFolder`、`Home`、`Lottery`、`Message`、`Perfections`、`Periphery`、`Space`、`Table`、`Tag`、`UserCenter`、`Video`。
-  - `Components/DesignSystem/`：47 个基础组件及 `CgMdiIconMap.g.cs` 等辅助文件。
+  - `Components/DesignSystem/`：68 个基础组件及 `CgMdiIconMap.g.cs` 等辅助文件。
   - `Components/Features/{Domain}/`：按领域和 `Detail/`、`Editor/` 等子场景分组。
   - `Components/Layout/`：`UserMenu`、`CreateMenu`、`ThemeToggle`、`UserSessionTracker` 等。
   - `Layout/`：`MainLayout`、`AdminLayout`。

@@ -3,14 +3,7 @@
     border-radius: var(--cg-radius-lg);
     background-color: var(--cg-color-surface);
     overflow: hidden;
-    box-shadow: var(--cg-shadow-sm);
-    border: 1px solid var(--cg-color-border);
-}
-
-@media (min-width: 640px) {
-    .cg-space-hero {
-        border: none;
-    }
+    border: 1px solid var(--cg-color-border-subtle);
 }
 
 .cg-space-hero-bg {
@@ -71,9 +64,10 @@
 }
 
 .cg-space-hero-info {
-    width: 100%;    display: flex;
+    width: 100%;
+    display: flex;
     flex-direction: column;
-    gap: .5rem;
+    gap: 0.5rem;
 }
 
 .cg-space-hero-signature {
@@ -82,4 +76,10 @@
     text-align: center;
     line-height: 1.5;
     word-break: break-word;
+}
+
+.cg-space-hero-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--cg-spacing-2);
 }

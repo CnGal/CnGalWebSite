@@ -1,7 +1,7 @@
 @using CnGalWebSite.SDK.MainSite.Models
 @using CnGalWebSite.DataModel.Model
 
-<div class="space-game-record-tag">
+<span class="space-game-record-tag">
     @if (Model.IsInSteam)
     {
         <span class="space-game-record-tag__chip space-game-record-tag__chip--steam">
@@ -51,7 +51,7 @@
             </span>
             break;
     }
-</div>
+</span>
 
 @code {
     [Parameter]

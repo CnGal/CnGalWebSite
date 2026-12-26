@@ -1,15 +1,14 @@
-@* PerfectionEntryCard — 词条完善度卡片（纯展示组件）
-   可点击跳转至词条详情页，显示圆形评分、词条名、缺陷数与编辑数 *@
+﻿@* PerfectionEntryCard — 词条完善度卡片（语义 Token 配色） *@
+@using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel.Perfections
-@using CnGalWebSite.SDK.MainSite.Infrastructure
 
 @if (Model is not null)
 {
-    var color = SdkToolHelper.GetEntryPerfectionLevelColor(Model.Level);
+    var tone = GetLevelTone(Model.Level);
     var gradeText = Model.Grade.ToString("0.0");
 
     <a class="perfection-entry-card" href="@($"/entries/index/{Model.EntryId}")">
-        <div class="perfection-entry-card__grade" style="border-color: @color; color: @color;">
+        <div class="perfection-entry-card__grade perfection-entry-card__grade--@tone">
             <span class="perfection-entry-card__grade-value">@gradeText</span>
         </div>
         <div class="perfection-entry-card__info">
@@ -41,9 +40,13 @@ else
 }
 
 @code {
-    /// <summary>
-    /// 词条完善度提示视图模型，为 null 时显示占位内容
-    /// </summary>
     [Parameter]
     public PerfectionInforTipViewModel? Model { get; set; }
+
+    private static string GetLevelTone(PerfectionLevel level) => level switch
+    {
+        PerfectionLevel.ToBeImproved => "error",
+        PerfectionLevel.Good => "primary",
+        _ => "success"
+    };
 }

@@ -1,18 +1,15 @@
-@inject ICurrentUserAccessor CurrentUser
+﻿@inject ICurrentUserAccessor CurrentUser
 
 @if (_link == "#game-record")
 {
     @if (IconOnly)
     {
-        <button type="button" class="record-object__icon-action" title="重新编辑" aria-label="重新编辑" @onclick="OpenGameAsync">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-        </button>
+        <CgIconButton Icon="mdiFileEditOutline" Variant="primary" Class="record-object__icon-action" AriaLabel="重新编辑" Title="重新编辑" OnClick="OpenGameAsync" />
     }
     else
     {
-        <CgButton Variant="primary" Size="sm" OnClick="OpenGameAsync">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-            <span>重新编辑</span>
+        <CgButton Variant="primary" Size="sm" Icon="mdiFileEditOutline" OnClick="OpenGameAsync">
+            重新编辑
         </CgButton>
     }
     <SpaceGameRecordEditModal @ref="_modal" UserId="@Author" />
@@ -21,15 +18,12 @@ else if (_link != null)
 {
     @if (IconOnly)
     {
-        <a class="record-object__icon-action" href="@_link" title="重新编辑" aria-label="重新编辑">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-        </a>
+        <CgIconButton Icon="mdiFileEditOutline" Variant="primary" Class="record-object__icon-action" Href="@_link" AriaLabel="重新编辑" Title="重新编辑" />
     }
     else
     {
-        <CgButton Variant="primary" Size="sm" Href="@_link">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-            <span>重新编辑</span>
+        <CgButton Variant="primary" Size="sm" Icon="mdiFileEditOutline" Href="@_link">
+            重新编辑
         </CgButton>
     }
 }

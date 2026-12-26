@@ -23,14 +23,14 @@
             @if (Item.EvaluationCount > 0)
             {
                 <span class="discount-card__meta-item">
-                    <CgMdiIcon Name="mdiThumbUp" aria-hidden="true" />
+                    <CgMdiIcon Name="mdiThumbUpOutline" aria-hidden="true" />
                     @($"{Item.RecommendationRate:0}%（{Item.EvaluationCount}条评测）")
                 </span>
             }
             @if (Item.PublishTime.HasValue)
             {
                 <span class="discount-card__meta-item">
-                    <CgMdiIcon Name="mdiCalendar" aria-hidden="true" />
+                    <CgMdiIcon Name="mdiCalendarOutline" aria-hidden="true" />
                     @Item.PublishTime.Value.ToString("yyyy年M月d日")
                 </span>
             }
@@ -44,7 +44,7 @@
             @if (Item.PlayTime > 0)
             {
                 <span class="discount-card__meta-item">
-                    <CgMdiIcon Name="mdiControllerClassicOutline" aria-hidden="true" />
+                    <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
                     @($"平均游玩 {Item.PlayTime / 60.0:0.0} 小时")
                 </span>
             }

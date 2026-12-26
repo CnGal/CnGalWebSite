@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryCatalogCard — mobile-first
    ═══════════════════════════════════════════════ */
 
@@ -15,20 +15,25 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.6rem;
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 40%, transparent);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
     box-shadow: var(--cg-shadow-sm);
     text-decoration: none;
     color: var(--cg-color-text);
-    transition: all var(--cg-transition-normal);
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
     min-height: 44px;
 }
 
 .catalog-card:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 50%, transparent);
-    box-shadow: var(--cg-shadow-card-hover, 0 8px 25px -5px rgba(0, 0, 0, 0.1));
+    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
+    box-shadow: var(--cg-shadow-card-hover);
     transform: translateY(-2px);
+}
+
+.catalog-card:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 /* ── Cover (left side) ── */
@@ -38,7 +43,7 @@
     aspect-ratio: 460 / 215;
     border-radius: var(--cg-radius-md);
     overflow: hidden;
-    background-color: var(--cg-color-bg);
+    background-color: var(--cg-color-surface-subtle);
 }
 
 .catalog-card-img {
@@ -50,7 +55,7 @@
 }
 
 .catalog-card:hover .catalog-card-img {
-    transform: scale(1.06) translateZ(0);
+    transform: scale(1.03);
 }
 
 /* ── Body (right side) ── */
@@ -77,13 +82,14 @@
 }
 
 .catalog-card-desc {
-    font-size: 0.65rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 /* ── Tablet (≥ 768px) ── */
@@ -109,9 +115,16 @@
         font-size: var(--cg-font-size-sm);
         line-height: 1.4;
     }
+}
 
-    .catalog-card-desc {
-        font-size: var(--cg-font-size-xs);
-        line-height: 1.45;
+@media (prefers-reduced-motion: reduce) {
+    .catalog-card,
+    .catalog-card-img {
+        transition: border-color var(--cg-transition-fast);
+    }
+
+    .catalog-card:hover,
+    .catalog-card:hover .catalog-card-img {
+        transform: none;
     }
 }

@@ -1,4 +1,4 @@
-.cg-line-chart {
+﻿.cg-line-chart {
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-4);
@@ -36,7 +36,7 @@
 }
 
 ::deep .cg-select.cg-line-chart__select .cg-select__trigger {
-    min-height: unset;
+    min-height: var(--cg-control-height-sm);
     padding: var(--cg-spacing-1) var(--cg-spacing-2);
     font-size: var(--cg-font-size-sm);
     border-radius: var(--cg-radius-sm);
@@ -46,16 +46,30 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-width: 2rem;
+    min-height: 2rem;
     background: transparent;
     color: var(--cg-color-text-muted);
     border: 1px solid transparent;
     border-radius: var(--cg-radius-sm);
     padding: var(--cg-spacing-1);
     cursor: pointer;
-    transition: color var(--cg-transition-fast), background var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
 
 .cg-line-chart__action-btn:hover {
     color: var(--cg-color-text-primary);
     background: var(--cg-color-hover-overlay);
+}
+
+.cg-line-chart__action-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    .cg-line-chart__action-btn {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
 }

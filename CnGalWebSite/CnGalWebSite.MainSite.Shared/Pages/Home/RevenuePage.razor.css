@@ -1,5 +1,5 @@
 ﻿.revenue-page {
-    max-width: 1200px;
+    max-width: var(--cg-container-standard);
     margin: 0 auto;
     padding: 0;
     display: flex;
@@ -11,8 +11,7 @@
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     padding: var(--cg-spacing-4);
-    border: 1px solid var(--cg-color-border);
-    box-shadow: var(--cg-shadow-sm);
+    border: 1px solid var(--cg-color-border-subtle);
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -30,10 +29,41 @@
 
 .revenue-page__info {
     width: 100%;
-    background: var(--cg-color-bg);
+    background: var(--cg-surface-container-low);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-md);
     padding: var(--cg-spacing-3);
     text-align: left;
+}
+
+.revenue-page__info-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    cursor: pointer;
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
+    color: var(--cg-color-text-muted);
+    list-style: none;
+    user-select: none;
+}
+
+.revenue-page__info-summary::-webkit-details-marker {
+    display: none;
+}
+
+.revenue-page__info-summary:hover {
+    color: var(--cg-color-primary);
+}
+
+.revenue-page__info-summary ::deep .cg-mdi-icon {
+    width: 1rem;
+    height: 1rem;
+    color: var(--cg-color-primary);
+}
+
+.revenue-page__info[open] .revenue-page__info-summary {
+    margin-bottom: var(--cg-spacing-3);
 }
 
 .revenue-page__info-list {
@@ -64,14 +94,13 @@
 }
 
 .revenue-page__info-list s {
-    opacity: 0.6;
+    opacity: 0.65;
 }
 
 .revenue-page__info-sub {
     display: block;
     padding-left: 0;
-    color: var(--cg-color-text-muted);
-    opacity: 0.7;
+    color: var(--cg-color-text-subtle);
     font-size: var(--cg-font-size-xs);
 }
 
@@ -98,7 +127,7 @@
 }
 
 .revenue-page__controls ::deep .cg-select__trigger {
-    min-height: 44px;
+    min-height: var(--cg-control-height-lg);
     border-radius: var(--cg-radius-lg);
 }
 
@@ -107,9 +136,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     border-radius: var(--cg-radius-lg);
-    overflow: hidden;
-    border: 1px solid var(--cg-color-border);
-    background: var(--cg-color-bg);
+    padding: 2px;
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface-subtle);
 }
 
 .revenue-page__toggle {
@@ -117,7 +146,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-1);
-    min-height: 44px;
+    min-height: var(--cg-control-height);
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     border: none;
     background: transparent;
@@ -125,7 +154,7 @@
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-medium);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
     font-family: var(--cg-font-family);
     border-radius: var(--cg-radius-md);
     white-space: nowrap;
@@ -136,13 +165,18 @@
     color: var(--cg-color-text);
 }
 
+.revenue-page__toggle:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: -2px;
+}
+
 .revenue-page__toggle--active {
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
 }
 
 .revenue-page__toggle--active:hover {
-    background: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
 }
 
@@ -154,59 +188,13 @@
 .revenue-page__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--cg-spacing-2);
+    gap: var(--cg-spacing-3);
 }
 
 .revenue-page__loading {
     display: flex;
     justify-content: center;
     padding: var(--cg-spacing-8) 0;
-}
-
-.revenue-page__error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-8) var(--cg-spacing-4);
-    text-align: center;
-    background: var(--cg-color-surface);
-    border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-border);
-    box-shadow: var(--cg-shadow-sm);
-}
-
-::deep .revenue-page__error .cg-mdi-icon {
-    width: 40px;
-    height: 40px;
-    color: var(--cg-color-error);
-}
-
-.revenue-page__error p {
-    margin: 0;
-    font-size: var(--cg-font-size-md);
-    color: var(--cg-color-text-muted);
-}
-
-.revenue-page__error-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: var(--cg-spacing-2) var(--cg-spacing-5);
-    background: var(--cg-color-primary);
-    color: var(--cg-color-on-primary);
-    border-radius: var(--cg-radius-full);
-    text-decoration: none;
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-medium);
-    transition: all var(--cg-transition-fast);
-}
-
-.revenue-page__error-link:hover {
-    background: var(--cg-color-primary-hover);
-    color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-shadow-md);
 }
 
 .revenue-page__empty {
@@ -221,11 +209,11 @@
     border: 1px dashed var(--cg-color-border);
 }
 
-::deep .revenue-page__empty .cg-mdi-icon {
-    width: 40px;
-    height: 40px;
+.revenue-page__empty ::deep > .cg-mdi-icon {
+    width: 44px;
+    height: 44px;
     color: var(--cg-color-text-muted);
-    opacity: 0.5;
+    opacity: 0.55;
 }
 
 .revenue-page__empty p {
@@ -260,7 +248,7 @@
 
 @media (min-width: 768px) {
     .revenue-page {
-        padding: var(--cg-spacing-6) 0;
+        padding: var(--cg-spacing-4) 0;
         gap: var(--cg-spacing-6);
     }
 
@@ -295,7 +283,7 @@
     }
 
     .revenue-page__grid {
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
         gap: var(--cg-spacing-5);
     }
 
@@ -303,18 +291,7 @@
         padding: var(--cg-spacing-10) 0;
     }
 
-    .revenue-page__error,
     .revenue-page__empty {
         padding: var(--cg-spacing-10) var(--cg-spacing-4);
-    }
-
-    ::deep .revenue-page__error .cg-mdi-icon,
-    ::deep .revenue-page__empty .cg-mdi-icon {
-        width: 48px;
-        height: 48px;
-    }
-
-    .revenue-page__error-link:hover {
-        transform: translateY(-1px);
     }
 }

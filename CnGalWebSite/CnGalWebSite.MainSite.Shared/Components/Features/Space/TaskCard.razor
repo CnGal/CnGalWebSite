@@ -14,15 +14,14 @@
         @if (IsFinished)
         {
             <span class="task-card__done-badge">
-                <CgMdiIcon Name="mdiCheckCircle" aria-hidden="true" />
+                <CgMdiIcon Name="mdiCheckCircleOutline" aria-hidden="true" />
                 <span>已完成</span>
             </span>
         }
         else
         {
-            <CgButton Variant="primary" OnClick="OnClick">
-                <CgMdiIcon Name="@ButtonIconName" aria-hidden="true" />
-                <span>@ButtonText</span>
+            <CgButton Variant="primary" Icon="@ButtonIconName" Async OnClick="OnClick">
+                @ButtonText
             </CgButton>
         }
     </div>

@@ -1,4 +1,4 @@
-.cg-edit-section {
+﻿.cg-edit-section {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -48,13 +48,15 @@
 }
 
 .cg-edit-section__badge--lock {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-    color: var(--cg-color-editor-warning-text);
+    background: var(--cg-color-warning-bg);
+    border: 1px solid var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
 }
 
 .cg-edit-section__badge--recovered {
-    background: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
-    color: var(--cg-color-error);
+    background: var(--cg-color-error-bg);
+    border: 1px solid var(--cg-color-error-border);
+    color: var(--cg-color-error-text);
 }
 
 .cg-edit-section__badge ::deep .cg-mdi-icon {

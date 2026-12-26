@@ -1,4 +1,4 @@
-import { createCanvasController } from '/_content/CnGalWebSite.MainSite.Shared/scripts/canvas-controller.js';
+﻿import { createCanvasController } from '/_content/CnGalWebSite.MainSite.Shared/scripts/canvas-controller.js';
 /**
  * CgPieChart — Canvas 2D 环形图渲染
  * Supports CSS variable color strings (e.g. "var(--cg-color-success)") via computed style resolution.
@@ -19,11 +19,13 @@ function render(canvas, slices, title, innerRadius) {
     ctx.clearRect(0, 0, W, H);
 
     const computedStyle = getComputedStyle(document.body);
+    const fontFamily = computedStyle.getPropertyValue('--cg-font-family').trim() || 'system-ui, sans-serif';
+    const surfaceColor = computedStyle.getPropertyValue('--cg-color-surface').trim() || '#ffffff';
     const textMuted = computedStyle.getPropertyValue('--cg-color-text-muted').trim() || '#64748b';
 
     if (!slices || slices.length === 0) {
         ctx.fillStyle = textMuted;
-        ctx.font = '13px Inter, sans-serif';
+        ctx.font = `13px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.fillText('暂无数据', W / 2, H / 2);
         return;
@@ -51,7 +53,7 @@ function render(canvas, slices, title, innerRadius) {
     const total = slices.reduce((sum, s) => sum + s.value, 0);
     if (total === 0) {
         ctx.fillStyle = textMuted;
-        ctx.font = '13px Inter, sans-serif';
+        ctx.font = `13px ${fontFamily}`;
         ctx.textAlign = 'center';
         ctx.fillText('暂无数据', W / 2, H / 2);
         return;
@@ -89,9 +91,9 @@ function render(canvas, slices, title, innerRadius) {
         ctx.fillStyle = color;
         ctx.fill();
 
-        // Hover-like highlight border
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-        ctx.lineWidth = 1.5;
+        // 使用当前主题卡片背景色作切片缝隙，避免暗黑模式出现刺眼白边
+        ctx.strokeStyle = surfaceColor;
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         // Percentage label (only if slice >= 5%)
@@ -101,11 +103,14 @@ function render(canvas, slices, title, innerRadius) {
             const labelR = innerR + (outerR - innerR) * 0.6;
             const lx = chartX + Math.cos(midAngle) * labelR;
             const ly = chartY + Math.sin(midAngle) * labelR;
-            ctx.fillStyle = 'rgba(255,255,255,0.9)';
-            ctx.font = `bold ${Math.max(11, Math.min(14, chartSize * 0.06))}px Inter, sans-serif`;
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 3;
+            ctx.font = `bold ${Math.max(11, Math.min(14, chartSize * 0.06))}px ${fontFamily}`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(Math.round(pct) + '%', lx, ly);
+            ctx.shadowBlur = 0;
         }
 
         startAngle = endAngle;
@@ -113,12 +118,12 @@ function render(canvas, slices, title, innerRadius) {
 
     // Center text (total)
     ctx.fillStyle = textColor;
-    ctx.font = `bold ${Math.max(14, Math.min(18, chartSize * 0.09))}px Inter, sans-serif`;
+    ctx.font = `bold ${Math.max(14, Math.min(18, chartSize * 0.09))}px ${fontFamily}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(total.toString(), chartX, chartY - 6);
     ctx.fillStyle = textMuted;
-    ctx.font = '11px Inter, sans-serif';
+    ctx.font = `11px ${fontFamily}`;
     ctx.fillText('总计', chartX, chartY + 14);
 
     // Legend
@@ -137,14 +142,14 @@ function render(canvas, slices, title, innerRadius) {
 
         // Name
         ctx.fillStyle = textColor;
-        ctx.font = '12px Inter, sans-serif';
+        ctx.font = `12px ${fontFamily}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(slice.name, legendX + 18, legendY);
 
         // Value + percentage
         ctx.fillStyle = textMuted;
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = `10px ${fontFamily}`;
         ctx.fillText(`${slice.value} (${pct}%)`, legendX + 18, legendY + 14);
 
         legendY += legendItemH + 4;

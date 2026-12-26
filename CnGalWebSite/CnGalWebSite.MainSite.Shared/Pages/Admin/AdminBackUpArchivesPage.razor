@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/listbackuparchives"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -35,7 +35,7 @@
         </CgDataTableColumn>
         <CgDataTableColumn TItem="BackUpArchiveOverviewModel" TSort="BackUpArchiveSortField" Title="目标" SortField="BackUpArchiveSortField.Type" Value="item => item.Type" Width="100px">
             <ChildContent Context="item">
-                <span class="admin-badge">@item.Type</span>
+                <span class="admin-badge @(item.Type == BackUpArchiveType.Article ? "admin-badge--article" : "admin-badge--entry")">@item.Type.GetDisplayName()</span>
             </ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="BackUpArchiveOverviewModel" TSort="BackUpArchiveSortField" Title="状态" SortField="BackUpArchiveSortField.IsLastFail" Value="item => item.IsLastFail" Width="80px">
@@ -50,12 +50,10 @@
                 }
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="BackUpArchiveOverviewModel" TSort="BackUpArchiveSortField" Title="操作" Sortable="false" Width="50px">
+        <CgDataTableColumn TItem="BackUpArchiveOverviewModel" TSort="BackUpArchiveSortField" Title="操作" Sortable="false" Width="72px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--run" title="执行备份" @onclick="() => RunBackUp(item)">
-                        <CgMdiIcon Name="mdiPlayCircleOutline" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiPlayCircleOutline" Variant="success" AriaLabel="执行备份" Title="立即执行备份" Async OnClick="() => RunBackUp(item)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>

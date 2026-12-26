@@ -1,4 +1,4 @@
-.toolbox-progress-panel {
+﻿.toolbox-progress-panel {
     display: grid;
     gap: var(--cg-spacing-2);
 }
@@ -21,8 +21,9 @@
 
 .toolbox-progress-panel__bar span {
     display: block;
+    width: var(--_progress-pct, 0%);
     height: 100%;
     border-radius: inherit;
-    background: var(--cg-color-primary);
+    background: var(--cg-color-primary-solid);
     transition: width var(--cg-transition-normal);
 }

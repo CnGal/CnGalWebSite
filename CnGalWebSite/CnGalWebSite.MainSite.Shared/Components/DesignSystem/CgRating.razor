@@ -1,4 +1,4 @@
-@* 星级评分组件（1-10 分） *@
+﻿@* 星级评分组件（支持 1-Max 分、未选线性/已选实心切换、点击当前分归零） *@
 
 <div class="cg-rating @(Disabled ? "cg-rating--disabled" : "")">
     @if (!string.IsNullOrEmpty(Label))
@@ -6,15 +6,18 @@
         <span class="cg-rating__label">@Label</span>
     }
     <div class="cg-rating__stars" role="group" aria-label="@Label 评分">
-        @for (var i = 1; i <= 10; i++)
+        @for (var i = 1; i <= Max; i++)
         {
             var starIndex = i;
             var isFilled = starIndex <= Value;
             <button type="button"
                     class="cg-rating__star @(isFilled ? "cg-rating__star--filled" : "")"
                     disabled="@Disabled"
-                    aria-label="@starIndex 分"
+                    aria-label="@(Clearable && Value == starIndex ? $"清除 {Label} 评分（当前 {starIndex} 分）" : $"{starIndex} 分")"
+                    aria-pressed="@(isFilled ? "true" : "false")"
+                    title="@(Clearable && Value == starIndex ? "再次点击可清空" : $"{starIndex} 分")"
                     @onclick="() => OnStarClick(starIndex)">
+                <CgMdiIcon Name="@(isFilled ? "mdiStar" : "mdiStarOutline")" Class="cg-rating__star-icon" aria-hidden="true" />
             </button>
         }
     </div>
@@ -35,12 +38,18 @@
     public string Label { get; set; } = string.Empty;
 
     [Parameter]
+    public int Max { get; set; } = 10;
+
+    [Parameter]
+    public bool Clearable { get; set; } = true;
+
+    [Parameter]
     public bool Disabled { get; set; }
 
     private async Task OnStarClick(int index)
     {
         if (Disabled) return;
-        Value = index;
+        Value = Clearable && Value == index ? 0 : index;
         await ValueChanged.InvokeAsync(Value);
     }
 }

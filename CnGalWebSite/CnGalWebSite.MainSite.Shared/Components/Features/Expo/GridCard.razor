@@ -1,4 +1,4 @@
-@implements IAsyncDisposable
+﻿@implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject IExpoQueryService ExpoQueryService
 @inject IExpoCommandService ExpoCommandService
@@ -9,7 +9,7 @@
 <cg-owned class="lottery-grid-card" @ref="_root">
     <div class="head-card">
         <div class="count-card">
-            <CgMdiIcon Name="mdiGift" />
+            <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
             <div>
                 ×@Model.TotalPoints
             </div>
@@ -26,22 +26,25 @@
                 <GridPrizeCard Items="_items" Skip="3" Take="1" ActiveIndex="_activeIndex" />
             </div>
 
-            <div class="action-card @(HasAvailablePrizes ? "" : "disabled")" @onclick="OnClickStartAsync">
-                <div>
+            <button type="button"
+                    class="action-card @(HasAvailablePrizes ? "" : "disabled")"
+                    disabled="@(!HasAvailablePrizes || _isAnimating)"
+                    @onclick="OnClickStartAsync">
+                <span class="action-card__inner">
                     @if (HasAvailablePrizes)
                     {
-                        <div class="go-card">GO</div>
-                        <div class="text-card">参加抽奖</div>
-                        <div class="points-text-card">（消耗100点）</div>
+                        <span class="go-card">GO</span>
+                        <span class="text-card">参加抽奖</span>
+                        <span class="points-text-card">（消耗100点）</span>
                     }
                     else
                     {
-                        <div class="go-card">×</div>
-                        <div class="text-card">暂无奖品</div>
-                        <div class="points-text-card">（即将补充）</div>
+                        <span class="go-card">×</span>
+                        <span class="text-card">暂无奖品</span>
+                        <span class="points-text-card">（即将补充）</span>
                     }
-                </div>
-            </div>
+                </span>
+            </button>
             <div class="grid-col-card">
                 <GridPrizeCard Items="_items" Skip="4" Take="1" ActiveIndex="_activeIndex" />
             </div>
@@ -52,12 +55,12 @@
     </div>
 </cg-owned>
 <div class="lottery-action-card">
-    <div class="button-card" @onclick="OpenRules">
-        抽奖规则
-    </div>
-    <div class="button-card" @onclick="OpenPrizesAsync">
+    <CgButton Variant="soft" Size="lg" Pill="true" Icon="mdiTrophyOutline" OnClick="OpenPrizesAsync">
         我的奖品
-    </div>
+    </CgButton>
+    <CgButton Variant="outline" Size="lg" Pill="true" Icon="mdiFileDocumentOutline" OnClick="OpenRules">
+        抽奖规则
+    </CgButton>
 </div>
 
 <RulesDialog @ref="_rulesDialog" />

@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @page "/admin/liststoreinfo"
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
@@ -29,10 +29,7 @@
                  DefaultSortDesc="true"
                  @ref="_table">
         <ToolbarContent>
-            <CgButton Variant="outline" OnClick="OnCreateAsync">
-                <CgMdiIcon Name="mdiPlus" />
-                添加商店信息
-            </CgButton>
+            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加商店信息</CgButton>
         </ToolbarContent>
         <ChildContent>
             <CgDataTableColumn TItem="StoreInfoOverviewModel" TSort="StoreInfoSortField" Title="ID" SortField="StoreInfoSortField.Id" Value="item => item.Id" Width="80px" />
@@ -78,13 +75,10 @@
             <CgDataTableColumn TItem="StoreInfoOverviewModel" TSort="StoreInfoSortField" Title="操作" Sortable="false" Width="100px">
                 <ChildContent Context="item">
                     <div class="admin-actions">
-                        <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                        <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(item)" />
                         @if (item.EntryId.HasValue && item.EntryId > 0)
                         {
-                            <button class="admin-action-btn admin-action-btn--show" title="查看词条"
-                                    @onclick="@(() => NavigationManager.NavigateTo($"/entries/index/{item.EntryId}"))">
-                                <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                            </button>
+                            <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/entries/index/{item.EntryId}")" AriaLabel="查看词条" Title="查看词条" />
                         }
                     </div>
                 </ChildContent>
@@ -153,8 +147,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showEditModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showEditModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>

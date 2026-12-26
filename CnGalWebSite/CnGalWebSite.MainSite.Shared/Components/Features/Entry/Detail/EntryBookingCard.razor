@@ -3,7 +3,7 @@
 @if (Booking is not null && Booking.Goals.Count > 0)
 {
     <section class="entry-card">
-        <h2><CgMdiIcon Name="mdiGiftOutline" />预约</h2>
+        <h2><CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />预约</h2>
         <p class="entry-booking-count">当前预约：@Booking.BookingCount</p>
         @if (ShowGoals)
         {

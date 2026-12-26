@@ -1,6 +1,77 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    SpaceGameRecordList.razor.css — Mobile-first
    ══════════════════════════════════════════════════════════ */
+
+.space-game-record-list__toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-3);
+    margin-bottom: var(--cg-spacing-4);
+}
+
+@media (min-width: 768px) {
+    .space-game-record-list__toolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.space-game-record-list__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+}
+
+.space-game-record-list__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 34px;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--cg-radius-full);
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-surface-container-low);
+    color: var(--cg-color-text-secondary);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    font-family: var(--cg-font-family);
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+}
+
+.space-game-record-list__chip:hover {
+    border-color: var(--cg-color-primary-border);
+    color: var(--cg-color-primary);
+}
+
+.space-game-record-list__chip.is-active {
+    background: var(--cg-color-primary-container);
+    border-color: var(--cg-color-primary-border);
+    color: var(--cg-color-on-primary-container);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+.space-game-record-list__chip ::deep .cg-mdi-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.space-game-record-list__chip-count {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+}
+
+.space-game-record-list__search {
+    width: 100%;
+}
+
+@media (min-width: 768px) {
+    .space-game-record-list__search {
+        width: 220px;
+        flex-shrink: 0;
+    }
+}
 
 .space-game-record-list__grid {
     display: grid;
@@ -36,7 +107,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 2rem 1rem;
+    padding: var(--cg-spacing-8);
+    background: var(--cg-color-surface);
+    border: 1px dashed var(--cg-color-border);
+    border-radius: var(--cg-radius-lg);
 }
 
 @media (min-width: 768px) {
@@ -45,7 +119,7 @@
     }
 }
 
-.space-game-record-list__empty ::deep .cg-mdi-icon {
+.space-game-record-list__empty ::deep > .cg-mdi-icon {
     width: 36px;
     height: 36px;
     fill: var(--cg-color-text-muted);
@@ -54,7 +128,7 @@
 }
 
 @media (min-width: 768px) {
-    .space-game-record-list__empty ::deep .cg-mdi-icon {
+    .space-game-record-list__empty ::deep > .cg-mdi-icon {
         width: 48px;
         height: 48px;
         margin-bottom: 0.75rem;

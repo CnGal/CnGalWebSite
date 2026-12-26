@@ -1,8 +1,19 @@
 ﻿.slotMachine-box {
-    min-height: calc(100% - 341px);
-    width: 848px;
+    --_slot-scale: 1;
+    width: 100%;
+    max-width: 848px;
     margin: 0 auto;
-    padding-top: 40px;
+    padding-top: var(--cg-spacing-6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.slotMachine-viewport {
+    position: relative;
+    width: calc(848px * var(--_slot-scale));
+    height: calc(313px * var(--_slot-scale));
+    overflow: hidden;
 }
 
 .slotMachine {
@@ -10,20 +21,24 @@
     width: 692px;
     height: 313px;
     position: relative;
-    margin-top: 50px;
-}
-
-@media (min-height: 1000px) {
-    .slotMachine {
-        margin-top: 100px;
-    }
+    transform-origin: top left;
+    transform: scale(var(--_slot-scale));
 }
 
 .slotMachine-btn {
     position: absolute;
     right: -156px;
     top: calc(50% - 66px);
-    cursor:pointer;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: var(--cg-radius-md);
+}
+
+.slotMachine-btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .slot {
@@ -31,36 +46,26 @@
     height: 163px;
     overflow: hidden;
     position: absolute;
-    background-color: rgba(250,249,250,1);
+    background-color: #faf9fa;
+    color: #0f172a;
     top: 103px;
     border: 1px solid var(--cg-color-primary);
 }
 
-    .slot li {
-        display: block;
-        width: 106px;
-        height: 163px;
-        font-size: 72px;
-        text-align: center;
-        line-height: 163px;
-        color: #0f172a;
-    }
-
-.slot1 {
-    left: 185px;
+.slot li {
+    display: block;
+    width: 106px;
+    height: 163px;
+    font-size: 72px;
+    text-align: center;
+    line-height: 163px;
+    color: inherit;
 }
 
-.slot2 {
-    left: 305px;
-}
-
-.slot3 {
-    left: 425px;
-}
-
-.slot4 {
-    left: 545px;
-}
+.slot1 { left: 185px; }
+.slot2 { left: 305px; }
+.slot3 { left: 425px; }
+.slot4 { left: 545px; }
 
 .slotAnimation {
     animation: slotSlice 1s linear 0s 1 forwards;
@@ -68,28 +73,46 @@
 
 @keyframes slotSlice {
     0% {
-        transform: translateY(0px)
+        transform: translateY(0px);
     }
-
     100% {
-        transform: translateY(-4890px)
+        transform: translateY(-4890px);
     }
 }
 
 div.prizeTips {
     padding: 1em 0 0;
     text-align: center;
-    font-size: 18px;
+    font-size: var(--cg-font-size-lg);
 }
 
-    div.prizeTips > span {
-        font-weight: bold;
-        color: var(--cg-color-primary);
-        padding: 0 0.5em;
-    }
+div.prizeTips > span {
+    font-weight: var(--cg-font-weight-bold);
+    color: var(--cg-color-primary);
+    padding: 0 0.5em;
+}
 
 .slotMachine-box ul {
     padding: 0;
     margin: 0;
     list-style: none;
+}
+
+@media (max-width: 1023px) {
+    .slotMachine-box {
+        --_slot-scale: 0.72;
+    }
+}
+
+@media (max-width: 767px) {
+    .slotMachine-box {
+        --_slot-scale: 0.56;
+    }
+}
+
+@media (max-width: 639px) {
+    .slotMachine-box {
+        --_slot-scale: 0.38;
+        padding-top: var(--cg-spacing-2);
+    }
 }

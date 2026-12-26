@@ -1,21 +1,20 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    SquarePage.razor.css — Mobile-first 广场页面
    ══════════════════════════════════════════════════════════ */
 
 .square-page {
-    max-width: 1280px;
+    max-width: var(--cg-container-wide);
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-    padding-bottom: calc(var(--cg-bottom-nav-height, 0px));
-    animation: square-fade-in 0.35s ease-out;
+    animation: square-fade-in var(--cg-duration-slow) var(--cg-ease-out);
 }
 
 @media (min-width: 768px) {
     .square-page {
         gap: 2rem;
-        padding: 2rem 1.5rem 4rem;
+        padding: var(--cg-spacing-4) 0;
     }
 }
 
@@ -34,8 +33,6 @@
     margin: 0;
 }
 
-/* ── Header ── */
-
 .square-page__header {
     display: flex;
     flex-direction: column;
@@ -45,7 +42,7 @@
 @media (min-width: 768px) {
     .square-page__header {
         padding-bottom: 1.5rem;
-        border-bottom: 1px solid var(--cg-color-border);
+        border-bottom: 1px solid var(--cg-color-border-subtle);
         gap: 0.5rem;
     }
 }
@@ -63,7 +60,7 @@
 
 @media (min-width: 768px) {
     .square-page__title {
-        font-size: 1.75rem;
+        font-size: var(--cg-font-size-2xl);
         gap: 0.75rem;
     }
 }
@@ -76,14 +73,14 @@
 
 @media (min-width: 768px) {
     .square-page__title ::deep .cg-mdi-icon {
-        width: 32px;
-        height: 32px;
+        width: 30px;
+        height: 30px;
     }
 }
 
 .square-page__desc {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);
     line-height: 1.5;
 }
@@ -94,14 +91,10 @@
     }
 }
 
-/* ── Section spacing ── */
-
 .square-section {
     display: flex;
     flex-direction: column;
 }
-
-/* ── Tag grid ── */
 
 .square-tag-grid {
     display: grid;
@@ -140,12 +133,10 @@
     }
 }
 
-/* ── Lottery grid ── */
-
 .square-lottery-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.625rem;
     list-style: none;
     padding: 0;
     margin: 0;
@@ -164,12 +155,10 @@
     }
 }
 
-/* ── Vote grid ── */
-
 .square-vote-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    gap: 0.625rem;
     list-style: none;
     padding: 0;
     margin: 0;
@@ -188,22 +177,20 @@
     }
 }
 
-/* ── More link ── */
-
 .square-section-more-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: var(--cg-font-weight-bold);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-text-muted);
     text-decoration: none;
-    min-height: 44px; /* Touch target size for mobile */
+    min-height: 44px;
     min-width: 44px;
     padding: 0 0.5rem;
     border-radius: var(--cg-radius-md);
-    transition: all var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast), gap var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
 
 @media (min-width: 768px) {
@@ -219,7 +206,7 @@
     color: var(--cg-color-primary);
     gap: 0.5rem;
     text-decoration: none;
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: var(--cg-color-primary-subtle);
 }
 
 @media (min-width: 768px) {
@@ -228,14 +215,18 @@
     }
 }
 
+.square-section-more-link:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
+}
+
 .square-section-more-link ::deep .cg-mdi-icon {
     width: 1rem;
     height: 1rem;
 }
 
-@media (min-width: 768px) {
-    .square-section-more-link ::deep .cg-mdi-icon {
-        width: 1.125rem;
-        height: 1.125rem;
+@media (prefers-reduced-motion: reduce) {
+    .square-page {
+        animation: none;
     }
 }

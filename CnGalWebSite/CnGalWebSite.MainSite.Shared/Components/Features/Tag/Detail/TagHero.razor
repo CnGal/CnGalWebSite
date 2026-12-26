@@ -32,11 +32,11 @@
                     <div class="tag-hero-actions">
                         <AuthorizeView>
                             <Authorized>
-                                <CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail.EntryFavoriteButton ObjectId="TagId" ObjectType="CnGalWebSite.DataModel.Model.FavoriteObjectType.Tag" />
                                 <a class="tag-edit-btn" href="/tags/edit/@TagId">
                                     <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                                     <span>编辑标签</span>
                                 </a>
+                                <CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail.EntryFavoriteButton ObjectId="TagId" ObjectType="CnGalWebSite.DataModel.Model.FavoriteObjectType.Tag" />
                             </Authorized>
                             <NotAuthorized>
                                 <a class="tag-edit-btn tag-edit-btn--login" href="@AuthRequestService.BuildLoginUrl($"/tags/edit/{TagId}")">
@@ -45,6 +45,7 @@
                                 </a>
                             </NotAuthorized>
                         </AuthorizeView>
+                        <CgShareButton Variant="outline" Size="sm" />
                         <AuthorizeView Roles="Admin">
                             <CgHideToggleButton IsHidden="IsHidden" Id="TagId" Type="Tag" />
                         </AuthorizeView>

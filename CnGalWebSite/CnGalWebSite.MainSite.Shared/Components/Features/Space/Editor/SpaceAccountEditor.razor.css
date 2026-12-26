@@ -1,4 +1,4 @@
-/* ── 账户安全卡片网格 ── */
+﻿/* ── 账户安全卡片网格 ── */
 .space-account-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -79,23 +79,23 @@
 .space-account-card__badge {
     display: inline-flex;
     align-items: center;
-    padding: var(--cg-spacing-1) var(--cg-spacing-2);
+    padding: 2px var(--cg-spacing-2);
     border-radius: var(--cg-radius-sm);
-    font-size: 0.625rem;
+    font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     margin-top: var(--cg-spacing-2);
 }
 
 .space-account-card__badge--pending {
-    background: color-mix(in oklab, var(--cg-color-warning) 10%, var(--cg-color-surface));
-    color: var(--cg-color-warning);
-    border: 1px solid color-mix(in oklab, var(--cg-color-warning) 25%, transparent);
+    background: var(--cg-color-warning-bg);
+    color: var(--cg-color-warning-text);
+    border: 1px solid var(--cg-color-warning-border);
 }
 
 .space-account-card__badge--verified {
-    background: color-mix(in oklab, var(--cg-color-success) 10%, var(--cg-color-surface));
-    color: var(--cg-color-success);
-    border: 1px solid color-mix(in oklab, var(--cg-color-success) 25%, transparent);
+    background: var(--cg-color-success-bg);
+    color: var(--cg-color-success-text);
+    border: 1px solid var(--cg-color-success-border);
 }
 
 /* ── 操作区 ── */
@@ -108,20 +108,27 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cg-spacing-1);
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    border-radius: var(--cg-radius-md);
+    min-height: var(--cg-control-height-sm);
+    padding: 0.3rem 0.9rem;
+    border-radius: var(--cg-radius-full);
     font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     color: var(--cg-color-primary);
     text-decoration: none;
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
-    transition: all var(--cg-transition-fast);
+    background: var(--cg-color-primary-subtle);
+    border: 1px solid transparent;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
     white-space: nowrap;
 }
 
 .space-account-link-btn:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
-    border-color: var(--cg-color-primary);
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
+}
+
+.space-account-link-btn:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .space-account-link-btn ::deep .cg-mdi-icon {

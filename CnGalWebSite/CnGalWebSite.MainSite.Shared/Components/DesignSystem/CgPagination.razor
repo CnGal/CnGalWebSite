@@ -1,4 +1,4 @@
-@* CgPagination — 支持两种模式：
+﻿@* CgPagination — 支持两种模式：
    1. 交互模式（默认）：通过 EventCallback 回调
    2. 链接模式（SSR 友好）：当设置 HrefTemplate 时，生成 <a> 链接导航
    HrefTemplate 示例: "/space/index/abc?articlesPage={0}" — {0} 会被替换为页码
@@ -6,7 +6,7 @@
 
 @if (TotalPages > 1)
 {
-    <nav class="cg-pagination" aria-label="Pagination">
+    <nav class="cg-pagination" aria-label="分页导航">
         @if (_useLinks)
         {
             @* ─── Link mode (SSR) ─── *@
@@ -55,7 +55,8 @@
         else
         {
             @* ─── Interactive mode ─── *@
-            <button class="cg-pagination__btn cg-pagination__nav"
+            <button type="button"
+                    class="cg-pagination__btn cg-pagination__nav"
                     disabled="@(CurrentPage <= 1)"
                     @onclick="GoPreviousAsync"
                     aria-label="上一页">
@@ -70,7 +71,8 @@
                 }
                 else
                 {
-                    <button class="cg-pagination__btn @(item.Page == CurrentPage ? "cg-pagination__btn--active" : "") @item.CssClass"
+                    <button type="button"
+                            class="cg-pagination__btn @(item.Page == CurrentPage ? "cg-pagination__btn--active" : "") @item.CssClass"
                             @onclick="() => GoToPageAsync(item.Page)"
                             aria-label="@($"第 {item.Page} 页")"
                             aria-current="@(item.Page == CurrentPage ? "page" : null)">
@@ -79,7 +81,8 @@
                 }
             }
 
-            <button class="cg-pagination__btn cg-pagination__nav"
+            <button type="button"
+                    class="cg-pagination__btn cg-pagination__nav"
                     disabled="@(CurrentPage >= TotalPages)"
                     @onclick="GoNextAsync"
                     aria-label="下一页">

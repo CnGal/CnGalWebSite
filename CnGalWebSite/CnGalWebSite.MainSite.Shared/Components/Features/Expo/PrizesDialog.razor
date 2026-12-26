@@ -1,5 +1,6 @@
 @inject IExpoQueryService ExpoQueryService
 @inject ICgToastService ToastService
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 <CgModal IsOpen="_isOpen" OnClose="Close" Title="我的奖品" Width="850px">
     <ChildContent>
@@ -14,7 +15,7 @@
             else if (_prizes is null || _prizes.Count == 0)
             {
                 <div class="cg-prizes-dialog__empty">
-                    <CgMdiIcon Name="mdiGiftOffOutline" />
+                    <CgMdiIcon Name="mdiGiftOffOutline" aria-hidden="true" />
                     <p>暂无奖品</p>
                     <span>继续参与抽奖，获取更多奖品吧！</span>
                 </div>
@@ -34,7 +35,15 @@
                         {
                             <tr>
                                 <td>@prize.AwardName</td>
-                                <td>@prize.Content</td>
+                                <td>
+                                    <div class="cg-prizes-dialog__content">
+                                        <span>@prize.Content</span>
+                                        @if (!string.IsNullOrWhiteSpace(prize.Content))
+                                        {
+                                            <CgIconButton Icon="mdiContentCopy" Variant="ghost" Size="sm" AriaLabel="复制奖品内容" Title="复制奖品内容" OnClick="() => CopyContentAsync(prize.Content)" />
+                                        }
+                                    </div>
+                                </td>
                                 <td>@prize.DrawTime.ToString("yyyy-MM-dd HH:mm")</td>
                             </tr>
                         }
@@ -45,9 +54,9 @@
     </ChildContent>
     <Footer>
         <div class="cg-prizes-dialog__footer">
-            <CgButton Variant="primary" OnClick="LoadPrizesAsync" Disabled="_isLoading">
-                <CgMdiIcon Name="mdiRefresh" />
-                <span>刷新</span>
+            <CgButton Variant="ghost" OnClick="Close">关闭</CgButton>
+            <CgButton Variant="soft" Icon="mdiRefresh" Loading="_isLoading" OnClick="LoadPrizesAsync">
+                刷新
             </CgButton>
         </div>
     </Footer>
@@ -93,6 +102,23 @@
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    private async Task CopyContentAsync(string content)
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "/_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            var ok = await module.InvokeAsync<bool>("copyText", content);
+            ToastService.Show(ok ? "已复制到剪贴板" : "复制失败，请手动复制", null, ok ? "success" : "warning");
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            ToastService.Show("复制失败，请手动复制", null, "warning");
         }
     }
 

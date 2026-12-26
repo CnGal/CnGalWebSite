@@ -1,4 +1,4 @@
-.admin-tools-page {
+﻿.admin-tools-page {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-6);
@@ -7,6 +7,6 @@
 
 .admin-tools-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: var(--cg-spacing-4);
 }

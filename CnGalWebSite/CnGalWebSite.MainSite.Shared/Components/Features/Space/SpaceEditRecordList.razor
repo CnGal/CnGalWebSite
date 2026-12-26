@@ -21,7 +21,7 @@
     </div>
 
     <div class="cg-edit-record-sort">
-        <CgMdiIcon Name="mdiFilterVariant" Class="cg-edit-record-sort-icon" aria-hidden="true" />
+        <CgMdiIcon Name="mdiSortVariant" Class="cg-edit-record-sort-icon" aria-hidden="true" />
         <CgSelect Value="@SortKey(State.SortField ?? ExamineSortField.Id, State.SortDesc)"
                   ValueChanged="ChangeSort"
                   AriaLabel="编辑记录排序"
@@ -42,7 +42,7 @@ else if (_error != null)
         <CgAlert Variant="error">
             <div class="cg-edit-record-error-body">
                 <span>@_error</span>
-                <CgButton Size="sm" Variant="secondary" Async OnClick="LoadRecordsAsync">重试</CgButton>
+                <CgButton Size="sm" Variant="secondary" Icon="mdiRefresh" Async OnClick="LoadRecordsAsync">重试</CgButton>
             </div>
         </CgAlert>
     </div>
@@ -73,7 +73,7 @@ else if (_model?.Items.Count > 0)
                         <a class="cg-edit-record-op"
                            href="@RecordPresentation.RecordUrl(record)"
                            aria-label="@($"查看编辑记录 #{record.Id} · {operation}")">
-                            <CgMdiIcon Name="mdiPencil" Class="cg-edit-record-meta-icon" aria-hidden="true" />
+                            <CgMdiIcon Name="mdiPencilOutline" Class="cg-edit-record-meta-icon" aria-hidden="true" />
                             <span>@operation</span>
                         </a>
 
@@ -85,7 +85,7 @@ else if (_model?.Items.Count > 0)
                         @if (record.PassedTime is { } processed)
                         {
                             <span class="cg-edit-record-meta-item" title="处理时间">
-                                <CgMdiIcon Name="mdiCalendarClock" Class="cg-edit-record-meta-icon" aria-hidden="true" />
+                                <CgMdiIcon Name="mdiCalendarClockOutline" Class="cg-edit-record-meta-icon" aria-hidden="true" />
                                 <span>处理于 <time datetime="@processed.ToString("O")">@processed.ToString("yyyy-MM-dd HH:mm")</time></span>
                             </span>
                         }
@@ -98,7 +98,6 @@ else if (_model?.Items.Count > 0)
                     <ReEditAction RecordId="record.Id" Operation="record.Operation" ObjectId="@record.RelatedId"
                                   Author="@record.UserInfor?.Id" Passed="record.IsPassed" IconOnly="true" />
                     <ExamineStatusBadge IsPassed="@record.IsPassed" />
-                    <CgMdiIcon Name="mdiChevronRight" Class="cg-edit-record-chevron" aria-hidden="true" />
                 </div>
             </li>
         }
@@ -135,7 +134,7 @@ else
         </p>
         @if (Status != ExaminedNormalListPassType.All)
         {
-            <CgButton Size="sm" Variant="secondary" OnClick="() => ChangeStatus(ExaminedNormalListPassType.All)">查看全部状态</CgButton>
+            <CgButton Size="sm" Variant="outline" Icon="mdiFilterOffOutline" OnClick="() => ChangeStatus(ExaminedNormalListPassType.All)">查看全部状态</CgButton>
         }
     </div>
 }

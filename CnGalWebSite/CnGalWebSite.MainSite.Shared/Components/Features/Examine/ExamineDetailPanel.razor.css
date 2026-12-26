@@ -17,9 +17,9 @@ h3 {
     align-items: center;
     gap: var(--cg-spacing-2) var(--cg-spacing-3);
     padding: var(--cg-spacing-4) var(--cg-spacing-5);
-    background: color-mix(in srgb, var(--cg-color-warning) 6%, var(--cg-color-surface));
-    border: 1px solid color-mix(in srgb, var(--cg-color-warning) 35%, var(--cg-color-border));
-    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-warning-bg);
+    border: 1px solid var(--cg-color-warning-border);
+    border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text);
     font-size: var(--cg-font-size-sm);
     line-height: 1.7;
@@ -51,7 +51,7 @@ h3 {
     line-height: 1.6;
 }
 
-.examine-detail-panel__dependency-message ::deep .cg-mdi-icon {
+.examine-detail-panel__dependency-message ::deep > .cg-mdi-icon {
     width: 1.25rem;
     height: 1.25rem;
     color: var(--cg-color-warning);
@@ -113,9 +113,7 @@ li {
     margin: 0;
     padding: var(--cg-spacing-3) var(--cg-spacing-4);
     border-bottom: 1px solid var(--cg-color-border);
-    background: linear-gradient(135deg,
-        color-mix(in srgb, var(--cg-color-surface) 60%, var(--cg-color-bg) 40%),
-        color-mix(in srgb, var(--cg-color-surface) 80%, var(--cg-color-bg) 20%));
+    background: var(--cg-color-surface-subtle);
 }
 
 ::deep .examine-detail-panel__section-title .cg-mdi-icon {
@@ -126,17 +124,14 @@ li {
 
 .examine-detail-panel__admin-actions {
     background: var(--cg-color-surface);
-    border: 2px solid var(--cg-color-primary);
-    border-radius: var(--cg-radius-xl);
+    border: 1px solid var(--cg-color-primary-border);
+    border-radius: var(--cg-radius-lg);
     overflow: hidden;
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .examine-detail-panel__admin-actions .examine-detail-panel__section-title {
-    border-bottom-color: color-mix(in srgb, var(--cg-color-primary) 20%, var(--cg-color-border));
-    background: linear-gradient(135deg,
-        color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-color-surface)),
-        color-mix(in srgb, var(--cg-color-primary) 4%, var(--cg-color-surface)));
+    border-bottom-color: var(--cg-color-primary-border);
+    background: var(--cg-color-primary-subtle);
 }
 
 .examine-detail-panel__action-body {

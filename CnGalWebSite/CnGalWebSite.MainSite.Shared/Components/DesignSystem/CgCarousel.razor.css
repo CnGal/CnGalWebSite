@@ -67,31 +67,38 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.35);
-    color: #fff;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-scrim);
+    color: var(--cg-color-on-dark);
     cursor: pointer;
     opacity: 0;
     transition: opacity var(--cg-transition-fast),
                 background-color var(--cg-transition-fast),
                 transform var(--cg-transition-fast);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
 }
 
 .cg-carousel__btn:hover {
-    background: rgba(0, 0, 0, 0.6);
+    background: rgb(2 6 14 / 0.85);
 }
 
 .cg-carousel__btn:focus-visible {
     opacity: 1;
-    outline: 2px solid var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-on-dark);
     outline-offset: 2px;
 }
 
-.cg-carousel:hover .cg-carousel__btn {
+.cg-carousel:hover .cg-carousel__btn,
+.cg-carousel:focus-within .cg-carousel__btn {
     opacity: 1;
+}
+
+@media (hover: none) {
+    .cg-carousel__btn {
+        opacity: 1;
+    }
 }
 
 .cg-carousel__btn--prev {
@@ -139,7 +146,7 @@
 ::deep .cg-mdi-icon {
     width: 28px;
     height: 28px;
-    color: #fff;
+    color: var(--cg-color-on-dark);
 }
 
 /* ── 无障碍 ── */
@@ -153,10 +160,32 @@
         transition: none;
     }
 
+    .cg-carousel:hover .cg-carousel__image {
+        transform: none;
+    }
+
     .cg-carousel__btn {
         opacity: 1;
     }
 }
 
-[data-cg-module-retry] { display:none; }
-[data-cg-module-error] > [data-cg-module-retry] { display:block; }
+[data-cg-module-retry] {
+    display: none;
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-end: var(--cg-spacing-3);
+    transform: translateX(-50%);
+    min-height: var(--cg-control-height-sm);
+    padding: 0.35rem var(--cg-spacing-4);
+    border: 1px solid var(--cg-color-border-control);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-surface);
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-sm);
+    cursor: pointer;
+}
+
+[data-cg-module-error] > [data-cg-module-retry] {
+    display: inline-flex;
+    align-items: center;
+}

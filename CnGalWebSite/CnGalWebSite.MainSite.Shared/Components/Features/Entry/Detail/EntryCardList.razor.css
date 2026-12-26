@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryCardList — mobile-first grid
    ═══════════════════════════════════════════════ */
 .entry-card-list {
@@ -46,7 +46,7 @@
     color: var(--cg-color-text-secondary);
     font-size: 0.8rem;
     cursor: pointer;
-    transition: all var(--cg-transition-normal);
+    transition: color var(--cg-transition-fast), border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     user-select: none;
     min-height: 40px;
 }

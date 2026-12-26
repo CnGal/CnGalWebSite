@@ -3,8 +3,8 @@
 .kanban-chat-card {
     display: flex;
     flex-direction: column;
-    width: var(--cg-kanban-chat-max-width);
-    max-height: 55vh;
+    width: min(var(--cg-kanban-chat-max-width, 320px), 100%);
+    max-height: 55dvh;
     overflow: hidden;
 }
 
@@ -53,25 +53,6 @@
     scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
-@supports not (scrollbar-color: auto) {
-    .kanban-chat-messages {
-        scrollbar-width: auto;
-    }
-
-    .kanban-chat-messages::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .kanban-chat-messages::-webkit-scrollbar-track {
-        background: var(--cg-scrollbar-track);
-    }
-
-    .kanban-chat-messages::-webkit-scrollbar-thumb {
-        background-color: var(--cg-scrollbar-thumb);
-        border-radius: var(--cg-radius-full);
-    }
-}
-
 /* ── Single message ── */
 
 .kanban-chat-message {
@@ -114,7 +95,7 @@
 }
 
 .kanban-chat-message--user .kanban-chat-bubble {
-    background-color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     border-bottom-right-radius: var(--cg-radius-sm);
 }
@@ -151,7 +132,7 @@
 /* ── Fade-in animation for new messages ── */
 
 .kanban-chat-message {
-    animation: kanban-chat-fade-in var(--cg-transition-normal) ease-out;
+    animation: kanban-chat-fade-in var(--cg-duration-normal) var(--cg-ease-out);
 }
 
 @keyframes kanban-chat-fade-in {
@@ -162,5 +143,11 @@
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kanban-chat-message {
+        animation: none;
     }
 }

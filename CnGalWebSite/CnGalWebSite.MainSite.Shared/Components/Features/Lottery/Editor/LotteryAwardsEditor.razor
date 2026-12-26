@@ -9,14 +9,8 @@
     @if (Model != null)
     {
         <div class="lottery-awards-actions">
-            <CgButton Variant="primary" OnClick="AddAward">
-                <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
-                <span>添加奖品</span>
-            </CgButton>
-            <CgButton Variant="outline" OnClick="OpenBatchImport">
-                <CgMdiIcon Name="mdiDatabaseImportOutline" aria-hidden="true" />
-                <span>批量导入</span>
-            </CgButton>
+            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddAward">添加奖品</CgButton>
+            <CgButton Variant="outline" Size="sm" Icon="mdiDatabaseImportOutline" OnClick="OpenBatchImport">批量导入</CgButton>
         </div>
 
         @if (Model.Awards.Count == 0)
@@ -59,12 +53,8 @@
                             }
                         </div>
                         <div class="lottery-award-card__actions">
-                            <button type="button" class="lottery-award-btn lottery-award-btn--edit" @onclick="() => EditAward(award)" aria-label="编辑">
-                                <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                            </button>
-                            <button type="button" class="lottery-award-btn lottery-award-btn--delete" @onclick="() => DeleteAward(award)" aria-label="删除">
-                                <CgMdiIcon Name="mdiTrashCanOutline" aria-hidden="true" />
-                            </button>
+                            <CgIconButton Icon="mdiPencilOutline" Variant="ghost" Size="sm" AriaLabel="编辑奖品" Title="编辑奖品" OnClick="() => EditAward(award)" />
+                            <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="删除奖品" Title="删除奖品" OnClick="() => DeleteAward(award)" />
                         </div>
                     </div>
                 }
@@ -74,106 +64,104 @@
 </section>
 
 @* ── 奖品编辑弹窗 ── *@
-<CgModal IsOpen="_isEditModalOpen" OnClose="CloseEditModal" Title="@(_isNewAward ? "添加奖品" : "编辑奖品")">
-    @if (_editingAward != null)
-    {
-        <div class="lottery-award-edit-form">
-            <CgFormGroup Label="预览图">
-                <CgImageUpload @bind-Value="_editingAward.Image" Text="上传预览图" Type="ImageAspectType.None" />
-            </CgFormGroup>
-
-            <div class="lottery-award-edit-grid">
-                <CgFormGroup Label="名称">
-                    <CgInput @bind-Value="_editingAward.Name" TValue="string" />
+<CgModal IsOpen="_isEditModalOpen" OnClose="CloseEditModal" Title="@(_editTarget == null ? "添加奖品" : "编辑奖品")">
+    <ChildContent>
+        @if (_editingAward != null)
+        {
+            <div class="lottery-award-edit-form">
+                <CgFormGroup Label="预览图">
+                    <CgImageUpload @bind-Value="_editingAward.Image" Text="上传预览图" Type="ImageAspectType.None" />
                 </CgFormGroup>
 
-                <CgFormGroup Label="类型">
-                    <CgEnumSelect @bind-Value="_editingAward.Type" TEnum="LotteryAwardType" />
-                </CgFormGroup>
+                <div class="lottery-award-edit-grid">
+                    <CgFormGroup Label="名称">
+                        <CgInput @bind-Value="_editingAward.Name" TValue="string" />
+                    </CgFormGroup>
 
-                <CgFormGroup Label="数量">
-                    <CgInput @bind-Value="_editingAward.Count" TValue="int" />
-                </CgFormGroup>
+                    <CgFormGroup Label="类型">
+                        <CgEnumSelect @bind-Value="_editingAward.Type" TEnum="LotteryAwardType" />
+                    </CgFormGroup>
 
-                <CgFormGroup Label="优先级">
-                    <CgInput @bind-Value="_editingAward.Priority" TValue="int" />
-                </CgFormGroup>
+                    <CgFormGroup Label="数量">
+                        <CgInput @bind-Value="_editingAward.Count" TValue="int" />
+                    </CgFormGroup>
 
-                <CgFormGroup Label="赞助商">
-                    <CgInput @bind-Value="_editingAward.Sponsor" TValue="string" />
-                </CgFormGroup>
+                    <CgFormGroup Label="优先级">
+                        <CgInput @bind-Value="_editingAward.Priority" TValue="int" />
+                    </CgFormGroup>
 
-                <CgFormGroup Label="附加积分">
-                    <CgInput @bind-Value="_editingAward.Integral" TValue="int" />
-                </CgFormGroup>
-            </div>
+                    <CgFormGroup Label="赞助商">
+                        <CgInput @bind-Value="_editingAward.Sponsor" TValue="string" />
+                    </CgFormGroup>
 
-            <CgFormGroup Label="链接">
-                <CgInput @bind-Value="_editingAward.Link" TValue="string" />
-            </CgFormGroup>
-
-            @if (_editingAward.Type == LotteryAwardType.ActivationCode)
-            {
-                <div class="lottery-prize-section">
-                    <h4>激活码列表</h4>
-                    <div class="lottery-prize-actions">
-                        <CgButton Variant="outline" OnClick="AddPrize">
-                            <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
-                            <span>添加</span>
-                        </CgButton>
-                        <CgButton Variant="outline" OnClick="OpenPrizeBatchImport">
-                            <CgMdiIcon Name="mdiDatabaseImportOutline" aria-hidden="true" />
-                            <span>批量导入</span>
-                        </CgButton>
-                    </div>
-
-                    @if (_editingAward.Prizes.Count > 0)
-                    {
-                        <div class="lottery-prize-list">
-                            @foreach (var prize in _editingAward.Prizes)
-                            {
-                                <div class="lottery-prize-item">
-                                    <span class="lottery-prize-item__text">@prize.Context</span>
-                                    <button type="button" class="lottery-award-btn lottery-award-btn--delete" @onclick="() => DeletePrize(prize)" aria-label="删除">
-                                        <CgMdiIcon Name="mdiCloseCircleOutline" aria-hidden="true" />
-                                    </button>
-                                </div>
-                            }
-                        </div>
-                    }
+                    <CgFormGroup Label="附加积分">
+                        <CgInput @bind-Value="_editingAward.Integral" TValue="int" />
+                    </CgFormGroup>
                 </div>
-            }
 
-            <div class="lottery-award-edit-actions">
-                <CgButton Variant="primary" OnClick="SaveAward">保存</CgButton>
-                <CgButton Variant="outline" OnClick="CloseEditModal">取消</CgButton>
+                <CgFormGroup Label="链接">
+                    <CgInput @bind-Value="_editingAward.Link" TValue="string" />
+                </CgFormGroup>
+
+                @if (_editingAward.Type == LotteryAwardType.ActivationCode)
+                {
+                    <div class="lottery-prize-section">
+                        <h4>激活码列表</h4>
+                        <div class="lottery-prize-actions">
+                            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddPrize">添加</CgButton>
+                            <CgButton Variant="outline" Size="sm" Icon="mdiDatabaseImportOutline" OnClick="OpenPrizeBatchImport">批量导入</CgButton>
+                        </div>
+
+                        @if (_editingAward.Prizes.Count > 0)
+                        {
+                            <div class="lottery-prize-list">
+                                @foreach (var prize in _editingAward.Prizes)
+                                {
+                                    var currentPrize = prize;
+                                    <div class="lottery-prize-item" @key="currentPrize">
+                                        <CgInput @bind-Value="currentPrize.Context" TValue="string" Placeholder="输入激活码" />
+                                        <CgIconButton Icon="mdiCloseCircleOutline" Variant="danger" Size="sm" AriaLabel="删除激活码" Title="删除激活码" OnClick="() => DeletePrize(currentPrize)" />
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
             </div>
-        </div>
-    }
+        }
+    </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" OnClick="CloseEditModal">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" OnClick="SaveAward">保存</CgButton>
+    </Footer>
 </CgModal>
 
 @* ── 批量导入弹窗（奖品名） ── *@
 <CgModal IsOpen="_isBatchModalOpen" OnClose="CloseBatchModal" Title="批量导入奖品">
-    <div class="lottery-batch-form">
-        <CgAlert Variant="info">每行一个奖品名称，将自动创建数量为1的奖品。</CgAlert>
-        <CgTextarea @bind-Value="_batchText" Rows="8" />
-        <div class="lottery-award-edit-actions">
-            <CgButton Variant="primary" OnClick="ConfirmBatchImport">导入</CgButton>
-            <CgButton Variant="outline" OnClick="CloseBatchModal">取消</CgButton>
+    <ChildContent>
+        <div class="lottery-batch-form">
+            <CgAlert Variant="info">每行一个奖品名称，将自动创建数量为1的奖品。</CgAlert>
+            <CgTextarea @bind-Value="_batchText" Rows="8" Placeholder="每行输入一个奖品名称..." />
         </div>
-    </div>
+    </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" OnClick="CloseBatchModal">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiImport" OnClick="ConfirmBatchImport">导入</CgButton>
+    </Footer>
 </CgModal>
 
 @* ── 批量导入激活码弹窗 ── *@
 <CgModal IsOpen="_isPrizeBatchModalOpen" OnClose="ClosePrizeBatchModal" Title="批量导入激活码">
-    <div class="lottery-batch-form">
-        <CgAlert Variant="info">每行一个激活码。</CgAlert>
-        <CgTextarea @bind-Value="_prizeBatchText" Rows="8" />
-        <div class="lottery-award-edit-actions">
-            <CgButton Variant="primary" OnClick="ConfirmPrizeBatchImport">导入</CgButton>
-            <CgButton Variant="outline" OnClick="ClosePrizeBatchModal">取消</CgButton>
+    <ChildContent>
+        <div class="lottery-batch-form">
+            <CgAlert Variant="info">每行一个激活码。</CgAlert>
+            <CgTextarea @bind-Value="_prizeBatchText" Rows="8" Placeholder="每行输入一个激活码..." />
         </div>
-    </div>
+    </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" OnClick="ClosePrizeBatchModal">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiImport" OnClick="ConfirmPrizeBatchImport">导入</CgButton>
+    </Footer>
 </CgModal>
 
 @code {
@@ -181,8 +169,8 @@
     [Parameter] public ICgToastService? ToastService { get; set; }
 
     private bool _isEditModalOpen;
-    private bool _isNewAward;
     private EditLotteryAwardModel? _editingAward;
+    private EditLotteryAwardModel? _editTarget;
 
     private bool _isBatchModalOpen;
     private string _batchText = string.Empty;
@@ -194,15 +182,27 @@
 
     private void AddAward()
     {
+        _editTarget = null;
         _editingAward = new EditLotteryAwardModel();
-        _isNewAward = true;
         _isEditModalOpen = true;
     }
 
     private void EditAward(EditLotteryAwardModel award)
     {
-        _editingAward = award;
-        _isNewAward = false;
+        _editTarget = award;
+        _editingAward = new EditLotteryAwardModel
+        {
+            Id = award.Id,
+            Name = award.Name,
+            Count = award.Count,
+            Priority = award.Priority,
+            Type = award.Type,
+            Integral = award.Integral,
+            Image = award.Image,
+            Sponsor = award.Sponsor,
+            Link = award.Link,
+            Prizes = award.Prizes.Select(p => new EditLotteryPrizeModel { Id = p.Id, Context = p.Context }).ToList()
+        };
         _isEditModalOpen = true;
     }
 
@@ -222,16 +222,30 @@
             return;
         }
 
-        if (_isNewAward && !Model.Awards.Contains(_editingAward))
+        if (_editTarget == null)
         {
             Model.Awards.Add(_editingAward);
         }
+        else
+        {
+            _editTarget.Name = _editingAward.Name;
+            _editTarget.Count = _editingAward.Count;
+            _editTarget.Priority = _editingAward.Priority;
+            _editTarget.Type = _editingAward.Type;
+            _editTarget.Integral = _editingAward.Integral;
+            _editTarget.Image = _editingAward.Image;
+            _editTarget.Sponsor = _editingAward.Sponsor;
+            _editTarget.Link = _editingAward.Link;
+            _editTarget.Prizes = _editingAward.Prizes;
+        }
 
-        _isEditModalOpen = false;
+        CloseEditModal();
     }
 
     private void CloseEditModal()
     {
+        _editingAward = null;
+        _editTarget = null;
         _isEditModalOpen = false;
     }
 
@@ -269,7 +283,7 @@
 
     private void AddPrize()
     {
-        _editingAward?.Prizes.Add(new EditLotteryPrizeModel { Context = "占位符" });
+        _editingAward?.Prizes.Add(new EditLotteryPrizeModel { Context = string.Empty });
     }
 
     private void DeletePrize(EditLotteryPrizeModel prize)

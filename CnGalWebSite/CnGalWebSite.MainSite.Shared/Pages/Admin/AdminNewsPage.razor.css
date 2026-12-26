@@ -1,28 +1,4 @@
-/* AdminNewsPage — scoped styles */
-
-/* ── 顶部工具栏 ── */
-.admin-news-toolbar {
-    display: flex;
-    gap: var(--cg-spacing-3);
-    margin-bottom: var(--cg-spacing-4);
-    flex-wrap: wrap;
-}
-
-/* ── 关联词条行 ── */
-.admin-news-entry-row {
-    display: flex;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    margin-bottom: var(--cg-spacing-2);
-}
-
-.admin-news-entry-row .cg-input {
-    flex: 1;
-}
-
-.admin-news-entry-row .admin-action-btn--delete {
-    flex-shrink: 0;
-}
+﻿/* AdminNewsPage — scoped styles */
 
 /* ── 空状态提示 ── */
 .admin-empty-text {
@@ -30,6 +6,28 @@
     font-size: var(--cg-font-size-sm);
     padding: var(--cg-spacing-3) 0;
     text-align: center;
+}
+
+/* ── 周报关联动态勾选列表 ── */
+.admin-weekly-news-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-2);
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: var(--cg-spacing-2);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-color-surface-subtle);
+}
+
+.admin-weekly-news-item {
+    padding: var(--cg-spacing-1) var(--cg-spacing-2);
+    border-radius: var(--cg-radius-sm);
+}
+
+.admin-weekly-news-item:hover {
+    background: var(--cg-color-hover-overlay);
 }
 
 /* ── 预览弹窗元素 ── */
@@ -55,23 +53,24 @@
     gap: var(--cg-spacing-1);
 }
 
-/* ── 来源类型徽章 ── */
+/* ── 来源类型徽章（明暗高对比度语义色） ── */
 .admin-badge--rss-weibo {
-    background-color: #df2029;
-    color: white;
+    background-color: var(--cg-color-error-solid);
+    color: var(--cg-color-on-primary);
 }
 
 .admin-badge--rss-bilibili {
-    background-color: #fb7299;
-    color: white;
+    background-color: var(--cg-color-secondary-solid);
+    color: var(--cg-color-on-secondary);
 }
 
 .admin-badge--rss-heybox {
-    background-color: #2b2b2b;
-    color: white;
+    background-color: var(--cg-color-surface-elevated);
+    color: var(--cg-color-text);
+    border: 1px solid var(--cg-color-border);
 }
 
 .admin-badge--rss-custom {
-    background-color: var(--cg-color-primary);
-    color: white;
+    background-color: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
 }

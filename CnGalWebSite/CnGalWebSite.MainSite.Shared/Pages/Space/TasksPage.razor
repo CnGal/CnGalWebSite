@@ -13,6 +13,8 @@
 <CgPageMeta Title="每日任务" />
 
 <div class="tasks-page">
+    <CgPageHeader Title="每日任务" Subtitle="完成日常与新手任务获取经验值和 G 币奖励" Icon="mdiClipboardCheckOutline" />
+
     @if (_isLoading)
     {
         <div class="tasks-page__loading">
@@ -22,11 +24,7 @@
     }
     else if (_isError)
     {
-        <div class="tasks-page__error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@_errorMessage</p>
-            <CgButton Variant="primary" OnClick="LoadDataAsync">重试</CgButton>
-        </div>
+        <CgErrorState Title="任务加载失败" Message="@_errorMessage" OnRetry="LoadDataAsync" HomeHref="/" />
     }
     else if (_model is not null)
     {
@@ -39,7 +37,7 @@
                 </h2>
             </div>
             <div class="tasks-page__list">
-                <TaskCard IconName="mdiCalendarCheck"
+                <TaskCard IconName="mdiCalendarCheckOutline"
                           Title="每日签到"
                           Description="@(_model.IsSignIn ? $"连续签到 {_model.SignInDays} 天" : "快来签到吧~")"
                           Reward="经验值+5"

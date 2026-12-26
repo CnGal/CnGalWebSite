@@ -1,11 +1,11 @@
-@using CnGalWebSite.SDK.MainSite.Models
+﻿@using CnGalWebSite.SDK.MainSite.Models
 
 <div class="cg-space-hero">
     <div class="cg-space-hero-bg">
         <picture>
             @if (!string.IsNullOrWhiteSpace(Model.MBgImage))
             {
-                <source media="(max-width: 768px)" srcset="@Model.MBgImage" />
+                <source media="(max-width: 767px)" srcset="@Model.MBgImage" />
             }
             <img src="@Model.BackgroundImage" alt="Background" />
         </picture>
@@ -24,6 +24,12 @@
             @if (!string.IsNullOrWhiteSpace(Model.PersonalSignature))
             {
                 <div class="cg-space-hero-signature">@Model.PersonalSignature</div>
+            }
+            @if (Model.IsCurrentUser)
+            {
+                <div class="cg-space-hero-actions">
+                    <CgButton Variant="soft" Size="sm" Icon="mdiPencilOutline" Href="/space/edit">编辑个人空间</CgButton>
+                </div>
             }
         </div>
     </div>

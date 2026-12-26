@@ -1,12 +1,12 @@
 ﻿.cg-alert {
+    --_alert-accent: var(--cg-color-primary);
     display: flex;
     gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-3) var(--cg-spacing-4);
-    border-radius: var(--cg-radius-md);
+    padding: 0.75rem var(--cg-spacing-4);
+    border-radius: var(--cg-radius-lg);
     font-size: var(--cg-font-size-sm);
     line-height: 1.6;
     border: 1px solid transparent;
-    border-left: 4px solid transparent;
     align-items: var(--cg-alert-align, center);
     /* 提示条后若有内容则留出间距；父容器已有 gap 时可通过该变量归零。 */
     margin-block-end: var(--cg-alert-margin-bottom, var(--cg-spacing-4));
@@ -16,10 +16,25 @@
     margin-block-end: 0;
 }
 
-::deep .cg-alert__icon {
-    width: 20px;
-    height: 20px;
+.cg-alert__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--_alert-accent);
     flex-shrink: 0;
+}
+
+::deep .cg-alert__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+}
+
+.cg-alert--titled {
+    align-items: flex-start;
+}
+
+.cg-alert--titled .cg-alert__icon-wrap {
     margin-top: 2px;
 }
 
@@ -29,34 +44,39 @@
     overflow-wrap: anywhere;
 }
 
+.cg-alert__title {
+    font-weight: var(--cg-font-weight-semibold);
+    margin-bottom: 0.125rem;
+}
+
 /* ── info ── */
 .cg-alert--info {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-primary) 25%, transparent);
-    border-left-color: var(--cg-color-primary);
-    color: #1e40af;
+    --_alert-accent: var(--cg-color-primary);
+    background-color: var(--cg-color-info-bg);
+    border-color: var(--cg-color-info-border);
+    color: var(--cg-color-info-text);
 }
 
 /* ── success ── */
 .cg-alert--success {
-    background-color: color-mix(in oklab, var(--cg-color-success) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-success) 25%, transparent);
-    border-left-color: var(--cg-color-success);
-    color: #166534;
+    --_alert-accent: var(--cg-color-success);
+    background-color: var(--cg-color-success-bg);
+    border-color: var(--cg-color-success-border);
+    color: var(--cg-color-success-text);
 }
 
 /* ── warning ── */
 .cg-alert--warning {
-    background-color: color-mix(in oklab, var(--cg-color-warning) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-warning) 25%, transparent);
-    border-left-color: var(--cg-color-warning);
-    color: var(--cg-color-editor-warning-text);
+    --_alert-accent: var(--cg-color-warning);
+    background-color: var(--cg-color-warning-bg);
+    border-color: var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
 }
 
 /* ── error ── */
 .cg-alert--error {
-    background-color: color-mix(in oklab, var(--cg-color-error) 8%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-error) 25%, transparent);
-    border-left-color: var(--cg-color-error);
-    color: var(--cg-color-editor-error-text);
+    --_alert-accent: var(--cg-color-error);
+    background-color: var(--cg-color-error-bg);
+    border-color: var(--cg-color-error-border);
+    color: var(--cg-color-error-text);
 }

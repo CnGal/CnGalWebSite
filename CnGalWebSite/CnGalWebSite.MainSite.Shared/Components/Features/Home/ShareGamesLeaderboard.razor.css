@@ -108,6 +108,13 @@
 .share-games-leaderboard__game-row:hover {
     background: var(--cg-color-hover-overlay);
     box-shadow: var(--cg-shadow-sm);
+    text-decoration: none;
+}
+
+.share-games-leaderboard__user-row:focus-visible,
+.share-games-leaderboard__game-row:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 /* ── Rank ── */
@@ -135,7 +142,7 @@
 }
 
 .share-games-leaderboard__rank--top {
-    background: linear-gradient(135deg, var(--cg-color-primary), color-mix(in srgb, var(--cg-color-primary) 70%, var(--cg-color-secondary)));
+    background: linear-gradient(135deg, var(--cg-color-primary-solid), color-mix(in oklab, var(--cg-color-primary-solid) 65%, var(--cg-color-secondary-solid)));
     color: var(--cg-color-on-primary);
 }
 

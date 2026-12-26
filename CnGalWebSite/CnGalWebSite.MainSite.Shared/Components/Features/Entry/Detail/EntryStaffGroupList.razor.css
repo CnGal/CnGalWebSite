@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryStaffGroupList — mobile-first
    ═══════════════════════════════════════════════ */
 .staff-note {
@@ -53,11 +53,17 @@
 .entry-staff-link {
     color: var(--cg-color-primary);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
 }
 
 .entry-staff-link:hover {
     text-decoration: underline;
+}
+
+.entry-staff-link:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+    border-radius: var(--cg-radius-sm);
 }
 
 .entry-staff-separator {

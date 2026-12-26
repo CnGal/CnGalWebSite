@@ -1,13 +1,16 @@
-@using CnGalWebSite.DataModel.Model
+﻿@using CnGalWebSite.DataModel.Model
 
 @if (Awards.Count > 0)
 {
-    <section class="lottery-award-list">
-        <h2 class="lottery-award-list-title">
-            <CgMdiIcon Name="mdiGiftOutline" />
-            奖品列表
-        </h2>
-        <div class="lottery-award-grid">
+    <section class="lottery-award-list @(Bare ? "lottery-award-list--bare" : "")">
+        @if (!Bare)
+        {
+            <h2 class="lottery-award-list-title">
+                <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+                奖品列表
+            </h2>
+        }
+        <div class="lottery-award-grid @(DesktopColumns == 4 ? "lottery-award-grid--4" : "") @(CompactMobile ? "lottery-award-grid--compact-mobile" : "")">
             @foreach (var award in Awards)
             {
                 <div class="lottery-award-card">
@@ -36,7 +39,7 @@
                         @if (!string.IsNullOrWhiteSpace(award.Link))
                         {
                             <a href="@award.Link" target="_blank" rel="noopener noreferrer" class="lottery-award-link">
-                                <CgMdiIcon Name="mdiOpenInNew" />
+                                <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
                                 查看详情
                             </a>
                         }
@@ -49,4 +52,19 @@
 
 @code {
     [Parameter] public IReadOnlyList<LotteryAwardDetailModel> Awards { get; set; } = [];
+
+    /// <summary>
+    /// 隐藏外层卡片容器与标题（用于周年庆专题等已自带标题栏的宿主页面）
+    /// </summary>
+    [Parameter] public bool Bare { get; set; }
+
+    /// <summary>
+    /// 桌面端列数（支持 3 或 4）
+    /// </summary>
+    [Parameter] public int DesktopColumns { get; set; } = 3;
+
+    /// <summary>
+    /// 移动端是否采用紧凑 2 列
+    /// </summary>
+    [Parameter] public bool CompactMobile { get; set; }
 }

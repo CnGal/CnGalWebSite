@@ -5,6 +5,7 @@
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
+@inject Microsoft.JSInterop.IJSRuntime JS
 @implements IDisposable
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel.Lotteries
@@ -15,7 +16,7 @@
 <div class="lottery-manage-page">
     <header class="lottery-manage-page__header">
         <h1 class="lottery-manage-page__title">
-            <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+            <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
             抽奖参与管理
         </h1>
     </header>
@@ -32,10 +33,7 @@
                     <div class="lottery-manage-page__panel">
                         <CgDataTable TItem="LotteryUserOverviewModel" TSort="LotteryUserSortField" Title="参与抽奖的用户" OnServerQuery="OnParticipantQuery" DefaultSortField="LotteryUserSortField.Id" DefaultSortDesc="true" @ref="_participantTable">
                             <ToolbarContent>
-                                <button class="lottery-manage-export-btn" title="导出数据" @onclick="OnExport">
-                                    <CgMdiIcon Name="mdiExport" aria-hidden="true" />
-                                    <span>导出数据</span>
-                                </button>
+                                <CgButton Variant="outline" Size="sm" Icon="mdiExport" Async OnClick="OnExport">导出数据</CgButton>
                             </ToolbarContent>
                             <ChildContent>
                                 <CgDataTableColumn TItem="LotteryUserOverviewModel" TSort="LotteryUserSortField" Title="Id" SortField="LotteryUserSortField.LotteryUserId" Value="item => item.LotteryUserId" Width="80px" />
@@ -64,15 +62,11 @@
                                         <div class="lottery-manage-actions">
                                             @if (item.IsHidden)
                                             {
-                                                <button class="lottery-manage-action-btn lottery-manage-action-btn--show" title="显示" @onclick="() => HideParticipant(item, false)">
-                                                    <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
-                                                </button>
+                                                <CgIconButton Icon="mdiEyeOutline" Variant="success" Size="sm" AriaLabel="显示" Title="显示" OnClick="() => HideParticipant(item, false)" />
                                             }
                                             else
                                             {
-                                                <button class="lottery-manage-action-btn lottery-manage-action-btn--hide" title="隐藏" @onclick="() => HideParticipant(item, true)">
-                                                    <CgMdiIcon Name="mdiEyeOffOutline" aria-hidden="true" />
-                                                </button>
+                                                <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" Size="sm" AriaLabel="隐藏" Title="隐藏" OnClick="() => HideParticipant(item, true)" />
                                             }
                                         </div>
                                     </ChildContent>
@@ -133,15 +127,11 @@
                                         {
                                             if (item.AwardType == LotteryAwardType.RealThing && string.IsNullOrWhiteSpace(item.TrackingNumber))
                                             {
-                                                <button class="lottery-manage-action-btn lottery-manage-action-btn--execute" title="填写快递单号" @onclick="() => OpenPrizeEditor(item)">
-                                                    <CgMdiIcon Name="mdiTruckFastOutline" aria-hidden="true" />
-                                                </button>
+                                                <CgIconButton Icon="mdiTruckFastOutline" Variant="primary" Size="sm" AriaLabel="填写快递单号" Title="填写快递单号" OnClick="() => OpenPrizeEditor(item)" />
                                             }
                                             else
                                             {
-                                                <button class="lottery-manage-action-btn lottery-manage-action-btn--edit" title="编辑" @onclick="() => OpenPrizeEditor(item)">
-                                                    <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                                                </button>
+                                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" Size="sm" AriaLabel="编辑" Title="编辑" OnClick="() => OpenPrizeEditor(item)" />
                                             }
                                         }
                                     </div>
@@ -173,8 +163,8 @@
     </ChildContent>
     <Footer>
         <div class="lottery-manage-modal-footer">
-            <CgButton OnClick="ClosePrizeEditor" Variant="text">取消</CgButton>
-            <CgButton OnClick="SavePrize" Variant="primary">保存</CgButton>
+            <CgButton OnClick="ClosePrizeEditor" Variant="ghost">取消</CgButton>
+            <CgButton OnClick="SavePrize" Variant="primary" Icon="mdiContentSaveOutline" Async>保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -186,7 +176,8 @@
     </ChildContent>
     <Footer>
         <div class="lottery-manage-modal-footer">
-            <CgButton OnClick="() => _exportOpen = false" Variant="text">关闭</CgButton>
+            <CgButton OnClick="() => _exportOpen = false" Variant="ghost">关闭</CgButton>
+            <CgButton OnClick="CopyExportDataAsync" Variant="primary" Icon="mdiContentCopy">复制 JSON</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -330,6 +321,24 @@ var parameter = request.ToQueryParameter();
         catch (Exception)
         {
             ToastService.Show("导出数据失败", variant: "error");
+        }
+    }
+
+    private async Task CopyExportDataAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_exportData)) return;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "/_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            var ok = await module.InvokeAsync<bool>("copyText", _exportData);
+            ToastService.Show(ok ? "已复制导出数据" : "复制失败，请手动复制", variant: ok ? "success" : "warning");
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (Microsoft.JSInterop.JSException)
+        {
+            ToastService.Show("复制失败，请手动复制", variant: "warning");
         }
     }
 

@@ -1,4 +1,4 @@
-@inject IPeripheryPageQueryService PageQuery
+﻿@inject IPeripheryPageQueryService PageQuery
 @inject PageResponseState PageResponse
 @inject IAiContentPreferenceService AiContentPreference
 @page "/peripheries/index/{Id:long}"
@@ -15,11 +15,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="periphery-not-found">
-        <h1>周边加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="周边加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else if (_model is not null)
 {
@@ -49,78 +45,57 @@ else if (_model is not null)
                                PendingEdits="_model.PendingEdits" EditUrl="@($"/peripheries/edit/{Id}")" />
         }
 
-        @* ── 桌面端双栏布局 ── *@
-        <section class="periphery-layout periphery-layout--desktop" aria-label="桌面详情布局">
-            <main class="periphery-main-col">
-                <PeripheryGallery Pictures="_model.Pictures" />
+        @* ── 单一 DOM 响应式布局（移动端通过 order 重排，桌面端双栏堆叠） ── *@
+        <section class="periphery-layout" aria-label="详情布局">
+            <div class="periphery-main-col">
+                <div class="periphery-cell periphery-cell--gallery">
+                    <PeripheryGallery Pictures="_model.Pictures" />
+                </div>
 
-                <PeripheryOverviewSection OverviewModels="_model.PeripheryOverviewModels" />
+                <div class="periphery-cell periphery-cell--overview">
+                    <PeripheryOverviewSection OverviewModels="_model.PeripheryOverviewModels" />
+                </div>
 
-                <PeripheryRelatedEntries Entries="_model.Entries" />
+                <div class="periphery-cell periphery-cell--entries">
+                    <PeripheryRelatedEntries Entries="_model.Entries" />
+                </div>
 
-                <CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentSection
-                    Type="CommentType.CommentPeriphery"
-                    ObjectId="@_model.Id.ToString()"
-                    CanComment="_model.CanComment" />
-            </main>
+                <div class="periphery-cell periphery-cell--comment">
+                    <CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentSection
+                        Type="CommentType.CommentPeriphery"
+                        ObjectId="@_model.Id.ToString()"
+                        CanComment="_model.CanComment" />
+                </div>
+            </div>
 
             <aside class="periphery-side-col">
-                <PeripheryInfoCard Type="_model.Type"
-                                   Category="@_model.Category"
-                                   Brand="@_model.Brand"
-                                   Author="@_model.Author"
-                                   Material="@_model.Material"
-                                   Size="@_model.Size"
-                                   IndividualParts="@_model.IndividualParts"
-                                   Price="@_model.Price"
-                                   SaleLink="@_model.SaleLink"
-                                   IsReprint="_model.IsReprint"
-                                   IsAvailableItem="_model.IsAvailableItem"
-                                   PageCount="_model.PageCount"
-                                   SongCount="_model.SongCount" />
+                <div class="periphery-cell periphery-cell--info">
+                    <PeripheryInfoCard Type="_model.Type"
+                                       Category="@_model.Category"
+                                       Brand="@_model.Brand"
+                                       Author="@_model.Author"
+                                       Material="@_model.Material"
+                                       Size="@_model.Size"
+                                       IndividualParts="@_model.IndividualParts"
+                                       Price="@_model.Price"
+                                       SaleLink="@_model.SaleLink"
+                                       IsReprint="_model.IsReprint"
+                                       IsAvailableItem="_model.IsAvailableItem"
+                                       PageCount="_model.PageCount"
+                                       SongCount="_model.SongCount" />
+                </div>
 
-                <PeripheryRelatedPeripheries Peripheries="_model.Peripheries" />
+                <div class="periphery-cell periphery-cell--related">
+                    <PeripheryRelatedPeripheries Peripheries="_model.Peripheries" />
+                </div>
 
-                <CgMiniModeContainer>
-                    @if (_recordsError is not null) { <CgAlert>@_recordsError</CgAlert> }
-                <EditRecordListCard Records="_editRecords" Columns="1" />
-                </CgMiniModeContainer>
+                <div class="periphery-cell periphery-cell--records">
+                    <CgMiniModeContainer>
+                        @if (_recordsError is not null) { <CgAlert>@_recordsError</CgAlert> }
+                        <EditRecordListCard Records="_editRecords" Columns="1" />
+                    </CgMiniModeContainer>
+                </div>
             </aside>
-        </section>
-
-        @* ── 移动端单栏布局 ── *@
-        <section class="periphery-layout periphery-layout--mobile" aria-label="移动端详情布局">
-            <PeripheryInfoCard Type="_model.Type"
-                               Category="@_model.Category"
-                               Brand="@_model.Brand"
-                               Author="@_model.Author"
-                               Material="@_model.Material"
-                               Size="@_model.Size"
-                               IndividualParts="@_model.IndividualParts"
-                               Price="@_model.Price"
-                               SaleLink="@_model.SaleLink"
-                               IsReprint="_model.IsReprint"
-                               IsAvailableItem="_model.IsAvailableItem"
-                               PageCount="_model.PageCount"
-                               SongCount="_model.SongCount" />
-
-            <PeripheryGallery Pictures="_model.Pictures" />
-
-            <PeripheryOverviewSection OverviewModels="_model.PeripheryOverviewModels" />
-
-            <PeripheryRelatedEntries Entries="_model.Entries" />
-
-            <PeripheryRelatedPeripheries Peripheries="_model.Peripheries" />
-
-            <CgMiniModeContainer>
-                @if (_recordsError is not null) { <CgAlert>@_recordsError</CgAlert> }
-                <EditRecordListCard Records="_editRecords" Columns="1" />
-            </CgMiniModeContainer>
-
-            <CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentSection
-                Type="CommentType.CommentPeriphery"
-                ObjectId="@_model.Id.ToString()"
-                CanComment="_model.CanComment" />
         </section>
     </article>
 }

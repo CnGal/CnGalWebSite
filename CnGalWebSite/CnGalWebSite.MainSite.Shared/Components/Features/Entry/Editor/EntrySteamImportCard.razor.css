@@ -17,13 +17,12 @@
 .entry-edit-sidebar__card h3 {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-bold);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    margin: 0;
+    margin: 0 0 2px;
 }
 
 .entry-edit-sidebar__card p {
-    font-size: 0.625rem;
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.45;
     margin: 0;
 }
 
@@ -34,16 +33,17 @@
 }
 
 .entry-edit-sidebar__card--steam {
-    background: color-mix(in oklab, var(--cg-color-brand-purple) 6%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-brand-purple) 20%, transparent);
+    --_steam-accent: color-mix(in oklab, var(--cg-color-brand-purple) 72%, var(--cg-color-text));
+    background: color-mix(in oklab, var(--cg-color-brand-purple) 10%, var(--cg-color-surface));
+    border-color: color-mix(in oklab, var(--cg-color-brand-purple) 26%, var(--cg-color-border-subtle));
 }
 
 .entry-edit-sidebar__card--steam ::deep .cg-mdi-icon {
-    color: var(--cg-color-brand-purple);
+    color: var(--_steam-accent);
 }
 
 .entry-edit-sidebar__card--steam h3 {
-    color: var(--cg-color-brand-purple);
+    color: var(--_steam-accent);
 }
 
 .entry-edit-sidebar__card--steam p {
@@ -60,14 +60,14 @@
     border: none;
     border-radius: var(--cg-radius-md);
     background: transparent;
-    color: var(--cg-color-brand-purple);
+    color: var(--_steam-accent);
     cursor: pointer;
     flex-shrink: 0;
     transition: background-color var(--cg-transition-fast), opacity var(--cg-transition-fast);
 }
 
 .entry-edit-sidebar__icon-btn:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-brand-purple) 12%, transparent);
+    background: color-mix(in oklab, var(--cg-color-brand-purple) 14%, transparent);
 }
 
 .entry-edit-sidebar__icon-btn:disabled {
@@ -76,8 +76,8 @@
 }
 
 .entry-edit-sidebar__icon-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--cg-color-focus-ring);
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 .steam-import-dialog__desc {

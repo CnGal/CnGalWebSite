@@ -1,8 +1,16 @@
 ﻿.lottery-award-list {
-    border-radius: var(--cg-radius-xl);
+    border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border-subtle);
     padding: var(--cg-spacing-5);
     box-shadow: var(--cg-shadow-sm);
+}
+
+.lottery-award-list--bare {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
 }
 
 .lottery-award-list-title {
@@ -27,24 +35,30 @@
     gap: var(--cg-spacing-3);
 }
 
+.lottery-award-grid--compact-mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .lottery-award-card {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--cg-color-border);
+    background: var(--cg-color-surface);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     overflow: hidden;
-    transition: var(--cg-transition-fast);
+    box-shadow: var(--cg-shadow-sm);
+    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast);
 }
 
 .lottery-award-card:hover {
-    box-shadow: var(--cg-shadow-sm);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 20%, var(--cg-color-border));
+    box-shadow: var(--cg-shadow-md);
+    border-color: var(--cg-color-primary-border);
 }
 
 .lottery-award-image-wrapper {
     width: 100%;
     overflow: hidden;
-    background: var(--cg-color-bg);
+    background: var(--cg-color-surface-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -85,7 +99,8 @@
     font-size: var(--cg-font-size-xs);
     padding: 0.1rem 0.5rem;
     border-radius: var(--cg-radius-full);
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
+    background: var(--cg-color-primary-subtle);
+    border: 1px solid var(--cg-color-primary-border);
     color: var(--cg-color-primary);
     font-weight: var(--cg-font-weight-medium);
 }
@@ -105,7 +120,7 @@
     font-size: var(--cg-font-size-xs);
     color: var(--cg-color-link);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    transition: color var(--cg-transition-fast);
 }
 
 .lottery-award-link:hover {
@@ -119,12 +134,16 @@
 
 @media (min-width: 640px) {
     .lottery-award-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 1024px) {
     .lottery-award-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .lottery-award-grid--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }

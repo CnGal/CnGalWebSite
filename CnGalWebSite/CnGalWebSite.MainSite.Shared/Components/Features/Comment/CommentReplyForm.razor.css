@@ -1,7 +1,7 @@
-.comment-reply-form {
-    padding: var(--cg-spacing-4);
+﻿.comment-reply-form {
+    padding: var(--cg-spacing-3);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
 }
 
@@ -15,13 +15,30 @@
 .comment-reply-form__actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     gap: var(--cg-spacing-2);
     margin-top: var(--cg-spacing-3);
     align-items: center;
 }
 
-@media (max-width: 640px) {
+.comment-reply-form__tools,
+.comment-reply-form__submit {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+}
+
+.comment-reply-form__submit {
+    margin-left: auto;
+}
+
+@media (min-width: 640px) {
     .comment-reply-form {
-        padding: var(--cg-spacing-3);
+        padding: var(--cg-spacing-4);
+    }
+
+    .comment-reply-form--child {
+        padding: 0;
     }
 }

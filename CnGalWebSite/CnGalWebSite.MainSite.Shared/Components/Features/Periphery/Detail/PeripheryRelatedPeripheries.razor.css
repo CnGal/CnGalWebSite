@@ -1,4 +1,4 @@
-/* List item styles – card container provided by EntryCard */
+﻿/* List item styles – card container provided by EntryCard */
 .periphery-related-list {
     list-style: none;
     margin: 0;
@@ -23,13 +23,18 @@
     background: var(--cg-color-hover-overlay);
 }
 
+.periphery-related-item:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
+}
+
 .periphery-related-image {
     width: 92px;
     aspect-ratio: 460 / 215;
     flex-shrink: 0;
     border-radius: var(--cg-radius-md);
     overflow: hidden;
-    background: color-mix(in oklab, var(--cg-color-bg) 95%, white);
+    background: var(--cg-color-surface-subtle);
 }
 
 .periphery-related-image img {

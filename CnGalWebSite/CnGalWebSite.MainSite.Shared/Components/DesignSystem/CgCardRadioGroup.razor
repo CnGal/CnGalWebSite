@@ -1,0 +1,49 @@
+﻿@typeparam TValue
+
+<div class="cg-card-radio-group @(Columns > 0 ? "cg-card-radio-group--fixed" : "")"
+     style="@(Columns > 0 ? $"--_cols: {Columns};" : $"--_min-col: {MinItemWidth};")"
+     role="group"
+     aria-label="@AriaLabel">
+    @foreach (var item in Items)
+    {
+        var current = item;
+        var isActive = EqualityComparer<TValue>.Default.Equals(Value, current);
+        <button type="button"
+                disabled="@Disabled"
+                aria-pressed="@(isActive ? "true" : "false")"
+                class="cg-card-radio-group__btn @(isActive ? "is-active" : "")"
+                @onclick="() => SelectAsync(current)">
+            @if (isActive)
+            {
+                <span class="cg-card-radio-group__check" aria-hidden="true">
+                    <CgMdiIcon Name="mdiCheck" />
+                </span>
+            }
+            @if (GetIcon is not null)
+            {
+                <span class="cg-card-radio-group__icon-wrap" aria-hidden="true">
+                    <CgMdiIcon Name="@GetIcon(current)" Class="cg-card-radio-group__icon" aria-hidden="true" />
+                </span>
+            }
+            <span class="cg-card-radio-group__label">@(GetLabel?.Invoke(current) ?? current?.ToString())</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TValue> Items { get; set; } = [];
+    [Parameter] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public Func<TValue, string>? GetLabel { get; set; }
+    [Parameter] public Func<TValue, string>? GetIcon { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public int Columns { get; set; }
+    [Parameter] public string MinItemWidth { get; set; } = "100px";
+    [Parameter] public string? AriaLabel { get; set; }
+
+    private Task SelectAsync(TValue next)
+    {
+        if (Disabled) return Task.CompletedTask;
+        return ValueChanged.InvokeAsync(next);
+    }
+}

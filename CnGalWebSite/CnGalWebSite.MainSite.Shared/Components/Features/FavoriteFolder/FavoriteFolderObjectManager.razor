@@ -22,39 +22,67 @@
         @if (_objects.Count == 0)
         {
             <div class="cg-ff-obj-manager-empty">
-                <CgMdiIcon Name="mdiPackageVariant" aria-hidden="true" />
+                <CgMdiIcon Name="mdiFolderHeartOutline" aria-hidden="true" />
                 <span>暂无收藏对象</span>
             </div>
         }
         else
         {
+            <div class="cg-ff-obj-manager-batchbar">
+                <CgCheckbox Label="@(IsAllSelected ? "取消全选" : $"全选本页（已选 {_selectedIds.Count} 项）")"
+                            Value="IsAllSelected"
+                            ValueChanged="ToggleSelectAll" />
+                @if (_selectedIds.Count > 0)
+                {
+                    <div class="cg-ff-obj-manager-batch-actions">
+                        <CgButton Variant="soft" Size="sm" Icon="mdiFolderMoveOutline" OnClick="MoveSelectedAsync">
+                            批量移动 (@_selectedIds.Count)
+                        </CgButton>
+                        <CgButton Variant="soft-danger" Size="sm" Icon="mdiDeleteOutline" OnClick="RequestBatchDelete">
+                            批量移出 (@_selectedIds.Count)
+                        </CgButton>
+                    </div>
+                }
+            </div>
+
             <div class="cg-ff-obj-manager-list">
                 @foreach (var obj in _objects)
                 {
+                    var isChecked = _selectedIds.Contains(obj.Id);
                     <div class="cg-ff-obj-manager-item">
+                        <CgCheckbox Value="isChecked"
+                                    ValueChanged="v => ToggleSelection(obj.Id, v)"
+                                    AriaLabel="@($"选择 {obj.ObjectName}")" />
                         <span class="cg-ff-obj-manager-item-type @GetTypeClass(obj.Type)">@GetTypeName(obj.Type)</span>
                         <a href="@GetObjectUrl(obj)" class="cg-ff-obj-manager-item-name">@obj.ObjectName</a>
                         <span class="cg-ff-obj-manager-item-date">@obj.CreateTime.ToString("yyyy-MM-dd")</span>
-                        <button class="cg-ff-obj-manager-item-move" @onclick="() => MoveObject(obj)" title="移动" type="button">
-                            <CgMdiIcon Name="mdiFileMove" aria-hidden="true" />
-                        </button>
-                        <button class="cg-ff-obj-manager-item-delete" @onclick="() => DeleteObject(obj)" title="删除" type="button">
-                            <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                        </button>
+                        <CgIconButton Icon="mdiFolderMoveOutline" Variant="ghost" Size="sm" AriaLabel="移动到其他收藏夹" Title="移动到其他收藏夹" OnClick="() => MoveObject(obj)" />
+                        <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="移出此收藏夹" Title="移出此收藏夹" OnClick="() => RequestSingleDelete(obj)" />
                     </div>
                 }
             </div>
         }
 
-        <div class="cg-ff-obj-manager-pagination">
-            <CgButton Variant="ghost" OnClick="PreviousPage" Disabled="_currentPage <= 1">上一页</CgButton>
-            <span class="cg-ff-obj-manager-page-info">第 @_currentPage 页</span>
-            <CgButton Variant="ghost" OnClick="NextPage" Disabled="_objects.Count < PageSize">下一页</CgButton>
-        </div>
+        @if (_objects.Count > 0 || _currentPage > 1)
+        {
+            <div class="cg-ff-obj-manager-pagination">
+                <CgButton Variant="ghost" Size="sm" Icon="mdiChevronLeft" OnClick="PreviousPage" Disabled="_currentPage <= 1">上一页</CgButton>
+                <span class="cg-ff-obj-manager-page-info">第 @_currentPage 页</span>
+                <CgButton Variant="ghost" Size="sm" TrailingIcon="mdiChevronRight" OnClick="NextPage" Disabled="_objects.Count < PageSize">下一页</CgButton>
+            </div>
+        }
     }
 </div>
 
 <FavoriteFolderMoveDialog @ref="_moveDialog" FolderId="FolderId" OnMoved="OnMoveCompleted" />
+
+<CgConfirmDialog IsOpen="_pendingDeleteIds is not null"
+                 Title="移出收藏"
+                 Message="@(_pendingDeleteMessage ?? "确定要移出选中的收藏项吗？")"
+                 ConfirmText="确认移出"
+                 Variant="danger"
+                 OnConfirm="ConfirmDeleteAsync"
+                 IsOpenChanged="_ => ClearDeleteTarget()" />
 
 @code {
     [Parameter, EditorRequired]
@@ -62,9 +90,14 @@
 
     private const int PageSize = 20;
     private List<FavoriteObjectOverviewModel> _objects = [];
+    private HashSet<long> _selectedIds = [];
+    private long[]? _pendingDeleteIds;
+    private string? _pendingDeleteMessage;
     private int _currentPage = 1;
     private bool _isLoading = true;
     private FavoriteFolderMoveDialog? _moveDialog;
+
+    private bool IsAllSelected => _objects.Count > 0 && _objects.All(o => _selectedIds.Contains(o.Id));
 
     protected override async Task OnInitializedAsync()
     {
@@ -74,6 +107,7 @@
     private async Task LoadObjectsAsync()
     {
         _isLoading = true;
+        _selectedIds.Clear();
         StateHasChanged();
 
         var result = await FavoriteFolderQueryService.GetFavoriteObjectsAsync(FolderId, _currentPage, PageSize);
@@ -83,18 +117,59 @@
         StateHasChanged();
     }
 
-    private async Task DeleteObject(FavoriteObjectOverviewModel obj)
+    private void ToggleSelection(long id, bool selected)
     {
-        var result = await FavoriteFolderCommandService.DeleteFavoriteObjectsAsync(FolderId, [obj.Id]);
-        if (result.Success)
+        if (selected) _selectedIds.Add(id);
+        else _selectedIds.Remove(id);
+    }
+
+    private void ToggleSelectAll(bool selected)
+    {
+        if (selected)
         {
-            _objects.Remove(obj);
-            ToastService.Show("删除成功", variant: "success");
-            StateHasChanged();
+            foreach (var obj in _objects) _selectedIds.Add(obj.Id);
         }
         else
         {
-            ToastService.Show(result.Error?.Message ?? "删除失败", variant: "error");
+            _selectedIds.Clear();
+        }
+    }
+
+    private void RequestSingleDelete(FavoriteObjectOverviewModel obj)
+    {
+        _pendingDeleteIds = [obj.Id];
+        _pendingDeleteMessage = $"确定要将「{obj.ObjectName}」从当前收藏夹中移出吗？";
+    }
+
+    private void RequestBatchDelete()
+    {
+        if (_selectedIds.Count == 0) return;
+        _pendingDeleteIds = _selectedIds.ToArray();
+        _pendingDeleteMessage = $"确定要将已选中的 {_pendingDeleteIds.Length} 项内容从当前收藏夹中移出吗？";
+    }
+
+    private void ClearDeleteTarget()
+    {
+        _pendingDeleteIds = null;
+        _pendingDeleteMessage = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_pendingDeleteIds is null || _pendingDeleteIds.Length == 0) return;
+        var ids = _pendingDeleteIds;
+
+        var result = await FavoriteFolderCommandService.DeleteFavoriteObjectsAsync(FolderId, ids);
+        if (result.Success)
+        {
+            var idSet = ids.ToHashSet();
+            _objects.RemoveAll(o => idSet.Contains(o.Id));
+            foreach (var id in ids) _selectedIds.Remove(id);
+            ToastService.Show($"已移出 {ids.Length} 项收藏", variant: "success");
+        }
+        else
+        {
+            ToastService.Show(result.Error?.Message ?? "移出失败", variant: "error");
         }
     }
 
@@ -110,9 +185,21 @@
         }
     }
 
+    private async Task MoveSelectedAsync()
+    {
+        if (_moveDialog is null || _selectedIds.Count == 0) return;
+        var objectIds = _objects
+            .Where(o => _selectedIds.Contains(o.Id))
+            .Select(o => new KeyValuePair<FavoriteObjectType, long>(o.Type, o.ObjectId))
+            .ToList();
+        if (objectIds.Count > 0)
+        {
+            await _moveDialog.ShowAsync(objectIds);
+        }
+    }
+
     private async Task OnMoveCompleted()
     {
-        // Refresh list after moving
         await LoadObjectsAsync();
     }
 

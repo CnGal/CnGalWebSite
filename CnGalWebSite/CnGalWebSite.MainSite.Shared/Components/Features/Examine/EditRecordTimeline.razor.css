@@ -1,4 +1,4 @@
-.edit-record-timeline {
+﻿.edit-record-timeline {
     list-style: none;
     margin: 0;
     display: grid;
@@ -24,9 +24,14 @@
     background: var(--cg-color-hover-overlay);
 }
 
+.edit-record-timeline__item:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: -2px;
+}
+
 .edit-record-timeline__item--active {
-    border-color: color-mix(in srgb, var(--cg-color-primary) 30%, var(--cg-color-border));
-    background: color-mix(in srgb, var(--cg-color-primary) 7%, var(--cg-color-surface));
+    border-color: color-mix(in oklab, var(--cg-color-primary) 30%, var(--cg-color-border));
+    background: color-mix(in oklab, var(--cg-color-primary) 7%, var(--cg-color-surface));
 }
 
 .edit-record-timeline__marker {

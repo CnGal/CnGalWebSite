@@ -1,22 +1,23 @@
 ﻿@* CgProgressRing — 圆环进度指示器，支持确定进度（0~100）与无限进度 *@
 <div class="cg-progress-ring @SizeClass @IndeterminateClass"
-     role="progressbar"
-     aria-label="@AriaLabel"
-     aria-valuenow="@(Value.HasValue ? (int)Value.Value : null)"
-     aria-valuemin="@(Value.HasValue ? 0 : null)"
-     aria-valuemax="@(Value.HasValue ? 100 : null)"
+     role="@(Decorative ? null : "progressbar")"
+     aria-hidden="@(Decorative ? "true" : null)"
+     aria-label="@(Decorative ? null : AriaLabel)"
+     aria-valuenow="@(!Decorative && Value.HasValue ? (int)Value.Value : null)"
+     aria-valuemin="@(!Decorative && Value.HasValue ? 0 : null)"
+     aria-valuemax="@(!Decorative && Value.HasValue ? 100 : null)"
      style="@RootStyle">
     <svg class="cg-progress-ring__svg" viewBox="0 0 @ViewBoxSize @ViewBoxSize">
         <circle class="cg-progress-ring__track"
-                cx="@Center" cy="@Center" r="@Radius"
+                cx="@Number(Center)" cy="@Number(Center)" r="@Number(Radius)"
                 fill="none"
-                stroke-width="@StrokeWidth" />
+                stroke-width="@Number(StrokeWidth)" />
         <circle class="cg-progress-ring__indicator"
-                cx="@Center" cy="@Center" r="@Radius"
+                cx="@Number(Center)" cy="@Number(Center)" r="@Number(Radius)"
                 fill="none"
-                stroke-width="@StrokeWidth"
-                stroke-dasharray="@Circumference"
-                stroke-dashoffset="@DashOffset"
+                stroke-width="@Number(StrokeWidth)"
+                stroke-dasharray="@Number(Circumference)"
+                stroke-dashoffset="@Number(DashOffset)"
                 stroke-linecap="round" />
     </svg>
 </div>
@@ -51,6 +52,14 @@
     /// </summary>
     [Parameter]
     public string? AriaLabel { get; set; } = "加载中";
+
+    /// <summary>
+    /// 设为 true 时作为纯视觉装饰（隐藏无障碍树），避免与同指标其他 progressbar 重复播报。
+    /// </summary>
+    [Parameter]
+    public bool Decorative { get; set; }
+
+    private static string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private const double ViewBoxSize = 48;
     private double Center => ViewBoxSize / 2;

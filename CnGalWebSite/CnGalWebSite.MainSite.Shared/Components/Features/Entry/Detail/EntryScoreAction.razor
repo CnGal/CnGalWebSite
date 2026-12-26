@@ -3,15 +3,11 @@
 
 @if (IsCurrentUserScoreExist)
 {
-    <CgButton Variant="@Variant" OnClick="OnEditClick">
-        <CgMdiIcon Name="mdiPencilOutline" /> 编辑我的记录
-    </CgButton>
+    <CgButton Variant="@Variant" Size="@Size" Icon="mdiPencilOutline" OnClick="OnEditClick">编辑我的记录</CgButton>
 }
 else
 {
-    <CgButton Variant="@Variant" OnClick="OnEditClick">
-        <CgMdiIcon Name="mdiPlus" /> 添加游玩记录
-    </CgButton>
+    <CgButton Variant="@Variant" Size="@Size" Icon="mdiPlus" OnClick="OnEditClick">添加游玩记录</CgButton>
 }
 
 <SpaceGameRecordEditModal @ref="_editModal" OnSaved="OnSaved" />
@@ -28,6 +24,9 @@ else
 
     [Parameter]
     public string Variant { get; set; } = "outline";
+
+    [Parameter]
+    public string Size { get; set; } = "md";
 
     private SpaceGameRecordEditModal? _editModal;
 

@@ -1,10 +1,11 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryBookingCard — mobile-first
    ═══════════════════════════════════════════════ */
 .entry-card {
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-border));
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
+    box-shadow: var(--cg-shadow-sm);
     padding: 1rem;
 }
 
@@ -24,10 +25,10 @@
     color: var(--cg-color-primary);
 }
 
-.entry-booking-count {
-    margin-bottom: 0.75rem !important;
+.entry-card > .entry-booking-count {
+    margin: 0 0 0.75rem;
     font-weight: 600;
-    color: var(--cg-color-text) !important;
+    color: var(--cg-color-text);
     font-size: 0.85rem;
 }
 
@@ -48,24 +49,25 @@
     border-radius: var(--cg-radius-md);
     padding: 0.4rem 0.6rem;
     font-size: 0.8rem;
-    background: color-mix(in oklab, var(--cg-color-bg) 50%, transparent);
+    background: var(--cg-color-surface-subtle);
     min-height: 40px;
 }
 
 .entry-goal--done {
-    border-color: #86efac;
-    background: #f0fdf4;
-    color: #166534;
+    border-color: var(--cg-color-success-border);
+    background: var(--cg-color-success-bg);
+    color: var(--cg-color-success-text);
 }
 
 .entry-goal--done strong {
-    color: #166534;
+    color: var(--cg-color-success-text);
 }
 
-.entry-booking-status {
-    margin-top: 0.75rem !important;
+.entry-card > .entry-booking-status {
+    margin: 0.75rem 0 0;
     font-size: 0.8rem;
     font-weight: 700;
+    color: var(--cg-color-text-muted);
 }
 
 /* ── Tablet (≥ 768px) ── */
@@ -85,8 +87,8 @@
         height: 2rem;
     }
 
-    .entry-booking-count {
-        margin-bottom: 1rem !important;
+    .entry-card > .entry-booking-count {
+        margin-bottom: 1rem;
     }
 
     .entry-goal-list {
@@ -98,8 +100,8 @@
         font-size: 0.85rem;
     }
 
-    .entry-booking-status {
-        margin-top: 1rem !important;
+    .entry-card > .entry-booking-status {
+        margin-top: 1rem;
         font-size: 0.85rem;
     }
 }

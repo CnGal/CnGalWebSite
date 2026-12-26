@@ -1,0 +1,119 @@
+﻿@if (!string.IsNullOrWhiteSpace(Href))
+{
+    <a @attributes="ForwardedAttributes"
+       class="@CssClass"
+       href="@(IsDisabled ? null : Href)"
+       aria-label="@EffectiveAriaLabel"
+       title="@EffectiveTitle"
+       aria-disabled="@(IsDisabled ? "true" : null)"
+       tabindex="@(IsDisabled ? -1 : null)">
+        <CgMdiIcon Name="@Icon" Size="@IconSize" aria-hidden="true" />
+    </a>
+}
+else
+{
+    <button @attributes="ForwardedAttributes"
+            class="@CssClass"
+            type="@Type"
+            disabled="@IsDisabled"
+            aria-label="@EffectiveAriaLabel"
+            title="@EffectiveTitle"
+            aria-pressed="@(Selected.HasValue ? (Selected.Value ? "true" : "false") : null)"
+            aria-busy="@(_isLoading ? "true" : null)"
+            @onclick="HandleClickAsync">
+        @if (_isLoading)
+        {
+            <CgProgressRing Decorative="true" Size="sm" Color="currentColor" />
+        }
+        else
+        {
+            <CgMdiIcon Name="@Icon" Size="@IconSize" aria-hidden="true" />
+        }
+    </button>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string AriaLabel { get; set; } = string.Empty;
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>变体："ghost" | "subtle" | "outline" | "primary" | "success" | "warning" | "danger"</summary>
+    [Parameter] public string Variant { get; set; } = "ghost";
+
+    /// <summary>尺寸："sm" (32px) | "md" (40px)</summary>
+    [Parameter] public string Size { get; set; } = "sm";
+
+    [Parameter] public string Type { get; set; } = "button";
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public bool Circle { get; set; } = true;
+    [Parameter] public bool? Selected { get; set; }
+    [Parameter] public bool Async { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private bool _isLoading;
+    private bool IsDisabled => Disabled || _isLoading;
+    private string EffectiveAriaLabel => string.IsNullOrWhiteSpace(AriaLabel) ? (Title ?? string.Empty) : AriaLabel;
+    private string EffectiveTitle => string.IsNullOrWhiteSpace(Title) ? AriaLabel : Title;
+    private string IconSize => Size == "md" ? "md" : "18";
+
+    private async Task HandleClickAsync(MouseEventArgs args)
+    {
+        if (IsDisabled) return;
+        if (!Async)
+        {
+            await OnClick.InvokeAsync(args);
+            return;
+        }
+
+        _isLoading = true;
+        try
+        {
+            await OnClick.InvokeAsync(args);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private string CssClass
+    {
+        get
+        {
+            var cls = $"cg-icon-btn cg-icon-btn--{Variant} cg-icon-btn--{Size}";
+            if (Circle) cls += " cg-icon-btn--circle";
+            if (Selected == true) cls += " cg-icon-btn--selected";
+            if (IsDisabled) cls += " cg-icon-btn--disabled";
+            if (!string.IsNullOrWhiteSpace(Class)) cls += " " + Class.Trim();
+            if (AdditionalAttributes is not null &&
+                AdditionalAttributes.TryGetValue("class", out var extra) &&
+                extra?.ToString() is { Length: > 0 } extraText)
+            {
+                cls += " " + extraText.Trim();
+            }
+            return cls;
+        }
+    }
+
+    private IReadOnlyDictionary<string, object>? ForwardedAttributes
+    {
+        get
+        {
+            if (AdditionalAttributes is null || AdditionalAttributes.Count == 0) return null;
+            if (!AdditionalAttributes.ContainsKey("class")) return AdditionalAttributes;
+
+            var filtered = new Dictionary<string, object>(AdditionalAttributes.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in AdditionalAttributes)
+            {
+                if (!string.Equals(pair.Key, "class", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered[pair.Key] = pair.Value;
+                }
+            }
+            return filtered;
+        }
+    }
+}

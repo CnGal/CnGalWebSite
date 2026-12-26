@@ -40,7 +40,7 @@
 
         <div class="revenue-card__main-stats">
             <div class="revenue-card__main-stat">
-                <CgMdiIcon Name="mdiAccountGroupOutline" aria-hidden="true" />
+                <CgMdiIcon Name="mdiCartOutline" aria-hidden="true" />
                 <span class="revenue-card__main-stat-label">预估销量</span>
                 <span class="revenue-card__main-stat-value">@FormatNumber(Item.Owner)</span>
             </div>
@@ -54,7 +54,7 @@
         @if (Item.PublishTime.HasValue)
         {
             <span class="revenue-card__date">
-                <CgMdiIcon Name="mdiCalendar" aria-hidden="true" />
+                <CgMdiIcon Name="mdiCalendarOutline" aria-hidden="true" />
                 @Item.PublishTime.Value.ToString("yyyy年MM月dd日")
             </span>
         }

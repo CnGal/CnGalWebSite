@@ -1,13 +1,15 @@
-.home-card {
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
+﻿.home-card {
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
-    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    box-shadow: var(--cg-shadow-sm);
+    transition: box-shadow var(--cg-transition-fast), border-color var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
 .home-card:hover {
-    box-shadow: var(--cg-shadow-sm);
-    border-color: var(--cg-color-primary-hover);
+    box-shadow: var(--cg-shadow-card-hover);
+    border-color: var(--cg-color-primary-border);
+    transform: translateY(-2px);
 }
 
 .home-banner {
@@ -20,10 +22,17 @@
     display: block;
     color: inherit;
     text-decoration: none;
+    border-radius: var(--cg-radius-lg);
 }
 
 .home-banner a:hover {
-    color: var(--cg-color-link);
+    color: var(--cg-color-primary);
+    text-decoration: none;
+}
+
+.home-banner a:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: -2px;
 }
 
 .home-banner img {
@@ -31,16 +40,24 @@
     width: 100%;
     aspect-ratio: 1200 / 675;
     object-fit: cover;
-    transition: transform 0.5s ease-in-out;
+    background: var(--cg-color-surface-subtle);
+    transition: transform var(--cg-duration-slow) var(--cg-ease-out);
 }
 
 .home-banner a:hover img {
-    transform: scale(1.1);
+    transform: scale(1.03);
 }
 
 .home-banner span {
     display: block;
     padding: 0.75rem 1rem;
-    font-weight: 600;
-    font-size: 0.875rem;
+    font-weight: var(--cg-font-weight-semibold);
+    font-size: var(--cg-font-size-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-card:hover,
+    .home-banner a:hover img {
+        transform: none;
+    }
 }

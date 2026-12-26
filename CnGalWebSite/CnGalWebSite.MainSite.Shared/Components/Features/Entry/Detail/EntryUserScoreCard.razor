@@ -17,12 +17,20 @@
 
     @if (Model.IsScored)
     {
+        var halfSteps = (int)Math.Round((double)Model.TotalScore);
         <div class="entry-user-score-card__total">
             <div class="entry-user-score-card__stars" title="总评 @Model.TotalScore 分" aria-label="总评 @Model.TotalScore 分">
-                @for (int i = 1; i <= 10; i++)
+                @for (var i = 1; i <= 5; i++)
                 {
-                    var starClass = i <= (int)Model.TotalScore ? "entry-user-score-card__star entry-user-score-card__star--filled" : "entry-user-score-card__star";
-                    <span class="@starClass"></span>
+                    var iconName = halfSteps >= i * 2
+                        ? "mdiStar"
+                        : halfSteps >= i * 2 - 1
+                            ? "mdiStarHalfFull"
+                            : "mdiStarOutline";
+                    var filled = halfSteps >= i * 2 - 1;
+                    <span class="entry-user-score-card__star @(filled ? "entry-user-score-card__star--filled" : "")" aria-hidden="true">
+                        <CgMdiIcon Name="@iconName" />
+                    </span>
                 }
             </div>
             <span class="entry-user-score-card__total-num">@Model.TotalScore</span>
@@ -55,13 +63,16 @@
             </p>
             @if (isLong)
             {
-                <label for="@toggleId" class="entry-user-score-card__expand-btn"></label>
+                <label for="@toggleId" class="entry-user-score-card__expand-btn">
+                    <span class="entry-user-score-card__expand-label"></span>
+                    <CgMdiIcon Name="mdiChevronDown" Class="entry-user-score-card__expand-chevron" aria-hidden="true" />
+                </label>
             }
         </div>
     }
 
     @* schema.org Review 结构化数据 *@
-    <div itemscope itemtype="https://schema.org/Review" style="display:none">
+    <div itemscope itemtype="https://schema.org/Review" hidden>
         <meta itemprop="itemReviewed" content="@GameName">
         <meta itemprop="datePublished" content="@Model.LastEditTime.ToString("yyyy-MM-dd")">
         @if (Model.IsScored)

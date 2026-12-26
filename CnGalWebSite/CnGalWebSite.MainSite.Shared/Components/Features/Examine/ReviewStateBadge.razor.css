@@ -1,4 +1,4 @@
-.review-state-badge {
+﻿.review-state-badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -11,21 +11,21 @@
 }
 
 .review-state-badge--unread {
-    color: var(--cg-color-primary);
-    background: color-mix(in srgb, var(--cg-color-primary) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-primary) 25%, transparent);
+    color: var(--cg-color-info-text);
+    background: var(--cg-color-info-bg);
+    border-color: var(--cg-color-info-border);
 }
 
 .review-state-badge--reviewed {
-    color: var(--cg-color-success);
-    background: color-mix(in srgb, var(--cg-color-success) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-success) 25%, transparent);
+    color: var(--cg-color-success-text);
+    background: var(--cg-color-success-bg);
+    border-color: var(--cg-color-success-border);
 }
 
 .review-state-badge--ignored {
-    color: var(--cg-color-warning);
-    background: color-mix(in srgb, var(--cg-color-warning) 10%, transparent);
-    border-color: color-mix(in srgb, var(--cg-color-warning) 25%, transparent);
+    color: var(--cg-color-warning-text);
+    background: var(--cg-color-warning-bg);
+    border-color: var(--cg-color-warning-border);
 }
 
 ::deep .review-state-badge__icon {

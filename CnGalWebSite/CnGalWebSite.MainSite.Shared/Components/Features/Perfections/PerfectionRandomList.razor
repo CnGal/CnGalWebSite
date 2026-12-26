@@ -9,9 +9,8 @@
         </div>
         @if (OnRefresh.HasDelegate)
         {
-            <CgButton Variant="text" Size="sm" OnClick="OnRefresh">
-                <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                <span>换一组</span>
+            <CgButton Variant="ghost" Size="sm" Icon="mdiRefresh" Async OnClick="OnRefresh">
+                换一组
             </CgButton>
         }
     </div>

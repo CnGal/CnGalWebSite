@@ -25,7 +25,7 @@ details:not([open]) summary ::deep svg { transform: rotate(-90deg); }
 summary span { font-size: var(--cg-font-size-xs); color: var(--cg-color-text-muted); white-space: nowrap; }
 .group-change {
     color: var(--diff-edit);
-    background: color-mix(in srgb, var(--diff-edit) 10%, transparent);
+    background: color-mix(in oklab, var(--diff-edit) 10%, transparent);
     padding-inline: var(--cg-spacing-2);
     border-radius: var(--cg-radius-sm);
     line-height: 1.75;

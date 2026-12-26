@@ -1,0 +1,47 @@
+﻿<section class="cg-error-state @(Compact ? "cg-error-state--compact" : string.Empty) @Class">
+    <div class="cg-error-state__icon" aria-hidden="true">
+        <CgMdiIcon Name="@Icon" Size="@(Compact ? "lg" : "xl")" aria-hidden="true" />
+    </div>
+    @if (HeadingLevel == 1)
+    {
+        <h1 class="cg-error-state__title">@Title</h1>
+    }
+    else if (HeadingLevel == 3)
+    {
+        <h3 class="cg-error-state__title">@Title</h3>
+    }
+    else
+    {
+        <h2 class="cg-error-state__title">@Title</h2>
+    }
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <p class="cg-error-state__message" role="alert">@Message</p>
+    }
+    <div class="cg-error-state__actions">
+        @if (OnRetry.HasDelegate)
+        {
+            <CgButton Variant="primary" Icon="mdiRefresh" Async OnClick="OnRetry">@RetryText</CgButton>
+        }
+        @if (ShowHomeLink)
+        {
+            <CgButton Variant="@(OnRetry.HasDelegate ? "secondary" : "primary")" Icon="mdiHomeOutline" Href="@HomeHref">@HomeText</CgButton>
+        }
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "mdiAlertCircleOutline";
+    [Parameter] public string Title { get; set; } = "加载失败";
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public int HeadingLevel { get; set; } = 1;
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public bool ShowHomeLink { get; set; } = true;
+    [Parameter] public string HomeHref { get; set; } = "/";
+    [Parameter] public string HomeText { get; set; } = "返回首页";
+    [Parameter] public string RetryText { get; set; } = "重试";
+    [Parameter] public EventCallback OnRetry { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

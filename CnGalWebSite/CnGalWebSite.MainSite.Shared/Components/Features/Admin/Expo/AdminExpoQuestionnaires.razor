@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -15,10 +15,7 @@
              DefaultSortDesc="true"
              @ref="_table">
     <ToolbarContent>
-        <CgButton Variant="outline" OnClick="OnCreateAsync">
-            <CgMdiIcon Name="mdiPlus" />
-            添加问卷
-        </CgButton>
+        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加问卷</CgButton>
     </ToolbarContent>
     <ChildContent>
         <CgDataTableColumn TItem="QuestionnaireOverviewModel" TSort="QuestionnaireSortField" Title="Id" SortField="QuestionnaireSortField.Id" Value="item => item.Id" Width="80px" />
@@ -56,12 +53,10 @@
         <CgDataTableColumn TItem="QuestionnaireOverviewModel" TSort="QuestionnaireSortField" Title="操作" Sortable="false" Width="160px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--info" title="统计" @onclick="() => OnStatisticsAsync(item)"><CgMdiIcon Name="mdiChartBar" aria-hidden="true" /></button>
-                    <button class="admin-action-btn admin-action-btn--info" title="回答列表" @onclick="() => OnResponsesAsync(item)"><CgMdiIcon Name="mdiFormatListBulleted" aria-hidden="true" /></button>
-                    <button class="admin-action-btn @(item.IsHidden ? "admin-action-btn--restore" : "admin-action-btn--delete")" title="@(item.IsHidden ? "显示" : "隐藏")" @onclick="() => OnToggleHideAsync(item)">
-                        <CgMdiIcon Name="@(item.IsHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" aria-hidden="true" />
-                    </button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" Title="编辑" AriaLabel="编辑" OnClick="() => OnEditAsync(item)" />
+                    <CgIconButton Icon="mdiChartBoxOutline" Variant="ghost" Title="统计" AriaLabel="统计" OnClick="() => OnStatisticsAsync(item)" />
+                    <CgIconButton Icon="mdiFormatListBulleted" Variant="ghost" Title="回答列表" AriaLabel="回答列表" OnClick="() => OnResponsesAsync(item)" />
+                    <CgIconButton Icon="@(item.IsHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" Variant="@(item.IsHidden ? "success" : "danger")" Title="@(item.IsHidden ? "显示" : "隐藏")" AriaLabel="@(item.IsHidden ? "显示" : "隐藏")" OnClick="() => OnToggleHideAsync(item)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
@@ -91,10 +86,10 @@
                     <CgImageUpload @bind-Value="_editModel.Thumbnail" />
                 </CgFormGroup>
                 <CgFormGroup Label="开始时间">
-                    <CgInput @bind-Value="_editModel.BeginTime" Type="datetime-local" />
+                    <CgDateInput @bind-Value="_editModel.BeginTime" Mode="CgDateInputMode.DateTime" />
                 </CgFormGroup>
                 <CgFormGroup Label="结束时间">
-                    <CgInput @bind-Value="_editModel.EndTime" Type="datetime-local" />
+                    <CgDateInput @bind-Value="_editModel.EndTime" Mode="CgDateInputMode.DateTime" />
                 </CgFormGroup>
                 <CgFormGroup Label="感谢信息">
                     <CgInput @bind-Value="_editModel.ThankYouMessage" Placeholder="提交后的感谢信息" />
@@ -123,8 +118,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -136,7 +131,7 @@
         @if (_statsModel != null)
         {
             <CgFormSection Flat>
-                <dl class="admin-stats-grid">
+                <dl class="admin-dl-stats">
                     <div><dt>问卷名称</dt><dd>@_statsModel.QuestionnaireName</dd></div>
                     <div><dt>总回答数</dt><dd>@_statsModel.TotalResponses</dd></div>
                     <div><dt>已完成</dt><dd>@_statsModel.CompletedResponses</dd></div>
@@ -155,7 +150,7 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="secondary" OnClick="() => _showStats = false">关闭</CgButton>
+        <CgButton Variant="ghost" OnClick="() => _showStats = false">关闭</CgButton>
     </Footer>
 </CgModal>
 
@@ -166,7 +161,7 @@
         @if (_responsesModel != null)
         {
             <CgFormSection Flat>
-                <div style="max-height: 60vh; overflow-y: auto;">
+                <div class="admin-scroll-body">
                     <table class="admin-mini-table">
                         <thead><tr><th>用户</th><th>状态</th><th>提交时间</th><th>进度</th></tr></thead>
                         <tbody>
@@ -193,7 +188,7 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="secondary" OnClick="() => _showResponses = false">关闭</CgButton>
+        <CgButton Variant="ghost" OnClick="() => _showResponses = false">关闭</CgButton>
     </Footer>
 </CgModal>
 

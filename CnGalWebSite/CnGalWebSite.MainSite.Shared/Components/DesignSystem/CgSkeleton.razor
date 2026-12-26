@@ -1,0 +1,30 @@
+﻿@for (var i = 0; i < Math.Max(1, Count); i++)
+{
+    <span class="cg-skeleton cg-skeleton--@Variant @Class"
+          style="@ComputedStyle"
+          aria-hidden="true"></span>
+}
+
+@code {
+    /// <summary>形状变体："text" | "rect" | "circle" | "card"</summary>
+    [Parameter] public string Variant { get; set; } = "rect";
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public string? Height { get; set; }
+    [Parameter] public string? AspectRatio { get; set; }
+    [Parameter] public string? Radius { get; set; }
+    [Parameter] public int Count { get; set; } = 1;
+    [Parameter] public string? Class { get; set; }
+
+    private string? ComputedStyle
+    {
+        get
+        {
+            var parts = new List<string>(4);
+            if (!string.IsNullOrWhiteSpace(Width)) parts.Add($"width: {Width}");
+            if (!string.IsNullOrWhiteSpace(Height)) parts.Add($"height: {Height}");
+            if (!string.IsNullOrWhiteSpace(AspectRatio)) parts.Add($"aspect-ratio: {AspectRatio}");
+            if (!string.IsNullOrWhiteSpace(Radius)) parts.Add($"border-radius: {Radius}");
+            return parts.Count == 0 ? null : string.Join("; ", parts);
+        }
+    }
+}

@@ -1,5 +1,13 @@
-.cg-prizes-dialog {
+﻿.cg-prizes-dialog {
     min-height: 120px;
+    overflow-x: auto;
+}
+
+.cg-prizes-dialog__content {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    overflow-wrap: anywhere;
 }
 
 .cg-prizes-dialog__loading,
@@ -26,10 +34,10 @@
 }
 
 .cg-prizes-dialog__table th {
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--cg-color-text-secondary);
-    background: var(--cg-color-surface-variant, rgba(128, 128, 128, 0.08));
+    font-weight: var(--cg-font-weight-semibold);
+    font-size: var(--cg-font-size-sm);
+    color: var(--cg-color-text-muted);
+    background: var(--cg-color-surface-subtle);
 }
 
 .cg-prizes-dialog__footer {
@@ -38,7 +46,7 @@
     gap: 0.5rem;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 767px) {
     .cg-prizes-dialog__table {
         font-size: 0.8rem;
     }

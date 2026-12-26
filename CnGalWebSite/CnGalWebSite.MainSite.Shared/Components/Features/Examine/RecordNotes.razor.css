@@ -26,19 +26,3 @@ p {
     overflow-wrap: anywhere;
     line-height: 1.7;
 }
-
-.record-notes__overview {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.record-notes__overview ::deep ins {
-    color: var(--cg-color-success);
-    background: color-mix(in srgb, var(--cg-color-success) 10%, transparent);
-    text-decoration: none;
-}
-
-.record-notes__overview ::deep del {
-    color: var(--cg-color-error);
-    background: color-mix(in srgb, var(--cg-color-error) 8%, transparent);
-}

@@ -1,4 +1,4 @@
-@page "/lotteries/drawlottery/{Id:long}"
+﻿@page "/lotteries/drawlottery/{Id:long}"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @implements IDisposable
@@ -78,7 +78,7 @@
     else
     {
         <div class="draw-lottery-loading">
-            <div class="draw-lottery-loading-block" style="height:400px"></div>
+            <CgSkeleton Height="360px" Radius="var(--cg-radius-lg)" />
         </div>
     }
 </div>

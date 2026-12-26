@@ -1,4 +1,4 @@
-@inject IArticlePageQueryService PageQuery
+﻿@inject IArticlePageQueryService PageQuery
 @inject PageResponseState PageResponse
 @inject IAiContentPreferenceService AiContentPreference
 @page "/articles/index/{Id:long}"
@@ -25,11 +25,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="article-not-found">
-        <h1>文章加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="文章加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else if (_model is not null)
 {
@@ -73,17 +69,17 @@ else if (_model is not null)
                                PendingEdits="_model.PendingEdits" EditUrl="@($"/articles/edit/{Id}")" />
         }
 
-        <main class="article-main-content">
+        <div class="article-main-content">
             @if (!string.IsNullOrWhiteSpace(_model.MainPage))
             {
                 <div class="article-prose">
                     <CgHtmlContent Content="@_model.MainPage" />
                 </div>
             }
-        </main>
+        </div>
 
         <footer class="article-footer-related">
-            <EntrySection Title="关联词条" Icon="mdiLinkVariant" Show="_model.RelatedEntries.Count > 0">
+            <EntrySection Title="关联词条" Icon="mdiGamepadVariantOutline" Show="_model.RelatedEntries.Count > 0">
                 <EntryCardList LimitCount="9" ShowExpandButton="_model.RelatedEntries.Count > 9">
                     @foreach (var item in _model.RelatedEntries)
                     {
@@ -94,7 +90,7 @@ else if (_model is not null)
                 </EntryCardList>
             </EntrySection>
 
-            <EntrySection Title="关联文章" Icon="mdiTextBoxOutline" Show="_model.RelatedArticles.Count > 0">
+            <EntrySection Title="关联文章" Icon="mdiFileDocumentOutline" Show="_model.RelatedArticles.Count > 0">
                 <EntryCardList LimitCount="9" ShowExpandButton="_model.RelatedArticles.Count > 9">
                     @foreach (var item in _model.RelatedArticles)
                     {

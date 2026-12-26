@@ -6,9 +6,9 @@
     container: comparison / inline-size;
     --cg-alert-margin-bottom: 0;
     --diff-pad: var(--cg-spacing-5);
-    --diff-add: color-mix(in srgb, var(--cg-color-success) 78%, var(--cg-color-text));
-    --diff-remove: color-mix(in srgb, var(--cg-color-error) 82%, var(--cg-color-text));
-    --diff-edit: color-mix(in srgb, var(--cg-color-primary) 76%, var(--cg-color-text));
+    --diff-add: color-mix(in oklab, var(--cg-color-success) 78%, var(--cg-color-text));
+    --diff-remove: color-mix(in oklab, var(--cg-color-error) 82%, var(--cg-color-text));
+    --diff-edit: color-mix(in oklab, var(--cg-color-primary) 76%, var(--cg-color-text));
 }
 
 .record-comparison ::deep [hidden] { display: none; }

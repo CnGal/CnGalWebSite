@@ -1,0 +1,22 @@
+﻿.lottery-address-dialog__loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cg-spacing-3);
+    padding: var(--cg-spacing-8);
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+}
+
+.lottery-address-dialog__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-4);
+    width: 100%;
+}
+
+.lottery-address-dialog__footer {
+    display: flex;
+    gap: var(--cg-spacing-2);
+    justify-content: flex-end;
+}

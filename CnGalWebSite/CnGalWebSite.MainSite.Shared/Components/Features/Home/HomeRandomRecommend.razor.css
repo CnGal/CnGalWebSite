@@ -1,4 +1,4 @@
-.home-random-recommend-grid {
+﻿.home-random-recommend-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
@@ -30,14 +30,14 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1;
-    padding: 0.2rem 0.5rem;
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.2;
+    padding: 0.15rem 0.45rem;
     border-radius: var(--cg-radius-full);
-    color: color-mix(in oklab, var(--cg-color-secondary) 80%, black);
-    background: color-mix(in oklab, var(--cg-color-secondary) 15%, transparent);
-    border: 1px solid color-mix(in oklab, var(--cg-color-secondary) 25%, transparent);
+    color: var(--cg-color-secondary);
+    background: var(--cg-color-secondary-subtle);
+    border: 1px solid color-mix(in oklab, var(--cg-color-secondary) 26%, var(--cg-color-border-subtle));
     white-space: nowrap;
 }
 

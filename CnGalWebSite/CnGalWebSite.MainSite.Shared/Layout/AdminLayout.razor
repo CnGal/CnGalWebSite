@@ -3,125 +3,133 @@
 
 <AuthorizeView Roles="Admin">
     <Authorized>
-        <div class="admin-layout">
-            <aside class="admin-sidebar">
-                <a class="admin-sidebar__brand" href="/">
-                    <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
-                    <span>CnGal 管理后台</span>
-                </a>
-
+        @{
+            RenderFragment<bool> renderNavLinks = isDrawer => __builder =>
+            {
+                string? drawerAction = isDrawer ? "admin-drawer-close" : null;
                 <nav class="admin-sidebar__nav" aria-label="管理导航">
-                    <a href="/admin" class="admin-nav-item @GetActiveClass("/admin/index", "/admin")">
-                        <CgMdiIcon Name="mdiViewDashboard" aria-hidden="true" />
+                    <a href="/admin" class="admin-nav-item @GetActiveClass("/admin/index", "/admin")" aria-current="@GetAriaCurrent("/admin/index", "/admin")" data-cg-action="@drawerAction">
+                        <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
                         <span>概览</span>
                     </a>
-                    <a href="/admin/tools" class="admin-nav-item @GetActiveClass("/admin/tools")">
-                        <CgMdiIcon Name="mdiWrenchOutline" aria-hidden="true" />
+                    <a href="/admin/tools" class="admin-nav-item @GetActiveClass("/admin/tools")" aria-current="@GetAriaCurrent("/admin/tools")" data-cg-action="@drawerAction">
+                        <CgMdiIcon Name="mdiToolboxOutline" aria-hidden="true" />
                         <span>工具</span>
                     </a>
-                    <a href="/admin/data" class="admin-nav-item @GetActiveClass("/admin/data")">
+                    <a href="/admin/data" class="admin-nav-item @GetActiveClass("/admin/data")" aria-current="@GetAriaCurrent("/admin/data")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiChartLineVariant" aria-hidden="true" />
                         <span>数据概览</span>
                     </a>
 
                     <div class="admin-nav-group-label">内容管理</div>
-                    <a href="/admin/listentries" class="admin-nav-item @GetActiveClass("/admin/listentries")">
+                    <a href="/admin/listentries" class="admin-nav-item @GetActiveClass("/admin/listentries")" aria-current="@GetAriaCurrent("/admin/listentries")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiBookOpenPageVariantOutline" aria-hidden="true" />
                         <span>词条</span>
                     </a>
-                    <a href="/admin/listarticles" class="admin-nav-item @GetActiveClass("/admin/listarticles")">
+                    <a href="/admin/listarticles" class="admin-nav-item @GetActiveClass("/admin/listarticles")" aria-current="@GetAriaCurrent("/admin/listarticles")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiNoteTextOutline" aria-hidden="true" />
                         <span>文章</span>
                     </a>
-                    <a href="/admin/listvideos" class="admin-nav-item @GetActiveClass("/admin/listvideos")">
+                    <a href="/admin/listvideos" class="admin-nav-item @GetActiveClass("/admin/listvideos")" aria-current="@GetAriaCurrent("/admin/listvideos")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiVideoOutline" aria-hidden="true" />
                         <span>视频</span>
                     </a>
-                    <a href="/admin/listtags" class="admin-nav-item @GetActiveClass("/admin/listtags")">
+                    <a href="/admin/listtags" class="admin-nav-item @GetActiveClass("/admin/listtags")" aria-current="@GetAriaCurrent("/admin/listtags")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiTagOutline" aria-hidden="true" />
                         <span>标签</span>
                     </a>
-                    <a href="/admin/listcomments" class="admin-nav-item @GetActiveClass("/admin/listcomments")">
+                    <a href="/admin/listcomments" class="admin-nav-item @GetActiveClass("/admin/listcomments")" aria-current="@GetAriaCurrent("/admin/listcomments")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiCommentTextMultipleOutline" aria-hidden="true" />
                         <span>评论</span>
                     </a>
-                    <a href="/admin/listlotteries" class="admin-nav-item @GetActiveClass("/admin/listlotteries")">
-                        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+                    <a href="/admin/listlotteries" class="admin-nav-item @GetActiveClass("/admin/listlotteries")" aria-current="@GetAriaCurrent("/admin/listlotteries")" data-cg-action="@drawerAction">
+                        <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
                         <span>抽奖</span>
                     </a>
-                    <a href="/admin/listperipheries" class="admin-nav-item @GetActiveClass("/admin/listperipheries")">
+                    <a href="/admin/listperipheries" class="admin-nav-item @GetActiveClass("/admin/listperipheries")" aria-current="@GetAriaCurrent("/admin/listperipheries")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiToyBrickOutline" aria-hidden="true" />
                         <span>周边</span>
                     </a>
-                    <a href="/admin/listvotes" class="admin-nav-item @GetActiveClass("/admin/listvotes")">
+                    <a href="/admin/listvotes" class="admin-nav-item @GetActiveClass("/admin/listvotes")" aria-current="@GetAriaCurrent("/admin/listvotes")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiVoteOutline" aria-hidden="true" />
                         <span>投票</span>
                     </a>
 
                     <div class="admin-nav-group-label">系统</div>
-                    <a href="/admin/listusers" class="admin-nav-item @GetActiveClass("/admin/listusers")">
+                    <a href="/admin/listusers" class="admin-nav-item @GetActiveClass("/admin/listusers")" aria-current="@GetAriaCurrent("/admin/listusers")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiAccountGroupOutline" aria-hidden="true" />
                         <span>用户</span>
                     </a>
-                    <a href="/admin/listcircuits" class="admin-nav-item @GetActiveClass("/admin/listcircuits")">
-                        <CgMdiIcon Name="mdiNetwork" aria-hidden="true" />
+                    <a href="/admin/listcircuits" class="admin-nav-item @GetActiveClass("/admin/listcircuits")" aria-current="@GetAriaCurrent("/admin/listcircuits")" data-cg-action="@drawerAction">
+                        <CgMdiIcon Name="mdiServerNetworkOutline" aria-hidden="true" />
                         <span>线路</span>
                     </a>
-                    <a href="/admin/listmessages" class="admin-nav-item @GetActiveClass("/admin/listmessages")">
-                        <CgMdiIcon Name="mdiEmailOutline" aria-hidden="true" />
+                    <a href="/admin/listmessages" class="admin-nav-item @GetActiveClass("/admin/listmessages")" aria-current="@GetAriaCurrent("/admin/listmessages")" data-cg-action="@drawerAction">
+                        <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
                         <span>消息</span>
                     </a>
-                    <a href="/admin/listfavoritefolders" class="admin-nav-item @GetActiveClass("/admin/listfavoritefolders")">
+                    <a href="/admin/listfavoritefolders" class="admin-nav-item @GetActiveClass("/admin/listfavoritefolders")" aria-current="@GetAriaCurrent("/admin/listfavoritefolders")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiBookmarkMultipleOutline" aria-hidden="true" />
                         <span>收藏夹</span>
                     </a>
-                    <a href="/admin/listbackuparchives" class="admin-nav-item @GetActiveClass("/admin/listbackuparchives")">
+                    <a href="/admin/listbackuparchives" class="admin-nav-item @GetActiveClass("/admin/listbackuparchives")" aria-current="@GetAriaCurrent("/admin/listbackuparchives")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiDatabaseOutline" aria-hidden="true" />
                         <span>备份</span>
                     </a>
 
                     <div class="admin-nav-group-label">其他</div>
-                    <a href="/admin/liststoreinfo" class="admin-nav-item @GetActiveClass("/admin/liststoreinfo")">
+                    <a href="/admin/liststoreinfo" class="admin-nav-item @GetActiveClass("/admin/liststoreinfo")" aria-current="@GetAriaCurrent("/admin/liststoreinfo")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiStorefrontOutline" aria-hidden="true" />
                         <span>商店信息</span>
                     </a>
-                    <a href="/admin/listrecommends" class="admin-nav-item @GetActiveClass("/admin/listrecommends")">
+                    <a href="/admin/listrecommends" class="admin-nav-item @GetActiveClass("/admin/listrecommends")" aria-current="@GetAriaCurrent("/admin/listrecommends")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiStarOutline" aria-hidden="true" />
                         <span>推荐</span>
                     </a>
-                    <a href="/admin/listalmanacs" class="admin-nav-item @GetActiveClass("/admin/listalmanacs")">
+                    <a href="/admin/listalmanacs" class="admin-nav-item @GetActiveClass("/admin/listalmanacs")" aria-current="@GetAriaCurrent("/admin/listalmanacs")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiCalendarTextOutline" aria-hidden="true" />
                         <span>年鉴</span>
                     </a>
-                    <a href="/admin/listnews" class="admin-nav-item @GetActiveClass("/admin/listnews")">
+                    <a href="/admin/listnews" class="admin-nav-item @GetActiveClass("/admin/listnews")" aria-current="@GetAriaCurrent("/admin/listnews")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiNewspaperVariantOutline" aria-hidden="true" />
                         <span>动态</span>
                     </a>
-                    <a href="/admin/manageexpo" class="admin-nav-item @GetActiveClass("/admin/manageexpo")">
-                        <CgMdiIcon Name="mdiCalendarStar" aria-hidden="true" />
+                    <a href="/admin/manageexpo" class="admin-nav-item @GetActiveClass("/admin/manageexpo")" aria-current="@GetAriaCurrent("/admin/manageexpo")" data-cg-action="@drawerAction">
+                        <CgMdiIcon Name="mdiCalendarStarOutline" aria-hidden="true" />
                         <span>展会</span>
                     </a>
-                    <a href="/admin/listcommodities" class="admin-nav-item @GetActiveClass("/admin/listcommodities")">
+                    <a href="/admin/listcommodities" class="admin-nav-item @GetActiveClass("/admin/listcommodities")" aria-current="@GetAriaCurrent("/admin/listcommodities")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiCartOutline" aria-hidden="true" />
                         <span>小卖铺</span>
                     </a>
-                    <a href="/admin/listfiles" class="admin-nav-item @GetActiveClass("/admin/listfiles")">
+                    <a href="/admin/listfiles" class="admin-nav-item @GetActiveClass("/admin/listfiles")" aria-current="@GetAriaCurrent("/admin/listfiles")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiFileMultipleOutline" aria-hidden="true" />
                         <span>上传记录</span>
                     </a>
-                    <a href="/admin/listtimedtasks" class="admin-nav-item @GetActiveClass("/admin/listtimedtasks")">
+                    <a href="/admin/listtimedtasks" class="admin-nav-item @GetActiveClass("/admin/listtimedtasks")" aria-current="@GetAriaCurrent("/admin/listtimedtasks")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiClockOutline" aria-hidden="true" />
                         <span>定时任务</span>
                     </a>
-                    <a href="/admin/listcarousels" class="admin-nav-item @GetActiveClass("/admin/listcarousels")">
+                    <a href="/admin/listcarousels" class="admin-nav-item @GetActiveClass("/admin/listcarousels")" aria-current="@GetAriaCurrent("/admin/listcarousels")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiViewCarouselOutline" aria-hidden="true" />
                         <span>轮播图</span>
                     </a>
-                    <a href="/admin/listfriendlinks" class="admin-nav-item @GetActiveClass("/admin/listfriendlinks")">
+                    <a href="/admin/listfriendlinks" class="admin-nav-item @GetActiveClass("/admin/listfriendlinks")" aria-current="@GetAriaCurrent("/admin/listfriendlinks")" data-cg-action="@drawerAction">
                         <CgMdiIcon Name="mdiLinkVariant" aria-hidden="true" />
                         <span>友情链接</span>
                     </a>
                 </nav>
+            };
+        }
+
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <a class="admin-sidebar__brand" href="/admin">
+                    <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
+                    <span>CnGal 管理后台</span>
+                </a>
+
+                @renderNavLinks(false)
 
                 <div class="admin-sidebar__footer">
                     <a href="/" class="admin-nav-item">
@@ -131,19 +139,64 @@
                 </div>
             </aside>
 
+            @* ── 移动端管理后台抽屉（<768px 可用，原生 <dialog> Top-Layer） ── *@
+            <dialog id="cg-admin-drawer" class="admin-drawer" aria-label="管理导航" closedby="any">
+                <div class="admin-drawer__shell">
+                    <div class="admin-drawer__header">
+                        <a class="admin-sidebar__brand admin-sidebar__brand--drawer" href="/admin" data-cg-action="admin-drawer-close">
+                            <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
+                            <span>CnGal 管理后台</span>
+                        </a>
+                        <button type="button"
+                                class="admin-drawer__close"
+                                aria-label="关闭管理导航"
+                                data-cg-action="admin-drawer-close"
+                                autofocus>
+                            <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                        </button>
+                    </div>
+
+                    @renderNavLinks(true)
+
+                    <div class="admin-sidebar__footer">
+                        <a href="/" class="admin-nav-item" data-cg-action="admin-drawer-close">
+                            <CgMdiIcon Name="mdiArrowLeft" aria-hidden="true" />
+                            <span>返回主站</span>
+                        </a>
+                    </div>
+                </div>
+            </dialog>
+
             <div class="admin-main">
                 <header class="admin-topbar">
+                    <div class="admin-topbar__left">
+                        <button type="button"
+                                class="admin-topbar__menu-toggle"
+                                aria-label="打开管理导航"
+                                aria-controls="cg-admin-drawer"
+                                aria-expanded="false"
+                                data-cg-action="admin-drawer-open">
+                            <CgMdiIcon Name="mdiMenu" aria-hidden="true" />
+                        </button>
+                        <a class="admin-topbar__brand" href="/admin">
+                            <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
+                            <span>管理后台</span>
+                        </a>
+                        <span class="admin-topbar__section">@CurrentSectionLabel</span>
+                    </div>
+
                     <div class="admin-topbar__right">
                         <a href="/search" class="admin-topbar__search" aria-label="搜索内容">
                             <div class="admin-topbar__search-inner">
                                 <div class="admin-topbar__search-icon">
                                     <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
                                 </div>
-                                <span class="admin-topbar__search-placeholder">搜索词条、制作组...</span>
+                                <span class="admin-topbar__search-placeholder">搜索词条、文章、视频...</span>
                             </div>
                         </a>
 
                         <div class="admin-topbar__actions">
+                            <CnGalWebSite.MainSite.Shared.Components.Layout.ThemeToggle />
                             <CnGalWebSite.MainSite.Shared.Components.Layout.CreateMenu />
                             <CnGalWebSite.MainSite.Shared.Components.Layout.UserMenu UserName="@context.User.Identity?.Name" UserId="@context.User.Claims.FirstOrDefault(c => c.Type == "sub")?.Value" CurrentReturnUrl="@CurrentReturnUrl" />
                         </div>
@@ -161,7 +214,7 @@
             <CgMdiIcon Name="mdiShieldAlertOutline" aria-hidden="true" />
             <h2>无权访问</h2>
             <p>此页面仅限管理员访问。</p>
-            <a href="/">返回首页</a>
+            <CgButton Variant="primary" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
         </div>
     </NotAuthorized>
 </AuthorizeView>
@@ -170,19 +223,64 @@
         <CgToast @rendermode="InteractiveServer"/>
     </Authorized>
 </AuthorizeView>
+
 @code {
     private string CurrentReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
 
-    private string GetActiveClass(params string[] paths)
+    private string CurrentSectionLabel
+    {
+        get
+        {
+            var path = new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();
+            return path switch
+            {
+                "/admin" or "/admin/index" => "管理概览",
+                "/admin/tools" => "系统工具",
+                "/admin/data" => "数据概览",
+                "/admin/listentries" => "词条管理",
+                "/admin/listarticles" => "文章管理",
+                "/admin/listvideos" => "视频管理",
+                "/admin/listtags" => "标签管理",
+                "/admin/listcomments" => "评论管理",
+                "/admin/listlotteries" => "抽奖管理",
+                "/admin/listperipheries" => "周边管理",
+                "/admin/listvotes" => "投票管理",
+                "/admin/listusers" => "用户管理",
+                "/admin/listcircuits" => "线路管理",
+                "/admin/listmessages" => "消息管理",
+                "/admin/listfavoritefolders" => "收藏夹管理",
+                "/admin/listbackuparchives" => "数据备份",
+                "/admin/liststoreinfo" => "商店信息",
+                "/admin/listrecommends" => "推荐管理",
+                "/admin/listalmanacs" => "年鉴管理",
+                "/admin/listnews" => "动态管理",
+                "/admin/manageexpo" => "展会管理",
+                "/admin/listcommodities" => "小卖铺管理",
+                "/admin/listfiles" => "上传记录",
+                "/admin/listtimedtasks" => "定时任务",
+                "/admin/listcarousels" => "轮播图管理",
+                "/admin/listfriendlinks" => "友情链接",
+                _ => "管理后台"
+            };
+        }
+    }
+
+    private bool IsPathActive(params string[] paths)
     {
         var currentPath = new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();
         foreach (var path in paths)
         {
             if (currentPath == path.TrimEnd('/').ToLowerInvariant())
             {
-                return "admin-nav-item--active";
+                return true;
             }
         }
-        return string.Empty;
+        return false;
     }
+
+    private string GetActiveClass(params string[] paths) =>
+        IsPathActive(paths) ? "admin-nav-item--active" : string.Empty;
+
+    private string? GetAriaCurrent(params string[] paths) =>
+        IsPathActive(paths) ? "page" : null;
 }

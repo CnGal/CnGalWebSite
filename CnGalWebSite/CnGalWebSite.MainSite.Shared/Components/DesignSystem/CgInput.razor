@@ -2,23 +2,64 @@
 
 @using System.Globalization
 
-<input @key="_inputKey"
-       id="@Id"
-       name="@Name"
-       class="cg-input"
-       type="@ResolvedType"
-       value="@StringValue"
-       placeholder="@Placeholder"
-       autocomplete="@Autocomplete"
-       inputmode="@InputMode"
-       enterkeyhint="@EnterKeyHint"
-       required="@Required"
-       aria-label="@AriaLabel"
-       aria-describedby="@AriaDescribedBy"
-       aria-invalid="@(AriaInvalid == true ? "true" : null)"
-       disabled="@Disabled"
-       data-cg-ime-input="true"
-       @oncginputcommit="OnInput" />
+@if (HasChrome)
+{
+    <div class="cg-input-wrap @(Disabled ? "cg-input-wrap--disabled" : string.Empty)">
+        @if (!string.IsNullOrWhiteSpace(LeadingIcon))
+        {
+            <span class="cg-input-wrap__icon" aria-hidden="true">
+                <CgMdiIcon Name="@LeadingIcon" />
+            </span>
+        }
+        <input @key="_inputKey"
+               id="@Id"
+               name="@Name"
+               class="cg-input @(!string.IsNullOrWhiteSpace(LeadingIcon) ? "cg-input--with-leading" : string.Empty) @(CanClear ? "cg-input--with-clear" : string.Empty)"
+               type="@ResolvedType"
+               value="@StringValue"
+               placeholder="@Placeholder"
+               autocomplete="@Autocomplete"
+               inputmode="@InputMode"
+               enterkeyhint="@EnterKeyHint"
+               required="@Required"
+               aria-label="@AriaLabel"
+               aria-describedby="@AriaDescribedBy"
+               aria-invalid="@(AriaInvalid == true ? "true" : null)"
+               disabled="@Disabled"
+               data-cg-ime-input="true"
+               @oncginputcommit="OnInput" />
+        @if (CanClear)
+        {
+            <button type="button"
+                    class="cg-input-wrap__clear"
+                    aria-label="清空输入"
+                    title="清空"
+                    @onclick="OnClearAsync">
+                <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+            </button>
+        }
+    </div>
+}
+else
+{
+    <input @key="_inputKey"
+           id="@Id"
+           name="@Name"
+           class="cg-input"
+           type="@ResolvedType"
+           value="@StringValue"
+           placeholder="@Placeholder"
+           autocomplete="@Autocomplete"
+           inputmode="@InputMode"
+           enterkeyhint="@EnterKeyHint"
+           required="@Required"
+           aria-label="@AriaLabel"
+           aria-describedby="@AriaDescribedBy"
+           aria-invalid="@(AriaInvalid == true ? "true" : null)"
+           disabled="@Disabled"
+           data-cg-ime-input="true"
+           @oncginputcommit="OnInput" />
+}
 
 @code {
     [Parameter]
@@ -38,6 +79,12 @@
 
     [Parameter]
     public string? Placeholder { get; set; }
+
+    [Parameter]
+    public string? LeadingIcon { get; set; }
+
+    [Parameter]
+    public bool Clearable { get; set; }
 
     [Parameter]
     public string? Autocomplete { get; set; }
@@ -65,6 +112,10 @@
 
     private int _inputKey;
     private string? _lastUserInput;
+
+    private bool HasChrome => !string.IsNullOrWhiteSpace(LeadingIcon) || Clearable;
+
+    private bool CanClear => Clearable && !Disabled && !string.IsNullOrEmpty(StringValue);
 
     private string ResolvedType
     {
@@ -127,6 +178,13 @@
             _lastUserInput = FormatValue(converted);
         }
         return ValueChanged.InvokeAsync(converted);
+    }
+
+    private Task OnClearAsync()
+    {
+        _lastUserInput = null;
+        _inputKey++;
+        return ValueChanged.InvokeAsync(default);
     }
 
     private TValue? ConvertValue(string? text)

@@ -1,4 +1,4 @@
-@using CnGalWebSite.DataModel.Sorting
+﻿@using CnGalWebSite.DataModel.Sorting
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -16,10 +16,7 @@
              DefaultSortDesc="true"
              @ref="_awardTable">
     <ToolbarContent>
-        <CgButton Variant="outline" OnClick="OnCreateAwardAsync">
-            <CgMdiIcon Name="mdiPlus" />
-            添加奖项
-        </CgButton>
+        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAwardAsync">添加奖项</CgButton>
     </ToolbarContent>
     <ChildContent>
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="Id" SortField="ExpoAwardSortField.Id" Value="item => item.Id" Width="80px" />
@@ -27,7 +24,7 @@
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="图片" Sortable="false" Width="60px">
             <ChildContent Context="item">
                 @if (!string.IsNullOrWhiteSpace(item.Image))
-                { <img src="@item.Image" alt="奖项图片" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;" /> }
+                { <img src="@item.Image" alt="奖项图片" class="admin-thumb" /> }
             </ChildContent>
         </CgDataTableColumn>
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="类型" SortField="ExpoAwardSortField.Type" Value="item => item.Type" Width="100px">
@@ -46,14 +43,14 @@
         <CgDataTableColumn TItem="ExpoAwardOverviewModel" TSort="ExpoAwardSortField" Title="操作" Sortable="false" Width="60px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <button class="admin-action-btn admin-action-btn--edit" title="编辑" @onclick="() => OnEditAwardAsync(item)"><CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" /></button>
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" Title="编辑" AriaLabel="编辑" OnClick="() => OnEditAwardAsync(item)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
     </ChildContent>
 </CgDataTable>
 
-<div style="margin-bottom: 1rem;"></div>
+<div class="admin-spacer"></div>
 
 @* ─── 奖品列表 ─── *@
 
@@ -115,23 +112,17 @@
                                     <CgInput @bind-Value="_editModel.Prizes[index].Content" Placeholder="激活码内容" />
                                     @if (prize.Allocated)
                                     {
-                                        <span class="admin-badge admin-badge--hidden" style="margin-left:8px;">已分配</span>
+                                        <span class="admin-badge admin-badge--hidden admin-badge--spaced">已分配</span>
                                     }
                                     else
                                     {
-                                        <CgButton Variant="ghost-danger" OnClick="() => _editModel.Prizes.RemoveAt(index)" style="flex-shrink: 0;">
-                                            <CgMdiIcon Name="mdiClose" />
-                                        </CgButton>
+                                        <CgIconButton Icon="mdiClose" Variant="danger" Title="移除奖品" AriaLabel="移除奖品" OnClick="() => _editModel.Prizes.RemoveAt(index)" Class="admin-tag-remove" />
                                     }
                                 </div>
                             }
-                            <div style="display:flex; gap:8px;">
-                                <CgButton Variant="outline" Size="small" OnClick="() => _editModel.Prizes.Add(new ExpoPrizeEditModel())">
-                                    <CgMdiIcon Name="mdiPlus" /> 添加奖品
-                                </CgButton>
-                                <CgButton Variant="outline" Size="small" OnClick="OpenPrizeBatchImport">
-                                    <CgMdiIcon Name="mdiDatabaseImportOutline" /> 批量导入
-                                </CgButton>
+                            <div class="admin-inline-actions">
+                                <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="() => _editModel.Prizes.Add(new ExpoPrizeEditModel())">添加奖品</CgButton>
+                                <CgButton Variant="outline" Size="sm" Icon="mdiDatabaseImportOutline" OnClick="OpenPrizeBatchImport">批量导入</CgButton>
                             </div>
                         </div>
                     </CgFormGroup>
@@ -148,8 +139,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -157,16 +148,20 @@
 @* ─── 奖品批量导入弹窗（渲染在奖项弹窗之后，确保叠层在上） ─── *@
 
 <CgModal IsOpen="_isPrizeBatchModalOpen" OnClose="ClosePrizeBatchModal" Title="批量导入奖品">
-    <div class="admin-batch-form">
-        <CgAlert Variant="info">每行一个激活码，将自动添加到奖品列表中。</CgAlert>
-        <div>
-            <CgTextarea @bind-Value="_prizeBatchText" Rows="8" Placeholder="请输入激活码，每行一个" />
+    <ChildContent>
+        <div class="admin-batch-form">
+            <CgAlert Variant="info">每行一个激活码，将自动添加到奖品列表中。</CgAlert>
+            <div>
+                <CgTextarea @bind-Value="_prizeBatchText" Rows="8" Placeholder="请输入激活码，每行一个" />
+            </div>
         </div>
-        <div class="admin-modal-footer" style="margin-top:16px;">
-            <CgButton Variant="secondary" OnClick="ClosePrizeBatchModal">取消</CgButton>
-            <CgButton Variant="primary" OnClick="ConfirmPrizeBatchImport">导入</CgButton>
+    </ChildContent>
+    <Footer>
+        <div class="admin-modal-footer">
+            <CgButton Variant="ghost" OnClick="ClosePrizeBatchModal">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiDatabaseImportOutline" OnClick="ConfirmPrizeBatchImport">导入</CgButton>
         </div>
-    </div>
+    </Footer>
 </CgModal>
 
 @code {

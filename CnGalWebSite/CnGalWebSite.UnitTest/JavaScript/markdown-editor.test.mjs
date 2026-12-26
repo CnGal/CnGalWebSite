@@ -34,6 +34,9 @@ globalThis.Vditor = class {
     edit(value) { this.value = value; this.options.input(value); }
     disabled() {}
     enable() {}
+    setTheme(theme, contentTheme, codeTheme) {
+        this.themeCalls = [...(this.themeCalls ?? []), [theme, contentTheme, codeTheme]];
+    }
     destroy() {}
 };
 
@@ -89,5 +92,43 @@ test('replacement queued before initialization keeps its source after initializa
     fixture.ready();
     assert.equal(await fixture.controller.flush(), 'queued');
     assert.equal(fixture.notifications.at(-1)[2], 3);
+    fixture.controller.dispose();
+});
+
+test('markdown editor syncs dark theme on init and on cg-theme-change', async t => {
+    const events = new EventTarget();
+    const prevDoc = globalThis.document;
+    const prevInnerH = globalThis.window.innerHeight;
+    const prevInnerW = globalThis.window.innerWidth;
+    t.after(() => {
+        globalThis.document = prevDoc;
+        globalThis.window.innerHeight = prevInnerH;
+        globalThis.window.innerWidth = prevInnerW;
+    });
+
+    globalThis.window.innerHeight = 1000;
+    globalThis.window.innerWidth = 1280;
+    globalThis.document = {
+        ...prevDoc,
+        documentElement: { dataset: { theme: 'dark' } },
+        addEventListener: events.addEventListener.bind(events),
+        removeEventListener: events.removeEventListener.bind(events),
+    };
+
+    const fixture = await mount('hello');
+    assert.equal(fixture.editor.options.theme, 'dark');
+    assert.equal(fixture.editor.options.height, 650);
+    assert.equal(fixture.editor.options.mode, 'sv');
+
+    // 异步初始化期间切换回浅色，after() 应自动补同步
+    globalThis.document.documentElement.dataset.theme = 'light';
+    fixture.ready();
+    assert.deepEqual(fixture.editor.themeCalls.at(-1), ['classic', 'light', 'github']);
+
+    // 运行期再次切换回暗黑，cg-theme-change 事件应同步主题
+    globalThis.document.documentElement.dataset.theme = 'dark';
+    events.dispatchEvent(new Event('cg-theme-change'));
+    assert.deepEqual(fixture.editor.themeCalls.at(-1), ['dark', 'dark', 'github-dark']);
+
     fixture.controller.dispose();
 });

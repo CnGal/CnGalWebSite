@@ -1,51 +1,66 @@
-/* ── 根容器 ── */
+﻿/* ── CgAudioUpload — M3 Tonal 平面音频上传 ── */
 .cg-audio-upload {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-3);
 }
 
-/* ── 操作区 ── */
 .cg-audio-upload__actions {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
 }
 
-.cg-audio-upload__file-input {
-    display: none;
+.cg-audio-upload__actions:has(.cg-audio-upload__file-input:focus-visible) .cg-audio-upload__upload-btn {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
-/* ── 上传按钮（styled label） ── */
 .cg-audio-upload__upload-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--cg-spacing-2);
-    padding: var(--cg-spacing-3) var(--cg-spacing-6);
+    gap: 0.45rem;
+    min-height: var(--cg-control-height);
+    padding: 0.5rem 1.15rem;
     border: 1px solid transparent;
-    border-radius: var(--cg-radius-md);
-    font-size: var(--cg-font-size-md);
+    border-radius: var(--cg-btn-radius);
+    font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-medium);
     font-family: inherit;
-    line-height: 1.2;
+    line-height: 1.25;
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
-    background: var(--cg-color-primary);
-    color: var(--cg-color-on-primary);
+    background-color: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+    transition:
+        background-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
+}
+
+.cg-audio-upload__upload-btn ::deep .cg-mdi-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
 }
 
 .cg-audio-upload__upload-btn:hover {
-    background: var(--cg-color-primary-hover);
+    background-color: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-audio-upload__upload-btn:active:not(.cg-audio-upload__upload-btn--disabled) {
+        transform: scale(0.98);
+    }
 }
 
 .cg-audio-upload__upload-btn--disabled {
-    opacity: 0.55;
+    opacity: 0.42;
     cursor: not-allowed;
     pointer-events: none;
 }
 
-/* ── 消息提示 ── */
 .cg-audio-upload__message {
     font-size: var(--cg-font-size-sm);
     line-height: 1.4;
@@ -53,4 +68,10 @@
 
 .cg-audio-upload__message--error {
     color: var(--cg-color-error);
+}
+
+@media (pointer: coarse) {
+    .cg-audio-upload__upload-btn {
+        min-height: 2.75rem;
+    }
 }

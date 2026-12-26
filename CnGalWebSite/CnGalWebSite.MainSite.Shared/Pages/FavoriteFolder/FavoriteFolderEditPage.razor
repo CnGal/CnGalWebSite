@@ -42,7 +42,7 @@ else
                                Recovery="Session.Recovery"
                                ReadOnly="Session.Locked"
                                DisableSubmit="Session.Locked" IsCreate="Session.IsCreateMode" IsSubmitting="Session.IsSaving"
-                               HeaderIcon="mdiHeartMultiple" Hint="完成后点击保存" BusyText="保存中..."
+                               HeaderIcon="mdiHeartMultipleOutline" Hint="完成后点击保存" BusyText="保存中..."
                                SubmitText="@(Id == 0 ? "创建" : "保存")"
                                ShowSpinner="false" DisableCancelWhileSubmitting="false"
                                OnRefresh="@(() => NavigationManager.Refresh(true))"
@@ -81,7 +81,7 @@ else
                         <div class="cg-ff-edit-checkboxes">
                             <CgCheckbox Label="默认收藏夹" @bind-Value="Session.IsDefault" />
                             <CgCheckbox Label="向他人公开" @bind-Value="Session.ShowPublicly" />
-                            <CgCheckbox Label="不展示在个人主页中" @bind-Value="Session.IsHidden" />
+                            <CgCheckbox Label="展示在个人主页中" Value="@(!Session.IsHidden)" ValueChanged="v => Session.IsHidden = !v" />
                         </div>
                     </section>
 

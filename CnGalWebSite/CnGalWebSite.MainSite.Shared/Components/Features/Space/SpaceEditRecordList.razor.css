@@ -1,4 +1,4 @@
-/* ══════════════════════════════════════════════════════════
+﻿/* ══════════════════════════════════════════════════════════
    SpaceEditRecordList.razor.css — Mobile-first, unified with MainSite design system
    ══════════════════════════════════════════════════════════ */
 
@@ -10,9 +10,8 @@
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     margin-bottom: var(--cg-spacing-3);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-edit-record-filters {
@@ -30,9 +29,9 @@
 .cg-edit-record-filter-btn {
     flex: 1 0 auto;
     min-height: 32px;
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem 0.85rem;
     border: none;
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-radius-full);
     background: transparent;
     color: var(--cg-color-text-secondary);
     font-family: var(--cg-font-family);
@@ -232,7 +231,7 @@ a.cg-edit-record-target:focus-visible {
 }
 
 .cg-edit-record-op:focus-visible {
-    outline: none;
+    outline-color: transparent;
 }
 
 .cg-edit-record-op:focus-visible::after {
@@ -258,7 +257,7 @@ a.cg-edit-record-target:focus-visible {
     opacity: 0.75;
 }
 
-/* ── Right Aside: Status Badge + Chevron ── */
+/* ── Right Aside: Status Badge + Re-edit Action ── */
 .cg-edit-record-aside {
     display: flex;
     align-items: center;
@@ -269,20 +268,9 @@ a.cg-edit-record-target:focus-visible {
     border-top: 1px dashed color-mix(in oklab, var(--cg-color-border) 70%, transparent);
 }
 
-.cg-edit-record-aside ::deep .cg-edit-record-chevron {
-    width: 18px;
-    height: 18px;
-    color: var(--cg-color-text-muted);
-    opacity: 0.55;
-    transition: transform var(--cg-transition-fast),
-                color var(--cg-transition-fast),
-                opacity var(--cg-transition-fast);
-}
-
-.cg-edit-record-item:hover .cg-edit-record-aside ::deep .cg-edit-record-chevron {
-    color: var(--cg-color-primary);
-    opacity: 1;
-    transform: translateX(2px);
+.cg-edit-record-aside ::deep .record-object__icon-action {
+    position: relative;
+    z-index: 1;
 }
 
 /* ── Footer Bar ── */
@@ -436,13 +424,11 @@ a.cg-edit-record-target:focus-visible {
 /* ── Reduced Motion ── */
 @media (prefers-reduced-motion: reduce) {
     .cg-edit-record-item,
-    .cg-edit-record-aside ::deep .cg-edit-record-chevron,
     .cg-edit-record-filter-btn {
         transition: none;
     }
 
-    .cg-edit-record-item:hover,
-    .cg-edit-record-item:hover .cg-edit-record-aside ::deep .cg-edit-record-chevron {
+    .cg-edit-record-item:hover {
         transform: none;
     }
 }

@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════
    EntryTagList — mobile-first
    ═══════════════════════════════════════════════ */
 .entry-tags {
@@ -16,7 +16,7 @@
     font-size: 0.75rem;
     font-weight: 600;
     background: color-mix(in oklab, var(--cg-color-surface) 88%, var(--cg-color-bg));
-    transition: var(--cg-transition-fast);
+    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
 }
 
 .entry-tags li:hover {
@@ -31,11 +31,17 @@
     min-height: 32px;
     color: var(--cg-color-text-muted);
     text-decoration: none;
-    transition: var(--cg-transition-fast);
+    border-radius: var(--cg-radius-md);
+    transition: color var(--cg-transition-fast);
 }
 
 .entry-tags li:hover a {
     color: var(--cg-color-primary);
+}
+
+.entry-tags li a:focus-visible {
+    outline: 2px solid var(--cg-color-primary);
+    outline-offset: 2px;
 }
 
 /* ── Tablet (≥ 768px) ── */

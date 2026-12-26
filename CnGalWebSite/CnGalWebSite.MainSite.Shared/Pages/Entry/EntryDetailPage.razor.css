@@ -61,7 +61,6 @@
 .entry-cell--catalog    { order: 19; }
 .entry-cell--comment    { order: 20; }
 
-
 .entry-cell--relevances{
     display: flex;
     flex-direction: column;
@@ -75,7 +74,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-3);
-    min-height: 30vh;
+    min-height: 30dvh;
 }
 
 .entry-loading-text {
@@ -84,64 +83,12 @@
     font-weight: var(--cg-font-weight-medium);
 }
 
-/* ── Error state ── */
-.entry-not-found a {
-    color: var(--cg-color-link);
-}
-
-/* ── Action buttons ── */
-.entry-actions {
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-top: var(--cg-spacing-2);
-}
-
-.entry-action-btn {
-    border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-primary);
-    color: white;
-    background: var(--cg-color-primary);
-    text-decoration: none;
-    padding: 0.6rem 1.25rem;
-    font-size: 0.85rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    transition: var(--cg-transition-fast);
-    box-shadow: var(--cg-shadow-sm);
-    min-height: 44px;
-    min-width: 44px;
-}
-
-.entry-action-btn:hover {
-    background: var(--cg-color-primary-hover);
-    border-color: var(--cg-color-primary-hover);
-}
-
-.entry-action-btn--ghost {
-    color: var(--cg-color-text);
-    background: var(--cg-color-bg);
-    border-color: transparent;
-    box-shadow: none;
-}
-
-.entry-action-btn--ghost:hover {
-    background: color-mix(in oklab, var(--cg-color-bg) 80%, black);
-}
-
-.entry-card--empty p {
-    color: var(--cg-color-text-muted);
-}
-
 /* ═══════════════════════════════════════════════
    Tablet breakpoint (≥ 768px)
    ═══════════════════════════════════════════════ */
 @media (min-width: 768px) {
     .entry-page {
-        padding: var(--cg-spacing-6) var(--cg-spacing-5) var(--cg-spacing-10);
+        padding: var(--cg-spacing-6) 0 var(--cg-spacing-10);
         gap: var(--cg-spacing-6);
     }
 
@@ -155,7 +102,7 @@
     }
 
     .entry-loading {
-        min-height: 40vh;
+        min-height: 40dvh;
     }
 }
 
@@ -194,9 +141,7 @@
     --cg-alert-margin-bottom: 0;
 }
 
-/* 严格位于首屏以下的底部重区块延迟渲染 */
-.entry-cell--periphery:has(> *),
-.entry-cell--score:has(> *),
+/* 严格位于首屏以下的底部重区块延迟渲染（保留评分与周边即时布局，确保锚点跳转一次精准到位） */
 .entry-cell--records:has(> *),
 .entry-cell--catalog:has(> *),
 .entry-cell--comment:has(> *) {

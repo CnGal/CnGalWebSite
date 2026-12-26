@@ -1,4 +1,4 @@
-/* ─── 全屏电子票根舞台 ─── */
+﻿/* ─── 全屏电子票根舞台 ─── */
 
 .expo-ticket-stage {
     --ticket-stage-pad: clamp(0.75rem, 3vmin, 2.5rem);
@@ -51,14 +51,15 @@
     min-block-size: 44px;
     padding: 0 var(--cg-spacing-4);
     border-radius: var(--cg-radius-full);
-    background: color-mix(in srgb, #000000 32%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cg-color-on-dark) 28%, transparent);
+    background: color-mix(in oklab, rgb(15 23 42) 38%, transparent);
+    border: 1px solid color-mix(in oklab, var(--cg-color-on-dark) 28%, transparent);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: var(--cg-color-on-dark);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
     text-decoration: none;
-    transition: background var(--cg-transition-fast), transform var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), transform var(--cg-transition-fast);
 }
 
 .expo-ticket-pill ::deep .cg-mdi-icon {
@@ -69,7 +70,7 @@
 
 .expo-ticket-pill:hover {
     color: var(--cg-color-on-dark);
-    background: color-mix(in srgb, #000000 48%, transparent);
+    background: color-mix(in oklab, rgb(15 23 42) 54%, transparent);
     text-decoration: none;
 }
 
@@ -107,10 +108,9 @@
     inline-size: min(440px, 100%);
     padding: var(--cg-spacing-6);
     border-radius: var(--cg-radius-xl);
-    background-color: color-mix(in srgb, #140a1f 74%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cg-color-on-dark) 26%, transparent);
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
-    backdrop-filter: blur(12px);
+    background-color: color-mix(in oklab, rgb(20 10 31) 80%, transparent);
+    border: 1px solid color-mix(in oklab, var(--cg-color-on-dark) 26%, transparent);
+    box-shadow: var(--cg-shadow-lg);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -175,7 +175,7 @@
 .expo-ticket-fallback__meta {
     margin: var(--cg-spacing-2) 0 0;
     padding-top: var(--cg-spacing-3);
-    border-top: 1px solid color-mix(in srgb, var(--cg-color-on-dark) 22%, transparent);
+    border-top: 1px solid color-mix(in oklab, var(--cg-color-on-dark) 22%, transparent);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
     gap: var(--cg-spacing-3);
@@ -251,15 +251,15 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-2);
-    min-block-size: 44px;
+    min-block-size: 40px;
     padding: 0 var(--cg-spacing-5);
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-primary);
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
     text-decoration: none;
-    transition: background var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast);
 }
 
 .expo-ticket-home-btn ::deep .cg-mdi-icon {
@@ -268,17 +268,17 @@
 }
 
 .expo-ticket-home-btn:hover {
-    background: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
     text-decoration: none;
 }
 
 .expo-ticket-home-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .expo-ticket-stage {
         padding-block-start: var(--cg-spacing-3);
     }

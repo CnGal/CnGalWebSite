@@ -1,4 +1,4 @@
-/* ── Fade-in animation ── */
+﻿/* ── Fade-in animation ── */
 @keyframes publish-times-fadeInUp {
     from {
         opacity: 0;
@@ -110,7 +110,13 @@
 .publish-times-timeline__content:hover {
     transform: translateY(-2px);
     box-shadow: var(--cg-shadow-card-hover);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
+    border-color: var(--cg-color-primary-border);
+    text-decoration: none;
+}
+
+.publish-times-timeline__content:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .publish-times-timeline__image-wrap {
@@ -228,5 +234,16 @@
     
     .publish-times-timeline__image-wrap {
         width: 180px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .publish-times-timeline__item {
+        animation: none;
+    }
+
+    .publish-times-timeline__item:hover .publish-times-timeline__dot,
+    .publish-times-timeline__content:hover {
+        transform: none;
     }
 }

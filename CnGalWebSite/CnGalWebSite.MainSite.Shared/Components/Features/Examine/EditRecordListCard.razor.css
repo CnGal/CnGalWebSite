@@ -47,6 +47,11 @@
     background: var(--cg-color-hover-overlay);
 }
 
+.edit-record-list-card__item:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: -2px;
+}
+
 ::deep .edit-record-list-card__item > .cg-mdi-icon {
     flex-shrink: 0;
     width: 16px;
@@ -60,17 +65,13 @@
     opacity: 1;
 }
 
-::deep .edit-record-list-card__avatar .cg-mdi-icon {
-    color: var(--cg-color-primary);
-}
-
 .edit-record-list-card__avatar {
     flex-shrink: 0;
     width: 28px;
     height: 28px;
     border-radius: var(--cg-radius-full);
     overflow: hidden;
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-color-bg));
+    background: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-bg));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -110,18 +111,19 @@
 }
 
 .edit-record-list-card__op {
-    font-size: 0.65rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;    margin-left: 1rem;
+    text-overflow: ellipsis;
+    margin-left: var(--cg-spacing-2);
 }
 
 .edit-record-list-card__time {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    font-size: 0.65rem;
+    font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -147,7 +149,12 @@
 }
 
 .edit-record-list-card__more:hover {
-    background: color-mix(in srgb, var(--cg-color-primary) 8%, transparent);
+    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
+}
+
+.edit-record-list-card__more:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 ::deep .edit-record-list-card__more .cg-mdi-icon {

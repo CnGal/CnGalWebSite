@@ -1,4 +1,4 @@
-.edit-record-page {
+﻿.edit-record-page {
     max-width: 1440px;
     margin: 0 auto;
     display: grid;
@@ -84,11 +84,26 @@
 }
 
 .edit-record-page__modes a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
     padding: var(--cg-spacing-3) var(--cg-spacing-1);
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);
     text-decoration: none;
     border-bottom: 2px solid transparent;
+    border-radius: var(--cg-radius-sm) var(--cg-radius-sm) 0 0;
+    transition: color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+}
+
+.edit-record-page__modes a:hover {
+    color: var(--cg-color-text);
+    border-bottom-color: var(--cg-color-border);
+}
+
+.edit-record-page__modes a:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
 }
 
 .edit-record-page__modes a.is-active {

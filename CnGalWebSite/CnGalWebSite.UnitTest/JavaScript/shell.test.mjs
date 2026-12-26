@@ -1,0 +1,88 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createDialog } from '../../CnGalWebSite.MainSite.Shared/wwwroot/scripts/dialog.js';
+
+class Dialog extends EventTarget {
+    attributes = new Map();
+    getAttribute(name) { return this.attributes.get(name); }
+    hasAttribute(name) { return this.attributes.has(name); }
+    removeAttribute(name) { this.attributes.delete(name); }
+    getBoundingClientRect() { return { left: 10, top: 10, right: 100, bottom: 100 }; }
+    backdropClick() {
+        for (const type of ['pointerdown', 'pointerup']) {
+            this.dispatchEvent(Object.assign(new Event(type), { detail: 1, clientX: 5, clientY: 5 }));
+        }
+    }
+}
+
+test('legacy dialogs respect changes to Escape and backdrop dismissal while open', t => {
+    const original = globalThis.HTMLDialogElement;
+    globalThis.HTMLDialogElement = Dialog;
+    t.after(() => { globalThis.HTMLDialogElement = original; });
+    const element = new Dialog();
+    let requests = 0;
+    const controller = createDialog(element, { requestClose: () => requests++ });
+    const cancel = () => element.dispatchEvent(new Event('cancel', { cancelable: true }));
+    element.attributes.set('closedby', 'none');
+    assert.equal(cancel(), false);
+    element.backdropClick();
+    assert.equal(requests, 0);
+    element.attributes.set('data-backdrop-only', 'true');
+    cancel();
+    element.backdropClick();
+    assert.equal(requests, 1);
+    element.removeAttribute('data-backdrop-only');
+    element.attributes.set('closedby', 'closerequest');
+    element.backdropClick();
+    cancel();
+    assert.equal(requests, 2);
+    element.attributes.set('closedby', 'any');
+    element.backdropClick();
+    assert.equal(requests, 3);
+    controller.dispose();
+    cancel();
+    assert.equal(requests, 3);
+});
+
+const css = readFileSync(new URL('../../CnGalWebSite.MainSite.Shared/wwwroot/styles/design-tokens.css', import.meta.url), 'utf8');
+function tokens(selector) {
+    const block = css.split(selector + ' {')[1].split('}')[0];
+    return Object.fromEntries([...block.matchAll(/(--cg-[\w-]+):\s*([^;]+);/g)].map(([, key, value]) => [key, value]));
+}
+const light = tokens(':root');
+const dark = tokens('[data-theme="dark"]');
+
+test('the no-script dark theme stays in sync with explicit dark mode', () => {
+    assert.deepEqual(tokens(':root:not([data-theme])'), dark);
+});
+
+function luminance(hex) {
+    assert.match(hex, /^#[0-9a-f]{6}$/i);
+    const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
+        const c = parseInt(pair, 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+test('text, control borders and filled button states retain contrast in both themes', () => {
+    for (const palette of [light, { ...light, ...dark }]) {
+        function check(fg, bg, minimum) {
+            const a = luminance(palette['--cg-' + fg]);
+            const b = luminance(palette['--cg-' + bg]);
+            const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+            assert.ok(ratio >= minimum, fg + ' on ' + bg + ' has contrast ' + ratio);
+        }
+        for (const surface of ['color-bg', 'surface-container-low', 'surface-container']) {
+            check('color-text-subtle', surface, 4.5);
+            check('color-secondary', surface, 4.5);
+            check('control-border', surface, 3);
+        }
+        for (const role of ['primary', 'error']) {
+            for (const state of ['', '-hover', '-pressed']) {
+                check('color-on-primary', 'color-' + role + '-solid' + state, 4.5);
+            }
+        }
+    }
+});

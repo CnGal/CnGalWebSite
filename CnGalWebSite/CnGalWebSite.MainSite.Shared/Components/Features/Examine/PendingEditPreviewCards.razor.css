@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════════
    PendingEditPreviewCards — 待审核编辑预览卡片网格
    ═══════════════════════════════════════════════════ */
 
@@ -191,7 +191,7 @@
 }
 
 .pending-preview-grid:not(.pending-preview-grid--text) .pending-preview-card__link:focus-visible {
-    outline: none;
+    outline-color: transparent;
 }
 
 .pending-preview-grid:not(.pending-preview-grid--text) .pending-preview-card__link:focus-visible::after {
@@ -241,12 +241,24 @@
 
 /* ── Responsive ── */
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .pending-preview-grid {
         gap: var(--cg-spacing-3);
     }
 
     .pending-preview-card__body {
         padding: var(--cg-spacing-3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pending-preview-card,
+    .pending-preview-card__image {
+        transition: none;
+    }
+
+    .pending-preview-card--clickable:hover,
+    .pending-preview-card--clickable:hover .pending-preview-card__image {
+        transform: none;
     }
 }

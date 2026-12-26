@@ -1,23 +1,36 @@
-@*
+﻿@*
     CgAtmosphere — 页面背景氛围图组件
-    在详情页顶部叠加一层半透明背景图,
-    支持大/小两张背景图（大屏 / 小屏响应切换）
+    在详情页背景层叠加受控低透明度的氛围插画，
+    支持大/小两张背景图按视窗自动切换，并使用惰性加载避免抢占首屏 LCP 带宽。
 *@
-<div class="cg-atmosphere" aria-hidden="true">
-    @if (string.IsNullOrWhiteSpace(BackgroundPicture) is false)
-    {
-        <div class="cg-atmosphere-bg" style="@($"background-image:url('{BackgroundPicture}')")"></div>
-    }
-    @if (string.IsNullOrWhiteSpace(SmallBackgroundPicture) is false)
-    {
-        <div class="cg-atmosphere-bg cg-atmosphere-bg--small" style="@($"background-image:url('{SmallBackgroundPicture}')")"></div>
-    }
-</div>
+@if (!string.IsNullOrWhiteSpace(BackgroundPicture) || !string.IsNullOrWhiteSpace(SmallBackgroundPicture))
+{
+    <div class="cg-atmosphere" aria-hidden="true">
+        @if (!string.IsNullOrWhiteSpace(BackgroundPicture))
+        {
+            <img class="cg-atmosphere-bg cg-atmosphere-bg--large"
+                 src="@BackgroundPicture"
+                 alt=""
+                 loading="lazy"
+                 decoding="async"
+                 fetchpriority="low" />
+        }
+        @if (!string.IsNullOrWhiteSpace(SmallBackgroundPicture))
+        {
+            <img class="cg-atmosphere-bg cg-atmosphere-bg--small"
+                 src="@SmallBackgroundPicture"
+                 alt=""
+                 loading="lazy"
+                 decoding="async"
+                 fetchpriority="low" />
+        }
+    </div>
+}
 
 @code {
-    /// <summary>大背景图 URL（桌面端显示）</summary>
+    /// <summary>大背景图 URL（桌面端显示，无小图时也作为移动端兜底）</summary>
     [Parameter] public string? BackgroundPicture { get; set; }
 
-    /// <summary>小背景图 URL（移动端显示，默认隐藏）</summary>
+    /// <summary>小背景图 URL（移动端优先显示）</summary>
     [Parameter] public string? SmallBackgroundPicture { get; set; }
 }

@@ -8,7 +8,7 @@
 @inject IJSRuntime JS
 
 <section class="space-editor-section" id="section-account">
-    <h2><CgMdiIcon Name="mdiShieldAccountOutline" Class="space-section-icon" aria-hidden="true"/>账户安全</h2>
+    <h2><CgMdiIcon Name="mdiShieldLockOutline" Class="space-section-icon" aria-hidden="true"/>账户安全</h2>
     <p>管理账户安全设置、第三方绑定和用户认证。</p>
 
     @if (Model != null)
@@ -21,7 +21,7 @@
                 </div>
                 <div class="space-account-card__body">
                     <h3>账户安全</h3>
-                    <p>修改密码、邮箱、手机号、第三方登入等信息</p>
+                    <p>修改密码、邮箱、手机号、第三方登录等信息</p>
                 </div>
                 <div class="space-account-card__action">
                     <a href="https://oauth2.cngal.org/Account/SelectModifyField" target="_blank" rel="noopener noreferrer" class="space-account-link-btn">
@@ -71,7 +71,7 @@
             @* ── QQ 群绑定 ── *@
             <div class="space-account-card space-account-card--wrap">
                 <div class="space-account-card__icon">
-                    <CgMdiIcon Name="mdiChat" aria-hidden="true"/>
+                    <CgMdiIcon Name="mdiChatOutline" aria-hidden="true"/>
                 </div>
                 <div class="space-account-card__body">
                     <h3>群聊 QQ 号</h3>
@@ -91,19 +91,19 @@
                 <div class="space-account-card__action space-account-card__action--stack">
                     <CgButton Variant="@(string.IsNullOrWhiteSpace(Model.GroupQQ) ? "primary" : "outline")"
                               Size="sm"
+                              Icon="@(string.IsNullOrWhiteSpace(Model.GroupQQ) ? "mdiLinkVariant" : "mdiLinkVariantPlus")"
                               Async
                               OnClick="OnClickBindAsync">
-                        <CgMdiIcon Name="@(string.IsNullOrWhiteSpace(Model.GroupQQ) ? "mdiLinkVariant" : "mdiLinkVariantPlus")" aria-hidden="true"/>
-                        <span>@(string.IsNullOrWhiteSpace(Model.GroupQQ) ? "绑定" : "更换绑定")</span>
+                        @(string.IsNullOrWhiteSpace(Model.GroupQQ) ? "绑定" : "更换绑定")
                     </CgButton>
                     @if (!string.IsNullOrWhiteSpace(Model.GroupQQ))
                     {
-                        <CgButton Variant="outline"
+                        <CgButton Variant="ghost-danger"
                                   Size="sm"
+                                  Icon="mdiLinkVariantOff"
                                   Async
                                   OnClick="OnClickUnBindAsync">
-                            <CgMdiIcon Name="mdiLinkVariantOff" aria-hidden="true"/>
-                            <span>解除绑定</span>
+                            解除绑定
                         </CgButton>
                     }
                 </div>
@@ -136,19 +136,18 @@
                 <div class="space-account-card__action space-account-card__action--stack">
                     <CgButton Variant="@(Model.UserCertificationModel != null && !string.IsNullOrWhiteSpace(Model.UserCertificationModel.EntryName) ? "outline" : "primary")"
                               Size="sm"
+                              Icon="@(Model.UserCertificationModel != null && !string.IsNullOrWhiteSpace(Model.UserCertificationModel.EntryName) ? "mdiLinkVariantPlus" : "mdiLinkVariant")"
                               Async
                               OnClick="OnOpenCertDialogAsync">
-                        <CgMdiIcon Name="@(Model.UserCertificationModel != null && !string.IsNullOrWhiteSpace(Model.UserCertificationModel.EntryName) ? "mdiLinkVariantPlus" : "mdiLinkVariant")" aria-hidden="true"/>
-                        <span>@(Model.UserCertificationModel != null && !string.IsNullOrWhiteSpace(Model.UserCertificationModel.EntryName) ? "更换认证" : "认证")</span>
+                        @(Model.UserCertificationModel != null && !string.IsNullOrWhiteSpace(Model.UserCertificationModel.EntryName) ? "更换认证" : "认证")
                     </CgButton>
                     @if (Model.UserCertificationModel != null && !string.IsNullOrWhiteSpace(Model.UserCertificationModel.EntryName))
                     {
-                        <CgButton Variant="outline"
+                        <CgButton Variant="ghost-danger"
                                   Size="sm"
-                                  Async
-                                  OnClick="OnCancelCertAsync">
-                            <CgMdiIcon Name="mdiLinkVariantOff" aria-hidden="true"/>
-                            <span>取消认证</span>
+                                  Icon="mdiLinkVariantOff"
+                                  OnClick="() => _showCancelCertConfirm = true">
+                            取消认证
                         </CgButton>
                     }
                 </div>
@@ -192,11 +191,18 @@
     </ChildContent>
     <Footer>
         <div class="space-cert-dialog__footer">
-            <CgButton Variant="outline" OnClick="CloseCertDialog">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="OnSubmitCertAsync">提交</CgButton>
+            <CgButton Variant="ghost" OnClick="CloseCertDialog">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiSendOutline" Async OnClick="OnSubmitCertAsync">提交</CgButton>
         </div>
     </Footer>
 </CgModal>
+
+<CgConfirmDialog @bind-IsOpen="_showCancelCertConfirm"
+                 Title="取消用户认证"
+                 Message="@($"确定要取消「{Model?.UserCertificationModel?.EntryName}」的认证吗？取消后将不再享有对应词条的审核权限。")"
+                 ConfirmText="确认取消认证"
+                 Variant="danger"
+                 OnConfirm="OnCancelCertAsync" />
 
 @* ── 身份识别码弹窗 ── *@
 <CgModal IsOpen="_showCodeDialog"
@@ -209,16 +215,15 @@
             </p>
             <div class="space-qq-code-dialog__copy-row">
                 <code class="space-qq-code-dialog__code">看板娘，绑定 @_bindCode</code>
-                <CgButton Variant="outline" Size="sm" OnClick="CopyFullCodeAsync">
-                    <CgMdiIcon Name="mdiContentCopy" aria-hidden="true"/>
-                    <span>复制</span>
+                <CgButton Variant="outline" Size="sm" Icon="mdiContentCopy" OnClick="CopyFullCodeAsync">
+                    复制
                 </CgButton>
             </div>
         </div>
     </ChildContent>
     <Footer>
         <div class="space-qq-code-dialog__footer">
-            <CgButton Variant="primary" OnClick="CloseCodeDialog">确定</CgButton>
+            <CgButton Variant="primary" Icon="mdiCheck" OnClick="CloseCodeDialog">确定</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -372,6 +377,7 @@
     // ────────── 用户认证 ──────────
 
     private bool _showCertDialog;
+    private bool _showCancelCertConfirm;
     private UserCertificationType _certType = UserCertificationType.Staff;
     private string _certEntryName = string.Empty;
     private string _certNote = string.Empty;
@@ -473,19 +479,16 @@
     private bool IsCurrentCertEntriesRequest(UserCertificationType requestedType, int requestVersion) =>
         requestVersion == _certEntriesRequestVersion && _certType == requestedType;
 
-    /// <summary>
-    /// 取消认证。
-    /// </summary>
     private async Task OnCancelCertAsync()
     {
-        if (Model.UserCertificationModel == null)
+        if (Model.UserCertificationModel is not { } current) return;
+        await SubmitCertAsync(new EditUserCertificationModel
         {
-            return;
-        }
-
-        Model.UserCertificationModel.EntryName = null;
-        Model.UserCertificationModel.Note = null;
-        await SubmitCertAsync();
+            Type = current.Type,
+            Verification = current.Verification,
+            EntryName = null,
+            Note = null
+        });
     }
 
     /// <summary>
@@ -505,38 +508,30 @@
             return;
         }
 
-        if (Model.UserCertificationModel == null)
+        await SubmitCertAsync(new EditUserCertificationModel
         {
-            Model.UserCertificationModel = new EditUserCertificationModel();
-        }
-
-        Model.UserCertificationModel.Type = _certType;
-        Model.UserCertificationModel.EntryName = _certEntryName;
-        Model.UserCertificationModel.Note = _certNote;
-
-        await SubmitCertAsync();
+            Type = _certType,
+            Verification = Model.UserCertificationModel?.Verification,
+            EntryName = _certEntryName,
+            Note = _certNote
+        });
     }
 
-    /// <summary>
-    /// 调用 API 提交认证或取消认证。
-    /// </summary>
-    private async Task SubmitCertAsync()
+    private async Task SubmitCertAsync(EditUserCertificationModel request)
     {
         try
         {
-            var result = await SpaceCommandService.EditUserCertificationAsync(Model.UserCertificationModel!);
+            var result = await SpaceCommandService.EditUserCertificationAsync(request);
             if (result.Success)
             {
                 ToastService.Show(result.Data ?? "操作成功", null, "success");
-                if (!string.IsNullOrWhiteSpace(Model.UserCertificationModel!.EntryName))
-                {
-                    Model.UserCertificationModel.IsPending = true;
-                }
+                request.IsPending = !string.IsNullOrWhiteSpace(request.EntryName);
+                Model.UserCertificationModel = request;
                 _showCertDialog = false;
             }
             else
             {
-                var title = string.IsNullOrWhiteSpace(Model.UserCertificationModel!.EntryName) ? "取消认证失败" : "提交用户认证申请失败";
+                var title = string.IsNullOrWhiteSpace(request.EntryName) ? "取消认证失败" : "提交用户认证申请失败";
                 ToastService.Show(title, result.Error?.Message, "error");
             }
         }

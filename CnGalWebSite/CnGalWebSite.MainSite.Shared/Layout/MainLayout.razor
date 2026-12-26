@@ -38,20 +38,31 @@
             </div>
 
             <div class="cg-topbar__right">
-                <a href="/search" class="cg-topbar__search" aria-label="搜索词条、制作组">
+                <a href="/search" class="cg-topbar__search-mobile" aria-label="搜索词条、文章、视频" title="搜索">
                     <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
                 </a>
+                <form class="cg-topbar__search-form" action="/search" method="get" role="search">
+                    <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
+                    <input class="cg-topbar__search-input"
+                           type="search"
+                           name="Text"
+                           placeholder="搜索词条、文章、视频..."
+                           aria-label="搜索词条、文章、视频"
+                           enterkeyhint="search" />
+                </form>
 
                 <CnGalWebSite.MainSite.Shared.Components.Layout.ThemeToggle />
                 <div class="cg-topbar__actions">
                     <AuthorizeView>
                         <Authorized>
-                            <CnGalWebSite.MainSite.Shared.Components.Layout.CreateMenu />
+                            <div class="cg-topbar__create-slot">
+                                <CnGalWebSite.MainSite.Shared.Components.Layout.CreateMenu />
+                            </div>
                             <CnGalWebSite.MainSite.Shared.Components.Layout.UserMenu UserName="@context.User.Identity?.Name" UserId="@context.User.Claims.FirstOrDefault(c => c.Type == "sub")?.Value" CurrentReturnUrl="@CurrentReturnUrl" />
                         </Authorized>
                         <NotAuthorized>
                             <a class="cg-auth-login" href="@AuthRequestService.BuildLoginUrl(CurrentReturnUrl)">
-                                <CgMdiIcon Name="mdiAccountCircle" aria-hidden="true" />
+                                <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
                                 <span>登录</span>
                             </a>
                         </NotAuthorized>
@@ -82,11 +93,11 @@
                         <span>主页</span>
                     </a>
                     <a href="/discount" aria-current="@GetNavAriaCurrent("/discount")" data-cg-action="drawer-close">
-                        <CgMdiIcon Name="mdiSale" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiSaleOutline" aria-hidden="true" />
                         <span>游戏折扣</span>
                     </a>
                     <a href="/lotteries/home" aria-current="@GetNavAriaCurrent("/lotteries", "/lotteries/createlottery")" data-cg-action="drawer-close">
-                        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
                         <span>抽奖</span>
                     </a>
                     <a href="/square" aria-current="@GetNavAriaCurrent("/square")" data-cg-action="drawer-close">
@@ -94,7 +105,7 @@
                         <span>广场</span>
                     </a>
                     <a href="/sharegames" aria-current="@GetNavAriaCurrent("/sharegames")" data-cg-action="drawer-close">
-                        <CgMdiIcon Name="mdiControllerClassicOutline" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
                         <span>分享游玩记录</span>
                     </a>
                 </div>;
@@ -155,17 +166,17 @@
                        <img class="cg-brand__icon" src="@Assets["favicon.ico"]" alt="CnGal" />
                        <span class="cg-brand__text">CnGal资料站</span>
                 </div>
-                    <p>CnGal是一个非营利性的，立志于收集整理国内制作组创作及中文化的中文Galgame/AVG的介绍、攻略、评测、感想等内容的资料性质的网站。 此外，CnGal官方还会与圈内中文AVG制作组进行友好合作，如免费提供Banner广告位，网站服务器资源等。</p>
-                    <p>不良信息举报邮箱：help@cngal.org</p>
+                    <p class="cg-footer-intro__desc">CnGal是一个非营利性的，立志于收集整理国内制作组创作及中文化的中文Galgame/AVG的介绍、攻略、评测、感想等内容的资料性质的网站。 此外，CnGal官方还会与圈内中文AVG制作组进行友好合作，如免费提供Banner广告位，网站服务器资源等。</p>
+                    <p class="cg-footer-intro__report">不良信息举报邮箱：help@cngal.org</p>
                 <div class="cg-footer-socials" aria-label="社交链接">
-                    <a href="https://weibo.com/cngalorg" target="_blank" rel="noopener noreferrer" aria-label="新浪微博">
+                    <a href="https://weibo.com/cngalorg" target="_blank" rel="noopener noreferrer" aria-label="新浪微博" title="新浪微博">
                         <CgMdiIcon Name="mdiSinaWeibo" aria-hidden="true" />
                     </a>
-                    <a href="https://space.bilibili.com/145239325" target="_blank" rel="noopener noreferrer" aria-label="Bilibili">
+                    <a href="https://space.bilibili.com/145239325" target="_blank" rel="noopener noreferrer" aria-label="Bilibili" title="Bilibili">
                         <CgMdiIcon Name="mdiTelevisionClassic" aria-hidden="true" />
                     </a>
-                    <a href="https://www.xiaoheihe.cn/app/user/profile/30519991" target="_blank" rel="noopener noreferrer" aria-label="小黑盒">
-                        <CgMdiIcon Name="mdiPackageVariant" aria-hidden="true" />
+                    <a href="https://www.xiaoheihe.cn/app/user/profile/30519991" target="_blank" rel="noopener noreferrer" aria-label="小黑盒" title="小黑盒">
+                        <CgMdiIcon Name="mdiCubeOutline" aria-hidden="true" />
                     </a>
                 </div>
             </div>
@@ -176,6 +187,7 @@
                     <ul>
                             <li><a href="https://weibo.com/cngalorg" target="_blank" rel="noopener noreferrer">新浪微博</a></li>
                             <li><a href="https://space.bilibili.com/145239325" target="_blank" rel="noopener noreferrer">Bilibili</a></li>
+                            <li><a href="https://www.xiaoheihe.cn/app/user/profile/30519991" target="_blank" rel="noopener noreferrer">小黑盒</a></li>
                             <li><a href="https://www.zhihu.com/people/cngalorg" target="_blank" rel="noopener noreferrer">知乎</a></li>
                     </ul>
                 </section>
@@ -206,7 +218,7 @@
                 <p>© 2026 - CnGal资料站</p>
             <div class="cg-footer-meta">
                     <span>
-                        <a href="http://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">粤ICP备15055899号</a>
+                        <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">粤ICP备15055899号</a>
                     </span>
                     <span>
                         <a href="https://icp.gov.moe/?keyword=20225899" target="_blank" rel="noopener noreferrer">萌ICP备20225899号</a>
@@ -216,6 +228,10 @@
         </div>
     </footer>
 </div>
+
+<CgMiniModeContainer>
+    <CgBottomNav />
+</CgMiniModeContainer>
 
 <AuthorizeView>
     <Authorized>

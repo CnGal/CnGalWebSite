@@ -1,0 +1,100 @@
+﻿@using CnGalWebSite.DataModel.ViewModel
+
+<div class="cg-relevance-editor @(ShowHeaderDivider ? "cg-relevance-editor--divided" : "")">
+    <div class="cg-relevance-editor__header">
+        @if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <CgMdiIcon Name="@Icon" Class="cg-relevance-editor__icon" aria-hidden="true" />
+        }
+        @if (ShowHeaderDivider)
+        {
+            <h3 class="cg-relevance-editor__title cg-relevance-editor__title--lg">@Title</h3>
+        }
+        else
+        {
+            <h4 class="cg-relevance-editor__title">@Title</h4>
+        }
+        <span class="cg-relevance-editor__count">@(Items?.Count ?? 0) 项</span>
+        <button type="button"
+                class="cg-relevance-editor__add"
+                @onclick="AddItem"
+                title="@AddButtonTitle"
+                aria-label="@AddButtonTitle"
+                disabled="@(Disabled || DisableAdd)">
+            <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
+        </button>
+    </div>
+
+    @if (Items is { Count: > 0 })
+    {
+        <div class="cg-relevance-editor__list" style="--_item-min-width: @ItemMinWidth;">
+            @foreach (var item in Items)
+            {
+                var current = item;
+                <div class="cg-relevance-editor__item" @key="current">
+                    <CgAutoComplete RestrictToItems="true"
+                                    Value="@current.DisplayName"
+                                    ValueChanged="(text) => OnItemChanged(current, text)"
+                                    Items="@AutoCompleteItems"
+                                    Placeholder="@EffectivePlaceholder"
+                                    Disabled="Disabled" />
+                    <button type="button"
+                            class="cg-relevance-editor__remove"
+                            title="移除"
+                            aria-label="移除"
+                            disabled="@(Disabled && !AllowRemoveWhenDisabled)"
+                            @onclick="() => RemoveItem(current)">
+                        <CgMdiIcon Name="mdiCloseCircleOutline" aria-hidden="true" />
+                    </button>
+                </div>
+            }
+        </div>
+        @FooterContent
+    }
+    else if (!HideEmptyState)
+    {
+        <p class="cg-relevance-editor__empty">@EffectiveEmptyText，点击 <strong>+</strong> 按钮添加。</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool ShowHeaderDivider { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? EmptySubject { get; set; }
+    [Parameter] public string? AddTitle { get; set; }
+    [Parameter] public string ItemMinWidth { get; set; } = "260px";
+    [Parameter] public bool HideEmptyState { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool DisableAdd { get; set; }
+    [Parameter] public bool AllowRemoveWhenDisabled { get; set; }
+    [Parameter, EditorRequired] public List<RelevancesModel>? Items { get; set; }
+    [Parameter] public IEnumerable<string> AutoCompleteItems { get; set; } = [];
+    [Parameter] public EventCallback OnItemsChanged { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+
+    private string AddButtonTitle => string.IsNullOrWhiteSpace(AddTitle) ? $"添加{Title}" : AddTitle;
+    private string EffectivePlaceholder => string.IsNullOrWhiteSpace(Placeholder) ? $"输入{Title}唯一名称" : Placeholder;
+    private string EffectiveEmptyText => $"暂无{(string.IsNullOrWhiteSpace(EmptySubject) ? Title : EmptySubject)}";
+
+    private async Task AddItem()
+    {
+        if (Disabled || DisableAdd || Items is null) return;
+        Items.Add(new RelevancesModel());
+        await OnItemsChanged.InvokeAsync();
+    }
+
+    private async Task RemoveItem(RelevancesModel item)
+    {
+        if ((Disabled && !AllowRemoveWhenDisabled) || Items is null) return;
+        Items.Remove(item);
+        await OnItemsChanged.InvokeAsync();
+    }
+
+    private async Task OnItemChanged(RelevancesModel item, string? text)
+    {
+        item.DisplayName = text ?? string.Empty;
+        await OnItemsChanged.InvokeAsync();
+    }
+}

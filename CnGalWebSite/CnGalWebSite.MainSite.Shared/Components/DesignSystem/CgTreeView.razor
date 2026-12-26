@@ -1,4 +1,4 @@
-@* ── 递归树形节点 ── *@
+﻿@* ── 递归树形节点 ── *@
 @if (FilteredItems is { Count: > 0 })
 {
     <ul class="cg-tree" role="tree">
@@ -8,15 +8,21 @@
         }
     </ul>
 }
+else if (!string.IsNullOrWhiteSpace(SearchText))
+{
+    <div class="cg-tree__empty" role="status">
+        <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
+        <span>未找到匹配“@SearchText”的选项</span>
+    </div>
+}
 
 @{ void RenderNode(CgTreeViewItem node, int depth)
 {
     var isLeaf = node.Children is not { Count: > 0 };
     var isExpanded = _expandedKeys.Contains(node.Key);
     var isSelected = SelectedKeys.Contains(node.Key);
-    var matchesSearch = MatchesSearch(node);
 
-    <li class="cg-tree__node" role="treeitem" aria-expanded="@(isLeaf ? null : isExpanded)">
+    <li class="cg-tree__node" role="treeitem" aria-expanded="@(isLeaf ? null : (isExpanded ? "true" : "false"))">
         <div class="cg-tree__row @(isSelected ? "cg-tree__row--selected" : "")"
              style="padding-left: @(depth * 20 + 8)px">
 
@@ -36,23 +42,31 @@
                 <span class="cg-tree__toggle-placeholder"></span>
             }
 
-            @* Checkbox（仅叶子节点可选） *@
             @if (Selectable && isLeaf)
             {
-                <CgCheckbox Value="@isSelected"
-                            ValueChanged="(v) => OnCheckChanged(node.Key, v)" />
+                <CgCheckbox Value="@isSelected" ValueChanged="v => OnCheckChanged(node.Key, v)">
+                    @if (!string.IsNullOrWhiteSpace(node.Icon))
+                    {
+                        <CgMdiIcon Name="@node.Icon" Class="cg-tree__icon" aria-hidden="true" />
+                    }
+                    <span class="cg-tree__text">@node.Text</span>
+                </CgCheckbox>
             }
-
-            @* 图标 *@
-            @if (!string.IsNullOrWhiteSpace(node.Icon))
+            else
             {
-                <CgMdiIcon Name="@node.Icon" Class="cg-tree__icon" aria-hidden="true" />
+                @if (!string.IsNullOrWhiteSpace(node.Icon))
+                {
+                    <CgMdiIcon Name="@node.Icon" Class="cg-tree__icon" aria-hidden="true" />
+                }
+                @if (!isLeaf)
+                {
+                    <button type="button" class="cg-tree__text" @onclick="() => ToggleExpand(node.Key)">@node.Text</button>
+                }
+                else
+                {
+                    <span class="cg-tree__text cg-tree__text--static">@node.Text</span>
+                }
             }
-
-            @* 文本 *@
-            <span class="cg-tree__text" @onclick="() => OnTextClicked(node.Key, isLeaf, isSelected)">
-                @node.Text
-            </span>
         </div>
 
         @if (!isLeaf && isExpanded)
@@ -142,29 +156,11 @@
         return result.Count > 0 ? result : null;
     }
 
-    private bool MatchesSearch(CgTreeViewItem node)
-    {
-        return !string.IsNullOrWhiteSpace(SearchText)
-            && node.Text.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
-    }
-
     private void ToggleExpand(string key)
     {
         if (!_expandedKeys.Remove(key))
         {
             _expandedKeys.Add(key);
-        }
-    }
-
-    private async Task OnTextClicked(string key, bool isLeaf, bool isCurrentlySelected)
-    {
-        if (Selectable && isLeaf)
-        {
-            await OnCheckChanged(key, !isCurrentlySelected);
-        }
-        else if (!isLeaf)
-        {
-            ToggleExpand(key);
         }
     }
 

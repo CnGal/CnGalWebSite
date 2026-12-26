@@ -57,16 +57,29 @@
     </ChildContent>
 
     <Footer>
-        @if (_record is not null && IsCurrentUser)
+        @if (_record is not null)
         {
             <div class="space-game-record-view__footer">
-                <CgButton Variant="ghost" OnClick="OnToggleHidden">
-                    <CgMdiIcon Name="@(_record.IsHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")" />
-                    @(_record.IsHidden ? "显示" : "隐藏")
+                @if (IsCurrentUser)
+                {
+                    <CgButton Variant="ghost"
+                              Icon="@(_record.IsHidden ? "mdiEyeOutline" : "mdiEyeOffOutline")"
+                              Async
+                              OnClick="OnToggleHidden">
+                        @(_record.IsHidden ? "显示" : "隐藏")
+                    </CgButton>
+                }
+                <CgButton Variant="outline"
+                          Icon="mdiOpenInNew"
+                          Href="@($"/entries/index/{_record.GameId}")">
+                    查看词条详情
                 </CgButton>
-                <CgButton Variant="primary" OnClick="OnEditClick">
-                    <CgMdiIcon Name="mdiPencilOutline" /> 编辑游玩记录
-                </CgButton>
+                @if (IsCurrentUser)
+                {
+                    <CgButton Variant="primary" Icon="mdiPencilOutline" OnClick="OnEditClick">
+                        编辑游玩记录
+                    </CgButton>
+                }
             </div>
         }
     </Footer>

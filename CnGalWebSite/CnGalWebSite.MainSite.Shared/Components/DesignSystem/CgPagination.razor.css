@@ -1,114 +1,123 @@
-/* ── Container ── */
+﻿/* ── CgPagination — M3 极简圆形页码（零渐变、零阴影） ── */
 .cg-pagination {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--cg-spacing-1);
+    gap: 0.25rem;
     padding: var(--cg-spacing-4) 0;
     flex-wrap: wrap;
 }
 
-/* ── Base button (shared by page numbers and nav arrows) ── */
 .cg-pagination__btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
     padding: 0 var(--cg-spacing-2);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-surface);
-    color: var(--cg-color-text);
+    border: 1px solid transparent;
+    border-radius: var(--cg-radius-full);
+    background: transparent;
+    color: var(--cg-color-text-secondary);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-medium);
+    font-variant-numeric: tabular-nums;
     font-family: var(--cg-font-family);
     cursor: pointer;
-    transition: all var(--cg-transition-fast);
+    transition:
+        background-color var(--cg-transition-fast),
+        color var(--cg-transition-fast),
+        transform var(--cg-transition-fast);
     user-select: none;
     text-decoration: none;
 }
 
 .cg-pagination__btn:hover:not(:disabled):not(.cg-pagination__btn--active) {
     background: var(--cg-color-hover-overlay);
-    border-color: var(--cg-color-primary);
-    color: var(--cg-color-primary);
+    color: var(--cg-color-text);
+    text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cg-pagination__btn:active:not(:disabled):not(.cg-pagination__btn--active) {
+        transform: scale(0.94);
+    }
+}
+
+.cg-pagination__btn:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .cg-pagination__btn:disabled,
 .cg-pagination__btn--disabled {
-    opacity: 0.4;
+    opacity: 0.38;
     cursor: not-allowed;
     pointer-events: none;
 }
 
-/* ── Active page ── */
+/* ── Active page（M3 纯色实心圆形高亮） ── */
 .cg-pagination__btn--active {
-    background: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    border-color: var(--cg-color-primary);
-    box-shadow: var(--cg-shadow-sm);
+    border-color: transparent;
+    font-weight: var(--cg-font-weight-semibold);
     cursor: default;
 }
 
-/* ── Nav arrows ── */
 .cg-pagination__nav {
-    min-width: 36px;
+    min-width: 2.25rem;
     padding: 0;
+    color: var(--cg-color-text-muted);
+}
+
+.cg-pagination__nav:hover:not(:disabled) {
+    color: var(--cg-color-primary);
 }
 
 ::deep .cg-pagination__nav .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
-/* ── Ellipsis ── */
 .cg-pagination__ellipsis {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
+    min-width: 1.75rem;
+    min-height: 2.25rem;
     font-size: var(--cg-font-size-sm);
-    color: var(--cg-color-text-muted);
+    color: var(--cg-color-text-subtle);
     user-select: none;
     letter-spacing: 2px;
 }
 
-/* ── Adaptive: hide farther siblings on narrow viewports ── */
-
-/* Distance 3: only show on wide screens (≥ 800px) */
+.cg-pagination__page--s2,
 .cg-pagination__page--s3 {
     display: none;
 }
 
-@media (min-width: 800px) {
-    .cg-pagination__page--s3 {
-        display: inline-flex;
-    }
-}
-
-/* Distance 2: only show on medium+ screens (≥ 600px) */
-.cg-pagination__page--s2 {
-    display: none;
-}
-
-@media (min-width: 600px) {
+@media (min-width: 640px) {
     .cg-pagination__page--s2 {
         display: inline-flex;
     }
 }
 
-/* ── Small screens ── */
-@media (max-width: 480px) {
-    .cg-pagination__btn {
-        min-width: 32px;
-        height: 32px;
-        font-size: var(--cg-font-size-xs);
+@media (min-width: 768px) {
+    .cg-pagination__page--s3 {
+        display: inline-flex;
     }
+}
 
-    .cg-pagination__ellipsis {
-        min-width: 28px;
-        height: 32px;
+@media (pointer: coarse) {
+    .cg-pagination__btn {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-pagination__btn--active {
+        border-color: Highlight;
     }
 }

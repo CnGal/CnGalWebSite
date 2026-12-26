@@ -1,32 +1,26 @@
-﻿.banner-image {
+﻿.expo-anniversary-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: var(--cg-spacing-8);
+}
+
+.banner-image {
     display: flex;
     justify-content: center;
     width: 100%;
-    max-width: 800px;
-    margin-bottom: 2rem;
+    max-width: var(--cg-container-narrow);
+    margin-bottom: var(--cg-spacing-6);
 }
 
 .banner-image img {
     width: 100%;
     height: auto;
-    border-radius: 8px;
-}
-
-.expo-anniversary-page {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: block;
+    border-radius: var(--cg-radius-lg);
 }
 
 ::deep .cg-tabs {
     width: fit-content;
     place-self: center;
-}
-
-
-::deep .lottery-award-list{
-    padding:0!important;
-}
-::deep .cg-anniversary-card__awards {
-    padding: 0 !important;
 }

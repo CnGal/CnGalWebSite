@@ -1,5 +1,22 @@
-.cg-grid {
+﻿.cg-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cg-grid-min, 260px)), 1fr));
     column-gap: var(--cg-spacing-4);
+    row-gap: var(--cg-spacing-4);
+}
+
+.cg-grid--capped {
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(
+            min(
+                100%,
+                max(
+                    var(--cg-grid-min, 260px),
+                    calc((100% - (var(--cg-grid-cols, 2) - 1) * var(--cg-spacing-4)) / var(--cg-grid-cols, 2))
+                )
+            ),
+            1fr
+        )
+    );
 }

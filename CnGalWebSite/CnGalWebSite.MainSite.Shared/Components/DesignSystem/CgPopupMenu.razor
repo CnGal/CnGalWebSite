@@ -6,12 +6,12 @@
      data-cg-menu-navigation="@(_isOpen && ChildContent == null && Items.Any() ? "true" : null)">
     @if (TriggerContent != null)
     {
-        <div class="cg-popup-menu__trigger" @ref="_triggerContainer" @onclick="Toggle">@TriggerContent</div>
+        <div class="cg-popup-menu__trigger" @ref="_triggerContainer" @onclick="Toggle">@TriggerContent(_isOpen)</div>
     }
     else
     {
         <div class="cg-popup-menu__trigger" @ref="_triggerContainer">
-            <CgButton Variant="@TriggerVariant" OnClick="ToggleAsync">@TriggerText</CgButton>
+            <CgButton Variant="@TriggerVariant" aria-haspopup="menu" aria-expanded="@(_isOpen ? "true" : "false")" OnClick="ToggleAsync">@TriggerText</CgButton>
         </div>
     }
     @if (_isOpen)
@@ -54,7 +54,7 @@
     [Parameter] public string TriggerVariant { get; set; } = "secondary";
     [Parameter] public IEnumerable<KeyValuePair<string, string>> Items { get; set; } = [];
     [Parameter] public EventCallback<string> ItemSelected { get; set; }
-    [Parameter] public RenderFragment? TriggerContent { get; set; }
+    [Parameter] public RenderFragment<bool>? TriggerContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string Placement { get; set; } = "bottom-end";
 

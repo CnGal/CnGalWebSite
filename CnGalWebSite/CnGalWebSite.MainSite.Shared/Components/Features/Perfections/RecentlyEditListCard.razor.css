@@ -1,4 +1,4 @@
-.recently-edit-list {
+﻿.recently-edit-list {
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-lg);
@@ -164,8 +164,9 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.recently-edit-list__error-icon {
-    font-size: var(--cg-font-size-2xl);
+.recently-edit-list__error ::deep .recently-edit-list__error-icon {
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
 .recently-edit-list__empty {
@@ -179,12 +180,13 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.recently-edit-list__empty-icon {
-    font-size: var(--cg-font-size-2xl);
+.recently-edit-list__empty ::deep .recently-edit-list__empty-icon {
+    width: 1.75rem;
+    height: 1.75rem;
     opacity: 0.5;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .recently-edit-list__item {
         gap: var(--cg-spacing-2);
         padding: var(--cg-spacing-2);

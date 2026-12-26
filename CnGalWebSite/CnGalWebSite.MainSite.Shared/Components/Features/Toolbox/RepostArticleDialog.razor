@@ -2,81 +2,66 @@
 @inject ICgToastService ToastService
 @inject IToolboxArticleRepostService ArticleService
 
-<CgModal IsOpen="IsOpen" Title="转载其他平台文章" Width="760px" OnClose="CloseAsync">
-    <ChildContent>
-        <div class="toolbox-dialog">
-            @if (_step == 1)
+<ToolboxBatchDialog IsOpen="IsOpen"
+                    Title="转载其他平台文章"
+                    Step="_step"
+                    StartButtonText="开始处理"
+                    OnClose="CloseAsync"
+                    OnStart="StartAsync"
+                    OnRetry="Retry">
+    <InputContent>
+        <CgAlert Variant="info">目前只支持知乎、B 站专栏文章。</CgAlert>
+        @if (!string.IsNullOrWhiteSpace(_validationError))
+        {
+            <CgAlert Variant="error">@_validationError</CgAlert>
+        }
+        <p class="toolbox-dialog__hint">
+            每行一条链接。示例：<br />
+            <span class="toolbox-dialog__sample">https://zhuanlan.zhihu.com/p/480692805</span>、
+            <span class="toolbox-dialog__sample">https://www.bilibili.com/read/cv19750701</span>
+        </p>
+        <div class="toolbox-dialog__form">
+            <div class="toolbox-dialog__row-split">
+                <CgFormGroup Label="类型">
+                    <CgEnumSelect TEnum="ArticleType" @bind-Value="_type" />
+                </CgFormGroup>
+                <CgFormGroup Label="标题（可不填，将自动获取）">
+                    <CgInput TValue="string" @bind-Value="_title" Placeholder="仅单个链接时建议填写；多行时留空" />
+                </CgFormGroup>
+            </div>
+            <CgFormGroup Label="链接" Required>
+                <CgTextarea @bind-Value="_urls" Rows="5" Placeholder="每行一条，支持多行粘贴" />
+            </CgFormGroup>
+            <CgCheckbox @bind-Value="_isCreatedByCurrentUser" Label="本人创作" />
+        </div>
+    </InputContent>
+    <ProgressContent>
+        <CgAlert Variant="info">正在抓取并处理文章，请不要关闭弹窗。</CgAlert>
+        <ToolboxProgressPanel CurrentTask="_currentTask" CurrentIndex="_currentIndex" TotalCount="_tasks.Count" CurrentMessage="@_message" />
+    </ProgressContent>
+    <ResultContent>
+        <CgAlert Variant="@(_tasks.Any(s => s.Failed) ? "warning" : "success")">文章处理完成。</CgAlert>
+        <div class="toolbox-dialog__results">
+            @foreach (var task in _tasks)
             {
-                <CgAlert Variant="info">目前只支持知乎、B 站专栏文章。</CgAlert>
-                <p class="toolbox-dialog__hint">
-                    每行一条链接。示例：<br />
-                    <span class="toolbox-dialog__sample">https://zhuanlan.zhihu.com/p/480692805</span>、
-                    <span class="toolbox-dialog__sample">https://www.bilibili.com/read/cv19750701</span>
-                </p>
-                <div class="toolbox-dialog__form">
-                    <div class="toolbox-dialog__row-split">
-                        <CgFormGroup Label="类型">
-                            <CgEnumSelect TEnum="ArticleType" @bind-Value="_type" />
-                        </CgFormGroup>
-                        <CgFormGroup Label="标题（可不填，将自动获取）">
-                            <CgInput TValue="string" @bind-Value="_title" Placeholder="仅单个链接时建议填写；多行时留空" />
-                        </CgFormGroup>
+                <div class="toolbox-dialog__result toolbox-dialog__result--@(task.Succeeded ? "success" : "error")">
+                    <CgMdiIcon Name="@(task.Succeeded ? "mdiCheckCircleOutline" : "mdiAlertCircleOutline")" class="toolbox-dialog__result-icon" aria-hidden="true" />
+                    <div class="toolbox-dialog__result-content">
+                        <strong>@task.Url</strong>
+                        @if (task.Succeeded)
+                        {
+                            <span>已成功提取，待审核 Id：@task.Id</span>
+                        }
+                        else
+                        {
+                            <span class="toolbox-dialog__error">@task.Error</span>
+                        }
                     </div>
-                    <CgFormGroup Label="链接" Required>
-                        <CgTextarea @bind-Value="_urls" Rows="5" Placeholder="每行一条，支持多行粘贴" />
-                    </CgFormGroup>
-                    <CgCheckbox @bind-Value="_isCreatedByCurrentUser" Label="本人创作" />
-                </div>
-            }
-            else if (_step == 2)
-            {
-                <CgAlert Variant="info">正在抓取并处理文章，请不要关闭弹窗。</CgAlert>
-                <ToolboxProgressPanel CurrentTask="_currentTask" CurrentIndex="_currentIndex" TotalCount="_tasks.Count" CurrentMessage="@_message" />
-            }
-            else
-            {
-                <CgAlert Variant="@(_tasks.Any(s => s.Failed) ? "warning" : "success")">文章处理完成。</CgAlert>
-                <div class="toolbox-dialog__results">
-                    @foreach (var task in _tasks)
-                    {
-                        <div class="toolbox-dialog__result toolbox-dialog__result--@(task.Succeeded ? "success" : "error")">
-                            <CgMdiIcon Name="@(task.Succeeded ? "mdiCheckCircleOutline" : "mdiAlertCircleOutline")" class="toolbox-dialog__result-icon" aria-hidden="true" />
-                            <div class="toolbox-dialog__result-content">
-                                <strong>@task.Url</strong>
-                                @if (task.Succeeded)
-                                {
-                                    <span>已成功提取，待审核 Id：@task.Id</span>
-                                }
-                                else
-                                {
-                                    <span class="toolbox-dialog__error">@task.Error</span>
-                                }
-                            </div>
-                        </div>
-                    }
                 </div>
             }
         </div>
-    </ChildContent>
-    <Footer>
-        <div class="toolbox-dialog__footer">
-            @if (_step == 1)
-            {
-                <CgButton Variant="secondary" OnClick="CloseAsync">取消</CgButton>
-                <CgButton OnClick="StartAsync" Async>开始处理</CgButton>
-            }
-            else if (_step == 2)
-            {
-                <CgButton Variant="secondary" Disabled>处理中</CgButton>
-            }
-            else
-            {
-                <CgButton Variant="secondary" OnClick="Retry">重新输入</CgButton>
-                <CgButton OnClick="CloseAsync">关闭</CgButton>
-            }
-        </div>
-    </Footer>
-</CgModal>
+    </ResultContent>
+</ToolboxBatchDialog>
 
 @code {
     [Parameter]
@@ -94,6 +79,7 @@
     private RepostArticleTaskModel? _currentTask;
     private int _currentIndex;
     private string _message = "准备中";
+    private string? _validationError;
 
     protected override void OnInitialized()
     {
@@ -105,9 +91,10 @@
         var urls = ParseLines(_urls);
         if (urls.Count == 0)
         {
-            _message = "请至少输入一个文章链接";
+            _validationError = "请至少输入一个文章链接";
             return;
         }
+        _validationError = null;
 
         _tasks = urls.Select(url => new RepostArticleTaskModel
         {
@@ -141,6 +128,7 @@
     {
         _step = 1;
         _message = "准备中";
+        _validationError = null;
     }
 
     private Task CloseAsync()
