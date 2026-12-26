@@ -17,13 +17,6 @@
     gap: var(--cg-spacing-3);
 }
 
-.commodity-code-redeem__form-title {
-    margin: 0;
-    font-size: var(--cg-font-size-lg);
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text-primary);
-}
-
 .commodity-code-redeem__input-group {
     display: flex;
     gap: var(--cg-spacing-3);

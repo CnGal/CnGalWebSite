@@ -3,13 +3,6 @@
     text-align: center;
 }
 
-.cg-anniversary-card__title {
-    font-size: var(--cg-font-size-xl);
-    font-weight: var(--cg-font-weight-bold);
-    color: var(--cg-color-text);
-    margin-bottom: var(--cg-spacing-3);
-}
-
 .cg-anniversary-card__brief {
     font-size: var(--cg-font-size-md);
     color: var(--cg-color-text-muted);
@@ -30,21 +23,6 @@
 
 .cg-anniversary-card__machine {
     margin: var(--cg-spacing-6) 0 var(--cg-spacing-8);
-}
-
-.cg-anniversary-card__number-display {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    margin-bottom: var(--cg-spacing-4);
-    font-size: var(--cg-font-size-lg);
-    color: var(--cg-color-primary);
-}
-
-.cg-anniversary-card__number-display strong {
-    font-size: var(--cg-font-size-xl);
-    font-variant-numeric: tabular-nums;
 }
 
 .cg-anniversary-card__awards {

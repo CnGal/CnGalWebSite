@@ -196,10 +196,3 @@
     box-shadow: var(--cg-shadow-md);
     border-radius: var(--cg-radius-md);
 }
-
-/* ── 错误信息 ── */
-.cg-markdown-editor__error {
-    margin-top: var(--cg-spacing-2);
-    color: var(--cg-color-error);
-    font-size: var(--cg-font-size-sm);
-}

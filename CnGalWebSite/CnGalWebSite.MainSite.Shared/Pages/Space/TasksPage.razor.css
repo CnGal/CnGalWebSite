@@ -53,31 +53,6 @@
     font-size: var(--cg-font-size-sm);
 }
 
-/* ── Error ── */
-
-.tasks-page__error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: var(--cg-spacing-10) 0;
-    gap: var(--cg-spacing-3);
-    text-align: center;
-}
-
-.tasks-page__error ::deep .cg-mdi-icon {
-    width: 48px;
-    height: 48px;
-    color: var(--cg-color-error);
-    opacity: 0.7;
-}
-
-.tasks-page__error p {
-    font-size: var(--cg-font-size-sm);
-    color: var(--cg-color-text-muted);
-    margin: 0;
-}
-
 /* ── Responsive (mobile-first) ── */
 
 @media (min-width: 768px) {

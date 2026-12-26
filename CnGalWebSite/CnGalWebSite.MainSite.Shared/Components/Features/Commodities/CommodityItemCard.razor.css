@@ -104,11 +104,6 @@
     font-size: var(--cg-font-size-lg);
 }
 
-.commodity-item-card__price-label {
-    font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-medium);
-}
-
 .commodity-item-card__action {
     display: flex;
     color: var(--cg-color-primary);

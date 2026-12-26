@@ -322,9 +322,3 @@
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);
 }
-
-.cg-image-upload__crop-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--cg-spacing-3);
-}

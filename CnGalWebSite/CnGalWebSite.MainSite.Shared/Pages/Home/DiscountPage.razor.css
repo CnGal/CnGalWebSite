@@ -66,65 +66,6 @@
     }
 }
 
-.discount-page__error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-8) var(--cg-spacing-4);
-    text-align: center;
-    background: var(--cg-color-surface);
-    border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-border-subtle);
-    box-shadow: var(--cg-shadow-sm);
-}
-
-@media (min-width: 768px) {
-    .discount-page__error {
-        padding: var(--cg-spacing-10) var(--cg-spacing-6);
-    }
-}
-
-::deep .discount-page__error .cg-mdi-icon {
-    width: 48px;
-    height: 48px;
-    color: var(--cg-color-error);
-}
-
-.discount-page__error p {
-    margin: 0;
-    font-size: var(--cg-font-size-md);
-    color: var(--cg-color-text-muted);
-}
-
-.discount-page__error-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--cg-control-height-lg);
-    padding: var(--cg-spacing-2) var(--cg-spacing-5);
-    background: var(--cg-color-primary-solid);
-    color: var(--cg-color-on-primary);
-    border-radius: var(--cg-radius-full);
-    text-decoration: none;
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
-    transition: background-color var(--cg-transition-fast), transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
-}
-
-.discount-page__error-link:hover {
-    background: var(--cg-color-primary-solid-hover);
-    color: var(--cg-color-on-primary);
-    text-decoration: none;
-    transform: translateY(-1px);
-    box-shadow: var(--cg-shadow-md);
-}
-
-.discount-page__error-link:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
-}
-
 .discount-page__empty {
     display: flex;
     flex-direction: column;
@@ -166,11 +107,5 @@
     .discount-page__grid {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
         gap: var(--cg-spacing-5);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .discount-page__error-link:hover {
-        transform: none;
     }
 }

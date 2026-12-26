@@ -37,7 +37,7 @@
     font-size: var(--cg-font-size-sm);
 }
 
-/* ── 加载 / 错误 ── */
+/* ── 加载 ── */
 .sedai-page__loading {
     display: flex;
     flex-direction: column;
@@ -48,41 +48,6 @@
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
     color: var(--cg-color-text-muted);
-}
-
-.sedai-page__error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-    padding: var(--cg-spacing-10) var(--cg-spacing-4);
-    background: var(--cg-color-surface);
-    border-radius: var(--cg-radius-lg);
-    text-align: center;
-}
-
-.sedai-page__error ::deep .cg-mdi-icon {
-    width: 3rem;
-    height: 3rem;
-    color: var(--cg-color-error);
-}
-
-.sedai-page__error h2 {
-    margin: 0;
-    font-size: var(--cg-font-size-xl);
-    font-weight: var(--cg-font-weight-semibold);
-}
-
-.sedai-page__error p {
-    margin: 0;
-    color: var(--cg-color-text-muted);
-}
-
-.sedai-page__error-actions {
-    display: flex;
-    gap: var(--cg-spacing-3);
-    flex-wrap: wrap;
-    justify-content: center;
 }
 
 /* ── 主卡片（导出目标） ── */

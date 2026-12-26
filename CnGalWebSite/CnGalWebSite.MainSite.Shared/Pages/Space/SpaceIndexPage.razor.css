@@ -58,7 +58,6 @@
 /* ── Status views ── */
 
 .cg-space-not-found,
-.cg-space-error,
 .cg-space-loading {
     display: flex;
     flex-direction: column;
@@ -76,14 +75,12 @@
 
 @media (min-width: 640px) {
     .cg-space-not-found,
-    .cg-space-error,
     .cg-space-loading {
         padding: var(--cg-spacing-10);
     }
 }
 
-.cg-space-not-found-title,
-.cg-space-error-title {
+.cg-space-not-found-title {
     font-size: var(--cg-font-size-xl);
     font-weight: var(--cg-font-weight-bold);
     color: var(--cg-color-text-primary);
@@ -91,22 +88,19 @@
 }
 
 @media (min-width: 640px) {
-    .cg-space-not-found-title,
-    .cg-space-error-title {
+    .cg-space-not-found-title {
         font-size: var(--cg-font-size-2xl);
     }
 }
 
-.cg-space-not-found-text,
-.cg-space-error-text {
+.cg-space-not-found-text {
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-secondary);
     margin-bottom: var(--cg-spacing-4);
 }
 
 @media (min-width: 640px) {
-    .cg-space-not-found-text,
-    .cg-space-error-text {
+    .cg-space-not-found-text {
         font-size: var(--cg-font-size-md);
     }
 }
@@ -145,52 +139,6 @@
     .cg-space-cert-title {
         font-size: var(--cg-font-size-lg);
     }
-}
-
-/* ── Edit Button ── */
-
-.cg-space-edit-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--cg-spacing-2);
-    min-height: 44px;
-    padding: 0.625rem 1rem;
-    border-radius: var(--cg-radius-lg);
-    border: 1px solid var(--cg-color-primary-solid);
-    background: var(--cg-color-primary-solid);
-    color: var(--cg-color-on-primary);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-bold);
-    text-decoration: none;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
-    box-shadow: var(--cg-shadow-sm);
-    cursor: pointer;
-}
-
-@media (min-width: 640px) {
-    .cg-space-edit-btn {
-        padding: 0.75rem 1.25rem;
-    }
-}
-
-.cg-space-edit-btn:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
-    box-shadow: var(--cg-shadow-md);
-    transform: translateY(-1px);
-    color: var(--cg-color-on-primary);
-}
-
-.cg-space-edit-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
-}
-
-.cg-space-edit-btn ::deep .cg-mdi-icon {
-    width: 1.125rem;
-    height: 1.125rem;
-    color: var(--cg-color-on-primary);
 }
 
 /* ── Tabs panel card ── */
@@ -233,14 +181,4 @@
 /* ── Heatmap section spacing ── */
 .cg-space-heatmap-section {
     margin-top: var(--cg-spacing-4);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cg-space-edit-btn {
-        transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
-    }
-
-    .cg-space-edit-btn:hover {
-        transform: none;
-    }
 }

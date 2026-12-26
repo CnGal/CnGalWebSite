@@ -89,93 +89,7 @@
     align-items: center;
 }
 
-.lottery-manage-action-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--cg-radius-md);
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    transition: background var(--cg-transition-fast), color var(--cg-transition-fast);
-    padding: 0;
-}
-
-.lottery-manage-action-btn ::deep .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.lottery-manage-action-btn--show {
-    color: var(--cg-color-success);
-}
-
-.lottery-manage-action-btn--show:hover {
-    background: color-mix(in oklab, var(--cg-color-success) 12%, transparent);
-}
-
-.lottery-manage-action-btn--hide {
-    color: var(--cg-color-text-muted);
-}
-
-.lottery-manage-action-btn--hide:hover {
-    background: var(--cg-color-hover-overlay);
-    color: var(--cg-color-text);
-}
-
-.lottery-manage-action-btn--edit {
-    color: var(--cg-color-primary);
-}
-
-.lottery-manage-action-btn--edit:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
-}
-
-.lottery-manage-action-btn--execute {
-    color: var(--cg-color-warning);
-}
-
-.lottery-manage-action-btn--execute:hover {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-}
-
-/* ── Toolbar export button ── */
-
-.lottery-manage-export-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--cg-spacing-1);
-    padding: 0 var(--cg-spacing-3);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-medium);
-    color: var(--cg-color-text-secondary);
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    border-radius: var(--cg-radius-md);
-    height: 32px;
-    transition: background var(--cg-transition-fast), color var(--cg-transition-fast);
-}
-
-.lottery-manage-export-btn:hover {
-    background: var(--cg-color-hover-overlay);
-    color: var(--cg-color-text);
-}
-
-.lottery-manage-export-btn ::deep .cg-mdi-icon {
-    width: 16px;
-    height: 16px;
-}
-
 /* ── Modal content ── */
-
-.lottery-manage-action-btn:focus-visible,
-.lottery-manage-export-btn:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
-}
 
 .lottery-manage-modal-body {
     display: flex;
@@ -209,4 +123,3 @@
     border-radius: var(--cg-radius-md);
     margin: 0;
 }
-

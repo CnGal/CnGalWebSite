@@ -33,44 +33,11 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.square-edit-overview-card__footer {
-    padding: var(--cg-spacing-3) var(--cg-spacing-4);
-    border-top: 1px solid var(--cg-color-border);
-    display: flex;
-    justify-content: flex-end;
-}
-
-.square-edit-overview-card__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-primary);
-    text-decoration: none;
-    transition: gap var(--cg-transition-fast), color var(--cg-transition-fast);
-}
-
-.square-edit-overview-card__link:hover {
-    gap: 0.5rem;
-    color: var(--cg-color-primary-hover);
-    text-decoration: none;
-}
-
-.square-edit-overview-card__link ::deep .cg-mdi-icon {
-    width: 1rem;
-    height: 1rem;
-}
-
 /* ── Responsive ── */
 
 @media (max-width: 639px) {
     .square-edit-overview-card__body {
         padding: var(--cg-spacing-3);
         min-height: 260px;
-    }
-
-    .square-edit-overview-card__footer {
-        padding: var(--cg-spacing-2) var(--cg-spacing-3);
     }
 }

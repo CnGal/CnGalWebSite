@@ -110,54 +110,6 @@
     background: var(--cg-color-hover-overlay);
 }
 
-/* ── Error state ── */
-.lottery-home-error {
-    max-width: 600px;
-    margin: var(--cg-spacing-10) auto;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-}
-
-.lottery-home-error-icon {
-    color: var(--cg-color-error);
-}
-
-::deep .lottery-home-error-icon .cg-mdi-icon {
-    width: 48px;
-    height: 48px;
-}
-
-.lottery-home-error h1 {
-    font-size: var(--cg-font-size-xl);
-    color: var(--cg-color-text);
-    margin: 0;
-}
-
-.lottery-home-error p {
-    color: var(--cg-color-text-muted);
-    margin: 0;
-}
-
-.lottery-home-error a {
-    color: var(--cg-color-link);
-    text-decoration: none;
-    font-weight: var(--cg-font-weight-semibold);
-    padding: var(--cg-spacing-2) var(--cg-spacing-4);
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    border-radius: var(--cg-radius-md);
-    transition: background-color var(--cg-transition-fast);
-}
-
-.lottery-home-error a:hover {
-    text-decoration: underline;
-    background: var(--cg-color-hover-overlay);
-}
-
 /* ── Loading skeleton ── */
 .lottery-home-loading {
     display: flex;

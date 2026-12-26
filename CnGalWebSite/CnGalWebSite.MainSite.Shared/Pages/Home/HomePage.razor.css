@@ -368,7 +368,7 @@
     }
 }
 
-/* ── Discount / Free labels（确保明暗双主题高对比度） ── */
+/* ── Discount labels（确保明暗双主题高对比度） ── */
 
 .home-discount-label {
     display: flex;
@@ -395,16 +395,6 @@
 
 .home-discount-price {
     color: var(--cg-color-warning);
-}
-
-.home-free-label {
-    display: inline-block;
-    font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-bold);
-    color: var(--cg-color-success-text);
-    background: var(--cg-color-emerald-subtle);
-    padding: 0.125rem 0.5rem;
-    border-radius: var(--cg-radius-sm);
 }
 
 /* ── Upcoming date badge ── */

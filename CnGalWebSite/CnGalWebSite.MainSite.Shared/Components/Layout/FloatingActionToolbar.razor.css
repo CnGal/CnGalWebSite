@@ -168,27 +168,6 @@
     color: var(--cg-color-primary);
 }
 
-.floating-action-toolbar__notice {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--cg-spacing-2);
-    margin-top: var(--cg-spacing-3);
-    border-radius: var(--cg-radius-lg);
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    color: var(--cg-color-text-muted);
-    background: var(--cg-color-primary-subtle);
-    font-size: var(--cg-font-size-xs);
-    line-height: 1.6;
-}
-
-.floating-action-toolbar__notice ::deep .cg-mdi-icon {
-    width: 1rem;
-    height: 1rem;
-    flex-shrink: 0;
-    margin-top: 0.15rem;
-    color: var(--cg-color-primary);
-}
-
 .floating-action-toolbar__toolbox-actions {
     margin-top: var(--cg-spacing-3);
 }

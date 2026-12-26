@@ -52,17 +52,6 @@
     font-size: var(--cg-font-size-sm);
 }
 
-/* ── 统一空状态 ── */
-.cg-edit-layout__main ::deep .cg-editor-empty {
-    text-align: center;
-    color: var(--cg-color-text-muted);
-    padding: var(--cg-spacing-8) var(--cg-spacing-4);
-    font-size: var(--cg-font-size-sm);
-    background: var(--cg-color-surface-subtle);
-    border: 1px dashed var(--cg-color-border);
-    border-radius: var(--cg-radius-md);
-}
-
 /* ── 统一操作按钮列 ── */
 .cg-edit-layout__main ::deep .cg-actions {
     white-space: nowrap;

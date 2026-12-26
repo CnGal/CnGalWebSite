@@ -257,7 +257,7 @@ a.cg-edit-record-target:focus-visible {
     opacity: 0.75;
 }
 
-/* ── Right Aside: Status Badge + Chevron ── */
+/* ── Right Aside: Status Badge + Re-edit Action ── */
 .cg-edit-record-aside {
     display: flex;
     align-items: center;
@@ -271,22 +271,6 @@ a.cg-edit-record-target:focus-visible {
 .cg-edit-record-aside ::deep .record-object__icon-action {
     position: relative;
     z-index: 1;
-}
-
-.cg-edit-record-aside ::deep .cg-edit-record-chevron {
-    width: 18px;
-    height: 18px;
-    color: var(--cg-color-text-muted);
-    opacity: 0.55;
-    transition: transform var(--cg-transition-fast),
-                color var(--cg-transition-fast),
-                opacity var(--cg-transition-fast);
-}
-
-.cg-edit-record-item:hover .cg-edit-record-aside ::deep .cg-edit-record-chevron {
-    color: var(--cg-color-primary);
-    opacity: 1;
-    transform: translateX(2px);
 }
 
 /* ── Footer Bar ── */
@@ -440,13 +424,11 @@ a.cg-edit-record-target:focus-visible {
 /* ── Reduced Motion ── */
 @media (prefers-reduced-motion: reduce) {
     .cg-edit-record-item,
-    .cg-edit-record-aside ::deep .cg-edit-record-chevron,
     .cg-edit-record-filter-btn {
         transition: none;
     }
 
-    .cg-edit-record-item:hover,
-    .cg-edit-record-item:hover .cg-edit-record-aside ::deep .cg-edit-record-chevron {
+    .cg-edit-record-item:hover {
         transform: none;
     }
 }

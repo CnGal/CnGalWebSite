@@ -1,29 +1,5 @@
 ﻿/* AdminNewsPage — scoped styles */
 
-/* ── 顶部工具栏 ── */
-.admin-news-toolbar {
-    display: flex;
-    gap: var(--cg-spacing-3);
-    margin-bottom: var(--cg-spacing-4);
-    flex-wrap: wrap;
-}
-
-/* ── 关联词条行 ── */
-.admin-news-entry-row {
-    display: flex;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    margin-bottom: var(--cg-spacing-2);
-}
-
-.admin-news-entry-row ::deep .cg-input {
-    flex: 1;
-}
-
-.admin-news-entry-row ::deep .cg-icon-btn {
-    flex-shrink: 0;
-}
-
 /* ── 空状态提示 ── */
 .admin-empty-text {
     color: var(--cg-color-text-muted);

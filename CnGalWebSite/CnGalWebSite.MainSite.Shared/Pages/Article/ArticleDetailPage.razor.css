@@ -60,26 +60,6 @@
     padding-top: var(--cg-spacing-6);
 }
 
-.article-not-found {
-    text-align: center;
-    padding: var(--cg-spacing-10) var(--cg-page-gutter);
-}
-
-.article-not-found h1 {
-    font-size: var(--cg-font-size-xl);
-    color: var(--cg-color-text);
-    margin-bottom: var(--cg-spacing-2);
-}
-
-.article-not-found p {
-    color: var(--cg-color-text-muted);
-    margin-bottom: var(--cg-spacing-4);
-}
-
-.article-not-found a {
-    color: var(--cg-color-link);
-}
-
 .article-loading {
     display: flex;
     flex-direction: column;
@@ -93,35 +73,6 @@
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);
     font-weight: var(--cg-font-weight-medium);
-}
-
-.article-action-btn {
-    border-radius: var(--cg-radius-full);
-    border: 1px solid var(--cg-color-primary-solid);
-    color: var(--cg-color-on-primary);
-    background: var(--cg-color-primary-solid);
-    text-decoration: none;
-    padding: 0.7rem 1.75rem;
-    font-size: var(--cg-font-size-base);
-    font-weight: var(--cg-font-weight-bold);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--cg-spacing-2);
-    min-height: 44px;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), transform var(--cg-transition-fast);
-    box-shadow: var(--cg-shadow-sm);
-}
-
-.article-action-btn:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
-    transform: translateY(-1px);
-}
-
-.article-action-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
 }
 
 .article-outlink-list {
@@ -175,16 +126,6 @@
         border-radius: var(--cg-radius-xl);
         padding: var(--cg-spacing-8);
         font-size: var(--cg-font-size-lg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .article-action-btn {
-        transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
-    }
-
-    .article-action-btn:hover {
-        transform: none;
     }
 }
 

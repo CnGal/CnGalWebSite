@@ -17,38 +17,12 @@
     gap: var(--cg-spacing-3);
 }
 
-.tag-main-content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--cg-spacing-3);
-}
-
 .tag-footer-related {
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-3);
-}
-
-.tag-not-found {
-    text-align: center;
-    padding: var(--cg-spacing-10) var(--cg-spacing-4);
-}
-
-.tag-not-found h1 {
-    font-size: var(--cg-font-size-xl);
-    color: var(--cg-color-text);
-    margin-bottom: var(--cg-spacing-2);
-}
-
-.tag-not-found p {
-    color: var(--cg-color-text-muted);
-    margin-bottom: var(--cg-spacing-4);
-}
-
-.tag-not-found a {
-    color: var(--cg-color-link);
 }
 
 .tag-loading {
@@ -76,10 +50,6 @@
     }
 
     .tag-header {
-        gap: var(--cg-spacing-6);
-    }
-
-    .tag-main-content {
         gap: var(--cg-spacing-6);
     }
 

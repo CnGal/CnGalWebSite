@@ -90,54 +90,6 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.perfection-page__error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--cg-spacing-4);
-    min-height: 50dvh;
-    text-align: center;
-    padding: var(--cg-spacing-8) var(--cg-spacing-4);
-}
-
-.perfection-page__error ::deep .cg-mdi-icon {
-    width: 3rem;
-    height: 3rem;
-    color: var(--cg-color-error);
-}
-
-.perfection-page__error-title {
-    font-size: var(--cg-font-size-xl);
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text);
-    margin: 0;
-}
-
-.perfection-page__error-text {
-    font-size: var(--cg-font-size-md);
-    color: var(--cg-color-text-muted);
-    margin: 0;
-    max-width: 400px;
-}
-
-.perfection-page__error-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--cg-spacing-4);
-}
-
-.perfection-page__error-link {
-    font-size: var(--cg-font-size-sm);
-    color: var(--cg-color-text-muted);
-    text-decoration: none;
-}
-
-.perfection-page__error-link:hover {
-    color: var(--cg-color-link);
-    text-decoration: underline;
-}
-
 .perfection-page ::deep .cg-tabs__bar {
     margin-bottom: var(--cg-spacing-6);
 }

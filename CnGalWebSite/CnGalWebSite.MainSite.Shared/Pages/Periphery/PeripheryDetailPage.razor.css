@@ -43,28 +43,6 @@
 .periphery-cell--records  { order: 6; }
 .periphery-cell--comment  { order: 7; }
 
-/* ── 错误态 ── */
-.periphery-not-found {
-    max-width: 600px;
-    margin: var(--cg-spacing-10) auto;
-    text-align: center;
-}
-
-.periphery-not-found h1 {
-    font-size: var(--cg-font-size-xl);
-    color: var(--cg-color-text);
-    margin-bottom: var(--cg-spacing-2);
-}
-
-.periphery-not-found p {
-    color: var(--cg-color-text-muted);
-    margin-bottom: var(--cg-spacing-4);
-}
-
-.periphery-not-found a {
-    color: var(--cg-color-link);
-}
-
 /* ── 加载态 ── */
 .periphery-loading {
     display: flex;

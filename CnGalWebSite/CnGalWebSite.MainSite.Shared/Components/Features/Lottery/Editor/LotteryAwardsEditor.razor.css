@@ -98,48 +98,6 @@
     flex-shrink: 0;
 }
 
-/* ── 操作小按钮 ── */
-.lottery-award-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--cg-radius-sm);
-    border: 1px solid var(--cg-color-border);
-    background: var(--cg-color-surface);
-    cursor: pointer;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
-}
-
-.lottery-award-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
-}
-
-.lottery-award-btn ::deep .cg-mdi-icon {
-    width: 16px;
-    height: 16px;
-}
-
-.lottery-award-btn--edit {
-    color: var(--cg-color-primary);
-}
-
-.lottery-award-btn--edit:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
-    border-color: var(--cg-color-primary);
-}
-
-.lottery-award-btn--delete {
-    color: var(--cg-color-error);
-}
-
-.lottery-award-btn--delete:hover {
-    background: color-mix(in oklab, var(--cg-color-error) 10%, var(--cg-color-surface));
-    border-color: var(--cg-color-error);
-}
-
 /* ── 奖品编辑表单 ── */
 .lottery-award-edit-form {
     display: flex;
@@ -151,14 +109,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: var(--cg-spacing-4);
-}
-
-.lottery-award-edit-actions {
-    display: flex;
-    gap: var(--cg-spacing-3);
-    justify-content: flex-end;
-    padding-top: var(--cg-spacing-3);
-    border-top: 1px solid var(--cg-color-border);
 }
 
 /* ── 激活码区域 ── */
@@ -197,14 +147,6 @@
     border: 1px solid var(--cg-color-border);
     border-radius: var(--cg-radius-sm);
     font-size: var(--cg-font-size-sm);
-}
-
-.lottery-prize-item__text {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* ── 批量导入表单 ── */

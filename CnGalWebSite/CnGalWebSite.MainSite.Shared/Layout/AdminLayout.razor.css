@@ -614,7 +614,6 @@
     color: var(--cg-color-text-muted);
 }
 
-::deep .admin-badge--type,
 ::deep .admin-badge--tag {
     background: var(--cg-color-badge-tag);
     color: var(--cg-color-badge-tag-text);
@@ -698,10 +697,6 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--cg-spacing-3);
-}
-
-::deep .admin-modal-footer--spaced {
-    margin-top: var(--cg-spacing-4);
 }
 
 /* ─── Tag List Editor (Global Admin) ─── */

@@ -79,25 +79,6 @@
     font-weight: 700;
 }
 
-.cg-ff-status {
-    border-radius: var(--cg-radius-sm);
-    padding: 0.15rem 0.6rem;
-    font-size: var(--cg-font-size-xs);
-    font-weight: 700;
-}
-
-.cg-ff-status--default {
-    background: var(--cg-color-success-bg);
-    color: var(--cg-color-success-text);
-    border: 1px solid var(--cg-color-success-border);
-}
-
-.cg-ff-status--private {
-    background: var(--cg-color-warning-bg);
-    color: var(--cg-color-warning-text);
-    border: 1px solid var(--cg-color-warning-border);
-}
-
 .cg-ff-brief {
     margin: 0;
     color: var(--cg-color-text-muted);
