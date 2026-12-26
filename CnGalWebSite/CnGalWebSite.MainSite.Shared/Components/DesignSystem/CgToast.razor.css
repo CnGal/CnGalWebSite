@@ -1,4 +1,4 @@
-﻿/* ── Toast container (stacks from bottom-right in Top Layer) ── */
+﻿/* ── Toast container (stacks from bottom-right; promotes to Top Layer only when a modal <dialog> is open) ── */
 .cg-toast-container {
     position: fixed;
     top: auto;
@@ -14,16 +14,12 @@
     overflow: visible;
     background: transparent;
     color: inherit;
+    display: flex;
     flex-direction: column-reverse;
     gap: var(--cg-spacing-3);
     z-index: var(--cg-z-overlay);
     pointer-events: none;
     contain: layout style;
-}
-
-.cg-toast-container:popover-open,
-.cg-toast-container[data-toast-open] {
-    display: flex;
 }
 
 .cg-toast__retry {
@@ -60,7 +56,6 @@
     font-family: var(--cg-font-family);
     color: var(--cg-color-text);
     pointer-events: auto;
-    will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: no-preference) {

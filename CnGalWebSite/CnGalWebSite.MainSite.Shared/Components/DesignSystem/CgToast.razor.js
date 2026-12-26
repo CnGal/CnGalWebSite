@@ -5,14 +5,17 @@ export function create(root) {
     let disposed = false;
     let layerOpen = false;
     const closeLayer = () => {
-        root.removeAttribute('data-toast-open');
-        if (!layerOpen) return;
-        layerOpen = false;
-        try {
-            if (typeof root.hidePopover === 'function' && root.matches(':popover-open')) {
-                root.hidePopover();
-            }
-        } catch { }
+        if (layerOpen) {
+            layerOpen = false;
+            try {
+                if (typeof root.hidePopover === 'function' && root.matches(':popover-open')) {
+                    root.hidePopover();
+                }
+            } catch { }
+        }
+        if (root.hasAttribute('popover')) {
+            root.removeAttribute('popover');
+        }
     };
     const clearItemTimer = state => {
         if (!state || state.timer == null) return;
@@ -61,16 +64,18 @@ export function create(root) {
     };
     const promoteLayer = () => {
         if (!root.isConnected) return;
-        root.setAttribute('data-toast-open', '');
+        // 仅在存在原生模态 <dialog open> 时临时提升至 Top Layer，常态下以稳定 fixed 层呈现，避免 Windows Chromium Top Layer 重合成闪烁
+        const hasOpenDialog = Boolean(document.querySelector('dialog[open]'));
+        if (!hasOpenDialog) {
+            closeLayer();
+            return;
+        }
         if (typeof root.showPopover !== 'function') return;
         try {
-            const alreadyOpen = root.matches(':popover-open');
-            const hasOpenDialog = Boolean(document.querySelector('dialog[open]'));
-            if (alreadyOpen && !hasOpenDialog) {
-                layerOpen = true;
-                return;
+            if (!root.hasAttribute('popover')) {
+                root.setAttribute('popover', 'manual');
             }
-            if (alreadyOpen) {
+            if (root.matches(':popover-open')) {
                 root.hidePopover();
             }
             root.showPopover();
@@ -128,31 +133,40 @@ export function create(root) {
         const toast = event.target.closest?.('.cg-toast');
         if (toast && !toast.contains(event.relatedTarget)) resume(toast);
     };
+    const showToast = (title, detail, variant, duration) => {
+        if (disposed) return;
+        variant = ['info', 'success', 'warning', 'error'].includes(variant) ? variant : 'info';
+        const element = createElement(variant);
+        element.querySelector('.cg-toast__title').textContent = title;
+        const details = element.querySelector('.cg-toast__detail');
+        details.textContent = detail ?? '';
+        details.hidden = !detail;
+        root.append(element);
+        promoteLayer();
+        const baseDuration = Number.isFinite(duration) && duration >= 0 ? duration : 3000;
+        // 错误与警告给用户多 1.5s 阅读缓冲
+        const timeout = (variant === 'error' || variant === 'warning') ? Math.max(baseDuration, 4500) : baseDuration;
+        const state = { timer: null, startedAt: null, remaining: timeout, paused: false };
+        items.set(element, state);
+        schedule(element, state);
+        while (items.size > 5) remove(items.keys().next().value);
+    };
+
+    const onExternalToast = event => {
+        if (disposed || !event?.detail?.title) return;
+        event.preventDefault();
+        showToast(event.detail.title, event.detail.detail ?? null, event.detail.variant ?? 'info', event.detail.duration);
+    };
+
     root.addEventListener('click', onClick);
     root.addEventListener('pointerover', onPointerEnter);
     root.addEventListener('pointerout', onPointerLeave);
     root.addEventListener('focusin', onFocusIn);
     root.addEventListener('focusout', onFocusOut);
+    document.addEventListener('cg-toast', onExternalToast);
 
     return own(root, {
-        show(title, detail, variant, duration) {
-            if (disposed) return;
-            variant = ['info', 'success', 'warning', 'error'].includes(variant) ? variant : 'info';
-            const element = createElement(variant);
-            element.querySelector('.cg-toast__title').textContent = title;
-            const details = element.querySelector('.cg-toast__detail');
-            details.textContent = detail ?? '';
-            details.hidden = !detail;
-            root.append(element);
-            promoteLayer();
-            const baseDuration = Number.isFinite(duration) && duration >= 0 ? duration : 3000;
-            // 错误与警告给用户多 1.5s 阅读缓冲
-            const timeout = (variant === 'error' || variant === 'warning') ? Math.max(baseDuration, 4500) : baseDuration;
-            const state = { timer: null, startedAt: null, remaining: timeout, paused: false };
-            items.set(element, state);
-            schedule(element, state);
-            while (items.size > 5) remove(items.keys().next().value);
-        },
+        show: showToast,
         dispose() {
             if (disposed) return;
             disposed = true;
@@ -161,6 +175,7 @@ export function create(root) {
             root.removeEventListener('pointerout', onPointerLeave);
             root.removeEventListener('focusin', onFocusIn);
             root.removeEventListener('focusout', onFocusOut);
+            document.removeEventListener('cg-toast', onExternalToast);
             [...items.keys()].forEach(remove);
             closeLayer();
         }

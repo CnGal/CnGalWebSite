@@ -47,5 +47,4 @@ jobs:
     - name: Upload to OSS
       run: |
         ossutil cp -rf ${{ env.PUBLISH_PATH }}/wwwroot/ oss://${{ secrets.ALIYUN_OSS_BUCKET }}/${{ secrets.ALIYUN_OSS_PATH }} \
-          --update \
           --parallel 10

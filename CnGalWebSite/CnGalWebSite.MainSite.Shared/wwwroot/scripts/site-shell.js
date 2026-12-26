@@ -79,9 +79,10 @@ export async function copyText(text) {
     const previousFocus = document.activeElement;
     const field = Object.assign(document.createElement('textarea'), { value: text });
     field.setAttribute('readonly', '');
-    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0;pointer-events:none';
+    field.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;contain:strict';
     document.body.append(field);
-    field.select();
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(0, field.value.length);
     try {
         return document.execCommand('copy');
     } finally {
@@ -460,7 +461,39 @@ export function install(blazor) {
                 event.preventDefault();
                 const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
                 el.scrollIntoView({ behavior, block: 'start' });
-                try { history.replaceState(null, '', `#${id}`); } catch { }
+                try {
+                    const nextUrl = new URL(`#${id}`, location.href);
+                    if (location.href !== nextUrl.href) {
+                        history.replaceState(history.state, '', nextUrl.href);
+                    }
+                } catch { }
+                break;
+            }
+            case 'share': {
+                event.preventDefault();
+                const shareUrl = target.dataset.cgShareUrl || location.href;
+                copyText(shareUrl).then(ok => {
+                    const toastEvent = new CustomEvent('cg-toast', {
+                        cancelable: true,
+                        detail: ok
+                            ? { title: '链接已复制', detail: '可直接粘贴分享给好友', variant: 'success' }
+                            : { title: '复制失败', detail: '请手动复制浏览器地址栏链接', variant: 'warning' }
+                    });
+                    const handledByToast = !document.dispatchEvent(toastEvent);
+                    if (ok) {
+                        target.setAttribute('data-cg-copied', 'true');
+                        if (!handledByToast) {
+                            target.setAttribute('title', '链接已复制');
+                        }
+                        clearTimeout(target._cgShareTimer);
+                        target._cgShareTimer = setTimeout(() => {
+                            target.removeAttribute('data-cg-copied');
+                            if (!handledByToast) {
+                                target.removeAttribute('title');
+                            }
+                        }, 1800);
+                    }
+                });
                 break;
             }
             case 'drawer-open': drawer(true, target); break;

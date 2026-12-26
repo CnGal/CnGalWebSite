@@ -109,7 +109,9 @@
     {
         try
         {
-            var ok = await JS.InvokeAsync<bool>("cgShell.copyText", content);
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "/_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            var ok = await module.InvokeAsync<bool>("copyText", content);
             ToastService.Show(ok ? "已复制到剪贴板" : "复制失败，请手动复制", null, ok ? "success" : "warning");
         }
         catch (Microsoft.JSInterop.JSException)

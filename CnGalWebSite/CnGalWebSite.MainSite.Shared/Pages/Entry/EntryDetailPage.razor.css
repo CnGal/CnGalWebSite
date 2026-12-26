@@ -200,9 +200,7 @@
     --cg-alert-margin-bottom: 0;
 }
 
-/* 严格位于首屏以下的底部重区块延迟渲染 */
-.entry-cell--periphery:has(> *),
-.entry-cell--score:has(> *),
+/* 严格位于首屏以下的底部重区块延迟渲染（保留评分与周边即时布局，确保锚点跳转一次精准到位） */
 .entry-cell--records:has(> *),
 .entry-cell--catalog:has(> *),
 .entry-cell--comment:has(> *) {

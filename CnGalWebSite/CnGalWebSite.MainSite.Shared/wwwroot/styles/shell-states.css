@@ -87,6 +87,13 @@ html[data-theme-pref="dark"] .cg-theme-toggle__icon--dark {
     display: inline-flex;
 }
 
+/* ── 分享按钮复制成功轻态反馈（不改变按钮尺寸，零抖动） ── */
+[data-cg-action="share"][data-cg-copied="true"] {
+    border-color: var(--cg-color-primary-border);
+    background-color: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+}
+
 /* ── 回到顶部悬浮按钮：首屏顶部自动隐藏，滚过 240px 后平滑出现 ── */
 html[data-scroll-top-visible="false"] [data-cg-scroll-top] {
     display: none;

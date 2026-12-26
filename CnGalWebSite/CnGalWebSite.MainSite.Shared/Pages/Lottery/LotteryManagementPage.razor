@@ -329,7 +329,9 @@ var parameter = request.ToQueryParameter();
         if (string.IsNullOrWhiteSpace(_exportData)) return;
         try
         {
-            var ok = await JS.InvokeAsync<bool>("cgShell.copyText", _exportData);
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "/_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            var ok = await module.InvokeAsync<bool>("copyText", _exportData);
             ToastService.Show(ok ? "已复制导出数据" : "复制失败，请手动复制", variant: ok ? "success" : "warning");
         }
         catch (Microsoft.JSInterop.JSException)
