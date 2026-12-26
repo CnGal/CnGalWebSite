@@ -2,7 +2,12 @@
 
 @if (OnClick.HasDelegate)
 {
-    <div class="space-game-record-item space-game-record-item--clickable @(Model.IsAiGenerated ? "ai-content-mask" : null)" title="@Model.GameName" tabindex="0" role="button" @onclick="OnClick">
+    <div class="space-game-record-item space-game-record-item--clickable @(Model.IsAiGenerated ? "ai-content-mask" : null)"
+         title="@Model.GameName"
+         tabindex="0"
+         role="button"
+         @onclick="OnClick"
+         @onkeydown="OnKeyDownAsync">
         <div class="space-game-record-item__cover">
             <img src="@Model.GameImage" alt="@Model.GameName" loading="lazy" />
             @if (Model.IsAiGenerated)
@@ -39,4 +44,13 @@ else
 
     [Parameter]
     public EventCallback OnClick { get; set; }
+
+    private Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ")
+        {
+            return OnClick.InvokeAsync();
+        }
+        return Task.CompletedTask;
+    }
 }

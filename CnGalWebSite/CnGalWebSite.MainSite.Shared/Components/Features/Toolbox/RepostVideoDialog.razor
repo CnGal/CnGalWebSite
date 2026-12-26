@@ -11,6 +11,10 @@
                     OnRetry="Retry">
     <InputContent>
         <CgAlert Variant="info">目前只支持 B 站视频。</CgAlert>
+        @if (!string.IsNullOrWhiteSpace(_validationError))
+        {
+            <CgAlert Variant="error">@_validationError</CgAlert>
+        }
         <p class="toolbox-dialog__hint">
             每行一条视频链接。示例：<br />
             <span class="toolbox-dialog__sample">https://www.bilibili.com/video/BV1tF411N7XD</span>
@@ -74,6 +78,7 @@
     private RepostVideoTaskModel? _currentTask;
     private int _currentIndex;
     private string _message = "准备中";
+    private string? _validationError;
 
     protected override void OnInitialized()
     {
@@ -85,9 +90,10 @@
         var urls = ParseLines(_urls);
         if (urls.Count == 0)
         {
-            _message = "请至少输入一个视频链接";
+            _validationError = "请至少输入一个视频链接";
             return;
         }
+        _validationError = null;
 
         _tasks = urls.Select((url, index) => new RepostVideoTaskModel
         {
@@ -121,6 +127,7 @@
     {
         _step = 1;
         _message = "准备中";
+        _validationError = null;
     }
 
     private Task CloseAsync()

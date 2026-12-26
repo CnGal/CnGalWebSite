@@ -15,7 +15,7 @@
 <cg-owned @ref="_root" id="kanban-live2d" class="kanban-live2d @(_settingsLoaded ? "" : "kanban-live2d--hidden")" style="@GetStyleString()">
     @if (_loadError is not null)
     {
-        <CgAlert>@_loadError</CgAlert><CgButton OnClick="RetryLive2D">重试</CgButton>
+        <CgAlert>@_loadError</CgAlert><CgButton Variant="outline" Size="sm" Icon="mdiRefresh" OnClick="RetryLive2D">重试</CgButton>
     }
     <KanbanMainCard Width="@Live2DService.Kanban.Size.Width" Height="@Live2DService.Kanban.Size.Height" />
 

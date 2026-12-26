@@ -1,23 +1,30 @@
 <div class="@SectionClass">
-    @if (!string.IsNullOrWhiteSpace(Title))
+    @if (!string.IsNullOrWhiteSpace(Title) || HeaderActions != null)
     {
         <div class="cg-form-section__header">
-            <div class="cg-form-section__title-group">
-                @if (!string.IsNullOrWhiteSpace(Icon))
-                {
-                    <span class="cg-form-section__icon-wrap" aria-hidden="true">
+            @if (!string.IsNullOrWhiteSpace(Title))
+            {
+                <div class="cg-form-section__title-group">
+                    @if (!string.IsNullOrWhiteSpace(Icon))
+                    {
                         <CgMdiIcon Name="@Icon" Class="cg-form-section__icon" aria-hidden="true" />
-                    </span>
-                }
-                <h3 class="cg-form-section__title">@Title</h3>
-            </div>
+                    }
+                    <h3 class="cg-form-section__title">@Title</h3>
+                </div>
+            }
+            @if (HeaderActions != null)
+            {
+                <div class="cg-form-section__actions">
+                    @HeaderActions
+                </div>
+            }
         </div>
     }
     @ChildContent
-    @if (HeaderActions != null)
+    @if (FooterActions != null)
     {
         <div class="cg-form-section__footer">
-            @HeaderActions
+            @FooterActions
         </div>
     }
 </div>
@@ -29,7 +36,7 @@
     [Parameter]
     public string? Icon { get; set; }
 
-    /// <summary>保留的兼容参数；当前表单分区已统一采用现代扁平布局。</summary>
+    /// <summary>启用无底部外边距紧凑模式。</summary>
     [Parameter]
     public bool Flat { get; set; }
 
@@ -37,10 +44,16 @@
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// 卡片底部操作区（按钮等）
+    /// 分区标题栏右侧操作区（添加、批量导入、上传等按钮）
     /// </summary>
     [Parameter]
     public RenderFragment? HeaderActions { get; set; }
+
+    /// <summary>
+    /// 可选分区底部操作区
+    /// </summary>
+    [Parameter]
+    public RenderFragment? FooterActions { get; set; }
 
     private string SectionClass => Flat ? "cg-form-section cg-form-section--flat" : "cg-form-section";
 }

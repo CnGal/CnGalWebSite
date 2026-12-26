@@ -15,12 +15,12 @@
 
         <div class="publish-times-controls">
             <div class="publish-times-toggle-group">
-                <button class="publish-times-toggle @(Type == 0 ? "publish-times-toggle--active" : "")"
+                <button type="button" class="publish-times-toggle @(Type == 0 ? "publish-times-toggle--active" : "")"
                         @onclick="() => OnDisplayTypeChanged(0)">
-                    <CgMdiIcon Name="mdiViewList" aria-hidden="true" />
+                    <CgMdiIcon Name="mdiViewListOutline" aria-hidden="true" />
                     <span>卡片列表</span>
                 </button>
-                <button class="publish-times-toggle @(Type == 1 ? "publish-times-toggle--active" : "")"
+                <button type="button" class="publish-times-toggle @(Type == 1 ? "publish-times-toggle--active" : "")"
                         @onclick="() => OnDisplayTypeChanged(1)">
                     <CgMdiIcon Name="mdiTimelineClockOutline" aria-hidden="true" />
                     <span>时间线</span>
@@ -28,12 +28,12 @@
             </div>
 
             <div class="publish-times-toggle-group">
-                <button class="publish-times-toggle @(Mode == 0 ? "publish-times-toggle--active" : "")"
+                <button type="button" class="publish-times-toggle @(Mode == 0 ? "publish-times-toggle--active" : "")"
                         @onclick="() => OnDataModeChanged(0)">
-                    <CgMdiIcon Name="mdiGamepadSquare" aria-hidden="true" />
+                    <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
                     <span>正式版</span>
                 </button>
-                <button class="publish-times-toggle @(Mode == 1 ? "publish-times-toggle--active" : "")"
+                <button type="button" class="publish-times-toggle @(Mode == 1 ? "publish-times-toggle--active" : "")"
                         @onclick="() => OnDataModeChanged(1)">
                     <CgMdiIcon Name="mdiFlaskOutline" aria-hidden="true" />
                     <span>试玩版</span>
@@ -44,15 +44,19 @@
         @if (Type == 0)
         {
             <div class="publish-times-nav">
-                <button class="publish-times-nav-btn" @onclick="OnClickLeft" aria-label="上个月">
+                <button type="button" class="publish-times-nav-btn" @onclick="OnClickLeft" aria-label="上个月">
                     <CgMdiIcon Name="mdiChevronLeft" aria-hidden="true" />
                     <span class="publish-times-nav-btn-text">上个月</span>
                 </button>
                 <span class="publish-times-nav-label">@CurrentDate.ToString("yyyy年M月")</span>
-                <button class="publish-times-nav-btn" @onclick="OnClickRight" aria-label="下个月">
+                <button type="button" class="publish-times-nav-btn" @onclick="OnClickRight" aria-label="下个月">
                     <span class="publish-times-nav-btn-text">下个月</span>
                     <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
                 </button>
+                @if (!IsCurrentMonth)
+                {
+                    <CgButton Variant="soft" Size="sm" Icon="mdiCalendarTodayOutline" OnClick="OnClickToday">回到本月</CgButton>
+                }
             </div>
         }
         else
@@ -75,11 +79,7 @@
     }
     else if (ErrorMessage is not null)
     {
-        <div class="publish-times-error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@ErrorMessage</p>
-            <a href="/" class="publish-times-error-link">返回首页</a>
-        </div>
+        <CgErrorState Title="加载失败" Message="@ErrorMessage" HeadingLevel="2" Compact="true" />
     }
     else if (Type == 0)
     {
@@ -87,7 +87,11 @@
         {
             <div class="publish-times-empty">
                 <CgMdiIcon Name="mdiCalendarBlankOutline" aria-hidden="true" />
-                <p>暂无数据</p>
+                <p>本月暂无发布记录</p>
+                @if (!IsCurrentMonth)
+                {
+                    <CgButton Variant="soft" Size="sm" Icon="mdiCalendarTodayOutline" OnClick="OnClickToday">回到本月</CgButton>
+                }
             </div>
         }
         else
@@ -239,6 +243,21 @@
         }
 
         IsLoading = false;
+    }
+
+    private bool IsCurrentMonth
+    {
+        get
+        {
+            var now = DateOnly.FromDateTime(DateTime.Now);
+            return CurrentDate.Year == now.Year && CurrentDate.Month == now.Month;
+        }
+    }
+
+    private void OnClickToday()
+    {
+        CurrentDate = DateOnly.FromDateTime(DateTime.Now);
+        Refresh();
     }
 
     private void OnClickLeft()

@@ -6,7 +6,7 @@
 <div id="kanban-chatcard" class="kanban-chat-card">
     <div class="kanban-chat-header">
         <div class="kanban-chat-header-start">
-            <CgMdiIcon Name="mdiChat" aria-hidden="true" />
+            <CgMdiIcon Name="mdiChatOutline" aria-hidden="true" />
             <span class="kanban-chat-title">聊天</span>
         </div>
     </div>
@@ -34,14 +34,15 @@
         }
     </div>
 
-    <div class="kanban-chat-input-area">
+    <div class="kanban-chat-input-area" @onkeydown="OnInputKeyDownAsync">
         <CgTextarea @bind-Value="@_inputText"
-                    Placeholder="来聊天吧~"
+                    Placeholder="来聊天吧~（Enter 发送，Shift+Enter 换行）"
                     Rows="2"
                     Disabled="@_isSending" />
         <CgButton Variant="primary"
                   Size="sm"
-                  Async
+                  Icon="mdiSendOutline"
+                  Loading="@_isSending"
                   OnClick="SendAsync"
                   Disabled="@(string.IsNullOrWhiteSpace(_inputText) || _isSending)">
             发送
@@ -72,7 +73,17 @@
         }
     }
 
-    private async Task SendAsync(MouseEventArgs args)
+    private async Task OnInputKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey && !string.IsNullOrWhiteSpace(_inputText) && !_isSending)
+        {
+            await SendMessageCoreAsync();
+        }
+    }
+
+    private Task SendAsync(MouseEventArgs args) => SendMessageCoreAsync();
+
+    private async Task SendMessageCoreAsync()
     {
         if (string.IsNullOrWhiteSpace(_inputText) || _isSending)
         {

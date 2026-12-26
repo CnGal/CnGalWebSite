@@ -10,7 +10,7 @@
         else
         {
             <div class="cg-ff-cover cg-ff-cover--empty" aria-label="暂无封面">
-                <CgMdiIcon Name="mdiHeartMultiple" aria-hidden="true" />
+                <CgMdiIcon Name="mdiHeartMultipleOutline" aria-hidden="true" />
             </div>
         }
     </div>
@@ -39,17 +39,18 @@
                 }
             </div>
         }
-        @if (Model.Authority)
-        {
-            <CgMiniModeContainer>
-                <div class="cg-ff-hero-actions">
+        <CgMiniModeContainer>
+            <div class="cg-ff-hero-actions">
+                @if (Model.Authority)
+                {
                     <a class="cg-ff-edit-btn" href="/favoritefolders/edit/@Model.Id">
                         <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                         <span>编辑收藏夹</span>
                     </a>
-                </div>
-            </CgMiniModeContainer>
-        }
+                }
+                <CgShareButton Variant="outline" Size="sm" />
+            </div>
+        </CgMiniModeContainer>
     </div>
 </header>
 

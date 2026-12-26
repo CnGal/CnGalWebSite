@@ -23,11 +23,7 @@
     }
     else if (ErrorMessage is not null)
     {
-        <div class="discount-page__error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@ErrorMessage</p>
-            <a href="/" class="discount-page__error-link">返回首页</a>
-        </div>
+        <CgErrorState Title="折扣列表加载失败" Message="@ErrorMessage" HeadingLevel="2" Compact="true" OnRetry="ReloadAsync" />
     }
     else
     {
@@ -50,6 +46,7 @@
             <div class="discount-page__empty">
                 <CgMdiIcon Name="mdiTagOffOutline" aria-hidden="true" />
                 <p>没有符合条件的游戏</p>
+                <CgButton Variant="soft" Size="sm" Icon="mdiRestart" OnClick="ResetFilters">重置筛选</CgButton>
             </div>
         }
         else
@@ -116,14 +113,16 @@
     private string? ErrorMessage;
     private bool _initialized;
     private bool _selfNavigating;
+    private AiContentMode? _loadedAiMode;
     private CancellationTokenSource? _cts;
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_initialized && !_selfNavigating)
+        if (_initialized && !_selfNavigating && _loadedAiMode == AiMode)
         {
             return;
         }
+        var wasSelfNavigating = _selfNavigating;
         _selfNavigating = false;
         _initialized = true;
 
@@ -140,6 +139,21 @@
         MaxOriginalPrice = QueryMaxOriginalPrice > 0 ? QueryMaxOriginalPrice : DiscountFilterPanel.MaxPriceLimit;
         if (CurrentPage < 1) CurrentPage = 1;
 
+        // 已缓存当前 AI 模式数据时直接本地即时筛选，不再闪屏重拉后端
+        if (AllItems.Count > 0 && _loadedAiMode == AiMode && wasSelfNavigating)
+        {
+            ApplyFilterAndSort();
+            IsLoading = false;
+            return;
+        }
+
+        await LoadDataAsync();
+    }
+
+    private Task ReloadAsync() => LoadDataAsync();
+
+    private async Task LoadDataAsync()
+    {
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         PageResponse.Begin();
@@ -153,6 +167,7 @@
             if (result.Success && result.Data is not null)
             {
                 AllItems = result.Data;
+                _loadedAiMode = AiMode;
                 ApplyFilterAndSort();
                 PageResponse.Succeeded();
             }
@@ -181,8 +196,12 @@
             items = items.Where(s => s.CutNow > 0);
         }
 
-        // Filter: price range
-        if (MaxOriginalPrice < DiscountFilterPanel.MaxPriceLimit && MaxOriginalPrice >= 0)
+        // Filter: price range（< 10 即免费发布的游戏，严格匹配原价为 0）
+        if (MaxOriginalPrice < 10)
+        {
+            items = items.Where(s => s.OriginalPrice <= 0);
+        }
+        else if (MaxOriginalPrice < DiscountFilterPanel.MaxPriceLimit)
         {
             items = items.Where(s => s.OriginalPrice <= MaxOriginalPrice);
         }
@@ -256,12 +275,25 @@
     private void OnMaxOriginalPriceChanged(double value)
     {
         MaxOriginalPrice = value;
+        CurrentPage = 1;
         Refresh();
     }
 
     private void OnMinRecommendationRateChanged(double value)
     {
         MinRecommendationRate = value;
+        CurrentPage = 1;
+        Refresh();
+    }
+
+    private void ResetFilters()
+    {
+        ScreenType = ScreenSteamType.All;
+        SortType = SteamSortType.Discount;
+        ShowNoDiscount = false;
+        MaxOriginalPrice = DiscountFilterPanel.MaxPriceLimit;
+        MinRecommendationRate = 0;
+        CurrentPage = 1;
         Refresh();
     }
 
@@ -273,6 +305,7 @@
 
     private void Refresh()
     {
+        ApplyFilterAndSort();
         _selfNavigating = true;
         NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
@@ -283,7 +316,7 @@
             ["maxPrice"] = MaxOriginalPrice,
             ["minRate"] = MinRecommendationRate,
             ["page"] = CurrentPage,
-        }));
+        }), replace: true);
     }
 
     public void Dispose()

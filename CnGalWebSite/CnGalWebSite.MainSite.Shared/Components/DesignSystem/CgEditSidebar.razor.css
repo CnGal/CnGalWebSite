@@ -11,13 +11,10 @@
     top: calc(var(--cg-header-height) + var(--cg-spacing-8) + var(--cg-spacing-6));
     max-height: calc(100dvh - var(--cg-header-height) - 60px);
     align-self: flex-start;
-    overflow-y: auto;
+    overflow: hidden;
     z-index: 10;
     border-radius: var(--cg-radius-lg);
     margin: var(--cg-spacing-8) 0 var(--cg-spacing-8) var(--cg-spacing-8);
-    box-shadow: var(--cg-shadow-sm);
-    scrollbar-width: thin;
-    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
 }
 
 /* ── 统一提示卡片基础样式 ── */
@@ -226,6 +223,10 @@
     flex-direction: column;
     gap: 2px;
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
     scroll-target-group: auto;
 }
 
@@ -254,15 +255,14 @@
 }
 
 .cg-edit-nav-item--active {
-    background: var(--cg-color-primary-solid);
-    color: var(--cg-color-on-primary);
+    background: var(--cg-color-primary-container);
+    color: var(--cg-color-on-primary-container);
     font-weight: var(--cg-font-weight-semibold);
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-edit-nav-item--active:hover {
-    background: var(--cg-color-primary-solid-hover);
-    color: var(--cg-color-on-primary);
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-on-primary-container);
 }
 
 .cg-edit-nav-item ::deep .cg-mdi-icon {
@@ -273,7 +273,7 @@
 }
 
 .cg-edit-nav-item--active ::deep .cg-mdi-icon {
-    color: var(--cg-color-on-primary);
+    color: var(--cg-color-on-primary-container);
 }
 
 .cg-edit-nav-item__badge {
@@ -379,6 +379,7 @@
     .cg-edit-sidebar__nav {
         flex-direction: row;
         overflow-x: auto;
+        overflow-y: visible;
         gap: var(--cg-spacing-1);
         padding-bottom: var(--cg-spacing-2);
     }

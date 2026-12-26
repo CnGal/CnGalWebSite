@@ -1,35 +1,30 @@
-﻿/* ── Trigger Button (pill style with label) ── */
+﻿/* ── CreateMenu — M3 Tonal 胶囊触发器 + 极简无噪点菜单 ── */
 
 .cg-action-btn {
     display: inline-flex;
     width: auto;
     height: var(--cg-control-height);
-    padding: 0 0.9rem;
-    gap: 0.35rem;
+    padding: 0 1rem;
+    gap: 0.4rem;
     align-items: center;
     justify-content: center;
     border-radius: var(--cg-radius-full);
-    background-color: var(--cg-color-surface);
-    color: var(--cg-color-text);
-    border: 1px solid var(--cg-control-border);
-    box-shadow: var(--cg-btn-secondary-shadow);
+    background-color: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+    border: 1px solid transparent;
     overflow: hidden;
     cursor: pointer;
     transition:
         background-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        border-color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
 }
 
 .cg-action-btn:hover {
-    background-color: var(--cg-color-primary-subtle);
-    border-color: var(--cg-color-primary-border);
-    box-shadow: var(--cg-btn-secondary-shadow-hover);
-    color: var(--cg-color-primary);
+    background-color: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -44,45 +39,21 @@
 }
 
 .cg-action-btn ::deep .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
+    width: 1.15rem;
+    height: 1.15rem;
 }
-
-/* ── Menu Header ── */
-
-.cg-menu-header--create {
-    width: min(16.5rem, calc(100vw - 2.5rem));
-    padding: var(--cg-spacing-3) var(--cg-spacing-4);
-}
-
-.cg-menu-header__title {
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text);
-    font-size: var(--cg-font-size-sm);
-}
-
-/* ── Divider ── */
-
-.cg-menu-divider {
-    height: 1px;
-    margin: var(--cg-spacing-1) var(--cg-spacing-3);
-    background: var(--cg-color-border-subtle);
-}
-
-/* ── Menu List ── */
 
 .cg-menu-list {
+    width: min(16.5rem, calc(100vw - 2.5rem));
     padding: var(--cg-spacing-1);
 }
-
-/* ── Menu Item ── */
 
 .cg-menu-item {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
     width: 100%;
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    padding: 0.55rem var(--cg-spacing-3);
     color: var(--cg-color-text);
     text-decoration: none;
     font-size: var(--cg-font-size-sm);
@@ -95,6 +66,7 @@
 
 .cg-menu-item:hover {
     background-color: var(--cg-color-hover-overlay);
+    color: var(--cg-color-primary);
     text-decoration: none;
 }
 
@@ -103,59 +75,25 @@
     outline-offset: -2px;
 }
 
-/* ── Icon Backgrounds ── */
-
 .cg-menu-item__icon {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: 1.5rem;
+    height: 1.5rem;
     flex-shrink: 0;
-    border-radius: var(--cg-radius-md);
-    transition: transform var(--cg-transition-fast);
+    color: var(--cg-color-text-muted);
+    transition: color var(--cg-transition-fast);
 }
 
 .cg-menu-item:hover .cg-menu-item__icon {
-    transform: scale(1.06);
-}
-
-.cg-menu-item__icon ::deep .cg-mdi-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.cg-menu-item__icon--blue {
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
 }
 
-.cg-menu-item__icon--green {
-    background: color-mix(in oklab, var(--cg-color-success) 12%, transparent);
-    color: var(--cg-color-success);
+.cg-menu-item__icon ::deep .cg-mdi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
 }
-
-.cg-menu-item__icon--amber {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-    color: var(--cg-color-warning);
-}
-
-.cg-menu-item__icon--pink {
-    background: color-mix(in oklab, var(--cg-color-secondary) 12%, transparent);
-    color: var(--cg-color-secondary);
-}
-
-.cg-menu-item__icon--teal {
-    background: color-mix(in oklab, var(--cg-color-brand-teal) 12%, transparent);
-    color: var(--cg-color-brand-teal);
-}
-
-.cg-menu-item__icon--purple {
-    background: color-mix(in oklab, var(--cg-color-brand-purple) 12%, transparent);
-    color: var(--cg-color-brand-purple);
-}
-
-/* ── Item Content (text + description) ── */
 
 .cg-menu-item__content {
     display: flex;
@@ -174,10 +112,4 @@
     font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     line-height: 1.3;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cg-menu-item:hover .cg-menu-item__icon {
-        transform: none;
-    }
 }

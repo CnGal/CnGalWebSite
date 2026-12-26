@@ -1,9 +1,17 @@
 ﻿@using CnGalWebSite.SDK.MainSite.Models
+@inject IMainSiteAuthRequestService AuthRequestService
+@inject NavigationManager NavigationManager
 
-<section class="entry-score-overview" aria-label="评分概览">
+<section id="entry-score" class="entry-score-overview" aria-label="评分概览">
     <header class="entry-score-header">
-        <h2><CgMdiIcon Name="mdiStarBoxMultipleOutline" />用户评分</h2>
-        <span class="entry-score-count">@Model.ScoredCount 人评分</span>
+        <h2><CgMdiIcon Name="mdiStarBoxMultipleOutline" aria-hidden="true" />用户评分</h2>
+        <div class="entry-score-header-right">
+            <span class="entry-score-count">@Model.ScoredCount 人评分</span>
+            @if (Model.TotalScores.IsScored)
+            {
+                @ActionContent("soft", "sm")
+            }
+        </div>
     </header>
 
     @if (Model.TotalScores.IsScored)
@@ -45,7 +53,7 @@
             </div>
             <p>暂无评分，快来成为第一个评分的人吧！</p>
             <div class="entry-score-empty-action">
-                @ActionContent("primary")
+                @ActionContent("primary", "md")
             </div>
         </div>
     }
@@ -68,10 +76,10 @@
         </div>
     }
 
-    @if (Model.TotalScores.IsScored)
+    @if (Model.TotalScores.IsScored && reviews.Count > PreviewCount)
     {
         <div class="entry-score-footer-action">
-            @ActionContent("outline")
+            @ActionContent("outline", "sm")
         </div>
     }
 </section>
@@ -95,18 +103,23 @@
         </div>
     };
 
-    private RenderFragment ActionContent(string variant) => __builder =>
+    private RenderFragment ActionContent(string variant, string size = "md") => __builder =>
     {
         <AuthorizeView>
             <Authorized>
                 <EntryScoreAction GameId="Model.GameId"
                                   IsDubbing="Model.IsDubbing"
                                   IsCurrentUserScoreExist="Model.IsCurrentUserScoreExist"
-                                  Variant="@variant" OnSaved="OnSaved" />
+                                  Variant="@variant"
+                                  Size="@size"
+                                  OnSaved="OnSaved" />
             </Authorized>
             <NotAuthorized>
-                <CgButton Href="/authentication/login" Variant="@variant">
-                    <CgMdiIcon Name="mdiLogin" /> 登录后添加游玩记录
+                <CgButton Href="@AuthRequestService.BuildLoginUrl(NavigationManager.ToBaseRelativePath(NavigationManager.Uri) is { Length: > 0 } rel ? $"/{rel}" : $"/entries/index/{Model.GameId}")"
+                          Variant="@variant"
+                          Size="@size"
+                          Icon="mdiLogin">
+                    登录后添加游玩记录
                 </CgButton>
             </NotAuthorized>
         </AuthorizeView>

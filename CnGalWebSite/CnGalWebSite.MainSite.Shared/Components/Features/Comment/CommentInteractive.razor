@@ -22,26 +22,34 @@
     }
     else if (_items is not null)
     {
-        <CommentList @ref="_commentList"
-                     Items="_items"
-                     ShowActions="true"
-                     ActionTemplate="CommentActionTemplate" />
-
-        @* 主评论发表框 *@
+        @* 主评论发表框置于列表上方，避免翻越长评论才找到输入框 *@
         <CommentReplyForm Type="Type"
                           ObjectId="@ObjectId"
                           IsChild="false"
                           CommentCommandService="CommentCommandService"
                           OnSubmitted="OnCommentSubmittedAsync" />
+
+        <CommentList @ref="_commentList"
+                     Items="_items"
+                     ShowActions="true"
+                     ActionTemplate="CommentActionTemplate" />
     }
     else if (_errorMessage is not null)
     {
         <div class="comment-interactive__error">
             <p>@_errorMessage</p>
-            <CgButton Variant="ghost" OnClick="RefreshAsync">重试</CgButton>
+            <CgButton Variant="outline" Icon="mdiRefresh" OnClick="RefreshAsync">重试</CgButton>
         </div>
     }
 </div>
+
+<CgConfirmDialog IsOpen="_deleteTargetId.HasValue"
+                 Title="删除评论"
+                 Message="确定要删除这条评论吗？删除后将无法恢复。"
+                 ConfirmText="确认删除"
+                 Variant="danger"
+                 OnConfirm="ConfirmDeleteAsync"
+                 OnCancel="CancelDelete" />
 
 @code {
     [Parameter, EditorRequired]
@@ -65,7 +73,7 @@
     private string? _errorMessage;
     private long? _replyingToId;
     private string? _replyingToName;
-    private int _deleteConfirmId;
+    private long? _deleteTargetId;
     private CommentList? _commentList;
 
     protected override Task OnParametersSetAsync()
@@ -74,7 +82,7 @@
         if (_loadedKey == key) return Task.CompletedTask;
         _loadedKey = key;
         ++_version; _request?.Cancel();
-        _replyingToId = null; _replyingToName = null; _deleteConfirmId = 0;
+        _replyingToId = null; _replyingToName = null; _deleteTargetId = null;
         _isLoading = false; _errorMessage = null;
         if (InitialResult is not null)
         {
@@ -156,21 +164,30 @@
             _replyingToId = comment.Id;
             _replyingToName = comment.User.Name;
         }
-        _deleteConfirmId = 0;
+        _deleteTargetId = null;
         StateHasChanged();
     }
 
-    private async Task OnDeleteClick(CommentItemViewModel comment)
+    private void RequestDelete(CommentItemViewModel comment)
     {
-        if (_deleteConfirmId != comment.Id)
+        _deleteTargetId = comment.Id;
+    }
+
+    private void CancelDelete()
+    {
+        _deleteTargetId = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (!_deleteTargetId.HasValue)
         {
-            _deleteConfirmId = (int)comment.Id;
-            ToastService.Show("确认删除请再次点击删除按钮", null, "info");
             return;
         }
 
-        _deleteConfirmId = 0;
-        var result = await CommentCommandService.DeleteCommentAsync(comment.Id);
+        var targetId = _deleteTargetId.Value;
+        _deleteTargetId = null;
+        var result = await CommentCommandService.DeleteCommentAsync(targetId);
         if (result.Success)
         {
             ToastService.Show("删除评论成功", null, "success");
@@ -187,28 +204,18 @@
     private RenderFragment<CommentItemViewModel> CommentActionTemplate => comment => __builder =>
     {
         <div class="comment-interactive__action-row">
-            @if (_replyingToId == comment.Id)
+            @if (_replyingToId != comment.Id)
             {
-                <CgButton Variant="ghost" Size="sm"
+                <CgButton Variant="ghost" Size="sm" Icon="mdiReply"
                           OnClick="@(() => OnReplyClick(comment))">
-                    <CgMdiIcon Name="mdiClose" />
-                    取消回复
-                </CgButton>
-            }
-            else
-            {
-                <CgButton Variant="ghost" Size="sm"
-                          OnClick="@(() => OnReplyClick(comment))">
-                    <CgMdiIcon Name="mdiReply" />
                     回复
                 </CgButton>
             }
 
             @if (CanDelete)
             {
-                <CgButton Variant="ghost-danger" Size="sm"
-                          OnClick="@(async (_) => await OnDeleteClick(comment))">
-                    <CgMdiIcon Name="mdiDeleteOutline" />
+                <CgButton Variant="ghost-danger" Size="sm" Icon="mdiDeleteOutline"
+                          OnClick="@(() => RequestDelete(comment))">
                     删除
                 </CgButton>
             }
@@ -221,6 +228,7 @@
                                   ObjectId="@comment.Id.ToString()"
                                   IsChild="true"
                                   ShowCancel="true"
+                                  ReplyToName="@_replyingToName"
                                   CommentCommandService="CommentCommandService"
                                   OnSubmitted="OnReplySubmittedAsync"
                                   OnCancel="OnCancelReply" />

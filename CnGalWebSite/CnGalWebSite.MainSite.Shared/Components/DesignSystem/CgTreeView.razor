@@ -8,6 +8,13 @@
         }
     </ul>
 }
+else if (!string.IsNullOrWhiteSpace(SearchText))
+{
+    <div class="cg-tree__empty" role="status">
+        <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
+        <span>未找到匹配“@SearchText”的选项</span>
+    </div>
+}
 
 @{ void RenderNode(CgTreeViewItem node, int depth)
 {

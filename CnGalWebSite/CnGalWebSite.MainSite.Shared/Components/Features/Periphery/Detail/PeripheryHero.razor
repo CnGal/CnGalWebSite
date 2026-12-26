@@ -10,7 +10,10 @@
             }
             else
             {
-                <div class="periphery-cover periphery-cover--empty" aria-label="暂无封面">NO IMAGE</div>
+                <div class="periphery-cover periphery-cover--empty" aria-label="暂无封面">
+                    <CgMdiIcon Name="mdiImageOffOutline" aria-hidden="true" />
+                    <span>暂无封面</span>
+                </div>
             }
         </div>
         <div class="periphery-hero-main">
@@ -31,8 +34,8 @@
                     @ReaderCount 次浏览
                 </span>
                 <span class="periphery-hero-stat">
-                    <CgMdiIcon Name="mdiHeartOutline" />
-                    @CollectedCount 人收藏
+                    <CgMdiIcon Name="mdiCheckCircleOutline" aria-hidden="true" />
+                    @CollectedCount 人拥有
                 </span>
             </div>
 
@@ -56,6 +59,7 @@
                                 </a>
                             </NotAuthorized>
                         </AuthorizeView>
+                        <CgShareButton Variant="outline" Size="sm" />
                         <AuthorizeView Roles="Admin">
                             <CgHideToggleButton IsHidden="IsHidden" Id="PeripheryId" Type="Periphery" />
                         </AuthorizeView>

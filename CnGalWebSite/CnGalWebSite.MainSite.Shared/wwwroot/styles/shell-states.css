@@ -73,3 +73,26 @@ html[data-ai-menu="open"] .floating-action-toolbar__panel--ai {
     visibility: visible;
     pointer-events: auto;
 }
+
+/* ── 三态主题切换图标动态显示（浅色 / 暗黑 / 跟随系统） ── */
+.cg-theme-toggle__icon--system {
+    display: inline-flex;
+}
+
+html[data-theme-pref="light"] .cg-theme-toggle__icon--system,
+html[data-theme-pref="dark"] .cg-theme-toggle__icon--system {
+    display: none;
+}
+
+html[data-theme-pref="light"] .cg-theme-toggle__icon--light {
+    display: inline-flex;
+}
+
+html[data-theme-pref="dark"] .cg-theme-toggle__icon--dark {
+    display: inline-flex;
+}
+
+/* ── 回到顶部悬浮按钮：首屏顶部自动隐藏，滚过 240px 后平滑出现 ── */
+html[data-scroll-top-visible="false"] [data-cg-scroll-top] {
+    display: none;
+}

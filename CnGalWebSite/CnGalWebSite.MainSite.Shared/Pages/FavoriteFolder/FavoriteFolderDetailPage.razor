@@ -16,18 +16,18 @@
     <section class="cg-ff-not-found">
         <h1>找不到这个收藏夹哦......</h1>
         <p>可以在个人空间 → 收藏夹 → 编辑中设置收藏夹公开</p>
-        <CgButton Variant="primary" OnClick="@(() => NavigationManager.NavigateTo("/"))">返回首页</CgButton>
+        <CgButton Variant="primary" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
     </section>
 }
 else if (_model != null)
 {
-    <CgPageMeta Title="@($"目录 - {_model.Name}")" Description="@(_model.BriefIntroduction)" Image="@(_model.MainPicture)" />
+    <CgPageMeta Title="@($"收藏夹 - {_model.Name}")" Description="@(_model.BriefIntroduction)" Image="@(_model.MainPicture)" />
     <TrackingMeta Type="favorite-folder" Id="@_model.Id.ToString()" Name="@_model.Name" />
 
     <article class="cg-ff-page">
         <FavoriteFolderHero Model="_model" />
 
-        <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="目录" />
+        <CgHiddenTip IsHidden="_model.IsHidden" ContentTypeName="收藏夹" />
 
         <section class="cg-ff-layout cg-ff-layout--desktop" aria-label="详情布局">
             <div class="cg-ff-main-col">
@@ -41,11 +41,7 @@ else if (_model != null)
 }
 else if (_isError)
 {
-    <section class="cg-ff-not-found">
-        <h1>加载失败</h1>
-        <p>@_errorMessage</p>
-        <CgButton Variant="primary" OnClick="@(() => NavigationManager.NavigateTo("/"))">返回首页</CgButton>
-    </section>
+    <CgErrorState Title="收藏夹加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else
 {

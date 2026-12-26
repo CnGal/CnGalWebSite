@@ -9,14 +9,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="birthday-cal-error" aria-label="加载失败">
-        <div class="birthday-cal-error-icon">
-            <CgMdiIcon Name="mdiAlertCircleOutline" />
-        </div>
-        <h1>角色生日日历加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="角色生日日历加载失败" Message="@_errorMessage" />
 }
 else if (_loaded)
 {
@@ -26,7 +19,7 @@ else if (_loaded)
         <header class="birthday-cal-header">
             <div class="birthday-cal-header-text">
                 <h1 class="birthday-cal-title">
-                    <CgMdiIcon Name="mdiCake" />
+                    <CgMdiIcon Name="mdiCakeVariantOutline" aria-hidden="true" />
                     角色生日日历
                 </h1>
                 <p class="birthday-cal-subtitle">按月份查看所有角色的生日</p>
@@ -39,15 +32,19 @@ else if (_loaded)
 
         @* ── Month Navigation ── *@
         <nav class="birthday-cal-nav" aria-label="月份切换">
-            <a href="@GetMonthUrl(_displayDate.AddMonths(-1))" class="birthday-cal-nav-btn" aria-label="上个月">
-                <CgMdiIcon Name="mdiChevronLeft" />
+            <a href="@GetMonthUrl(_displayDate.AddMonths(-1))" class="birthday-cal-nav-btn" aria-label="上个月" title="上个月">
+                <CgMdiIcon Name="mdiChevronLeft" aria-hidden="true" />
             </a>
             <span class="birthday-cal-nav-label">
                 @_displayDate.Year 年 @_displayDate.Month 月
             </span>
-            <a href="@GetMonthUrl(_displayDate.AddMonths(1))" class="birthday-cal-nav-btn" aria-label="下个月">
-                <CgMdiIcon Name="mdiChevronRight" />
+            <a href="@GetMonthUrl(_displayDate.AddMonths(1))" class="birthday-cal-nav-btn" aria-label="下个月" title="下个月">
+                <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
             </a>
+            @if (_displayDate.Year != _today.Year || _displayDate.Month != _today.Month)
+            {
+                <CgButton Variant="soft" Size="sm" Icon="mdiCalendarTodayOutline" Href="/birthday">回到本月</CgButton>
+            }
         </nav>
 
         @* ── Mobile Agenda List (< 640px, zero horizontal scroll) ── *@
@@ -172,7 +169,7 @@ else if (_loaded)
                                     else
                                     {
                                         <div class="birthday-cal-today-avatar birthday-cal-today-avatar--fallback">
-                                            <CgMdiIcon Name="mdiAccount" aria-hidden="true" />
+                                            <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true" />
                                         </div>
                                     }
                                     <div class="birthday-cal-today-info">
@@ -180,7 +177,7 @@ else if (_loaded)
                                         @if (!string.IsNullOrWhiteSpace(role.GameName))
                                         {
                                             <span class="birthday-cal-today-game">
-                                                <CgMdiIcon Name="mdiControllerClassicOutline" aria-hidden="true" />
+                                                <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
                                                 @role.GameName
                                             </span>
                                         }

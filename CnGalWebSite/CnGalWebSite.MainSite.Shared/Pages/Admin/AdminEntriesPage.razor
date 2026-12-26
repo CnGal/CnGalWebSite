@@ -65,20 +65,20 @@
                     <CgDataTableColumn TItem="EntryOverviewModel" TSort="EntrySortField" Title="操作" Sortable="false" Width="180px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => EditPriority(item, true)" />
-                                <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => EditPriority(item, false)" />
+                                <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => EditPriority(item, true)" />
+                                <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => EditPriority(item, false)" />
                                 @if (item.IsHideOutlink)
-                                { <CgIconButton Icon="mdiLinkVariant" Variant="primary" AriaLabel="显示外链" OnClick="() => ToggleOutlink(item, false)" /> }
+                                { <CgIconButton Icon="mdiLinkVariant" Variant="success" AriaLabel="显示外链" Title="显示外链" OnClick="() => ToggleOutlink(item, false)" /> }
                                 else
-                                { <CgIconButton Icon="mdiLinkVariantOff" Variant="danger" AriaLabel="隐藏外链" OnClick="() => ToggleOutlink(item, true)" /> }
+                                { <CgIconButton Icon="mdiLinkVariantOff" Variant="danger" AriaLabel="隐藏外链" Title="隐藏外链" OnClick="() => ToggleOutlink(item, true)" /> }
                                 @if (item.CanComment)
-                                { <CgIconButton Icon="mdiCommentRemoveOutline" Variant="danger" AriaLabel="关闭留言板" OnClick="() => ToggleCanComment(item, false)" /> }
+                                { <CgIconButton Icon="mdiCommentRemoveOutline" Variant="danger" AriaLabel="关闭留言板" Title="关闭留言板" OnClick="() => ToggleCanComment(item, false)" /> }
                                 else
-                                { <CgIconButton Icon="mdiCommentCheckOutline" Variant="success" AriaLabel="开启留言板" OnClick="() => ToggleCanComment(item, true)" /> }
+                                { <CgIconButton Icon="mdiCommentCheckOutline" Variant="success" AriaLabel="开启留言板" Title="开启留言板" OnClick="() => ToggleCanComment(item, true)" /> }
                                 @if (item.IsHidden)
-                                { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示词条" OnClick="() => ToggleHidden(item, false)" /> }
+                                { <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示词条" Title="显示词条" OnClick="() => ToggleHidden(item, false)" /> }
                                 else
-                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏词条" OnClick="() => ToggleHidden(item, true)" /> }
+                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏词条" Title="隐藏词条" OnClick="() => ToggleHidden(item, true)" /> }
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -135,13 +135,13 @@
                         <ChildContent Context="item">
                             <div class="admin-actions">
                                 @if (item.ShowPublicly)
-                                { <CgIconButton Icon="mdiLinkVariantOff" Variant="danger" AriaLabel="设为私密" OnClick="() => ToggleShowPublicly(item, false)" /> }
+                                { <CgIconButton Icon="mdiLockOutline" Variant="danger" AriaLabel="设为私密" Title="设为私密" OnClick="() => ToggleShowPublicly(item, false)" /> }
                                 else
-                                { <CgIconButton Icon="mdiLinkVariant" Variant="primary" AriaLabel="设为公开" OnClick="() => ToggleShowPublicly(item, true)" /> }
+                                { <CgIconButton Icon="mdiLockOpenVariantOutline" Variant="success" AriaLabel="设为公开" Title="设为公开" OnClick="() => ToggleShowPublicly(item, true)" /> }
                                 @if (item.IsHidden)
-                                { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示记录" OnClick="() => TogglePlayedGameHidden(item, false)" /> }
+                                { <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示记录" Title="显示记录" OnClick="() => TogglePlayedGameHidden(item, false)" /> }
                                 else
-                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏记录" OnClick="() => TogglePlayedGameHidden(item, true)" /> }
+                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏记录" Title="隐藏记录" OnClick="() => TogglePlayedGameHidden(item, true)" /> }
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -156,10 +156,7 @@
                              DefaultSortDesc="true"
                              @ref="_infoTypeTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OnCreateInfoTypeAsync">
-                            <CgMdiIcon Name="mdiPlus" />
-                            添加基础信息类型
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateInfoTypeAsync">添加基础信息类型</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                     <CgDataTableColumn TItem="EntryInformationTypeOverviewModel" TSort="EntryInformationTypeSortField" Title="Id" SortField="EntryInformationTypeSortField.Id" Value="item => item.Id" Width="80px" />
@@ -215,7 +212,15 @@
                 </CgFormGroup>
 
                 <CgFormGroup Label="图标">
-                    <CgInput @bind-Value="_infoTypeEditModel.Icon" Placeholder="MDI 图标名称" />
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <CgInput @bind-Value="_infoTypeEditModel.Icon" Placeholder="MDI 图标名称（如 mdiTagOutline）" />
+                        @if (!string.IsNullOrWhiteSpace(_infoTypeEditModel.Icon))
+                        {
+                            <span title="实时预览" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--cg-radius-md);background:var(--cg-surface-container-low);border:1px solid var(--cg-color-border-subtle);color:var(--cg-color-primary);flex-shrink:0;">
+                                <CgMdiIcon Name="@_infoTypeEditModel.Icon" aria-hidden="true" />
+                            </span>
+                        }
+                    </div>
                 </CgFormGroup>
 
                 <CgFormGroup Label="是否隐藏">
@@ -242,8 +247,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showInfoTypeModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveInfoTypeAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showInfoTypeModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveInfoTypeAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>

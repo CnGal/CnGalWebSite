@@ -1,32 +1,66 @@
 ﻿@if (!string.IsNullOrEmpty(Href))
 {
-    <a @attributes="ForwardedAttributes"
-       class="@CssClass"
+    <a class="@CssClass"
        href="@(IsDisabled ? null : Href)"
        aria-disabled="@(IsDisabled ? "true" : null)"
-       tabindex="@(IsDisabled ? -1 : null)">
+       aria-busy="@(IsLoading ? "true" : null)"
+       tabindex="@(IsDisabled ? -1 : null)"
+       @attributes="ForwardedAttributes">
+        @if (IsLoading)
+        {
+            <CgProgressRing Size="sm" Color="currentColor" />
+        }
+        else if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <CgMdiIcon Name="@Icon" aria-hidden="true" />
+        }
         @ChildContent
+        @if (!string.IsNullOrWhiteSpace(TrailingIcon))
+        {
+            <CgMdiIcon Name="@TrailingIcon" aria-hidden="true" />
+        }
     </a>
 }
 else
 {
-    <button @attributes="ForwardedAttributes"
-            class="@CssClass"
+    <button class="@CssClass"
             type="@Type"
             disabled="@IsDisabled"
             aria-disabled="@(IsDisabled ? "true" : null)"
-            @onclick="HandleClickAsync">
-        @if (_isLoading)
+            aria-busy="@(IsLoading ? "true" : null)"
+            @onclick="HandleClickAsync"
+            @attributes="ForwardedAttributes">
+        @if (IsLoading)
         {
-            <CgProgressRing Size="sm" Decorative="true" />
+            <CgProgressRing Size="sm" Color="currentColor" />
+        }
+        else if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <CgMdiIcon Name="@Icon" aria-hidden="true" />
         }
         @ChildContent
+        @if (!string.IsNullOrWhiteSpace(TrailingIcon))
+        {
+            <CgMdiIcon Name="@TrailingIcon" aria-hidden="true" />
+        }
     </button>
 }
 
 @code {
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// 前置 MDI 图标名（自动附加 aria-hidden="true"，加载中自动替换为进度环）。
+    /// </summary>
+    [Parameter]
+    public string? Icon { get; set; }
+
+    /// <summary>
+    /// 后置 MDI 图标名（如外链、展开箭头）。
+    /// </summary>
+    [Parameter]
+    public string? TrailingIcon { get; set; }
 
     /// <summary>
     /// 设置后按钮渲染为 &lt;a&gt; 标签。
@@ -41,7 +75,13 @@ else
     public bool Disabled { get; set; }
 
     /// <summary>
-    /// 样式变体："primary" | "secondary" | "soft" | "soft-danger" | "outline" | "outline-primary" | "danger" | "ghost" | "ghost-danger" | "text"
+    /// 外部受控加载态；启用时自动禁用按钮并展示进度环。
+    /// </summary>
+    [Parameter]
+    public bool Loading { get; set; }
+
+    /// <summary>
+    /// 样式变体："primary" | "soft" | "secondary" | "outline" | "outline-primary" | "danger" | "soft-danger" | "ghost" | "ghost-danger" | "text"
     /// </summary>
     [Parameter]
     public string Variant { get; set; } = "primary";
@@ -53,10 +93,16 @@ else
     public string Size { get; set; } = "default";
 
     /// <summary>
-    /// 是否使用胶囊圆角（--cg-radius-full）。
+    /// 兼容参数；M3 现代主站按钮默认即为胶囊形态。
     /// </summary>
     [Parameter]
     public bool Pill { get; set; }
+
+    /// <summary>
+    /// 占满父容器宽度。
+    /// </summary>
+    [Parameter]
+    public bool FullWidth { get; set; }
 
     /// <summary>
     /// 附加 CSS 类名（同时兼容通过 AdditionalAttributes 传入 class）。
@@ -78,7 +124,9 @@ else
 
     private bool _isLoading;
 
-    private bool IsDisabled => Disabled || _isLoading;
+    private bool IsLoading => Loading || _isLoading;
+
+    private bool IsDisabled => Disabled || IsLoading;
 
     private IReadOnlyDictionary<string, object>? ForwardedAttributes
     {
@@ -148,7 +196,11 @@ else
             {
                 cls += " cg-btn--pill";
             }
-            if (_isLoading)
+            if (FullWidth)
+            {
+                cls += " cg-btn--full";
+            }
+            if (IsLoading)
             {
                 cls += " cg-btn--loading";
             }

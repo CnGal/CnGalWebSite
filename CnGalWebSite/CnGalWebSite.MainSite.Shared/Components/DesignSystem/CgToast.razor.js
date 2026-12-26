@@ -9,15 +9,22 @@ export function create(root) {
         layerOpen = false;
         try { root.hidePopover(); } catch { }
     };
+    const clearItemTimer = state => {
+        if (!state || state.timer == null) return;
+        clearTimeout(state.timer);
+        state.timer = null;
+    };
     const remove = element => {
-        clearTimeout(items.get(element));
+        const state = items.get(element);
+        clearItemTimer(state);
         items.delete(element);
         element.remove();
         if (!items.size) closeLayer();
     };
     const dismiss = element => {
-        if (!items.has(element) || element.classList.contains('cg-toast--exit')) return;
-        clearTimeout(items.get(element));
+        const state = items.get(element);
+        if (!state || element.classList.contains('cg-toast--exit')) return;
+        clearItemTimer(state);
         element.classList.add('cg-toast--exit');
         const animations = element.getAnimations();
         if (!animations.length) {
@@ -26,10 +33,30 @@ export function create(root) {
         }
         Promise.allSettled(animations.map(animation => animation.finished)).then(() => remove(element));
     };
+    const schedule = (element, state) => {
+        if (disposed || !items.has(element) || state.paused || state.remaining <= 0) return;
+        clearItemTimer(state);
+        state.startedAt = performance.now();
+        state.timer = setTimeout(() => dismiss(element), state.remaining);
+    };
+    const pause = element => {
+        const state = items.get(element);
+        if (!state || state.paused) return;
+        state.paused = true;
+        if (state.startedAt != null) {
+            state.remaining = Math.max(400, state.remaining - (performance.now() - state.startedAt));
+        }
+        clearItemTimer(state);
+    };
+    const resume = element => {
+        const state = items.get(element);
+        if (!state || !state.paused) return;
+        state.paused = false;
+        schedule(element, state);
+    };
     const promoteLayer = () => {
         if (typeof root.showPopover !== 'function' || !root.isConnected) return;
         try {
-            // Re-open the popover so it is the newest entry in the browser top layer.
             closeLayer();
             root.showPopover();
             layerOpen = true;
@@ -70,7 +97,27 @@ export function create(root) {
         const toast = btn?.closest?.('.cg-toast');
         if (toast) dismiss(toast);
     };
+    const onPointerEnter = event => {
+        const toast = event.target.closest?.('.cg-toast');
+        if (toast) pause(toast);
+    };
+    const onPointerLeave = event => {
+        const toast = event.target.closest?.('.cg-toast');
+        if (toast && !toast.contains(event.relatedTarget)) resume(toast);
+    };
+    const onFocusIn = event => {
+        const toast = event.target.closest?.('.cg-toast');
+        if (toast) pause(toast);
+    };
+    const onFocusOut = event => {
+        const toast = event.target.closest?.('.cg-toast');
+        if (toast && !toast.contains(event.relatedTarget)) resume(toast);
+    };
     root.addEventListener('click', onClick);
+    root.addEventListener('pointerover', onPointerEnter);
+    root.addEventListener('pointerout', onPointerLeave);
+    root.addEventListener('focusin', onFocusIn);
+    root.addEventListener('focusout', onFocusOut);
 
     return own(root, {
         show(title, detail, variant, duration) {
@@ -83,14 +130,22 @@ export function create(root) {
             details.hidden = !detail;
             promoteLayer();
             root.append(element);
-            const timeout = Number.isFinite(duration) && duration >= 0 ? duration : 3000;
-            items.set(element, setTimeout(() => dismiss(element), timeout));
+            const baseDuration = Number.isFinite(duration) && duration >= 0 ? duration : 3000;
+            // 错误与警告给用户多 1.5s 阅读缓冲
+            const timeout = (variant === 'error' || variant === 'warning') ? Math.max(baseDuration, 4500) : baseDuration;
+            const state = { timer: null, startedAt: null, remaining: timeout, paused: false };
+            items.set(element, state);
+            schedule(element, state);
             while (items.size > 5) remove(items.keys().next().value);
         },
         dispose() {
             if (disposed) return;
             disposed = true;
             root.removeEventListener('click', onClick);
+            root.removeEventListener('pointerover', onPointerEnter);
+            root.removeEventListener('pointerout', onPointerLeave);
+            root.removeEventListener('focusin', onFocusIn);
+            root.removeEventListener('focusout', onFocusOut);
             [...items.keys()].forEach(remove);
             closeLayer();
         }

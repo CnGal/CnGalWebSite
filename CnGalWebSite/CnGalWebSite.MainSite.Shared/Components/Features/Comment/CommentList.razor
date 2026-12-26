@@ -1,18 +1,19 @@
-﻿@* 只读评论列表（纯静态，含前端分页） *@
+﻿@* 只读评论列表（支持静态 SSR 链接分页与交互分页） *@
 
 @using CnGalWebSite.SDK.MainSite.Models.Comments
 
 @if (Items.Count == 0)
 {
     <div class="comment-list__empty">
-        <CgMdiIcon Name="mdiCommentOutline" />
+        <CgMdiIcon Name="mdiCommentOutline" aria-hidden="true" />
         <p>暂无评论，快来抢沙发吧~</p>
     </div>
 }
 else
 {
+    var safePage = Math.Clamp(CurrentPage, 1, TotalPages);
     <div class="comment-list">
-        @foreach (var item in Items.Skip((CurrentPage - 1) * PageSize).Take(PageSize))
+        @foreach (var item in Items.Skip((safePage - 1) * PageSize).Take(PageSize))
         {
             <CommentItem Model="item"
                          IsChild="false"
@@ -23,7 +24,14 @@ else
         @if (TotalPages > 1)
         {
             <div class="comment-list__pagination">
-                <CgPagination @bind-CurrentPage="CurrentPage" TotalPages="TotalPages" />
+                @if (!string.IsNullOrEmpty(PaginationHrefTemplate))
+                {
+                    <CgPagination CurrentPage="safePage" TotalPages="TotalPages" HrefTemplate="@PaginationHrefTemplate" />
+                }
+                else
+                {
+                    <CgPagination @bind-CurrentPage="CurrentPage" TotalPages="TotalPages" />
+                }
             </div>
         }
     </div>
@@ -42,7 +50,21 @@ else
     [Parameter]
     public RenderFragment<CommentItemViewModel>? ActionTemplate { get; set; }
 
+    [Parameter]
+    public string? PaginationHrefTemplate { get; set; }
+
+    [Parameter]
+    public int InitialPage { get; set; } = 1;
+
     private int CurrentPage { get; set; } = 1;
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(PaginationHrefTemplate))
+        {
+            CurrentPage = Math.Max(1, InitialPage);
+        }
+    }
 
     private int TotalPages => Items.Count > 0 ? ((Items.Count - 1) / PageSize) + 1 : 1;
 

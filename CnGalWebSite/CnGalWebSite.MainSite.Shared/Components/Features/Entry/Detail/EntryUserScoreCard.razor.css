@@ -140,9 +140,12 @@
 }
 
 .entry-user-score-card__expand-btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
     margin-top: var(--cg-spacing-1);
     font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
     color: var(--cg-color-primary);
     cursor: pointer;
     user-select: none;
@@ -153,11 +156,21 @@
     text-decoration: underline;
 }
 
-.entry-user-score-card__expand-toggle:not(:checked) ~ .entry-user-score-card__expand-btn::after {
+.entry-user-score-card__expand-btn ::deep .entry-user-score-card__expand-chevron {
+    width: 15px;
+    height: 15px;
+    transition: transform var(--cg-transition-fast);
+}
+
+.entry-user-score-card__expand-toggle:checked ~ .entry-user-score-card__expand-btn ::deep .entry-user-score-card__expand-chevron {
+    transform: rotate(180deg);
+}
+
+.entry-user-score-card__expand-toggle:not(:checked) ~ .entry-user-score-card__expand-btn .entry-user-score-card__expand-label::after {
     content: '展开';
 }
 
-.entry-user-score-card__expand-toggle:checked ~ .entry-user-score-card__expand-btn::after {
+.entry-user-score-card__expand-toggle:checked ~ .entry-user-score-card__expand-btn .entry-user-score-card__expand-label::after {
     content: '收起';
 }
 

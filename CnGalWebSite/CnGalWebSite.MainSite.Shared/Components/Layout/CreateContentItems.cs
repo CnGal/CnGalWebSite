@@ -10,7 +10,7 @@ internal static class CreateContentItems
         new("/articles/create", "创建文章", "撰写攻略、评测等", "mdiFileDocumentOutline", "green"),
         new("/tags/create", "创建标签", "建立分类标签", "mdiTagOutline", "amber"),
         new("/videos/create", "发布视频", "分享相关视频", "mdiVideoOutline", "pink"),
-        new("/peripheries/create", "创建周边", "添加周边商品信息", "mdiGiftOpenOutline", "teal"),
-        new("/lotteries/createlottery", "创建抽奖", "发起抽奖活动", "mdiGiftOutline", "purple")
+        new("/peripheries/create", "创建周边", "添加周边商品信息", "mdiToyBrickOutline", "teal"),
+        new("/lotteries/createlottery", "创建抽奖", "发起抽奖活动", "mdiTicketConfirmationOutline", "purple")
     ];
 }

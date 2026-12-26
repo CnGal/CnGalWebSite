@@ -215,8 +215,10 @@ public class SectionEditBrowserTests
         await refresh.ClickAsync();
         await Expect(page.Locator(".cg-toast-container")).ToContainTextAsync("分区状态已更新");
         Assert.That(await page.EvaluateAsync<string>("localStorage.getItem('EntryDraft_Edit_42_editor-test')"), Does.Contain("v0"));
-        page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
         await sidebar.GetByRole(AriaRole.Button, new() { Name = "保留我的输入" }).ClickAsync();
+        var confirmDialog = page.GetByRole(AriaRole.Dialog, new() { Name = "保留我的输入" });
+        await Expect(confirmDialog).ToBeVisibleAsync();
+        await confirmDialog.GetByRole(AriaRole.Button, new() { Name = "确认保留" }).ClickAsync();
         await Expect(sidebar).Not.ToContainTextAsync("版本冲突");
         await Expect(title).ToHaveValueAsync("Unsent title");
         Assert.That(await page.EvaluateAsync<string>("localStorage.getItem('EntryDraft_Edit_42_editor-test')"),

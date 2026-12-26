@@ -18,7 +18,6 @@
     padding: var(--cg-spacing-5) var(--cg-spacing-4);
     margin-bottom: var(--cg-spacing-5);
     border: 1px solid var(--cg-color-border-subtle);
-    box-shadow: var(--cg-shadow-sm);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -77,9 +76,7 @@
     padding: 0.25rem;
     gap: 0.25rem;
     border-radius: var(--cg-radius-full);
-    border: 1px solid var(--cg-color-border-subtle);
-    background: var(--cg-color-surface-subtle);
-    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.04);
+    background: var(--cg-surface-container);
 }
 
 @media (min-width: 640px) {
@@ -125,11 +122,10 @@
 }
 
 .publish-times-toggle--active {
-    background: var(--cg-color-surface-elevated);
-    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface);
     color: var(--cg-color-primary);
     font-weight: var(--cg-font-weight-semibold);
-    box-shadow: var(--cg-btn-secondary-shadow);
+    box-shadow: var(--cg-shadow-sm);
 }
 
 .publish-times-toggle--active:hover {
@@ -167,19 +163,17 @@
     gap: var(--cg-spacing-1);
     min-height: var(--cg-control-height);
     padding: var(--cg-spacing-2) var(--cg-spacing-4);
-    border: 1px solid var(--cg-control-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-surface);
+    background: var(--cg-surface-container-low);
     color: var(--cg-color-text);
-    box-shadow: var(--cg-btn-secondary-shadow);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     cursor: pointer;
     transition:
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
-        color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast);
+        color var(--cg-transition-fast);
     font-family: var(--cg-font-family);
     white-space: nowrap;
 }
@@ -188,7 +182,6 @@
     background: var(--cg-color-primary-subtle);
     border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
-    box-shadow: var(--cg-btn-secondary-shadow-hover);
 }
 
 .publish-times-nav-btn:focus-visible {

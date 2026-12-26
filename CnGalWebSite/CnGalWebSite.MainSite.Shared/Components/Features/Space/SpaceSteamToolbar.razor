@@ -7,9 +7,8 @@
     @if (string.IsNullOrWhiteSpace(SteamId))
     {
         <div class="space-steam-toolbar__wrapper space-steam-toolbar__wrapper--primary">
-            <CgButton Variant="primary" OnClick="OpenEditModal">
-                <CgMdiIcon Name="mdiSteam" aria-hidden="true" />
-                <span>绑定 Steam 账号</span>
+            <CgButton Variant="primary" Icon="mdiSteam" OnClick="OpenEditModal">
+                绑定 Steam 账号
             </CgButton>
         </div>
     }
@@ -19,24 +18,16 @@
             <CgButton Variant="ghost"
                       Size="sm"
                       Pill="true"
-                      Disabled="_isRefreshing"
+                      Icon="mdiRefresh"
+                      Loading="_isRefreshing"
                       OnClick="HandleRefreshAsync">
-                @if (_isRefreshing)
-                {
-                    <CgProgressRing />
-                }
-                else
-                {
-                    <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-                }
-                <span>刷新 Steam 数据</span>
+                刷新 Steam 数据
             </CgButton>
 
             <div class="space-steam-toolbar__divider"></div>
 
-            <CgButton Variant="ghost" Size="sm" Pill="true" OnClick="OpenEditModal">
-                <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                <span>管理 Steam 账号</span>
+            <CgButton Variant="ghost" Size="sm" Pill="true" Icon="mdiPencilOutline" OnClick="OpenEditModal">
+                管理 Steam 账号
             </CgButton>
         </div>
     }

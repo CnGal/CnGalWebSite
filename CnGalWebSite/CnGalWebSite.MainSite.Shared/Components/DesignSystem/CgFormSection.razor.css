@@ -1,6 +1,10 @@
-﻿/* ── CgFormSection — 现代扁平表单分区标题与操作栏 ── */
+﻿/* ── CgFormSection — M3 × HIG 现代扁平表单分区（标题右侧操作位） ── */
 .cg-form-section {
     margin-bottom: var(--cg-spacing-6);
+}
+
+.cg-form-section--flat {
+    margin-bottom: 0;
 }
 
 .cg-form-section__header {
@@ -8,36 +12,22 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--cg-spacing-3);
-    margin-bottom: var(--cg-spacing-5);
+    padding-bottom: var(--cg-spacing-3);
+    margin-bottom: var(--cg-spacing-4);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
     flex-wrap: wrap;
 }
 
-/* ── 标题行：柔色图标托盘 + 精细分隔线 ── */
 .cg-form-section__title-group {
-    width: 100%;
     display: flex;
     align-items: center;
-    gap: var(--cg-spacing-3);
-    border-bottom: 1px solid var(--cg-color-border-subtle);
-    padding-bottom: var(--cg-spacing-3);
-    margin-top: var(--cg-spacing-2);
-}
-
-.cg-form-section__icon-wrap {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--cg-radius-md);
-    background: var(--cg-color-primary-subtle);
-    color: var(--cg-color-primary);
-    flex-shrink: 0;
+    gap: var(--cg-spacing-2);
+    min-width: 0;
 }
 
 ::deep .cg-form-section__icon {
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1.25rem;
+    height: 1.25rem;
     color: var(--cg-color-primary);
     flex-shrink: 0;
 }
@@ -49,7 +39,14 @@
     color: var(--cg-color-text-primary);
 }
 
-/* ── 卡片底部操作区 ── */
+.cg-form-section__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+
 .cg-form-section__footer {
     display: flex;
     gap: var(--cg-spacing-2);

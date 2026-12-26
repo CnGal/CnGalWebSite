@@ -4,7 +4,7 @@
 @if (Model is null || Model.Count == 0)
 {
     <div class="cg-space-tab-empty">
-        <CgMdiIcon Name="mdiBasketOutline" aria-hidden="true" />
+        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
         <p>暂无周边收藏</p>
     </div>
 }
@@ -48,8 +48,8 @@ else
                                         }
                                         @if (item.IsCollected)
                                         {
-                                            <span class="cg-space-periphery-collected-badge" title="已收集">
-                                                <CgMdiIcon Name="mdiBasket" />
+                                            <span class="cg-space-periphery-collected-badge" title="已拥有">
+                                                <CgMdiIcon Name="mdiCheckCircleOutline" aria-hidden="true" />
                                             </span>
                                         }
                                     </div>

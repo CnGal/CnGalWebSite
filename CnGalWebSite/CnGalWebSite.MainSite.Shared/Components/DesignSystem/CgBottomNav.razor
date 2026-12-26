@@ -1,32 +1,46 @@
-﻿@* 移动端底部导航栏 — 仅 < 768px 显示，所有主 tab 页面共享 *@
+﻿@* 移动端底部导航栏 — M3 Navigation Bar（全站按路由自动高亮，图标采用 Outline → Filled 胶囊激活指示） *@
+@inject NavigationManager NavigationManager
+
 <nav class="cg-bottom-nav" aria-label="底部导航">
-    <a href="/" class="cg-bottom-nav__item @(ActiveTab == "home" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("home")">
-        <CgMdiIcon Name="mdiHome" aria-hidden="true"/>
-        <span>主页</span>
+    <a href="/" class="cg-bottom-nav__item @(ResolvedTab == "home" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("home")">
+        <span class="cg-bottom-nav__pill" aria-hidden="true">
+            <CgMdiIcon Name="@(ResolvedTab == "home" ? "mdiHome" : "mdiHomeOutline")" aria-hidden="true" />
+        </span>
+        <span class="cg-bottom-nav__label">主页</span>
     </a>
-    <a href="/search" class="cg-bottom-nav__item @(ActiveTab == "search" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("search")">
-        <CgMdiIcon Name="mdiMagnify" aria-hidden="true"/>
-        <span>探索</span>
+    <a href="/search" class="cg-bottom-nav__item @(ResolvedTab == "search" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("search")">
+        <span class="cg-bottom-nav__pill" aria-hidden="true">
+            <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
+        </span>
+        <span class="cg-bottom-nav__label">探索</span>
     </a>
-    <a href="/sharegames" class="cg-bottom-nav__item @(ActiveTab == "sharegames" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("sharegames")">
-        <CgMdiIcon Name="mdiControllerClassicOutline" aria-hidden="true"/>
-        <span>游玩记录</span>
+    <a href="/sharegames" class="cg-bottom-nav__item @(ResolvedTab == "sharegames" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("sharegames")">
+        <span class="cg-bottom-nav__pill" aria-hidden="true">
+            <CgMdiIcon Name="@(ResolvedTab == "sharegames" ? "mdiGamepadVariant" : "mdiGamepadVariantOutline")" aria-hidden="true" />
+        </span>
+        <span class="cg-bottom-nav__label">游玩记录</span>
     </a>
-    <a href="/square" class="cg-bottom-nav__item @(ActiveTab == "square" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("square")">
-        <CgMdiIcon Name="mdiShapeOutline" aria-hidden="true"/>
-        <span>广场</span>
+    <a href="/square" class="cg-bottom-nav__item @(ResolvedTab == "square" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("square")">
+        <span class="cg-bottom-nav__pill" aria-hidden="true">
+            <CgMdiIcon Name="@(ResolvedTab == "square" ? "mdiShape" : "mdiShapeOutline")" aria-hidden="true" />
+        </span>
+        <span class="cg-bottom-nav__label">广场</span>
     </a>
     <AuthorizeView>
         <Authorized Context="auth">
-            <a href="@GetSpaceHref(auth)" class="cg-bottom-nav__item @(ActiveTab == "space" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("space")">
-                <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true"/>
-                <span>空间</span>
+            <a href="@GetSpaceHref(auth)" class="cg-bottom-nav__item @(ResolvedTab == "space" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("space")">
+                <span class="cg-bottom-nav__pill" aria-hidden="true">
+                    <CgMdiIcon Name="@(ResolvedTab == "space" ? "mdiAccount" : "mdiAccountOutline")" aria-hidden="true" />
+                </span>
+                <span class="cg-bottom-nav__label">空间</span>
             </a>
         </Authorized>
         <NotAuthorized>
-            <a href="/space/index" class="cg-bottom-nav__item @(ActiveTab == "space" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("space")">
-                <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true"/>
-                <span>空间</span>
+            <a href="/space/index" class="cg-bottom-nav__item @(ResolvedTab == "space" ? "cg-bottom-nav__item--active" : "")" aria-current="@GetAriaCurrent("space")">
+                <span class="cg-bottom-nav__pill" aria-hidden="true">
+                    <CgMdiIcon Name="@(ResolvedTab == "space" ? "mdiAccount" : "mdiAccountOutline")" aria-hidden="true" />
+                </span>
+                <span class="cg-bottom-nav__label">空间</span>
             </a>
         </NotAuthorized>
     </AuthorizeView>
@@ -34,14 +48,37 @@
 
 @code {
     /// <summary>
-    /// 当前激活的 tab 标识。可选值: "home" | "search" | "sharegames" | "square" | "space"
+    /// 可选显式指定当前激活的 tab 标识；未传入时自动按当前路由推导。
     /// </summary>
     [Parameter]
-    public string ActiveTab { get; set; } = "";
+    public string ActiveTab { get; set; } = string.Empty;
 
-    private string? GetAriaCurrent(string tab) => ActiveTab == tab ? "page" : null;
+    private string ResolvedTab
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(ActiveTab))
+            {
+                return ActiveTab;
+            }
 
-    private string GetSpaceHref(AuthenticationState state)
+            var path = new Uri(NavigationManager.Uri).AbsolutePath;
+            if (path.Equals("/", StringComparison.OrdinalIgnoreCase)) return "home";
+            if (Matches(path, "/search")) return "search";
+            if (Matches(path, "/sharegames")) return "sharegames";
+            if (Matches(path, "/square") || Matches(path, "/discount") || Matches(path, "/lotteries") || Matches(path, "/times") || Matches(path, "/cv") || Matches(path, "/revenue")) return "square";
+            if (Matches(path, "/space") || Matches(path, "/usercenter") || Matches(path, "/tasks")) return "space";
+            return string.Empty;
+        }
+    }
+
+    private static bool Matches(string path, string prefix) =>
+        path.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+
+    private string? GetAriaCurrent(string tab) => ResolvedTab == tab ? "page" : null;
+
+    private static string GetSpaceHref(AuthenticationState state)
     {
         var userId = state.User.Claims.GetUserId();
         return string.IsNullOrEmpty(userId) ? "/space/index" : $"/space/index/{userId}";

@@ -79,16 +79,14 @@
     gap: 0.5rem;
     background: var(--cg-control-bg);
     border: 1px solid var(--cg-control-border);
-    border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-control-shadow);
-    padding: 0 0.85rem;
+    border-radius: var(--cg-radius-full);
+    padding: 0 1rem;
     min-height: var(--cg-control-height-lg);
     transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .search-page__input-wrapper:hover:not(:focus-within) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
 .search-page__input-wrapper:focus-within {
@@ -156,18 +154,23 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.45rem;
     min-height: var(--cg-control-height-lg);
-    padding: 0.625rem 1.25rem;
-    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
-    border: 1px solid color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
+    padding: 0.625rem 1.35rem;
+    background-color: var(--cg-color-primary-solid);
+    border: 1px solid transparent;
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-primary-shadow);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     font-family: var(--cg-font-family);
-    border-radius: var(--cg-radius-lg);
+    border-radius: var(--cg-btn-radius);
     cursor: pointer;
-    transition: background-color var(--cg-transition-fast), transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), transform var(--cg-transition-fast);
+}
+
+.search-page__search-btn ::deep .cg-mdi-icon {
+    width: 1.125rem;
+    height: 1.125rem;
 }
 
 @media (min-width: 768px) {
@@ -178,9 +181,7 @@
 }
 
 .search-page__search-btn:hover {
-    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
-    transform: translateY(-1px);
-    box-shadow: var(--cg-btn-primary-shadow-hover);
+    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
 }
 
 .search-page__search-btn:focus-visible {

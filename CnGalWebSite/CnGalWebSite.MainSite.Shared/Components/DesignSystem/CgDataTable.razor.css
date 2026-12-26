@@ -2,12 +2,11 @@
    CgDataTable — 现代数据表格
    ═══════════════════════════════════════════ */
 
-/* ── 容器 ── */
+/* ── 容器（M3 扁平轮廓卡片，无冗余阴影） ── */
 .cg-datatable {
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
     /* overflow: hidden; 已移除以避免下拉框被截断 */
 }
 
@@ -95,21 +94,56 @@
 }
 
 .cg-datatable__search-input {
-    padding: 0.375rem 0.85rem 0.375rem 2.15rem;
+    padding: 0.375rem 2rem 0.375rem 2.15rem;
     border: 1px solid var(--cg-control-border);
     border-radius: var(--cg-radius-full);
     min-height: 2.125rem;
     font-size: var(--cg-font-size-sm);
     font-family: var(--cg-font-family);
     color: var(--cg-color-text);
-    background-color: var(--cg-color-surface-subtle);
-    box-shadow: var(--cg-control-shadow);
+    background-color: var(--cg-control-bg);
     width: 215px;
     transition:
         border-color var(--cg-transition-fast),
         background-color var(--cg-transition-fast),
         box-shadow var(--cg-transition-fast),
         width var(--cg-duration-normal) var(--cg-ease-out);
+}
+
+.cg-datatable__search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.cg-datatable__search-clear {
+    position: absolute;
+    right: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-full);
+    background: transparent;
+    color: var(--cg-color-text-muted);
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.cg-datatable__search-clear[hidden] {
+    display: none;
+}
+
+.cg-datatable__search-clear:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
+}
+
+.cg-datatable__search-clear ::deep .cg-mdi-icon {
+    width: 0.95rem;
+    height: 0.95rem;
 }
 
 @media (pointer: coarse) and (max-width: 767px) {
@@ -125,12 +159,12 @@
 
 .cg-datatable__search-input:hover:not(:focus) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
-.cg-datatable__search-input:focus {
+.cg-datatable__search-input:focus,
+.cg-datatable__search-input:focus-visible {
+    outline: none;
     border-color: var(--cg-color-primary);
-    background-color: var(--cg-control-bg);
     box-shadow: var(--cg-focus-ring-shadow);
 }
 
@@ -138,11 +172,6 @@
     .cg-datatable__search-input:focus {
         width: 250px;
     }
-}
-
-.cg-datatable__search-input:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
 }
 
 /* ── 表格滚动区 ── */

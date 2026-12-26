@@ -9,7 +9,7 @@
 <cg-owned class="lottery-grid-card" @ref="_root">
     <div class="head-card">
         <div class="count-card">
-            <CgMdiIcon Name="mdiGift" />
+            <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
             <div>
                 ×@Model.TotalPoints
             </div>
@@ -55,11 +55,11 @@
     </div>
 </cg-owned>
 <div class="lottery-action-card">
-    <CgButton Variant="primary" Size="lg" Pill="true" OnClick="OpenRules">
-        抽奖规则
-    </CgButton>
-    <CgButton Variant="outline-primary" Size="lg" Pill="true" OnClick="OpenPrizesAsync">
+    <CgButton Variant="soft" Size="lg" Pill="true" Icon="mdiTrophyOutline" OnClick="OpenPrizesAsync">
         我的奖品
+    </CgButton>
+    <CgButton Variant="outline" Size="lg" Pill="true" Icon="mdiFileDocumentOutline" OnClick="OpenRules">
+        抽奖规则
     </CgButton>
 </div>
 

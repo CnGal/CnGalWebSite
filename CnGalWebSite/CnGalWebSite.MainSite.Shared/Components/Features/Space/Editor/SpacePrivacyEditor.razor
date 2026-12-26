@@ -1,7 +1,7 @@
 @using CnGalWebSite.DataModel.ViewModel.Space
 
 <section class="space-editor-section" id="section-privacy">
-    <h2><CgMdiIcon Name="mdiShieldAccountOutline" Class="space-section-icon" aria-hidden="true"/>隐私与设置</h2>
+    <h2><CgMdiIcon Name="mdiCogOutline" Class="space-section-icon" aria-hidden="true"/>隐私与设置</h2>
     <p>管理 Steam 绑定、隐私偏好和互动设置。</p>
 
     @if (Model != null)
@@ -19,14 +19,11 @@
                                  ValueChanged="(string? v) => OnSteamIdChanged(index, v)"
                                  TValue="string"
                                  Placeholder="输入 SteamID64"/>
-                        <CgButton Variant="outline" OnClick="() => RemoveSteamId(index)">
-                            <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true"/>
-                        </CgButton>
+                        <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="移除该 SteamID" Title="移除该 SteamID" OnClick="() => RemoveSteamId(index)" />
                     </div>
                 }
-                <CgButton Variant="outline" OnClick="AddSteamId">
-                    <CgMdiIcon Name="mdiPlus" aria-hidden="true"/>
-                    <span>添加 SteamID</span>
+                <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddSteamId">
+                    添加 SteamID
                 </CgButton>
             </div>
         </CgFormGroup>

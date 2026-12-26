@@ -22,7 +22,7 @@
 
     <CgDataTableColumn TItem="ExamineOverviewModel" TSort="ExamineSortField" Title="Id" SortField="ExamineSortField.Id" Value="item => item.Id" Width="80px" />
 
-    <CgDataTableColumn TItem="ExamineOverviewModel" TSort="ExamineSortField" Title="操作" SortField="ExamineSortField.Operation" Value="item => item.Operation" Sortable="false">
+    <CgDataTableColumn TItem="ExamineOverviewModel" TSort="ExamineSortField" Title="变更类型" SortField="ExamineSortField.Operation" Value="item => item.Operation" Sortable="false">
         <ChildContent Context="item">
             @item.Operation.GetDisplayName()
         </ChildContent>
@@ -59,11 +59,11 @@
     <CgDataTableColumn TItem="ExamineOverviewModel" TSort="ExamineSortField" Title="操作" Sortable="false" Width="140px">
         <ChildContent Context="item">
             <div class="examine-actions">
-                <CgIconButton Icon="mdiEyeOutline" Variant="primary" AriaLabel="@($"查看审核 {item.Id}")" Title="查看" OnClick="() => LookItem(item)" />
+                <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/examine?Id={item.Id}")" AriaLabel="@($"查看审核 {item.Id}")" Title="查看详情" />
                 @if (item.IsPassed == null)
                 {
                     <CgIconButton Icon="mdiCheck" Variant="success" AriaLabel="@($"通过审核 {item.Id}")" Title="通过" OnClick="() => ProcItem(item, true)" />
-                    <CgIconButton Icon="mdiClose" Variant="danger" AriaLabel="@($"驳回审核 {item.Id}")" Title="驳回" OnClick="() => ProcItem(item, false)" />
+                    <CgIconButton Icon="mdiClose" Variant="danger" AriaLabel="@($"驳回审核 {item.Id}")" Title="驳回" OnClick="() => RequestReject(item)" />
                 }
             </div>
         </ChildContent>
@@ -71,12 +71,21 @@
 
 </CgDataTable>
 
+<CgConfirmDialog IsOpen="_rejectTarget is not null"
+                 Title="确认驳回审核"
+                 Message="@(_rejectTarget is null ? string.Empty : $"确定要直接驳回审核记录 #{_rejectTarget.Id}（{_rejectTarget.Operation.GetDisplayName()}）吗？如需填写驳回批注，建议点击查看进入审核详情页操作。")"
+                 ConfirmText="确认驳回"
+                 Variant="danger"
+                 OnConfirm="ConfirmRejectAsync"
+                 OnCancel="() => _rejectTarget = null" />
+
 @code {
     [Parameter] public CgDataTableRequest<ExamineSortField>? State { get; set; }
     [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateChanged { get; set; }
     [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateCorrected { get; set; }
 
     private CgDataTable<ExamineOverviewModel, ExamineSortField>? _dataTable;
+    private ExamineOverviewModel? _rejectTarget;
 
     private async Task<CgDataTableResult<ExamineOverviewModel>> LoadExaminesAsync(CgDataTableRequest<ExamineSortField> request)
     {
@@ -93,9 +102,17 @@
         return new CgDataTableResult<ExamineOverviewModel>([], 0, Success: false);
     }
 
-    private void LookItem(ExamineOverviewModel model)
+    private void RequestReject(ExamineOverviewModel model)
     {
-        NavigationManager.NavigateTo($"/examine?Id={model.Id}");
+        _rejectTarget = model;
+    }
+
+    private async Task ConfirmRejectAsync()
+    {
+        var target = _rejectTarget;
+        _rejectTarget = null;
+        if (target is null) return;
+        await ProcItem(target, false);
     }
 
     private async Task ProcItem(ExamineOverviewModel model, bool isPassed)

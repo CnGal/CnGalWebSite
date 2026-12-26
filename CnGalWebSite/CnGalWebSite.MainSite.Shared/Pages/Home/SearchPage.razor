@@ -41,13 +41,14 @@
                    value="@SearchText" />
             @if (!string.IsNullOrWhiteSpace(SearchText))
             {
-                <a href="@ClearTextUrl" class="search-page__clear-btn" aria-label="清除搜索">
-                    <CgMdiIcon Name="mdiCloseCircle" aria-hidden="true" />
+                <a href="@ClearTextUrl" class="search-page__clear-btn" aria-label="清除搜索" title="清除">
+                    <CgMdiIcon Name="mdiClose" aria-hidden="true" />
                 </a>
             }
         </div>
         <button type="submit" class="search-page__search-btn">
-            搜索
+            <CgMdiIcon Name="mdiMagnify" aria-hidden="true" />
+            <span>搜索</span>
         </button>
     </form>
 
@@ -66,11 +67,7 @@
     }
     else if (ErrorMessage is not null)
     {
-        <div class="search-page__error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@ErrorMessage</p>
-            <a href="/" class="search-page__error-link">返回首页</a>
-        </div>
+        <CgErrorState Title="搜索失败" Message="@ErrorMessage" HeadingLevel="2" Compact="true" />
     }
     else if (SearchResult is not null)
     {
@@ -78,11 +75,14 @@
         {
             <div class="search-page__empty">
                 <CgMdiIcon Name="mdiMagnifyClose" aria-hidden="true" />
-                <p>搜索不到呢......</p>
+                <p>没有找到符合条件的内容</p>
                 <div class="search-page__empty-actions">
-                    <a href="/entries/establishentry" class="search-page__action-link">创建词条</a>
-                    <span class="search-page__action-divider">或</span>
-                    <a href="/articles/createarticle" class="search-page__action-link">发布文章</a>
+                    @if (FilterTypes.Count > 0 || FilterTimes.Count > 0 || SortValue != SearchSortField.Default)
+                    {
+                        <CgButton Variant="secondary" Size="sm" Icon="mdiRestart" Href="@(string.IsNullOrWhiteSpace(SearchText) ? "/search" : $"/search?Text={Uri.EscapeDataString(SearchText)}")">重置筛选</CgButton>
+                    }
+                    <CgButton Variant="soft" Size="sm" Icon="mdiPencilPlus" Href="/entries/create">创建词条</CgButton>
+                    <CgButton Variant="outline" Size="sm" Icon="mdiNotePlus" Href="/articles/create">发布文章</CgButton>
                 </div>
             </div>
         }
@@ -108,9 +108,6 @@
         }
     }
 </div>
-
-@* 移动端底部导航栏 — 仅 < 768px 显示 *@
-<CgBottomNav ActiveTab="search" />
 
 @code {
     private CancellationTokenSource? _request;

@@ -33,12 +33,8 @@
     <Footer>
         <div class="lottery-address-dialog__footer">
             <CgButton OnClick="Close" Variant="ghost">取消</CgButton>
-            <CgButton OnClick="SaveAsync" Variant="primary" Disabled="_isSaving">
-                @if (_isSaving)
-                {
-                    <CgProgressRing Size="sm" />
-                }
-                <span>保存</span>
+            <CgButton OnClick="SaveAsync" Variant="primary" Icon="mdiContentSaveOutline" Loading="_isSaving">
+                保存
             </CgButton>
         </div>
     </Footer>

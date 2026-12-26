@@ -8,7 +8,7 @@
     <div class="edit-record-error">
         <CgAlert Variant="error">
             @_error
-            <CgButton Size="sm" Variant="secondary" Async OnClick="RefreshAsync">重试</CgButton>
+            <CgButton Size="sm" Variant="outline" Icon="mdiRefresh" Async OnClick="RefreshAsync">重试</CgButton>
         </CgAlert>
     </div>
 }
@@ -22,47 +22,62 @@
              OnServerQuery="LoadRecordsAsync"
              DefaultSortField="ExamineSortField.ApplyTime"
              @ref="_dataTable">
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="Id" SortField="ExamineSortField.Id" Value="item => item.Id" Width="80px" />
+    <ToolbarContent>
+        <div class="edit-record-status-filters" role="group" aria-label="按审核状态筛选">
+            @foreach (var opt in StatusOptions)
+            {
+                var active = _status == opt.Value;
+                <CgButton Variant="@(active ? "soft" : "ghost")"
+                          Size="sm"
+                          OnClick="() => ChangeStatusAsync(opt.Value)">
+                    @opt.Label
+                </CgButton>
+            }
+        </div>
+    </ToolbarContent>
+    <ChildContent>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="Id" SortField="ExamineSortField.Id" Value="item => item.Id" Width="80px" />
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="编辑对象" Sortable="false">
-        <ChildContent Context="item">
-            @(string.IsNullOrWhiteSpace(item.RelatedName) ? item.Type.GetDisplayName() : item.RelatedName)
-        </ChildContent>
-    </CgDataTableColumn>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="编辑对象" Sortable="false">
+            <ChildContent Context="item">
+                @(string.IsNullOrWhiteSpace(item.RelatedName) ? item.Type.GetDisplayName() : item.RelatedName)
+            </ChildContent>
+        </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false">
-        <ChildContent Context="item">
-            @item.Operation.GetDisplayName()
-        </ChildContent>
-    </CgDataTableColumn>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="变更类型" Sortable="false">
+            <ChildContent Context="item">
+                @item.Operation.GetDisplayName()
+            </ChildContent>
+        </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="状态" Sortable="false">
-        <ChildContent Context="item">
-            <ExamineStatusBadge IsPassed="@item.IsPassed" />
-        </ChildContent>
-    </CgDataTableColumn>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="状态" Sortable="false">
+            <ChildContent Context="item">
+                <ExamineStatusBadge IsPassed="@item.IsPassed" />
+            </ChildContent>
+        </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="处理时间" SortField="ExamineSortField.PassedTime" Value="item => item.PassedTime">
-        <ChildContent Context="item">
-            @(item.PassedTime?.ToString("yyyy-MM-dd HH:mm") ?? "—")
-        </ChildContent>
-    </CgDataTableColumn>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="处理时间" SortField="ExamineSortField.PassedTime" Value="item => item.PassedTime">
+            <ChildContent Context="item">
+                @(item.PassedTime?.ToString("yyyy-MM-dd HH:mm") ?? "—")
+            </ChildContent>
+        </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="申请时间" SortField="ExamineSortField.ApplyTime" Value="item => item.ApplyTime">
-        <ChildContent Context="item">
-            @item.ApplyTime.ToString("yyyy-MM-dd HH:mm")
-        </ChildContent>
-    </CgDataTableColumn>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="申请时间" SortField="ExamineSortField.ApplyTime" Value="item => item.ApplyTime">
+            <ChildContent Context="item">
+                @item.ApplyTime.ToString("yyyy-MM-dd HH:mm")
+            </ChildContent>
+        </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false" Width="100px">
-        <ChildContent Context="item">
-            <div class="edit-record-actions">
-                <CgIconButton Icon="mdiEyeOutline" Variant="primary" Href="@RecordPresentation.RecordUrl(item)" AriaLabel="@($"查看编辑记录 {item.Id}")" Title="查看" />
-                <ReEditAction RecordId="item.Id" Operation="item.Operation" ObjectId="@item.RelatedId"
-                              Author="@item.UserInfor?.Id" Passed="item.IsPassed" IconOnly="true" />
-            </div>
-        </ChildContent>
-    </CgDataTableColumn>
+        <CgDataTableColumn TItem="ExaminedNormalListModel" TSort="ExamineSortField" Title="操作" Sortable="false" Width="100px">
+            <ChildContent Context="item">
+                <div class="edit-record-actions">
+                    <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@RecordPresentation.RecordUrl(item)" AriaLabel="@($"查看编辑记录 {item.Id}")" Title="查看详情" />
+                    <ReEditAction RecordId="item.Id" Operation="item.Operation" ObjectId="@item.RelatedId"
+                                  Author="@item.UserInfor?.Id" Passed="item.IsPassed" IconOnly="true" />
+                </div>
+            </ChildContent>
+        </CgDataTableColumn>
+    </ChildContent>
 </CgDataTable>
 
 @code {
@@ -71,9 +86,25 @@
     [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateChanged { get; set; }
     [Parameter] public EventCallback<CgDataTableRequest<ExamineSortField>> StateCorrected { get; set; }
 
+    private static readonly (ExaminedNormalListPassType Value, string Label)[] StatusOptions =
+        Enum.GetValues<ExaminedNormalListPassType>()
+            .Select(s => (s, s == ExaminedNormalListPassType.All ? "全部" : s.GetDisplayName()))
+            .ToArray();
+
+    private ExaminedNormalListPassType _status = ExaminedNormalListPassType.All;
     private CgDataTable<ExaminedNormalListModel, ExamineSortField>? _dataTable;
     private CancellationTokenSource? _queryCancellation;
     private string? _error;
+
+    private async Task ChangeStatusAsync(ExaminedNormalListPassType status)
+    {
+        if (_status == status) return;
+        _status = status;
+        if (_dataTable != null)
+        {
+            await _dataTable.RefreshAsync();
+        }
+    }
 
     private async Task<CgDataTableResult<ExaminedNormalListModel>> LoadRecordsAsync(CgDataTableRequest<ExamineSortField> request)
     {
@@ -85,7 +116,7 @@
         try
         {
             var result = await SpaceQueryService.GetUserEditRecordsAsync(UserId, request.Page, request.PageSize,
-                request.SortField ?? ExamineSortField.ApplyTime, request.SortDesc, ExaminedNormalListPassType.All, token);
+                request.SortField ?? ExamineSortField.ApplyTime, request.SortDesc, _status, token);
             token.ThrowIfCancellationRequested();
 
             var error = result.Success && result.Data != null

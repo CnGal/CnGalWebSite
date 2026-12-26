@@ -25,13 +25,13 @@
         </ChildContent>
     </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="PerfectionCheckOverviewModel" TSort="PerfectionCheckSortField" Title="分数" SortField="PerfectionCheckSortField.Grade" Value="item => item.Grade" Sortable="false">
+    <CgDataTableColumn TItem="PerfectionCheckOverviewModel" TSort="PerfectionCheckSortField" Title="分数" SortField="PerfectionCheckSortField.Grade" Value="item => item.Grade">
         <ChildContent Context="item">
             @item.Grade.ToString("F1")
         </ChildContent>
     </CgDataTableColumn>
 
-    <CgDataTableColumn TItem="PerfectionCheckOverviewModel" TSort="PerfectionCheckSortField" Title="击败全站百分比" SortField="PerfectionCheckSortField.VictoryPercentage" Value="item => item.VictoryPercentage" Sortable="false">
+    <CgDataTableColumn TItem="PerfectionCheckOverviewModel" TSort="PerfectionCheckSortField" Title="击败全站百分比" SortField="PerfectionCheckSortField.VictoryPercentage" Value="item => item.VictoryPercentage">
         <ChildContent Context="item">
             @item.VictoryPercentage.ToString("F1")%
         </ChildContent>

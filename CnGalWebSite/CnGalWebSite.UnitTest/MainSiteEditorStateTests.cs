@@ -297,7 +297,7 @@ public class MainSiteEditorStateTests
         Assert.That(renderer.Text(modal), Does.Contain("奖品一"));
 
         next = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        var button = renderer.ChildId<CgButton>(modal);
+        var button = renderer.ChildIds<CgButton>(modal).Single(id => renderer.SubtreeText(id).Contains("刷新"));
         var refreshing = renderer.EventAsync(button, "onclick", new MouseEventArgs());
         Assert.That(renderer.Text(modal), Does.Contain("加载中"));
         Assert.That(renderer.Attribute(button, "disabled"), Is.EqualTo(true));
@@ -421,8 +421,10 @@ public class MainSiteEditorStateTests
         Assert.That(renderer.Attribute(root, "href")?.ToString(), Does.Contain("11"));
         Assert.That(corrected, Is.EqualTo(page == 99 ? new[] { (2, 2, 2, 1) } : Array.Empty<(int, int, int, int)>()));
         corrected.Clear();
-        // Mark the only item on page 2 read (the "all read" button is a separate child component).
-        await renderer.EventAsync(root, "onclick", new MouseEventArgs());
+        // Mark the only item on page 2 read via its row CgIconButton.
+        var markReadButton = renderer.ChildIds<CgIconButton>(root)
+            .Single(id => Equals(renderer.Attribute(id, "aria-label"), "标记已读"));
+        await renderer.EventAsync(markReadButton, "onclick", new MouseEventArgs());
         Assert.That(model.UnReviewExamines.Count, Is.EqualTo(10));
         Assert.That(corrected, Is.EqualTo(new[] { (1, 2, 2, 1) }));
     }
@@ -930,6 +932,127 @@ public class MainSiteEditorStateTests
         }
     }
 
+    [Test]
+    public async Task CgButtonRendersIconsAndLoadingState()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, id) = await renderer.MountAsync<CgButton>(new Dictionary<string, object?>
+        {
+            ["Icon"] = "mdiContentSaveOutline",
+            ["TrailingIcon"] = "mdiOpenInNew",
+            ["ChildContent"] = (RenderFragment)(b => b.AddContent(0, "保存并打开")),
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Descendants<CgMdiIcon>(id).Select(i => i.Name),
+                Is.EqualTo(new[] { "mdiContentSaveOutline", "mdiOpenInNew" }));
+            Assert.That(renderer.Attribute(id, "aria-busy"), Is.Null);
+            Assert.That(renderer.Attribute(id, "disabled"), Is.Not.EqualTo(true));
+        });
+
+        await renderer.UpdateAsync(id, new Dictionary<string, object?>
+        {
+            ["Icon"] = "mdiContentSaveOutline",
+            ["TrailingIcon"] = "mdiOpenInNew",
+            ["Loading"] = true,
+            ["ChildContent"] = (RenderFragment)(b => b.AddContent(0, "保存并打开")),
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.Attribute(id, "aria-busy"), Is.EqualTo("true"));
+            Assert.That(renderer.Attribute(id, "disabled"), Is.EqualTo(true));
+            Assert.That(renderer.Descendants<CgProgressRing>(id).Count(), Is.EqualTo(1));
+            Assert.That(renderer.Descendants<CgMdiIcon>(id).Select(i => i.Name),
+                Is.EqualTo(new[] { "mdiOpenInNew" }));
+        });
+    }
+
+    [Test]
+    public async Task CgRatingClearableResetsActiveScoreToZero()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var emissions = new List<int>();
+        var (_, id) = await renderer.MountAsync<CgRating>(new Dictionary<string, object?>
+        {
+            ["Label"] = "总评",
+            ["Value"] = 7,
+            ["Clearable"] = true,
+            ["ValueChanged"] = EventCallback.Factory.Create<int>(emissions, v => emissions.Add(v)),
+        });
+
+        // Clicking active star 7 (0-based index 6) resets to 0.
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs(), index: 6);
+        // Clicking star 4 (0-based index 3) selects 4.
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs(), index: 3);
+
+        Assert.That(emissions, Is.EqualTo(new[] { 0, 4 }));
+    }
+
+    [Test]
+    public async Task CgConfirmDialogInvokesCancelAndConfirmCallbacks()
+    {
+        using var services = new ServiceCollection().AddLogging()
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+
+        var canceled = 0;
+        var confirmed = 0;
+        var openStates = new List<bool>();
+
+        var (_, id) = await renderer.MountAsync<CgConfirmDialog>(new Dictionary<string, object?>
+        {
+            ["IsOpen"] = true,
+            ["Variant"] = "danger",
+            ["Title"] = "删除项目",
+            ["Message"] = "此操作不可撤销",
+            ["ConfirmText"] = "确认删除",
+            ["OnCancel"] = EventCallback.Factory.Create(this, () => canceled++),
+            ["OnConfirm"] = EventCallback.Factory.Create(this, () => confirmed++),
+            ["IsOpenChanged"] = EventCallback.Factory.Create<bool>(openStates, v => openStates.Add(v)),
+        });
+
+        var modal = renderer.ChildId<CgModal>(id);
+        var buttons = renderer.ChildIds<CgButton>(modal).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(renderer.SubtreeText(modal), Does.Contain("删除项目").And.Contain("此操作不可撤销"));
+            Assert.That(buttons.Count, Is.EqualTo(2));
+            Assert.That(renderer.Attribute(buttons[0], "autofocus"), Is.EqualTo(true));
+        });
+
+        await renderer.EventAsync(buttons[0], "onclick", new MouseEventArgs());
+        Assert.Multiple(() =>
+        {
+            Assert.That(canceled, Is.EqualTo(1));
+            Assert.That(confirmed, Is.Zero);
+            Assert.That(openStates, Is.EqualTo(new[] { false }));
+        });
+
+        await renderer.UpdateAsync(id, new Dictionary<string, object?>
+        {
+            ["IsOpen"] = true,
+            ["Variant"] = "danger",
+            ["Title"] = "删除项目",
+            ["Message"] = "此操作不可撤销",
+            ["ConfirmText"] = "确认删除",
+            ["OnCancel"] = EventCallback.Factory.Create(this, () => canceled++),
+            ["OnConfirm"] = EventCallback.Factory.Create(this, () => confirmed++),
+            ["IsOpenChanged"] = EventCallback.Factory.Create<bool>(openStates, v => openStates.Add(v)),
+        });
+
+        var confirmBtn = renderer.ChildIds<CgButton>(modal).Single(b => renderer.SubtreeText(b).Contains("确认删除"));
+        await renderer.EventAsync(confirmBtn, "onclick", new MouseEventArgs());
+        Assert.Multiple(() =>
+        {
+            Assert.That(confirmed, Is.EqualTo(1));
+            Assert.That(openStates, Is.EqualTo(new[] { false, false }));
+        });
+    }
+
     public sealed class AutoCompleteHost : ComponentBase
     {
         public string Value = "词条";
@@ -1109,7 +1232,10 @@ public class MainSiteEditorStateTests
                 foreach (var child in Descendants<T>(frame.ComponentId)) yield return child;
             }
         }
-        public int ChildId<T>(int id) => Frames(id).Single(frame => frame.FrameType == RenderTreeFrameType.Component && frame.ComponentType == typeof(T)).ComponentId;
+        public IEnumerable<int> ChildIds<T>(int id) => Frames(id)
+            .Where(frame => frame.FrameType == RenderTreeFrameType.Component && frame.ComponentType == typeof(T))
+            .Select(frame => frame.ComponentId);
+        public int ChildId<T>(int id) => ChildIds<T>(id).Single();
         public IEnumerable<object?> Attributes(int id, string name) => Frames(id)
             .Where(frame => frame.FrameType == RenderTreeFrameType.Attribute && frame.AttributeName == name)
             .Select(frame => frame.AttributeValue);

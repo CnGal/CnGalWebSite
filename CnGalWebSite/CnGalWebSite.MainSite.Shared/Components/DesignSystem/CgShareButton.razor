@@ -1,0 +1,60 @@
+@rendermode InteractiveServer
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@inject ICgToastService ToastService
+
+@if (IconOnly)
+{
+    <CgIconButton Icon="mdiShareVariantOutline"
+                  Variant="@Variant"
+                  Size="@Size"
+                  AriaLabel="@Label"
+                  Title="@Label"
+                  Class="@Class"
+                  Async
+                  OnClick="CopyShareLinkAsync" />
+}
+else
+{
+    <CgButton Variant="@Variant"
+              Size="@Size"
+              Icon="mdiShareVariantOutline"
+              Class="@Class"
+              Async
+              OnClick="CopyShareLinkAsync">
+        @Label
+    </CgButton>
+}
+
+@code {
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string Label { get; set; } = "分享";
+    [Parameter] public string Variant { get; set; } = "outline";
+    [Parameter] public string Size { get; set; } = "default";
+    [Parameter] public bool IconOnly { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task CopyShareLinkAsync()
+    {
+        var targetUrl = string.IsNullOrWhiteSpace(Url) ? NavigationManager.Uri : Url;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
+            var ok = await module.InvokeAsync<bool>("copyText", targetUrl);
+            if (ok)
+            {
+                ToastService.Show("链接已复制", "可直接粘贴分享给好友", "success");
+            }
+            else
+            {
+                ToastService.Show("复制失败", "请手动复制浏览器地址栏链接", "warning");
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch
+        {
+            ToastService.Show("复制失败", "请手动复制浏览器地址栏链接", "warning");
+        }
+    }
+}

@@ -1,4 +1,6 @@
-﻿.cg-icon-btn {
+﻿/* ── CgIconButton — M3 圆形图标按钮（零投影，纯 State Layer） ── */
+
+.cg-icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -14,7 +16,6 @@
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
 }
 
@@ -26,7 +27,6 @@
 .cg-icon-btn--md {
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: var(--cg-control-radius);
 }
 
 .cg-icon-btn--circle {
@@ -40,15 +40,14 @@
 
 .cg-icon-btn:disabled,
 .cg-icon-btn--disabled {
-    opacity: 0.45;
+    opacity: 0.42;
     cursor: not-allowed;
     pointer-events: none;
-    box-shadow: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .cg-icon-btn:active:not(:disabled):not(.cg-icon-btn--disabled) {
-        transform: scale(0.93);
+        transform: scale(0.92);
     }
 }
 
@@ -58,29 +57,25 @@
 }
 
 .cg-icon-btn--subtle {
-    background: var(--cg-color-surface-subtle);
-    border-color: var(--cg-color-border-subtle);
+    background: var(--cg-surface-container);
     color: var(--cg-color-text-muted);
 }
 
 .cg-icon-btn--subtle:hover:not(:disabled) {
     background: var(--cg-color-primary-subtle);
-    border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
 }
 
 .cg-icon-btn--outline {
-    background: var(--cg-color-surface);
+    background: transparent;
     border-color: var(--cg-control-border);
     color: var(--cg-color-text);
-    box-shadow: var(--cg-btn-secondary-shadow);
 }
 
 .cg-icon-btn--outline:hover:not(:disabled) {
-    background: var(--cg-color-surface-hover);
+    background: var(--cg-color-hover-overlay);
     border-color: var(--cg-control-border-hover);
     color: var(--cg-color-primary);
-    box-shadow: var(--cg-btn-secondary-shadow-hover);
 }
 
 .cg-icon-btn--primary {
@@ -97,7 +92,7 @@
 }
 
 .cg-icon-btn--success:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-success) 13%, transparent);
+    background: color-mix(in oklab, var(--cg-color-success) 12%, transparent);
 }
 
 .cg-icon-btn--warning {
@@ -105,7 +100,7 @@
 }
 
 .cg-icon-btn--warning:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-warning) 13%, transparent);
+    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
 }
 
 .cg-icon-btn--danger {
@@ -113,7 +108,12 @@
 }
 
 .cg-icon-btn--danger:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-error) 13%, transparent);
+    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
+}
+
+.cg-icon-btn--selected {
+    background: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
 }
 
 @media (pointer: coarse) {

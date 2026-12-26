@@ -26,10 +26,7 @@
                  DefaultSortDesc="true"
                  @ref="_table">
         <ToolbarContent>
-            <CgButton Variant="outline" OnClick="OnCreateAsync">
-                <CgMdiIcon Name="mdiPlus" />
-                添加定时任务
-            </CgButton>
+            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加定时任务</CgButton>
         </ToolbarContent>
         <ChildContent>
             <CgDataTableColumn TItem="TimedTaskOverviewModel" TSort="TimedTaskSortField" Title="Id" SortField="TimedTaskSortField.Id" Value="item => item.Id" Width="60px" />
@@ -88,15 +85,15 @@
             <CgDataTableColumn TItem="TimedTaskOverviewModel" TSort="TimedTaskSortField" Title="操作" Sortable="false" Width="180px">
                 <ChildContent Context="item">
                     <div class="admin-actions">
-                        <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditAsync(item)" />
-                        <CgIconButton Icon="mdiPlay" Variant="primary" AriaLabel="运行" OnClick="() => RunTask(item)" />
+                        <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(item)" />
+                        <CgIconButton Icon="mdiPlayOutline" Variant="success" AriaLabel="运行" Title="立即运行" OnClick="() => RunTask(item)" />
                         @if (item.IsPause)
                         {
-                            <CgIconButton Icon="mdiPlayCircleOutline" Variant="success" AriaLabel="恢复" OnClick="() => PauseTask(item, false)" />
+                            <CgIconButton Icon="mdiPlayCircleOutline" Variant="success" AriaLabel="恢复" Title="恢复" OnClick="() => PauseTask(item, false)" />
                         }
                         else
                         {
-                            <CgIconButton Icon="mdiPauseCircleOutline" Variant="primary" AriaLabel="暂停" OnClick="() => PauseTask(item, true)" />
+                            <CgIconButton Icon="mdiPauseCircleOutline" Variant="warning" AriaLabel="暂停" Title="暂停" OnClick="() => PauseTask(item, true)" />
                         }
                     </div>
                 </ChildContent>
@@ -122,13 +119,18 @@
                     <CgEnumSelect TEnum="TimedTaskExecuteType" @bind-Value="_editModel.ExecuteType" />
                 </CgFormGroup>
 
-                <CgFormGroup Label="间隔时间（分钟）">
-                    <CgInput @bind-Value="_editModel.IntervalTime" Placeholder="间隔分钟数" />
-                </CgFormGroup>
-
-                <CgFormGroup Label="固定时间">
-                    <CgInput @bind-Value="_editModel.EveryTime" Placeholder="固定执行时间" />
-                </CgFormGroup>
+                @if (_editModel.ExecuteType == TimedTaskExecuteType.EveryDay)
+                {
+                    <CgFormGroup Label="固定时间">
+                        <CgInput @bind-Value="_editModel.EveryTime" Placeholder="固定执行时间（如 08:00:00）" />
+                    </CgFormGroup>
+                }
+                else
+                {
+                    <CgFormGroup Label="间隔时间（分钟）">
+                        <CgInput @bind-Value="_editModel.IntervalTime" Placeholder="间隔分钟数" />
+                    </CgFormGroup>
+                }
 
                 <CgFormGroup Label="参数">
                     <CgInput @bind-Value="_editModel.Parameter" Placeholder="任务参数" />
@@ -149,8 +151,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showEditModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showEditModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>

@@ -49,16 +49,17 @@
     <div class="floating-action-toolbar__group">
         <button class="floating-action-toolbar__button"
                 type="button"
+                title="社区交流"
                 aria-label="社区交流"
                 aria-haspopup="true"
                 aria-expanded="false"
                 data-cg-action="fab-panel-toggle">
-            <CgMdiIcon Name="mdiLink" aria-hidden="true" />
+            <CgMdiIcon Name="mdiForumOutline" aria-hidden="true" />
             <span class="floating-action-toolbar__label">社区</span>
         </button>
         <div class="floating-action-toolbar__panel" role="group" aria-label="社区交流">
             <div class="floating-action-toolbar__panel-header">
-                <CgMdiIcon Name="mdiWechat" aria-hidden="true" />
+                <CgMdiIcon Name="mdiForumOutline" aria-hidden="true" />
                 <span>社区交流</span>
             </div>
             <CommunityLinksContent />
@@ -68,16 +69,17 @@
     <div class="floating-action-toolbar__group">
         <button class="floating-action-toolbar__button"
                 type="button"
+                title="工具箱"
                 aria-label="工具箱"
                 aria-haspopup="true"
                 aria-expanded="false"
                 data-cg-action="fab-panel-toggle">
-            <CgMdiIcon Name="mdiWrenchOutline" aria-hidden="true" />
+            <CgMdiIcon Name="mdiToolboxOutline" aria-hidden="true" />
             <span class="floating-action-toolbar__label">工具</span>
         </button>
         <div class="floating-action-toolbar__panel floating-action-toolbar__panel--tools" role="group" aria-label="工具箱">
             <div class="floating-action-toolbar__panel-header">
-                <CgMdiIcon Name="mdiToolbox" aria-hidden="true" />
+                <CgMdiIcon Name="mdiToolboxOutline" aria-hidden="true" />
                 <span>工具箱</span>
             </div>
 
@@ -99,8 +101,10 @@
 
     <button class="floating-action-toolbar__button"
             type="button"
+            title="回到顶部"
             aria-label="回到顶部"
-            data-cg-action="scroll-top">
+            data-cg-action="scroll-top"
+            data-cg-scroll-top>
         <CgMdiIcon Name="mdiArrowUp" aria-hidden="true" />
         <span class="floating-action-toolbar__label">顶部</span>
     </button>
@@ -112,7 +116,7 @@
                 aria-label="切换为看板娘"
                 title="切换为看板娘"
                 @onclick="HandleSwitchToKanban">
-            <CgMdiIcon Name="mdiSwapHorizontal" aria-hidden="true" />
+            <CgMdiIcon Name="mdiFaceWomanShimmerOutline" aria-hidden="true" />
             <span class="floating-action-toolbar__label">看板</span>
         </button>
     }

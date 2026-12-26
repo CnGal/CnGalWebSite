@@ -17,7 +17,7 @@
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiStorefrontOutline" aria-hidden="true" />
+        <CgMdiIcon Name="mdiCartOutline" aria-hidden="true" />
         看板娘小卖铺
     </h1>
 
@@ -36,10 +36,7 @@
                              DefaultSortDesc="true"
                              @ref="_commodityTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OnCreateCommodityAsync">
-                            <CgMdiIcon Name="mdiPlus" />
-                            添加商品
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateCommodityAsync">添加商品</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                     <CgDataTableColumn TItem="CommodityOverviewModel" TSort="CommoditySortField" Title="Id" SortField="CommoditySortField.Id" Value="item => item.Id" Width="80px" />
@@ -89,14 +86,8 @@
                              DefaultSortDesc="true"
                              @ref="_codeTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OnCreateCodeAsync">
-                            <CgMdiIcon Name="mdiPlus" />
-                            添加兑换码
-                        </CgButton>
-                        <CgButton Variant="outline" OnClick="() => _showImportModal = true">
-                            <CgMdiIcon Name="mdiImport" />
-                            批量导入
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateCodeAsync">添加兑换码</CgButton>
+                        <CgButton Variant="outline" Size="sm" Icon="mdiImport" OnClick="() => _showImportModal = true">批量导入</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                     <CgDataTableColumn TItem="CommodityCodeOverviewModel" TSort="CommodityCodeSortField" Title="Id" SortField="CommodityCodeSortField.Id" Value="item => item.Id" Width="80px" />
@@ -185,8 +176,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showCommodityModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveCommodityAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showCommodityModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveCommodityAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -225,8 +216,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showCodeModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveCodeAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showCodeModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveCodeAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -261,8 +252,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showImportModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="ImportCodesAsync">导入</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showImportModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiImport" Async OnClick="ImportCodesAsync">导入</CgButton>
         </div>
     </Footer>
 </CgModal>

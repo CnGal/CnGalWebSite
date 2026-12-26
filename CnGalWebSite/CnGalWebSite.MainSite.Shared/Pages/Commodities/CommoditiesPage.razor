@@ -19,24 +19,20 @@
 
 @if (_loadingError is not null)
 {
-    <section class="commodities-page__error" aria-label="加载失败">
-        <div class="commodities-page__error-icon">
-            <CgMdiIcon Name="mdiAlertCircleOutline" />
-        </div>
-        <h1>小卖铺加载失败</h1>
-        <p>@_loadingError</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="小卖铺加载失败" Message="@_loadingError" HomeHref="/" />
 }
 else if (!_isAuthorized)
 {
     <section class="commodities-page__error" aria-label="暂无权限">
         <div class="commodities-page__error-icon">
-            <CgMdiIcon Name="mdiLockOutline" />
+            <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
         </div>
         <h1>暂无访问权限</h1>
         <p>看板娘的小卖铺暂未对你开放，请完成相关任务后重试。</p>
-        <a href="/">返回首页</a>
+        <div class="commodities-page__error-actions">
+            <CgButton Variant="primary" Icon="mdiClipboardCheckOutline" Href="/tasks">前往每日任务</CgButton>
+            <CgButton Variant="outline" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
+        </div>
     </section>
 }
 else if (_commodities is not null)
@@ -84,7 +80,7 @@ else if (_commodities is not null)
                                     <div class="commodities-page__shop-grid">
                                         @foreach (var item in _commodities)
                                         {
-                                            <CommodityItemCard Model="item" OnBuy="OnBuyCommodityAsync" />
+                                            <CommodityItemCard Model="item" GCoins="_gCoins" OnBuy="RequestBuyCommodity" />
                                         }
                                     </div>
                                 }
@@ -106,6 +102,14 @@ else if (_commodities is not null)
             </section>
         </div>
     </article>
+
+    <CgConfirmDialog IsOpen="_pendingBuyItem is not null"
+                     Title="确认兑换商品"
+                     Message="@(_pendingBuyItem is null ? string.Empty : $"确定要消耗 {_pendingBuyItem.Price} G币解锁「{_pendingBuyItem.Name}」吗？（当前余额：{_gCoins} G币）")"
+                     ConfirmText="确认解锁"
+                     Variant="primary"
+                     OnConfirm="ConfirmBuyCommodityAsync"
+                     OnCancel="() => _pendingBuyItem = null" />
 }
 else
 {
@@ -128,6 +132,7 @@ else
     private int _gCoins;
     private string? _loadingError;
     private CommodityGCoinsRecord? _gCoinsRecord;
+    private CommodityUserModel? _pendingBuyItem;
 
     // ── 当前激活 Tab ──
     private string _activeTab = "shop";
@@ -230,6 +235,26 @@ else
     }
 
     // ── 购买商品 ──
+
+    private void RequestBuyCommodity(long commodityId)
+    {
+        var item = _commodities?.FirstOrDefault(c => c.Id == commodityId);
+        if (item is null) return;
+        if (_gCoins < item.Price)
+        {
+            ToastService.Show("G币余额不足", $"解锁「{item.Name}」需要 {item.Price} G币，当前余额 {_gCoins} G币", "warning");
+            return;
+        }
+        _pendingBuyItem = item;
+    }
+
+    private async Task ConfirmBuyCommodityAsync()
+    {
+        var target = _pendingBuyItem;
+        _pendingBuyItem = null;
+        if (target is null) return;
+        await OnBuyCommodityAsync(target.Id);
+    }
 
     private async Task OnBuyCommodityAsync(long commodityId)
     {

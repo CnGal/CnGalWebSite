@@ -53,12 +53,8 @@
                                         </audio>
                                     </td>
                                     <td class="cg-actions">
-                                        <CgButton Variant="ghost" OnClick="() => EditAudio(item)" aria-label="编辑">
-                                            <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                                        </CgButton>
-                                        <CgButton Variant="ghost-danger" OnClick="() => DeleteAudio(item)" aria-label="删除">
-                                            <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                                        </CgButton>
+                                        <CgIconButton Icon="mdiPencilOutline" Variant="ghost" Size="sm" AriaLabel="编辑" Title="编辑" OnClick="() => EditAudio(item)" />
+                                        <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="删除" Title="删除" OnClick="() => DeleteAudio(item)" />
                                     </td>
                                 </tr>
                             }
@@ -116,8 +112,8 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="outline" OnClick="CloseEditDialog">取消</CgButton>
-        <CgButton Variant="primary" OnClick="SaveEdit">保存</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseEditDialog">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" OnClick="SaveEdit">保存</CgButton>
     </Footer>
 </CgModal>
 

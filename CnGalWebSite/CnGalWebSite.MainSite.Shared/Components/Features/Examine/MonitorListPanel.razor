@@ -41,8 +41,8 @@
     <CgDataTableColumn TItem="UserMonitorOverviewModel" TSort="UserMonitorSortField" Title="操作" Sortable="false" Width="100px">
         <ChildContent Context="item">
             <div class="examine-actions">
-                <CgIconButton Icon="mdiEyeOutline" Variant="primary" AriaLabel="@($"查看 {item.EntryName}")" Title="查看" OnClick="() => LookItem(item)" />
-                <CgIconButton Icon="mdiHeartOffOutline" Variant="danger" AriaLabel="@($"取消关注 {item.EntryName}")" Title="取消关注" OnClick="() => DeleteItem(item)" />
+                <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/entries/index/{item.EntryId}")" AriaLabel="@($"查看 {item.EntryName}")" Title="查看词条" />
+                <CgIconButton Icon="mdiBellOffOutline" Variant="danger" AriaLabel="@($"取消关注 {item.EntryName}")" Title="取消关注" OnClick="() => DeleteItem(item)" />
             </div>
         </ChildContent>
     </CgDataTableColumn>

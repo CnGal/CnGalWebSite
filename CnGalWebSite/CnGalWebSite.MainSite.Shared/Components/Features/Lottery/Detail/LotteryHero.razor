@@ -1,114 +1,62 @@
-@if (!string.IsNullOrWhiteSpace(MainPicture))
-{
-    <section class="lottery-hero">
-        <div class="lottery-hero-image-wrapper">
-            <img src="@MainPicture" alt="@DisplayName" class="lottery-hero-image" loading="eager"/>
-        </div>
-        <div class="lottery-hero-content">
-            <div class="lottery-hero-status">
-                <span class="lottery-status-badge lottery-status-badge--@StatusCssClass">
-                    <CgMdiIcon Name="@StatusIcon"/>
-                    @StatusText
-                </span>
-            </div>
-            <h1 class="lottery-hero-title">@DisplayName</h1>
-            @if (!string.IsNullOrWhiteSpace(BriefIntroduction))
-            {
-                <p class="lottery-hero-intro">@BriefIntroduction</p>
-            }
-            <div class="lottery-hero-stats">
-                <span class="lottery-hero-stat">
-                    <CgMdiIcon Name="mdiAccountGroupOutline"/>
-                    @Count 人参与
-                </span>
-                <span class="lottery-hero-stat">
-                    <CgMdiIcon Name="mdiEyeOutline"/>
-                    @ReaderCount 次浏览
-                </span>
-            </div>
-            @if (LotteryId > 0)
-            {
-                <div class="lottery-hero-actions">
-                    <AuthorizeView Roles="Admin">
-                        <Authorized>
-                            <a class="lottery-hero-edit-btn" href="/lotteries/editlottery/@LotteryId">
-                                <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true"/>
-                                <span>编辑抽奖</span>
-                            </a>
-                            <a class="lottery-hero-edit-btn" href="/lotteries/manage/@LotteryId">
-                                <CgMdiIcon Name="mdiAccountCogOutline" aria-hidden="true"/>
-                                <span>管理参与</span>
-                            </a>
-                            @if (Type != LotteryType.Automatic && !IsEnd)
-                            {
-                                <a class="lottery-hero-edit-btn" href="/lotteries/drawlottery/@LotteryId">
-                                    <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true"/>
-                                    <span>抽奖</span>
-                                </a>
-                            }
-                            <CgHideToggleButton IsHidden="IsHidden" Id="LotteryId" Type="Lottery" />
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-            }
-        </div>
-    </section>
-}
-else
-{
-    <section class="lottery-hero lottery-hero--no-image">
-        <div class="lottery-hero-content">
-            <div class="lottery-hero-status">
-                <span class="lottery-status-badge lottery-status-badge--@StatusCssClass">
-                    <CgMdiIcon Name="@StatusIcon"/>
-                    @StatusText
-                </span>
-            </div>
-            <h1 class="lottery-hero-title">@DisplayName</h1>
-            @if (!string.IsNullOrWhiteSpace(BriefIntroduction))
-            {
-                <p class="lottery-hero-intro">@BriefIntroduction</p>
-            }
-            <div class="lottery-hero-stats">
-                <span class="lottery-hero-stat">
-                    <CgMdiIcon Name="mdiAccountGroupOutline"/>
-                    @Count 人参与
-                </span>
-                <span class="lottery-hero-stat">
-                    <CgMdiIcon Name="mdiEyeOutline"/>
-                    @ReaderCount 次浏览
-                </span>
-            </div>
-            @if (LotteryId > 0)
-            {
-                <div class="lottery-hero-actions">
-                    <AuthorizeView Roles="Admin">
-                        <Authorized>
-                            <a class="lottery-hero-edit-btn" href="/lotteries/editlottery/@LotteryId">
-                                <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true"/>
-                                <span>编辑抽奖</span>
-                            </a>
-                            <a class="lottery-hero-edit-btn" href="/lotteries/manage/@LotteryId">
-                                <CgMdiIcon Name="mdiAccountCogOutline" aria-hidden="true"/>
-                                <span>管理参与</span>
-                            </a>
-                            @if (Type != LotteryType.Automatic && !IsEnd)
-                            {
-                                <a class="lottery-hero-edit-btn" href="/lotteries/drawlottery/@LotteryId">
-                                    <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true"/>
-                                    <span>抽奖</span>
-                                </a>
-                            }
-                            <CgHideToggleButton IsHidden="IsHidden" Id="LotteryId" Type="Lottery" />
-                        </Authorized>
-                    </AuthorizeView>
-                </div>
-            }
-        </div>
-    </section>
-}
-
 @using CnGalWebSite.DataModel.Model
+
+<section class="lottery-hero @(string.IsNullOrWhiteSpace(MainPicture) ? "lottery-hero--no-image" : null)">
+    @if (!string.IsNullOrWhiteSpace(MainPicture))
+    {
+        <div class="lottery-hero-image-wrapper">
+            <img src="@MainPicture" alt="@DisplayName" class="lottery-hero-image" loading="eager" />
+        </div>
+    }
+    <div class="lottery-hero-content">
+        <div class="lottery-hero-status">
+            <span class="lottery-status-badge lottery-status-badge--@StatusCssClass">
+                <CgMdiIcon Name="@StatusIcon" aria-hidden="true" />
+                @StatusText
+            </span>
+        </div>
+        <h1 class="lottery-hero-title">@DisplayName</h1>
+        @if (!string.IsNullOrWhiteSpace(BriefIntroduction))
+        {
+            <p class="lottery-hero-intro">@BriefIntroduction</p>
+        }
+        <div class="lottery-hero-stats">
+            <span class="lottery-hero-stat">
+                <CgMdiIcon Name="mdiAccountGroupOutline" aria-hidden="true" />
+                @Count 人参与
+            </span>
+            <span class="lottery-hero-stat">
+                <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
+                @ReaderCount 次浏览
+            </span>
+        </div>
+        @if (LotteryId > 0)
+        {
+            <div class="lottery-hero-actions">
+                <CgShareButton Variant="outline" Size="sm" />
+                <AuthorizeView Roles="Admin">
+                    <Authorized>
+                        <a class="lottery-hero-edit-btn" href="/lotteries/editlottery/@LotteryId">
+                            <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
+                            <span>编辑抽奖</span>
+                        </a>
+                        <a class="lottery-hero-edit-btn" href="/lotteries/manage/@LotteryId">
+                            <CgMdiIcon Name="mdiAccountCogOutline" aria-hidden="true" />
+                            <span>管理参与</span>
+                        </a>
+                        @if (Type != LotteryType.Automatic && !IsEnd)
+                        {
+                            <a class="lottery-hero-edit-btn" href="/lotteries/drawlottery/@LotteryId">
+                                <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
+                                <span>开奖</span>
+                            </a>
+                        }
+                        <CgHideToggleButton IsHidden="IsHidden" Id="LotteryId" Type="Lottery" />
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+        }
+    </div>
+</section>
 
 @code {
     [Parameter] public string DisplayName { get; set; } = "";

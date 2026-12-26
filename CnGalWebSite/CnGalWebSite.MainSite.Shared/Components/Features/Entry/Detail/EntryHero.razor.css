@@ -5,7 +5,6 @@
     border: 1px solid var(--cg-color-border-subtle);
     background: var(--cg-color-surface);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
     padding: 1rem;
     display: grid;
     grid-template-columns: 1fr;
@@ -45,12 +44,20 @@
 }
 
 .entry-cover--empty {
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-xs);
-    letter-spacing: 0.08em;
-    font-weight: 600;
+    font-weight: 500;
+}
+
+.entry-cover--empty ::deep .cg-mdi-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    opacity: 0.6;
 }
 
 .entry-hero-main {
@@ -111,20 +118,18 @@
 }
 
 .entry-chip {
-    border: 1px solid var(--cg-control-border);
-    background: var(--cg-color-surface);
-    box-shadow: var(--cg-btn-secondary-shadow);
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-surface-container-low);
     color: var(--cg-color-text);
     text-decoration: none;
     border-radius: var(--cg-radius-full);
-    padding: 0.3rem 0.75rem;
+    padding: 0.3rem 0.8rem;
     font-size: var(--cg-font-size-xs);
-    font-weight: 600;
+    font-weight: 500;
     transition:
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        background-color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast);
+        background-color var(--cg-transition-fast);
     min-height: 36px;
     display: inline-flex;
     align-items: center;
@@ -134,7 +139,6 @@
     border-color: var(--cg-color-primary-border);
     color: var(--cg-color-primary);
     background: var(--cg-color-primary-subtle);
-    box-shadow: var(--cg-btn-secondary-shadow-hover);
     text-decoration: none;
 }
 
@@ -155,27 +159,23 @@
     align-items: center;
     gap: 0.4rem;
     min-height: 36px;
-    padding: 0.45rem 1.05rem;
+    padding: 0.45rem 1.1rem;
     border-radius: var(--cg-radius-full);
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     text-decoration: none;
     transition:
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
-    border: 1px solid color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
-    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
+    border: 1px solid transparent;
+    background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .entry-edit-btn:hover {
-    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
-    border-color: color-mix(in oklab, black 14%, var(--cg-color-primary-solid-hover));
-    box-shadow: var(--cg-btn-primary-shadow-hover);
+    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
     color: var(--cg-color-on-primary);
     text-decoration: none;
 }
@@ -202,6 +202,38 @@
     border-color: var(--cg-color-primary);
     box-shadow: none;
     color: var(--cg-color-primary-hover);
+}
+
+.entry-quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 36px;
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--cg-radius-full);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: none;
+    background: var(--cg-color-primary-container);
+    color: var(--cg-color-on-primary-container);
+    border: 1px solid transparent;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.entry-quick-link:hover {
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-on-primary-container);
+    text-decoration: none;
+}
+
+.entry-quick-link:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+}
+
+.entry-quick-link ::deep .cg-mdi-icon {
+    width: 16px;
+    height: 16px;
 }
 
 /* ═══════════════════════════════════════════════

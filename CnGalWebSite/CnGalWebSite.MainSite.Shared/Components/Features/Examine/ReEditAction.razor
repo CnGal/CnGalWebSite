@@ -4,13 +4,12 @@
 {
     @if (IconOnly)
     {
-        <CgIconButton Icon="mdiRefresh" Variant="primary" Class="record-object__icon-action" AriaLabel="重新编辑" Title="重新编辑" OnClick="OpenGameAsync" />
+        <CgIconButton Icon="mdiFileEditOutline" Variant="primary" Class="record-object__icon-action" AriaLabel="重新编辑" Title="重新编辑" OnClick="OpenGameAsync" />
     }
     else
     {
-        <CgButton Variant="primary" Size="sm" OnClick="OpenGameAsync">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-            <span>重新编辑</span>
+        <CgButton Variant="primary" Size="sm" Icon="mdiFileEditOutline" OnClick="OpenGameAsync">
+            重新编辑
         </CgButton>
     }
     <SpaceGameRecordEditModal @ref="_modal" UserId="@Author" />
@@ -19,13 +18,12 @@ else if (_link != null)
 {
     @if (IconOnly)
     {
-        <CgIconButton Icon="mdiRefresh" Variant="primary" Class="record-object__icon-action" Href="@_link" AriaLabel="重新编辑" Title="重新编辑" />
+        <CgIconButton Icon="mdiFileEditOutline" Variant="primary" Class="record-object__icon-action" Href="@_link" AriaLabel="重新编辑" Title="重新编辑" />
     }
     else
     {
-        <CgButton Variant="primary" Size="sm" Href="@_link">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
-            <span>重新编辑</span>
+        <CgButton Variant="primary" Size="sm" Icon="mdiFileEditOutline" Href="@_link">
+            重新编辑
         </CgButton>
     }
 }

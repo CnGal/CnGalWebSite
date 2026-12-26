@@ -18,14 +18,8 @@
             <p class="pending-edit-notice__desc">当前展示的是你的编辑预览，审核通过后其他用户才能看到这些修改。</p>
         </div>
         <div class="pending-edit-notice__actions">
-            <CgButton Href="@EditUrl" Variant="secondary" Size="sm">
-                <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                <span>继续编辑</span>
-            </CgButton>
-            <CgButton Variant="ghost-danger" Size="sm" OnClick="OpenConfirmation">
-                <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                <span>撤销编辑</span>
-            </CgButton>
+            <CgButton Href="@EditUrl" Variant="soft" Size="sm" Icon="mdiPencilOutline">继续编辑</CgButton>
+            <CgButton Variant="ghost-danger" Size="sm" Icon="mdiDeleteOutline" OnClick="OpenConfirmation">撤销编辑</CgButton>
         </div>
     </section>
 
@@ -77,8 +71,8 @@
             </div>
         </ChildContent>
         <Footer>
-            <CgButton Variant="secondary" Disabled="_isRevoking" OnClick="CloseConfirmation">保留编辑</CgButton>
-            <CgButton Variant="danger" Disabled="@(_isRevoking || _selectedOperations.Count == 0)" Async="true" OnClick="RevokeAsync">@ConfirmButtonText</CgButton>
+            <CgButton Variant="ghost" Disabled="_isRevoking" OnClick="CloseConfirmation">保留编辑</CgButton>
+            <CgButton Variant="danger" Icon="mdiDeleteOutline" Disabled="@(_isRevoking || _selectedOperations.Count == 0)" Async="true" OnClick="RevokeAsync">@ConfirmButtonText</CgButton>
         </Footer>
     </CgModal>
 </AuthorizeView>

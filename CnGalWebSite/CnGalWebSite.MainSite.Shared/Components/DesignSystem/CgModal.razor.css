@@ -1,6 +1,7 @@
 ﻿.cg-modal-panel {
     --cg-modal-closed-transform: none;
-    width: min(640px, calc(100vw - var(--cg-spacing-6)));
+    position: relative;
+    width: min(600px, calc(100vw - var(--cg-spacing-6)));
     max-height: calc(100dvh - var(--cg-spacing-8));
     padding: 0;
     color: var(--cg-color-text);
@@ -13,13 +14,18 @@
     transform: var(--cg-modal-closed-transform);
     transition-property: opacity, transform, display, overlay;
     transition-duration: var(--cg-duration-normal);
-    transition-timing-function: var(--cg-ease-spring);
+    transition-timing-function: var(--cg-ease-out);
     transition-behavior: allow-discrete;
 }
 
+.cg-modal-panel--sm { width: min(440px, calc(100vw - var(--cg-spacing-6))); }
+.cg-modal-panel--md { width: min(560px, calc(100vw - var(--cg-spacing-6))); }
+.cg-modal-panel--lg { width: min(720px, calc(100vw - var(--cg-spacing-6))); }
+.cg-modal-panel--xl { width: min(900px, calc(100vw - var(--cg-spacing-6))); }
+
 @media (prefers-reduced-motion: no-preference) {
     .cg-modal-panel {
-        --cg-modal-closed-transform: scale(0.96) translateY(10px);
+        --cg-modal-closed-transform: scale(0.97) translateY(8px);
     }
 }
 
@@ -39,11 +45,10 @@
     }
 }
 
+/* M3 静谧 Scrim 过渡（去除高开销逐帧 backdrop-filter 动画） */
 .cg-modal-panel::backdrop {
     background-color: transparent;
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-    transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
+    transition-property: background-color, display, overlay;
     transition-duration: var(--cg-duration-normal);
     transition-timing-function: var(--cg-ease-out);
     transition-behavior: allow-discrete;
@@ -51,15 +56,11 @@
 
 .cg-modal-panel[open]:not([data-closing])::backdrop {
     background-color: var(--cg-color-overlay);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
 }
 
 @starting-style {
     .cg-modal-panel[open]:not([data-closing])::backdrop {
         background-color: transparent;
-        backdrop-filter: blur(0px);
-        -webkit-backdrop-filter: blur(0px);
     }
 }
 
@@ -71,12 +72,19 @@
 }
 
 .cg-modal-fallback {
-    width: min(640px, 100%);
+    width: min(600px, 100%);
     margin: var(--cg-spacing-4) auto;
+    padding: var(--cg-spacing-5);
     border-radius: var(--cg-radius-xl);
     background: var(--cg-color-surface-elevated);
     border: 1px solid var(--cg-color-border-subtle);
     box-shadow: var(--cg-shadow-md);
+}
+
+.cg-modal-fallback__actions {
+    display: flex;
+    gap: var(--cg-spacing-2);
+    margin-bottom: var(--cg-spacing-4);
 }
 
 .cg-modal-header {
@@ -85,14 +93,14 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--cg-spacing-3);
-    padding: 1.125rem var(--cg-spacing-6);
+    padding: var(--cg-spacing-5) var(--cg-spacing-6) var(--cg-spacing-4);
     border-bottom: 1px solid var(--cg-color-border-subtle);
 }
 
 .cg-modal-header h3 {
     margin: 0;
     font-size: var(--cg-font-size-lg);
-    font-weight: var(--cg-font-weight-bold);
+    font-weight: var(--cg-font-weight-semibold);
     letter-spacing: -0.01em;
     color: var(--cg-color-text-primary);
 }
@@ -101,8 +109,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.125rem;
-    height: 2.125rem;
+    width: 2.25rem;
+    height: 2.25rem;
     padding: 0;
     border: none;
     border-radius: var(--cg-radius-full);
@@ -114,6 +122,13 @@
         background-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
         transform var(--cg-transition-fast);
+}
+
+.cg-modal-close--floating {
+    position: absolute;
+    top: var(--cg-spacing-3);
+    right: var(--cg-spacing-3);
+    z-index: 2;
 }
 
 .cg-modal-close:hover {
@@ -151,11 +166,12 @@
     flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
-    gap: var(--cg-spacing-3);
+    gap: var(--cg-spacing-2);
     padding: var(--cg-spacing-4) var(--cg-spacing-6);
     border-top: 1px solid var(--cg-color-border-subtle);
-    background: var(--cg-color-surface-subtle);
+    background: transparent;
     border-bottom-left-radius: var(--cg-radius-xl);
     border-bottom-right-radius: var(--cg-radius-xl);
 }

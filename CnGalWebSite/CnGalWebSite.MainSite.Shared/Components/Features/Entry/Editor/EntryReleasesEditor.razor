@@ -1,9 +1,10 @@
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
+@inject ICgToastService ToastService
 
 <CgFormSection Title="发行列表" Icon="mdiRocketLaunchOutline" Flat>
     <HeaderActions>
-        <CgButton Variant="primary" OnClick="AddRelease">添加发行版本</CgButton>
+        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="AddRelease">添加发行版本</CgButton>
     </HeaderActions>
     <ChildContent>
         <CgTable HasData="@Releases.Any()" MaxHeight="400px">
@@ -31,12 +32,8 @@
                             <td>@string.Join("、", item.GamePlatformTypes.Select(s => s.GetDisplayName()))</td>
                             <td>@GetReleaseTimeText(item)</td>
                             <td class="cg-actions">
-                                <CgButton Variant="ghost" OnClick="() => EditRelease(item)" aria-label="编辑">
-                                    <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                                </CgButton>
-                                <CgButton Variant="ghost-danger" OnClick="() => RemoveRelease(item)" aria-label="删除">
-                                    <CgMdiIcon Name="mdiDeleteOutline" aria-hidden="true" />
-                                </CgButton>
+                                <CgIconButton Icon="mdiPencilOutline" Variant="ghost" Size="sm" AriaLabel="编辑" Title="编辑" OnClick="() => EditRelease(item)" />
+                                <CgIconButton Icon="mdiDeleteOutline" Variant="danger" Size="sm" AriaLabel="删除" Title="删除" OnClick="() => RemoveRelease(item)" />
                             </td>
                         </tr>
                     }
@@ -104,8 +101,8 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="outline" OnClick="CloseReleaseDialog">取消</CgButton>
-        <CgButton Variant="primary" OnClick="SaveRelease">保存</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseReleaseDialog">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" OnClick="SaveRelease">保存</CgButton>
     </Footer>
 </CgModal>
 
@@ -217,8 +214,13 @@
 
     private void SaveRelease()
     {
-        if (_releaseEditing == null || string.IsNullOrWhiteSpace(_releaseEditing.Name))
+        if (_releaseEditing == null)
         {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_releaseEditing.Name))
+        {
+            ToastService.Show("请填写发行版本名称", null, "warning");
             return;
         }
 

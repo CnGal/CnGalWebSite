@@ -67,23 +67,19 @@
     }
 }
 
-/* ── Soft Icon Tray ── */
+/* ── 直接语义图标（去嵌套方盒） ── */
 .cg-toast__icon-wrap {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--cg-radius-md);
-    background: color-mix(in oklab, var(--_toast-accent) 14%, transparent);
     color: var(--_toast-accent);
     flex-shrink: 0;
 }
 
 ::deep .cg-toast__icon {
     flex-shrink: 0;
-    width: 1.2rem;
-    height: 1.2rem;
+    width: 1.35rem;
+    height: 1.35rem;
 }
 
 /* ── Content ── */

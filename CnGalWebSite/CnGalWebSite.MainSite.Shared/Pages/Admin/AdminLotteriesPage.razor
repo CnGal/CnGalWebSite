@@ -14,7 +14,7 @@
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+        <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
         抽奖管理
     </h1>
 
@@ -45,15 +45,17 @@
                 else { <span class="admin-badge admin-badge--visible">可见</span> }
             </ChildContent>
         </CgDataTableColumn>
-        <CgDataTableColumn TItem="LotteryOverviewModel" TSort="LotterySortField" Title="操作" Sortable="false" Width="150px">
+        <CgDataTableColumn TItem="LotteryOverviewModel" TSort="LotterySortField" Title="操作" Sortable="false" Width="210px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => EditPriority(item, true)" />
-                    <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => EditPriority(item, false)" />
-                    @if (item.CanComment) { <CgIconButton Icon="mdiCommentRemoveOutline" Variant="danger" AriaLabel="关闭留言板" OnClick="() => ToggleCanComment(item, false)" /> }
-                    else { <CgIconButton Icon="mdiCommentCheckOutline" Variant="success" AriaLabel="开启留言板" OnClick="() => ToggleCanComment(item, true)" /> }
-                    @if (item.IsHidden) { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示" OnClick="() => ToggleHidden(item, false)" /> }
-                    else { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏" OnClick="() => ToggleHidden(item, true)" /> }
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" Href="@($"/lotteries/editlottery/{item.Id}")" AriaLabel="编辑抽奖" Title="编辑抽奖" />
+                    <CgIconButton Icon="mdiAccountCogOutline" Variant="ghost" Href="@($"/lotteries/manage/{item.Id}")" AriaLabel="管理参与" Title="管理参与" />
+                    <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => EditPriority(item, true)" />
+                    <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => EditPriority(item, false)" />
+                    @if (item.CanComment) { <CgIconButton Icon="mdiCommentRemoveOutline" Variant="danger" AriaLabel="关闭留言板" Title="关闭留言板" OnClick="() => ToggleCanComment(item, false)" /> }
+                    else { <CgIconButton Icon="mdiCommentCheckOutline" Variant="success" AriaLabel="开启留言板" Title="开启留言板" OnClick="() => ToggleCanComment(item, true)" /> }
+                    @if (item.IsHidden) { <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示" Title="显示" OnClick="() => ToggleHidden(item, false)" /> }
+                    else { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏" Title="隐藏" OnClick="() => ToggleHidden(item, true)" /> }
                 </div>
             </ChildContent>
         </CgDataTableColumn>

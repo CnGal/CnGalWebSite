@@ -1,0 +1,83 @@
+@* CgConfirmDialog — 统一二次确认模态框（支持普通与危险确认、可选附加内容、安全默认焦点与异步防重入） *@
+<CgModal IsOpen="@IsOpen"
+         Title="@Title"
+         Size="sm"
+         CloseOnBackdropClick="@(!_busy && CloseOnBackdropClick)"
+         CloseOnEscape="@(!_busy)"
+         ShowCloseButton="@(!_busy)"
+         OnClose="HandleCancelAsync">
+    <ChildContent>
+        <div class="cg-confirm-dialog">
+            @if (!string.IsNullOrWhiteSpace(Message))
+            {
+                <p class="cg-confirm-dialog__message">@Message</p>
+            }
+            @ChildContent
+        </div>
+    </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost"
+                  Disabled="@_busy"
+                  autofocus="@IsDanger"
+                  OnClick="HandleCancelAsync">
+            @CancelText
+        </CgButton>
+        <CgButton Variant="@ConfirmVariant"
+                  Icon="@EffectiveConfirmIcon"
+                  Loading="@_busy"
+                  Disabled="@ConfirmDisabled"
+                  OnClick="HandleConfirmAsync">
+            @ConfirmText
+        </CgButton>
+    </Footer>
+</CgModal>
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public string Title { get; set; } = "确认操作";
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string ConfirmText { get; set; } = "确认";
+    [Parameter] public string CancelText { get; set; } = "取消";
+
+    /// <summary>确认按钮语义："primary" | "danger"</summary>
+    [Parameter] public string Variant { get; set; } = "primary";
+
+    [Parameter] public string? ConfirmIcon { get; set; }
+    [Parameter] public bool ConfirmDisabled { get; set; }
+    [Parameter] public bool CloseOnBackdropClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private bool _busy;
+    private bool IsDanger => string.Equals(Variant, "danger", StringComparison.OrdinalIgnoreCase);
+    private string ConfirmVariant => IsDanger ? "danger" : "primary";
+    private string EffectiveConfirmIcon => !string.IsNullOrWhiteSpace(ConfirmIcon)
+        ? ConfirmIcon!
+        : (IsDanger ? "mdiAlertOutline" : "mdiCheck");
+
+    private async Task HandleCancelAsync()
+    {
+        if (_busy) return;
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+        await OnCancel.InvokeAsync();
+    }
+
+    private async Task HandleConfirmAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            await OnConfirm.InvokeAsync();
+            IsOpen = false;
+            await IsOpenChanged.InvokeAsync(false);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

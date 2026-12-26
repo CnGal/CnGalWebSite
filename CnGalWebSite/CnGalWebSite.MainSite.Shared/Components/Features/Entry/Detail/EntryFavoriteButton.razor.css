@@ -49,29 +49,4 @@
 .entry-favorite-btn ::deep .cg-mdi-icon {
     width: 16px;
     height: 16px;
-    transition: transform var(--cg-transition-fast);
-}
-
-.entry-favorite-btn:hover:not(:disabled) ::deep .cg-mdi-icon {
-    transform: scale(1.1);
-}
-
-/* Loading spin animation */
-.entry-favorite-btn ::deep .entry-favorite-btn-spin {
-    animation: entry-favorite-spin 0.8s linear infinite;
-}
-
-@keyframes entry-favorite-spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .entry-favorite-btn ::deep .cg-mdi-icon {
-        transition: none;
-    }
-
-    .entry-favorite-btn:hover:not(:disabled) ::deep .cg-mdi-icon {
-        transform: none;
-    }
 }

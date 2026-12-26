@@ -69,9 +69,7 @@
 .cg-drawer-create__option:hover {
     border-color: var(--cg-color-primary-border);
     background: var(--cg-color-surface-hover);
-    box-shadow: var(--cg-shadow-sm);
     text-decoration: none;
-    transform: translateY(-1px);
 }
 
 .cg-drawer-create__option:focus-visible {

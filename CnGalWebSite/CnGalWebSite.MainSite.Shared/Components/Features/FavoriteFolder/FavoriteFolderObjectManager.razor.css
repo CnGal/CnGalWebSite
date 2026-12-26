@@ -19,6 +19,26 @@
     opacity: 0.4;
 }
 
+.cg-ff-obj-manager-batchbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-2);
+    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    margin-bottom: var(--cg-spacing-2);
+    border-radius: var(--cg-radius-md);
+    background: var(--cg-surface-container-low);
+    border: 1px solid var(--cg-color-border-subtle);
+}
+
+.cg-ff-obj-manager-batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+}
+
 .cg-ff-obj-manager-list {
     display: flex;
     flex-direction: column;

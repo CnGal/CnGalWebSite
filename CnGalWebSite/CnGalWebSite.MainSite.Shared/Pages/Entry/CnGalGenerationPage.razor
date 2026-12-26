@@ -26,15 +26,7 @@
 
     @if (_errorMessage is not null)
     {
-        <section class="sedai-page__error" role="alert">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <h2>加载失败</h2>
-            <p>@_errorMessage</p>
-            <div class="sedai-page__error-actions">
-                <CgButton Variant="primary" Async OnClick="LoadAsync">重试</CgButton>
-                <CgButton Variant="secondary" Href="/">返回首页</CgButton>
-            </div>
-        </section>
+        <CgErrorState Title="加载失败" Message="@_errorMessage" HeadingLevel="2" Compact="true" OnRetry="LoadAsync" />
     }
     else if (_years is null)
     {
@@ -93,22 +85,10 @@
         </section>
 
         <section class="sedai-page__actions" aria-label="操作">
-            <CgButton Variant="secondary" OnClick="SelectAll">
-                <CgMdiIcon Name="mdiCheckboxMultipleOutline" aria-hidden="true" />
-                <span>全选</span>
-            </CgButton>
-            <CgButton Variant="secondary" OnClick="ClearAll">
-                <CgMdiIcon Name="mdiCloseBoxMultipleOutline" aria-hidden="true" />
-                <span>清除</span>
-            </CgButton>
-            <CgButton Variant="primary" Async OnClick="CopyAsImage">
-                <CgMdiIcon Name="mdiContentCopy" aria-hidden="true" />
-                <span>复制图片</span>
-            </CgButton>
-            <CgButton Variant="primary" Async OnClick="DownloadAsImage">
-                <CgMdiIcon Name="mdiDownload" aria-hidden="true" />
-                <span>下载图片</span>
-            </CgButton>
+            <CgButton Variant="ghost" Icon="mdiCheckboxMultipleOutline" Disabled="@(TotalCount == 0 || SelectedCount == TotalCount)" OnClick="SelectAll">全选</CgButton>
+            <CgButton Variant="ghost" Icon="mdiCloseBoxMultipleOutline" Disabled="@(SelectedCount == 0)" OnClick="ClearAll">清除</CgButton>
+            <CgButton Variant="soft" Icon="mdiContentCopy" Async OnClick="CopyAsImage">复制图片</CgButton>
+            <CgButton Variant="primary" Icon="mdiDownloadOutline" Async OnClick="DownloadAsImage">下载图片</CgButton>
         </section>
 
         <section class="sedai-page__about">

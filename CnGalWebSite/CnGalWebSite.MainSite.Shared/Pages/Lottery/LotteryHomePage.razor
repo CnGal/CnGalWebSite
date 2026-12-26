@@ -9,14 +9,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="lottery-home-error" aria-label="加载失败">
-        <div class="lottery-home-error-icon">
-            <CgMdiIcon Name="mdiAlertCircleOutline" />
-        </div>
-        <h1>抽奖列表加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="抽奖列表加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else if (_cards is not null)
 {
@@ -24,7 +17,7 @@ else if (_cards is not null)
         <header class="lottery-home-header">
             <div class="lottery-home-header-text">
                 <h1 class="lottery-home-title">
-                    <CgMdiIcon Name="mdiGiftOutline" />
+                    <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
                     抽奖板块
                 </h1>
                 <p class="lottery-home-subtitle">快来参加抽奖吧</p>
@@ -35,10 +28,10 @@ else if (_cards is not null)
         {
             <section class="lottery-home-empty" aria-label="暂无抽奖">
                 <div class="lottery-home-empty-icon">
-                    <CgMdiIcon Name="mdiGiftOpenOutline" />
+                    <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
                 </div>
                 <p>暂时没有进行中的抽奖活动</p>
-                <a href="/">返回首页</a>
+                <CgButton Variant="outline" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
             </section>
         }
         else

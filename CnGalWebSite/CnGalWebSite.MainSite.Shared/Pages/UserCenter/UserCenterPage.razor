@@ -5,6 +5,7 @@
 @using CnGalWebSite.DataModel.Sorting
 @inject NavigationManager NavigationManager
 @inject IExamineQueryService ExamineQueryService
+@inject IMainSiteAuthRequestService AuthRequestService
 @implements IDisposable
 
 <CgPageMeta Title="内容中心" />
@@ -14,7 +15,7 @@
         <div class="user-center-page">
             <header class="user-center-page__header">
                 <h1 class="user-center-page__title">
-                    <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true" />
+                    <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
                     <span>内容中心</span>
                 </h1>
             </header>
@@ -54,7 +55,7 @@
                                 {
                                     <CgAlert Variant="error">
                                         无法确认审核权限
-                                        <CgButton Size="sm" Variant="secondary" Async OnClick="LoadReviewAccessAsync">重试</CgButton>
+                                        <CgButton Size="sm" Variant="outline" Icon="mdiRefresh" Async OnClick="LoadReviewAccessAsync">重试</CgButton>
                                     </CgAlert>
                                 }
                                 else
@@ -95,7 +96,7 @@
             <CgMdiIcon Name="mdiLockOutline" class="user-center-unauth__icon" aria-hidden="true" />
             <h2>请先登录</h2>
             <p>登录后即可查看你的编辑记录、审阅记录和关注的词条。</p>
-            <CgButton Href="/authentication/login" Variant="primary">登录</CgButton>
+            <CgButton Href="@AuthRequestService.BuildLoginUrl("/usercenter")" Variant="primary" Icon="mdiLogin">登录</CgButton>
         </div>
     </NotAuthorized>
 </AuthorizeView>
@@ -128,8 +129,8 @@
         new("overview", "概览", "mdiViewDashboardOutline"),
         new("editrecords", "编辑记录", "mdiScriptTextOutline"),
         new("examines", "审核记录", "mdiFileDocumentCheckOutline"),
-        new("reviews", "审阅记录", "mdiEmailCheckOutline"),
-        new("monitors", "关注的词条", "mdiHeartOutline"),
+        new("reviews", "审阅记录", "mdiEyeCheckOutline"),
+        new("monitors", "关注的词条", "mdiBellRingOutline"),
     };
     private static readonly IReadOnlyList<CgTabItem> _standardTabs = _reviewerTabs.Where(tab => tab.Key != "examines").ToArray();
 

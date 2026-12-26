@@ -63,7 +63,10 @@
             </p>
             @if (isLong)
             {
-                <label for="@toggleId" class="entry-user-score-card__expand-btn"></label>
+                <label for="@toggleId" class="entry-user-score-card__expand-btn">
+                    <span class="entry-user-score-card__expand-label"></span>
+                    <CgMdiIcon Name="mdiChevronDown" Class="entry-user-score-card__expand-chevron" aria-hidden="true" />
+                </label>
             }
         </div>
     }

@@ -49,10 +49,9 @@
 .floating-action-toolbar__button:focus-visible,
 .floating-action-toolbar__group[data-open] > .floating-action-toolbar__button {
     border-color: var(--cg-color-primary-border);
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
+    background: var(--cg-color-primary-subtle);
     color: var(--cg-color-primary);
     box-shadow: var(--cg-shadow-lg);
-    transform: translateY(-2px);
 }
 
 .floating-action-toolbar__button:focus-visible,
@@ -72,7 +71,6 @@
 .floating-action-toolbar__button:hover ::deep .cg-mdi-icon,
 .floating-action-toolbar__button:focus-visible ::deep .cg-mdi-icon {
     color: var(--cg-color-primary);
-    transform: scale(1.06);
 }
 
 .floating-action-toolbar__label {
@@ -161,7 +159,6 @@
     color: var(--cg-color-primary);
     background: var(--cg-color-primary-subtle);
     text-decoration: none;
-    transform: translateX(-2px);
 }
 
 .floating-action-toolbar__login ::deep .cg-mdi-icon {

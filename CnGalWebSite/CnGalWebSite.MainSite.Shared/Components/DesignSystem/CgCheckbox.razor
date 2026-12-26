@@ -2,6 +2,7 @@
     <input class="cg-checkbox-input @(IsSwitch ? "cg-checkbox-input--switch" : string.Empty)"
            type="checkbox"
            role="@(IsSwitch ? "switch" : null)"
+           aria-label="@(string.IsNullOrWhiteSpace(AriaLabel) ? null : AriaLabel)"
            checked="@Value"
            disabled="@Disabled"
            @onchange="OnChanged" />
@@ -20,6 +21,9 @@
 
     [Parameter]
     public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
 
     /// <summary>
     /// 外观模式："checkbox"（圆角复选框，默认）| "switch"（现代拨动开关）

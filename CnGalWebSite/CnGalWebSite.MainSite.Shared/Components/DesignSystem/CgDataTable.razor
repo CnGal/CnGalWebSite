@@ -27,7 +27,16 @@
                            autocapitalize="none"
                            spellcheck="false"
                            data-cg-ime-input="true"
+                           data-cg-ime-debounce="300"
                            @oncginputcommit="OnSearchInput" />
+                    <button type="button"
+                            class="cg-datatable__search-clear"
+                            data-cg-action="clear-input"
+                            aria-label="清空搜索"
+                            title="清空"
+                            hidden="@string.IsNullOrEmpty(_search)">
+                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                    </button>
                 </search>
             }
         </div>
@@ -124,7 +133,7 @@
         {
             <div class="cg-datatable__empty">
                 <span role="alert">数据加载失败</span>
-                <CgButton Size="sm" OnClick="RefreshAsync">重试</CgButton>
+                <CgButton Size="sm" Icon="mdiRefresh" OnClick="RefreshAsync">重试</CgButton>
             </div>
         }
         else if (_displayItems.Count == 0)

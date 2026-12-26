@@ -86,10 +86,7 @@
                              DefaultSortDesc="true"
                              @ref="_rankTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OnCreateRankAsync">
-                            <CgMdiIcon Name="mdiPlus" />
-                            添加头衔
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateRankAsync">添加头衔</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                     <CgDataTableColumn TItem="RankOverviewModel" TSort="RankSortField" Title="Id" SortField="RankSortField.Id" Value="item => item.Id" Width="80px" />
@@ -126,13 +123,13 @@
                     <CgDataTableColumn TItem="RankOverviewModel" TSort="RankSortField" Title="操作" Sortable="false" Width="180px">
                         <ChildContent Context="item">
                             <div class="admin-actions">
-                                <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加优先级" OnClick="() => OnEditRankPriorityAsync(item, 1)" />
-                                <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低优先级" OnClick="() => OnEditRankPriorityAsync(item, -1)" />
+                                <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加优先级" Title="增加优先级" OnClick="() => OnEditRankPriorityAsync(item, 1)" />
+                                <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低优先级" Title="降低优先级" OnClick="() => OnEditRankPriorityAsync(item, -1)" />
                                 @if (item.IsHidden)
-                                { <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示头衔" OnClick="() => OnToggleRankHiddenAsync(item, false)" /> }
+                                { <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示头衔" Title="显示头衔" OnClick="() => OnToggleRankHiddenAsync(item, false)" /> }
                                 else
-                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏头衔" OnClick="() => OnToggleRankHiddenAsync(item, true)" /> }
-                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditRankAsync(item)" />
+                                { <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏头衔" Title="隐藏头衔" OnClick="() => OnToggleRankHiddenAsync(item, true)" /> }
+                                <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditRankAsync(item)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -263,8 +260,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showRankModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveRankAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showRankModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveRankAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>
@@ -281,8 +278,8 @@
     [
         new CgTabItem("users", "用户", "mdiAccountOutline"),
         new CgTabItem("ranks", "头衔", "mdiMedalOutline"),
-        new CgTabItem("certifications", "认证", "mdiStarOutline"),
-        new CgTabItem("operationrecords", "操作记录", "mdiTextSearchVariant"),
+        new CgTabItem("certifications", "认证", "mdiCertificateOutline"),
+        new CgTabItem("operationrecords", "操作记录", "mdiHistory"),
     ];
 
     // ─── 用户查询 ───

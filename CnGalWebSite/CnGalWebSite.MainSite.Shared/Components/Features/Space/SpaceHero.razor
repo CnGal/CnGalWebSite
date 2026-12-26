@@ -25,6 +25,12 @@
             {
                 <div class="cg-space-hero-signature">@Model.PersonalSignature</div>
             }
+            @if (Model.IsCurrentUser)
+            {
+                <div class="cg-space-hero-actions">
+                    <CgButton Variant="soft" Size="sm" Icon="mdiPencilOutline" Href="/space/edit">编辑个人空间</CgButton>
+                </div>
+            }
         </div>
     </div>
 </div>

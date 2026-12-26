@@ -53,7 +53,7 @@ else
             <HomeRandomRecommend HotRecommends="@Model.HotRecommends"/>
         </CgMiniModeContainer>
 
-        <HomeSection Title="近期新作" Icon="mdiRocketLaunch" IconColor="var(--cg-color-primary)">
+        <HomeSection Title="近期新作" Icon="mdiRocketLaunchOutline" IconColor="var(--cg-color-primary)">
             <HeaderAppendContent>
                 <a href="/times?mode=0" class="home-section-more-link">
                     查看更多
@@ -102,7 +102,7 @@ else
             </CgMiniModeContainer>
         }
 
-        <HomeSection Title="即将发布" Icon="mdiCalendarClock" IconColor="var(--cg-color-primary)">
+        <HomeSection Title="即将发布" Icon="mdiCalendarClockOutline" IconColor="var(--cg-color-primary)">
             <HeaderAppendContent>
                 <a href="/times?mode=0" class="home-section-more-link">
                     查看更多
@@ -115,7 +115,7 @@ else
                     {
                         <HomeGameCard Url="@item.Url" Image="@item.Image" Name="@item.Name" BriefIntroduction="@item.BriefIntroduction" IsAiGenerated="@item.IsAiGenerated">
                             <span class="home-upcoming-date">
-                                <CgMdiIcon Name="mdiCalendarClock" aria-hidden="true"/>
+                                <CgMdiIcon Name="mdiCalendarClockOutline" aria-hidden="true"/>
                                 @DisplayOrUnknown(item.PublishTime)
                             </span>
                         </HomeGameCard>
@@ -137,7 +137,7 @@ else
             </HomeSection>
 
             <CgMiniModeContainer>
-                <HomeSection Title="最新视频" Icon="mdiPlayCircle" IconColor="var(--cg-color-primary)">
+                <HomeSection Title="最新视频" Icon="mdiPlayCircleOutline" IconColor="var(--cg-color-primary)">
                     <ul class="home-articles-grid">
                         @foreach (var item in Model.LatestVideos.Take(6))
                         {
@@ -204,14 +204,21 @@ else
                             </div>
                         </div>
                         <span class="home-stats-card__decor">
-                            <CgMdiIcon Name="mdiAccountGroup" aria-hidden="true"/>
+                            <CgMdiIcon Name="mdiDatabaseOutline" aria-hidden="true"/>
                         </span>
                     </a>
                 </div>
             </CgMiniModeContainer>
 
 
-            <HomeSection Title="角色生日" Icon="mdiCake" IconColor="var(--cg-color-secondary)">
+            <HomeSection Title="角色生日" Icon="mdiCakeVariantOutline" IconColor="var(--cg-color-secondary)">
+                <HeaderAppendContent>
+                    <a href="/birthday" class="home-section-more-link">
+                        生日日历
+                        <CgMdiIcon Name="mdiArrowRight" aria-hidden="true"/>
+                    </a>
+                </HeaderAppendContent>
+                <ChildContent>
                 @if (Model.Birthdays.Count == 0)
                 {
                     <div class="home-empty-state-card">
@@ -240,10 +247,11 @@ else
                         }
                     </ul>
                 }
+                </ChildContent>
             </HomeSection>
 
             <CgMiniModeContainer>
-                <HomeSection Title="每周速报" Icon="mdiTextLong" IconColor="var(--cg-color-primary)">
+                <HomeSection Title="每周速报" Icon="mdiNewspaperVariantOutline" IconColor="var(--cg-color-primary)">
                     @{
                         var latestWeekly = Model.WeeklyNews.FirstOrDefault();
                     }
@@ -251,18 +259,21 @@ else
                     {
                         <a href="@($"/articles/index/{latestWeekly.Id}")" class="home-weekly-digest-card">
                             <h3>
-                                <CgMdiIcon Name="mdiNewspaper" aria-hidden="true"/>
+                                <CgMdiIcon Name="mdiNewspaperVariantOutline" aria-hidden="true"/>
                                 CnGal 周报
                             </h3>
                             <p>@TrimWeeklyNewsTitle(latestWeekly.Name)</p>
-                            <span class="home-weekly-digest-action">立即阅读</span>
+                            <span class="home-weekly-digest-action">
+                                <span>立即阅读</span>
+                                <CgMdiIcon Name="mdiArrowRight" aria-hidden="true"/>
+                            </span>
                         </a>
                     }
                     else
                     {
                         <div class="home-weekly-digest-card">
                             <h3>
-                                <CgMdiIcon Name="mdiNewspaper" aria-hidden="true"/>
+                                <CgMdiIcon Name="mdiNewspaperVariantOutline" aria-hidden="true"/>
                                 CnGal 周报
                             </h3>
                             <p>暂无最新周报内容</p>
@@ -310,7 +321,7 @@ else
             </HomeSection>
 
             <CgMiniModeContainer>
-                <HomeSection Title="近期留言" Icon="mdiChat" IconColor="var(--cg-color-primary)">
+                <HomeSection Title="近期留言" Icon="mdiCommentTextOutline" IconColor="var(--cg-color-primary)">
                     <ul class="home-list">
                         @foreach (var item in Model.LatestComments.Take(6))
                         {
@@ -343,7 +354,7 @@ else
 
     <CgMiniModeContainer>
         <div class="home-deferred-section">
-        <HomeSection Title="免费游玩" Icon="mdiGiftOutline" IconColor="var(--cg-color-emerald)">
+        <HomeSection Title="免费游玩" Icon="mdiGamepadVariantOutline" IconColor="var(--cg-color-emerald)">
             <HeaderAppendContent>
                 <a href="/free" class="home-section-more-link">
                     查看更多
@@ -364,7 +375,7 @@ else
 
     <CgMiniModeContainer>
         <div class="home-deferred-section">
-        <HomeSection Title="折扣中" Icon="mdiSale" IconColor="var(--cg-color-amber)">
+        <HomeSection Title="折扣中" Icon="mdiSaleOutline" IconColor="var(--cg-color-amber)">
             <HeaderAppendContent>
                 <a href="/discount" class="home-section-more-link">
                     查看更多
@@ -390,7 +401,7 @@ else
 
     <CgMiniModeContainer>
         <div class="home-deferred-section">
-        <HomeSection Title="友情链接" Icon="mdiLink" IconColor="var(--cg-color-text-muted)">
+        <HomeSection Title="友情链接" Icon="mdiLinkVariant" IconColor="var(--cg-color-text-muted)">
             <ul class="home-friend-link-grid">
                 @foreach (var item in Model.FriendLinks)
                 {
@@ -415,9 +426,6 @@ else
         <HomeWarning Warnings="@Model.Warnings"/>
     }
     </div>
-
-    @* 移动端底部导航栏 — 仅 < 768px 显示 *@
-    <CgBottomNav ActiveTab="home" />
 }
 
 @code {
@@ -514,7 +522,7 @@ else
             2 => "mdiHub",
             3 => "mdiTelevisionClassic",
             4 => "mdiSinaWeibo",
-            5 => "mdiCube",
+            5 => "mdiCubeOutline",
             _ => "mdiQqchat"
         };
     }

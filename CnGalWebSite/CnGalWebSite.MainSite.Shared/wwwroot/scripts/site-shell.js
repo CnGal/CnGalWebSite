@@ -34,12 +34,58 @@ export function updatePageMeta(title, description, image, structuredData) {
 }
 
 const setCookie = (name, value) => { document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; };
+const clearCookie = name => { document.cookie = `${name}=; path=/; max-age=0; samesite=lax`; };
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
 function applyTheme() {
-    const theme = cookie('cg-theme');
-    document.documentElement.dataset.theme = ['dark', 'light'].includes(theme) ? theme : systemTheme.matches ? 'dark' : 'light';
+    const raw = cookie('cg-theme');
+    const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
+    const resolved = pref === 'system' ? (systemTheme.matches ? 'dark' : 'light') : pref;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themePref = pref;
+    const nextLabel = pref === 'light'
+        ? '主题：浅色（点击切换暗黑）'
+        : pref === 'dark'
+            ? '主题：暗黑（点击跟随系统）'
+            : `主题：跟随系统（当前${resolved === 'dark' ? '暗黑' : '浅色'}，点击切换浅色）`;
+    document.querySelectorAll('[data-cg-action="theme-toggle"]').forEach(btn => {
+        btn.setAttribute('title', nextLabel);
+        btn.setAttribute('aria-label', nextLabel);
+    });
     document.dispatchEvent(new Event('cg-theme-change'));
+}
+
+function cycleTheme() {
+    const raw = cookie('cg-theme');
+    const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
+    if (pref === 'system') {
+        setCookie('cg-theme', systemTheme.matches ? 'light' : 'dark');
+    } else if (pref === 'light') {
+        setCookie('cg-theme', 'dark');
+    } else {
+        clearCookie('cg-theme');
+    }
+    applyTheme();
+}
+
+export async function copyText(text) {
+    if (!text) return false;
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch { }
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0;pointer-events:none';
+    document.body.append(field);
+    field.select();
+    try {
+        return document.execCommand('copy');
+    } finally {
+        field.remove();
+    }
 }
 
 export function getMiniMode() { return cookie('cg-mini-mode') === 'true'; }
@@ -408,7 +454,20 @@ export function install(blazor) {
             case 'drawer-close': drawer(false, undefined, { instant: target.tagName === 'A' }); break;
             case 'admin-drawer-open': adminDrawer(true, target); break;
             case 'admin-drawer-close': adminDrawer(false, undefined, { instant: target.tagName === 'A' }); break;
-            case 'theme-toggle': setCookie('cg-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); break;
+            case 'theme-toggle': cycleTheme(); break;
+            case 'clear-input': {
+                const container = target.closest('search, .cg-datatable__search, .cg-topbar__search');
+                const input = container?.querySelector('input');
+                if (!input) break;
+                input.value = '';
+                input.dispatchEvent(new CustomEvent('cg-input-commit', {
+                    bubbles: true,
+                    composed: true,
+                    detail: { value: '' }
+                }));
+                input.focus({ preventScroll: true });
+                break;
+            }
             case 'scroll-top': scrollToTop(); break;
             case 'ai-guide-dismiss': dismissAiGuideBubble(); break;
             case 'ai-menu-toggle': {
@@ -486,8 +545,25 @@ export function install(blazor) {
                 (event.repeat && event.key === 'Enter')) {
                 event.preventDefault();
             }
+        } else if (event.target.matches?.('.cg-autocomplete__input:not(:disabled)') && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
         } else if (navigationKeys.has(event.key) && event.target.closest?.('.cg-popup-menu')?.hasAttribute('data-cg-menu-navigation')) {
             event.preventDefault();
+        } else if (navigationKeys.has(event.key)) {
+            const panel = event.target.closest?.('.cg-popup-menu-panel');
+            if (panel) {
+                const items = Array.from(panel.querySelectorAll('[role="menuitem"], .cg-menu-item')).filter(el => !el.matches(':disabled') && el.getClientRects().length > 0);
+                if (items.length > 0) {
+                    event.preventDefault();
+                    const idx = items.indexOf(event.target.closest('[role="menuitem"], .cg-menu-item'));
+                    let next = 0;
+                    if (event.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;
+                    else if (event.key === 'ArrowUp') next = idx <= 0 ? items.length - 1 : idx - 1;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = items.length - 1;
+                    items[next]?.focus({ preventScroll: true });
+                }
+            }
         } else if (['Enter', ' '].includes(event.key) && event.target.matches?.('[data-cg-action="audio-select"]')) {
             event.preventDefault(); event.target.click();
         }
@@ -531,16 +607,22 @@ export function install(blazor) {
         closeFabPanels();
         setAiMenuState('closed');
     });
+    const syncScrollTopVisibility = () => {
+        document.documentElement.dataset.scrollTopVisible = window.scrollY >= 240 ? 'true' : 'false';
+    };
+    window.addEventListener('scroll', syncScrollTopVisibility, { passive: true });
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();
         ensureAdminDrawerController();
         ensureAiPreference();
+        syncScrollTopVisibility();
     });
     applyTheme();
     ensureDrawerController();
     ensureAdminDrawerController();
     ensureAiPreference();
+    syncScrollTopVisibility();
     const clarity = document.createElement('script');
     window.clarity ??= function () { (window.clarity.q ??= []).push(arguments); };
     clarity.async = true;

@@ -129,6 +129,22 @@
     padding-block: 0;
 }
 
+.cg-tree__empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cg-spacing-2);
+    padding: var(--cg-spacing-5) var(--cg-spacing-3);
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+}
+
+.cg-tree__empty ::deep .cg-mdi-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    opacity: 0.7;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cg-tree__toggle {
         transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);

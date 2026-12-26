@@ -1,7 +1,17 @@
 @using CnGalWebSite.DataModel.Model
+@using CnGalWebSite.MainSite.Shared.Components.DesignSystem
 
 <EntryCard Title="@(Type == EntryType.Role ? "立绘" : "主图")" Icon="mdiImageOutline" Show="(Type == EntryType.Role || Type == EntryType.Staff) && !string.IsNullOrWhiteSpace(Image)">
-    <img src="@Image" alt="@Name" class="entry-drawing-img" />
+    @if (!string.IsNullOrWhiteSpace(Image))
+    {
+        <CgImageGallery Items="@(new[] { new CgImageGallery.CgImageGalleryItem(Image, Name) })"
+                        GalleryAspectRatio="auto"
+                        ShowFilmstrip="false">
+            <PreviewTemplate Context="item">
+                <img src="@item.Url" alt="@item.Alt" class="entry-drawing-img" loading="lazy" decoding="async" />
+            </PreviewTemplate>
+        </CgImageGallery>
+    }
 </EntryCard>
 
 @code {

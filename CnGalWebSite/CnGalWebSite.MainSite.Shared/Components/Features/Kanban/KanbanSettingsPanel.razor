@@ -25,7 +25,9 @@
 
                         <CgButton Variant="@(isSelected ? "primary" : "outline")"
                                   Size="sm"
+                                  Icon="@(isDisabled ? "mdiLockOutline" : null)"
                                   Disabled="isDisabled"
+                                  Title="@(isDisabled ? "前往小卖铺解锁" : null)"
                                   OnClick="() => SwitchClothesAsync(item.Name)">
                             @item.DisplayName
                         </CgButton>
@@ -48,7 +50,9 @@
 
                         <CgButton Variant="@(isSelected ? "primary" : "outline")"
                                   Size="sm"
+                                  Icon="@(isDisabled ? "mdiLockOutline" : null)"
                                   Disabled="isDisabled"
+                                  Title="@(isDisabled ? "前往小卖铺解锁" : null)"
                                   OnClick="() => SwitchStockingsAsync(item.Name)">
                             @item.DisplayName
                         </CgButton>
@@ -71,7 +75,9 @@
 
                         <CgButton Variant="@(isSelected ? "primary" : "outline")"
                                   Size="sm"
+                                  Icon="@(isDisabled ? "mdiLockOutline" : null)"
                                   Disabled="isDisabled"
+                                  Title="@(isDisabled ? "前往小卖铺解锁" : null)"
                                   OnClick="() => SwitchShoesAsync(item.Name)">
                             @item.DisplayName
                         </CgButton>
@@ -106,22 +112,24 @@
         }
 
         @* 前往小卖铺 *@
-        <div class="cg-kanban-settings-shop-link">
-            <AuthorizeView>
-                <Authorized>
-                    <CgButton Variant="outline" Size="sm" Href="/commodities" class="cg-kanban-settings-shop-link__btn">
-                        <CgMdiIcon Name="mdiStorefrontOutline" aria-hidden="true" />
-                        <span>前往小卖铺解锁更多服装</span>
-                    </CgButton>
-                </Authorized>
-                <NotAuthorized>
-                    <a class="cg-kanban-settings-shop-link__login" href="@AuthRequestService.BuildLoginUrl(CurrentReturnUrl)">
-                        <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
-                        <span>登录后解锁更多服装</span>
-                    </a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </div>
+        @if (ShowClothesSection || ShowStockingsSection || ShowShoesSection)
+        {
+            <div class="cg-kanban-settings-shop-link">
+                <AuthorizeView>
+                    <Authorized>
+                        <CgButton Variant="outline" Size="sm" Icon="mdiStoreOutline" Href="/commodities" class="cg-kanban-settings-shop-link__btn">
+                            前往小卖铺解锁更多装扮
+                        </CgButton>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="cg-kanban-settings-shop-link__login" href="@AuthRequestService.BuildLoginUrl(CurrentReturnUrl)">
+                            <CgMdiIcon Name="mdiLogin" aria-hidden="true" />
+                            <span>登录后解锁更多装扮</span>
+                        </a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        }
 
     </div>
 </div>

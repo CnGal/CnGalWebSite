@@ -59,8 +59,8 @@
         <CgDataTableColumn TItem="FavoriteFolderOverviewModel" TSort="FavoriteFolderSortField" Title="操作" Sortable="false" Width="100px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="查看" OnClick="@(() => NavigationManager.NavigateTo($"/favoritefolders/index/{item.Id}"))" />
-                    <CgIconButton Icon="mdiPencilOutline" Variant="success" AriaLabel="编辑" OnClick="@(() => NavigationManager.NavigateTo($"/space/EditSpaceFavoriteObjects?UserId={item.UserId}&amp;FolderId={item.Id}"))" />
+                    <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/favoritefolders/index/{item.Id}")" AriaLabel="查看收藏夹" Title="查看收藏夹" />
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" Href="@($"/favoritefolders/edit/{item.Id}")" AriaLabel="编辑收藏夹" Title="编辑收藏夹" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>

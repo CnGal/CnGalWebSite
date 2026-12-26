@@ -73,15 +73,15 @@
         <CgDataTableColumn TItem="CommentOverviewModel" TSort="CommentSortField" Title="操作" Sortable="false" Width="140px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => EditPriority(item, true)" />
-                    <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => EditPriority(item, false)" />
+                    <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => EditPriority(item, true)" />
+                    <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => EditPriority(item, false)" />
                     @if (item.IsHidden)
                     {
-                        <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示评论" OnClick="() => ToggleHidden(item, false)" />
+                        <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示评论" Title="显示评论" OnClick="() => ToggleHidden(item, false)" />
                     }
                     else
                     {
-                        <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏评论" OnClick="() => ToggleHidden(item, true)" />
+                        <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏评论" Title="隐藏评论" OnClick="() => ToggleHidden(item, true)" />
                     }
                 </div>
             </ChildContent>

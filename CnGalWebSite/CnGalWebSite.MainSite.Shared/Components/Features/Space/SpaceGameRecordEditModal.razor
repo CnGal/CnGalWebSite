@@ -23,18 +23,28 @@
             <p class="space-game-record-edit__hint">你可以在这里记录游玩状态和评分，还可以在个人空间中绑定 Steam 库存</p>
 
             @* 游玩状态选择 *@
-            <div class="space-game-record-edit__type">
+            <div class="space-game-record-edit__type" role="group" aria-label="游玩状态">
                 @foreach (var type in _gameTypes)
                 {
+                    var isActive = _model.Type == type.Value;
                     <button type="button"
-                            class="space-game-record-edit__type-btn @(_model.Type == type.Value ? "space-game-record-edit__type-btn--active" : "")"
+                            class="space-game-record-edit__type-btn @(isActive ? "space-game-record-edit__type-btn--active" : "")"
+                            aria-pressed="@isActive.ToString().ToLowerInvariant()"
                             @onclick="() => _model.Type = type.Value">
-                        @type.Label
+                        <CgMdiIcon Name="@type.Icon" aria-hidden="true" />
+                        <span>@type.Label</span>
                     </button>
                 }
             </div>
 
             @* 评分区域 *@
+            <div class="space-game-record-edit__scores-header">
+                <span class="space-game-record-edit__scores-status">@GetScoreStatusHint()</span>
+                @if (GetFilledScoreCount() > 0)
+                {
+                    <CgButton Variant="ghost" Size="sm" Icon="mdiEraser" OnClick="ClearScores">清空评分</CgButton>
+                }
+            </div>
             <div class="space-game-record-edit__scores">
                 <CgRating Label="音乐" Value="_model.MusicSocre" ValueChanged="v => _model.MusicSocre = v" />
                 <CgRating Label="美术" Value="_model.PaintSocre" ValueChanged="v => _model.PaintSocre = v" />
@@ -64,18 +74,18 @@
                 <CgCheckbox Label="公开（参与评选）"
                             Value="_model.ShowPublicly"
                             ValueChanged="v => _model.ShowPublicly = v" />
-                <CgCheckbox Label="不展示在个人主页中"
-                            Value="_model.IsHidden"
-                            ValueChanged="v => _model.IsHidden = v" />
+                <CgCheckbox Label="展示在个人主页中"
+                            Value="@(!_model.IsHidden)"
+                            ValueChanged="v => _model.IsHidden = !v" />
             </div>
         }
     </ChildContent>
 
     <Footer>
         <div class="space-game-record-edit__footer">
-            <CgButton Variant="secondary" OnClick="CloseAsync">取消</CgButton>
-            <CgButton Variant="primary" OnClick="SaveAsync" Disabled="_isSaving">
-                @(_isSaving ? "保存中..." : "保存")
+            <CgButton Variant="ghost" OnClick="CloseAsync">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Loading="_isSaving" OnClick="SaveAsync">
+                保存
             </CgButton>
         </div>
     </Footer>
@@ -122,14 +132,45 @@
     [Parameter]
     public string UserId { get; set; } = string.Empty;
 
-    private static readonly (PlayedGameType Value, string Label)[] _gameTypes =
+    private static readonly (PlayedGameType Value, string Label, string Icon)[] _gameTypes =
     [
-        (PlayedGameType.WantToPlay, "想玩"),
-        (PlayedGameType.Playing, "正在玩"),
-        (PlayedGameType.Played, "已玩"),
-        (PlayedGameType.Uninterested, "不感兴趣"),
-        (PlayedGameType.UnPlayed, "未玩"),
+        (PlayedGameType.WantToPlay, "想玩", "mdiBookmarkPlusOutline"),
+        (PlayedGameType.Playing, "正在玩", "mdiPlayCircleOutline"),
+        (PlayedGameType.Played, "已玩", "mdiCheckCircleOutline"),
+        (PlayedGameType.Uninterested, "不感兴趣", "mdiCloseCircleOutline"),
+        (PlayedGameType.UnPlayed, "未玩", "mdiHelpCircleOutline"),
     ];
+
+    private int[] GetActiveScores()
+    {
+        if (_model is null) return [];
+        return _isDubbing
+            ? [_model.MusicSocre, _model.PaintSocre, _model.ScriptSocre, _model.ShowSocre, _model.SystemSocre, _model.CVSocre, _model.TotalSocre]
+            : [_model.MusicSocre, _model.PaintSocre, _model.ScriptSocre, _model.ShowSocre, _model.SystemSocre, _model.TotalSocre];
+    }
+
+    private int GetFilledScoreCount() => GetActiveScores().Count(s => s > 0);
+
+    private string GetScoreStatusHint()
+    {
+        var scores = GetActiveScores();
+        var filled = scores.Count(s => s > 0);
+        if (filled == 0) return "可选评分（全部留空或全部填写）";
+        if (filled == scores.Length) return $"已完成全部 {scores.Length} 项评分";
+        return $"已评 {filled} / {scores.Length} 项（保存前需评完全部或清空）";
+    }
+
+    private void ClearScores()
+    {
+        if (_model is null) return;
+        _model.MusicSocre = 0;
+        _model.PaintSocre = 0;
+        _model.ScriptSocre = 0;
+        _model.ShowSocre = 0;
+        _model.SystemSocre = 0;
+        _model.CVSocre = _isDubbing ? 0 : -1;
+        _model.TotalSocre = 0;
+    }
 
     /// <summary>
     /// 打开编辑弹窗

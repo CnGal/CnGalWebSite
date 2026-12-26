@@ -15,9 +15,22 @@
 .comment-reply-form__actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     gap: var(--cg-spacing-2);
     margin-top: var(--cg-spacing-3);
     align-items: center;
+}
+
+.comment-reply-form__tools,
+.comment-reply-form__submit {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+}
+
+.comment-reply-form__submit {
+    margin-left: auto;
 }
 
 @media (min-width: 640px) {

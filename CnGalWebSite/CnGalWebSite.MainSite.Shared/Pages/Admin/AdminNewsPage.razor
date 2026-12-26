@@ -24,16 +24,6 @@
         动态管理
     </h1>
 
-    @* ── 顶部操作按钮 ── *@
-    <div class="admin-news-toolbar">
-        <CgButton Variant="primary" Size="sm" OnClick="OpenAddNewsModal">
-            <CgMdiIcon Name="mdiPlus" aria-hidden="true" /> 添加动态
-        </CgButton>
-        <CgButton Variant="secondary" Size="sm" OnClick="() => _showWeiboModal = true">
-            <CgMdiIcon Name="mdiSinaWeibo" aria-hidden="true" /> 导入微博
-        </CgButton>
-    </div>
-
     <CgTabs Items="@_tabs"
             DefaultActiveKey="gamenews"
             Variant="underline"
@@ -48,6 +38,11 @@
                              DefaultSortField="GameNewsSortField.Id"
                              DefaultSortDesc="true"
                              @ref="_gameNewsTable">
+                    <ToolbarContent>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OpenAddNewsModal">添加动态</CgButton>
+                        <CgButton Variant="outline" Size="sm" Icon="mdiSinaWeibo" OnClick="() => _showWeiboModal = true">导入微博</CgButton>
+                    </ToolbarContent>
+                    <ChildContent>
                     <CgDataTableColumn TItem="GameNewsOverviewModel" TSort="GameNewsSortField" Title="Id" SortField="GameNewsSortField.Id" Value="item => item.Id" Width="80px" />
                     <CgDataTableColumn TItem="GameNewsOverviewModel" TSort="GameNewsSortField" Title="标题" SortField="GameNewsSortField.Title" Value="item => item.Title">
                         <ChildContent Context="item">
@@ -95,12 +90,13 @@
                                 }
                                 else if (item.State == GameNewsState.Ignore)
                                 {
-                                    <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="恢复" OnClick="() => IgnoreGameNews(item.Id, false)" />
+                                    <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="恢复" Title="恢复" OnClick="() => IgnoreGameNews(item.Id, false)" />
                                 }
-                                <CgIconButton Icon="mdiEye" Variant="ghost" AriaLabel="预览" OnClick="() => PreviewGameNews(item.Id)" />
+                                <CgIconButton Icon="mdiEyeOutline" Variant="ghost" AriaLabel="预览" Title="预览" OnClick="() => PreviewGameNews(item.Id)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
+                    </ChildContent>
                 </CgDataTable>
             }
             else if (context == "weeklynews")
@@ -147,8 +143,8 @@
                                 {
                                     <CgIconButton Icon="mdiPublish" Variant="success" AriaLabel="发布" OnClick="() => PublishWeeklyNews(item.Id)" />
                                 }
-                                <CgIconButton Icon="mdiRefresh" Variant="warning" AriaLabel="重置" OnClick="() => ResetWeeklyNews(item.Id)" />
-                                <CgIconButton Icon="mdiEye" Variant="ghost" AriaLabel="预览" OnClick="() => PreviewWeeklyNews(item.Id)" />
+                                <CgIconButton Icon="mdiRestart" Variant="warning" AriaLabel="重置" Title="重置周报" OnClick="() => RequestResetWeeklyNews(item.Id, false)" />
+                                <CgIconButton Icon="mdiEyeOutline" Variant="ghost" AriaLabel="预览" Title="预览" OnClick="() => PreviewWeeklyNews(item.Id)" />
                             </div>
                         </ChildContent>
                     </CgDataTableColumn>
@@ -207,7 +203,7 @@
             {
                 <CgAlert Variant="warning">
                     关联词条列表加载失败，作者关联和关联词条输入将无法选择。
-                    <CgButton Variant="secondary" Size="sm" Async OnClick="LoadEntryOptionsAsync" Disabled="_isLoadingEntryOptions">重新加载</CgButton>
+                    <CgButton Variant="outline" Size="sm" Icon="mdiRefresh" Async OnClick="LoadEntryOptionsAsync" Disabled="_isLoadingEntryOptions">重新加载</CgButton>
                 </CgAlert>
             }
             <CgGrid>
@@ -235,8 +231,8 @@
     }
     </ChildContent>
     <Footer>
-        <CgButton Variant="secondary" OnClick="CloseEditGameNewsModal">取消</CgButton>
-        <CgButton Variant="primary" Async OnClick="SaveGameNews">保存</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseEditGameNewsModal">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveGameNews">保存</CgButton>
     </Footer>
 </CgModal>
 
@@ -300,11 +296,19 @@
     }
     </ChildContent>
     <Footer>
-        <CgButton Variant="secondary" OnClick="CloseEditWeeklyNewsModal">取消</CgButton>
-        <CgButton Variant="danger" Async OnClick="ResetWeeklyNewsInModal">重置</CgButton>
-        <CgButton Variant="primary" Async OnClick="SaveWeeklyNews">保存</CgButton>
+        <CgButton Variant="ghost-danger" Icon="mdiRestart" OnClick="() => RequestResetWeeklyNews(_editingWeeklyNews?.Id ?? 0, true)" style="margin-right:auto;">重置</CgButton>
+        <CgButton Variant="ghost" OnClick="CloseEditWeeklyNewsModal">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveWeeklyNews">保存</CgButton>
     </Footer>
 </CgModal>
+
+<CgConfirmDialog IsOpen="_resetWeeklyNewsId.HasValue"
+                 Title="确认重置周报"
+                 Message="重置周报将丢弃当前已编辑的正文并按最新动态重新生成内容。确定要重置吗？"
+                 ConfirmText="确认重置"
+                 Variant="danger"
+                 OnConfirm="ConfirmResetWeeklyNewsAsync"
+                 OnCancel="() => _resetWeeklyNewsId = null" />
 
 @* ═══════════════════  微博导入弹窗  ═══════════════════ *@
 <CgModal IsOpen="_showWeiboModal" Title="导入微博动态" OnClose="() => _showWeiboModal = false">
@@ -315,8 +319,8 @@
     </ChildContent>
 
     <Footer>
-        <CgButton Variant="secondary" OnClick="() => _showWeiboModal = false">取消</CgButton>
-        <CgButton Variant="primary" Async OnClick="ImportWeiboNews">导入</CgButton>
+        <CgButton Variant="ghost" OnClick="() => _showWeiboModal = false">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiImport" Async OnClick="ImportWeiboNews">导入</CgButton>
     </Footer>
 </CgModal>
 
@@ -353,7 +357,7 @@
     }
     </ChildContent>
     <Footer>
-        <CgButton Variant="secondary" OnClick="() => _showPreviewModal = false">关闭</CgButton>
+        <CgButton Variant="ghost" OnClick="() => _showPreviewModal = false">关闭</CgButton>
     </Footer>
 </CgModal>
 
@@ -380,6 +384,8 @@
     private EditWeeklyNewsModel? _editingWeeklyNews;
     private DateTime? _weeklyNewsPublishTime;
     private DateTime? _weeklyNewsCreateTime;
+    private long? _resetWeeklyNewsId;
+    private bool _resetWeeklyNewsFromModal;
 
     // ─── 微博导入 ───
     private bool _showWeiboModal;
@@ -630,6 +636,30 @@
         else
         {
             ToastService.Show(result.Error?.Message ?? "发布失败", variant: "error");
+        }
+    }
+
+    private void RequestResetWeeklyNews(long id, bool fromModal)
+    {
+        if (id <= 0) return;
+        _resetWeeklyNewsId = id;
+        _resetWeeklyNewsFromModal = fromModal;
+    }
+
+    private async Task ConfirmResetWeeklyNewsAsync()
+    {
+        if (!_resetWeeklyNewsId.HasValue) return;
+        var id = _resetWeeklyNewsId.Value;
+        var fromModal = _resetWeeklyNewsFromModal;
+        _resetWeeklyNewsId = null;
+
+        if (fromModal)
+        {
+            await ResetWeeklyNewsInModal();
+        }
+        else
+        {
+            await ResetWeeklyNews(id);
         }
     }
 

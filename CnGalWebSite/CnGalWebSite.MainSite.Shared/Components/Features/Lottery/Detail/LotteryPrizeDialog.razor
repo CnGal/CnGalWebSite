@@ -1,5 +1,8 @@
 ﻿@using CnGalWebSite.DataModel.ViewModel.Lotteries
+@using Microsoft.JSInterop
 @inject ILotteryCommandService LotteryCommandService
+@inject ICgToastService ToastService
+@inject IJSRuntime JS
 
 <CgModal IsOpen="_isOpen" OnClose="Close" Title="@(_prize?.Type == LotteryAwardType.ActivationCode ? "查看激活码" : "查看快递单号")">
     <ChildContent>
@@ -32,6 +35,15 @@
             }
         }
     </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" OnClick="Close">关闭</CgButton>
+        @if (_prize is not null && !string.IsNullOrWhiteSpace(_prize.Context))
+        {
+            <CgButton Variant="primary" Icon="mdiContentCopy" OnClick="CopyPrizeContextAsync">
+                @(_prize.Type == LotteryAwardType.ActivationCode ? "复制激活码" : "复制单号")
+            </CgButton>
+        }
+    </Footer>
 </CgModal>
 
 @code {
@@ -63,6 +75,24 @@
 
         _isLoading = false;
         StateHasChanged();
+    }
+
+    private async Task CopyPrizeContextAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_prize?.Context))
+        {
+            return;
+        }
+
+        try
+        {
+            var copied = await JS.InvokeAsync<bool>("cgShell.copyText", _prize.Context);
+            ToastService.Show(copied ? "已复制到剪贴板" : "复制失败，请手动选中复制", null, copied ? "success" : "warning");
+        }
+        catch (JSException)
+        {
+            ToastService.Show("复制失败，请手动选中复制", null, "warning");
+        }
     }
 
     private void Close()

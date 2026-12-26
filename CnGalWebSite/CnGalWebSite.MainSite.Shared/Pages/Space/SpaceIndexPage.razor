@@ -26,7 +26,7 @@
     <div class="cg-space-not-found">
         <h1 class="cg-space-not-found-title">还没有登录哦</h1>
         <div class="cg-space-not-found-text">登录后就可以查看和管理自己的个人空间啦</div>
-        <CgButton Variant="primary" Href="@AuthRequestService.BuildLoginUrl(LoginReturnUrl)">去登录</CgButton>
+        <CgButton Variant="primary" Icon="mdiLogin" Href="@AuthRequestService.BuildLoginUrl(LoginReturnUrl)">去登录</CgButton>
     </div>
 }
 else if (_isNotFound)
@@ -34,7 +34,7 @@ else if (_isNotFound)
     <div class="cg-space-not-found">
         <h1 class="cg-space-not-found-title">找不到这个用户哦......</h1>
         <div class="cg-space-not-found-text">有点可怕呢，可以试试联系管理员</div>
-        <CgButton Variant="primary" OnClick="@(() => NavigationManager.NavigateTo("/"))">返回首页</CgButton>
+        <CgButton Variant="primary" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
     </div>
 }
 else if (_model != null)
@@ -48,13 +48,6 @@ else if (_model != null)
                 <SpaceHero Model="_model" />
                 <SpaceBasicInfoCard Model="_model" />
                 <SpaceDataOverviewCard Model="_model" />
-                @if (_model.IsCurrentUser)
-                {
-                    <a class="cg-space-edit-btn" href="/space/edit">
-                        <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
-                        <span>编辑个人空间</span>
-                    </a>
-                }
                 @if (_model.UserCertification != null)
                 {
                     <div class="cg-space-cert-section">
@@ -152,20 +145,15 @@ else if (_model != null)
 }
 else if (_isError)
 {
-    <div class="cg-space-error">
-        <h1 class="cg-space-error-title">加载失败</h1>
-        <div class="cg-space-error-text">@_errorMessage</div>
-    </div>
+    <CgErrorState Title="个人空间加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else
 {
-    <div class="cg-space-loading">
+    <div class="cg-space-loading" aria-label="加载中">
+        <CgProgressRing Size="lg" Color="var(--cg-color-primary)" />
         <span>加载中...</span>
     </div>
 }
-
-@* 移动端底部导航栏 — 仅 < 768px 显示 *@
-<CgBottomNav ActiveTab="space" />
 
 @code {
     [CascadingParameter]
@@ -216,20 +204,20 @@ else
 
         if (_model is not null && _model.VideoCount > 0)
         {
-            tabs.Add(new CgTabItem("videos", "视频", "mdiAnimationPlay", _model.VideoCount.ToString()));
+            tabs.Add(new CgTabItem("videos", "视频", "mdiAnimationPlayOutline", _model.VideoCount.ToString()));
         }
 
         if (_showGameRecordTab)
         {
-            tabs.Add(new CgTabItem("records", "游玩记录", "mdiControllerClassicOutline"));
+            tabs.Add(new CgTabItem("records", "游玩记录", "mdiGamepadVariantOutline"));
         }
 
         if (_showFavoritesTab)
         {
-            tabs.Add(new CgTabItem("favorites", "收藏夹", "mdiHeartMultiple"));
+            tabs.Add(new CgTabItem("favorites", "收藏夹", "mdiHeartMultipleOutline"));
         }
 
-        tabs.Add(new CgTabItem("peripheries", "周边", "mdiBasketOutline"));
+        tabs.Add(new CgTabItem("peripheries", "周边", "mdiGiftOutline"));
 
         return tabs;
     }
@@ -242,8 +230,9 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        var reload = _cts is null || _previousId != Id || _previousTab != _activeTab || _previousAuth != AuthenticationStateTask;
-        if (!reload && _prevArticlesPage == ArticlesPage) return;
+        var userChanged = _cts is null || _previousId != Id || _previousAuth != AuthenticationStateTask;
+        var tabChanged = _previousTab != _activeTab;
+        if (!userChanged && !tabChanged && _prevArticlesPage == ArticlesPage) return;
 
         _cts?.Cancel();
         _cts?.Dispose();
@@ -255,8 +244,18 @@ else
         _prevArticlesPage = ArticlesPage;
         try
         {
-            if (reload || _model is null) await LoadDataAsync(token);
-            else await LoadArticlesAsync(token);
+            if (userChanged || _model is null)
+            {
+                await LoadDataAsync(token);
+            }
+            else if (tabChanged)
+            {
+                await LoadActiveTabDataAsync(token);
+            }
+            else
+            {
+                await LoadArticlesAsync(token);
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
@@ -305,38 +304,7 @@ else
         if (result.Success && result.Data != null)
         {
             _model = result.Data;
-
-            var tasks = new List<Task>();
-
-            // 按当前 Tab 加载对应数据
-            switch (_activeTab)
-            {
-                case "home":
-                    tasks.Add(LoadHeatMapsAsync(token));
-                    break;
-                case "articles":
-                    if (_model.ArticleCount > 0)
-                        tasks.Add(LoadArticlesAsync(token));
-                    break;
-                case "videos":
-                    if (_model.VideoCount > 0)
-                        tasks.Add(LoadVideosAsync(token));
-                    break;
-                case "records":
-                    if (!_model.IsCurrentUser && _model.IsShowGameRecord)
-                        tasks.Add(LoadGameRecordsAsync(token));
-                    break;
-                case "favorites":
-                    if (_model.IsCurrentUser || _model.IsShowFavorites)
-                        tasks.Add(LoadFavoriteFoldersAsync(token));
-                    break;
-                case "peripheries":
-                    tasks.Add(LoadPeripheriesAsync(token));
-                    break;
-            }
-
-            await Task.WhenAll(tasks);
-            token.ThrowIfCancellationRequested();
+            await LoadActiveTabDataAsync(token);
             PageResponse.Succeeded();
         }
         else if (result.Error?.StatusCode == 404)
@@ -349,6 +317,47 @@ else
             _isError = true;
             _errorMessage = result.Error?.Message ?? "未知错误";
             PageResponse.Failed(result.Error);
+        }
+    }
+
+    private async Task LoadActiveTabDataAsync(CancellationToken token)
+    {
+        if (_model is null) return;
+
+        var tasks = new List<Task>();
+
+        switch (_activeTab)
+        {
+            case "home":
+                if (_signInHeatMap is null && _editHeatMap is null)
+                    tasks.Add(LoadHeatMapsAsync(token));
+                break;
+            case "articles":
+                if (_model.ArticleCount > 0)
+                    tasks.Add(LoadArticlesAsync(token));
+                break;
+            case "videos":
+                if (_model.VideoCount > 0 && _videos is null)
+                    tasks.Add(LoadVideosAsync(token));
+                break;
+            case "records":
+                if (!_model.IsCurrentUser && _model.IsShowGameRecord && _gameRecords is null)
+                    tasks.Add(LoadGameRecordsAsync(token));
+                break;
+            case "favorites":
+                if ((_model.IsCurrentUser || _model.IsShowFavorites) && _favoriteFolders is null)
+                    tasks.Add(LoadFavoriteFoldersAsync(token));
+                break;
+            case "peripheries":
+                if (_peripheries is null)
+                    tasks.Add(LoadPeripheriesAsync(token));
+                break;
+        }
+
+        if (tasks.Count > 0)
+        {
+            await Task.WhenAll(tasks);
+            token.ThrowIfCancellationRequested();
         }
     }
 

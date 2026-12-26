@@ -34,6 +34,15 @@ export function mount(root, { signal }) {
         const image = items[selected].querySelector('img');
         const fullImage = root.querySelector('[data-cg-image-gallery-fs-image]');
         if (fullImage && image) { fullImage.src = image.src; fullImage.alt = image.alt; }
+        const caption = root.querySelector('[data-cg-image-gallery-caption]');
+        if (caption) {
+            const alt = image?.getAttribute('alt') ?? '';
+            const isDefaultAlt = /^图片\s*\d+$/.test(alt.trim());
+            caption.textContent = isDefaultAlt ? '' : alt;
+        }
+        const original = root.querySelector('[data-cg-image-gallery-original]');
+        const href = items[selected].getAttribute('href');
+        if (original && href) original.setAttribute('href', href);
         const counter = root.querySelector('[data-cg-image-gallery-counter]');
         const count = `${selected + 1} / ${items.length}`;
         if (counter && counter.textContent !== count) counter.textContent = count;

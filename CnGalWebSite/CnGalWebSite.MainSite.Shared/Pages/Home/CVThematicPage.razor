@@ -27,11 +27,7 @@
     }
     else if (ErrorMessage is not null)
     {
-        <div class="cv-page__error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@ErrorMessage</p>
-            <a href="/" class="cv-page__error-link">返回首页</a>
-        </div>
+        <CgErrorState Title="CV 专题页加载失败" Message="@ErrorMessage" HeadingLevel="2" Compact="true" OnRetry="ReloadAsync" />
     }
     else
     {
@@ -78,6 +74,7 @@
             <div class="cv-page__empty">
                 <CgMdiIcon Name="mdiAccountOffOutline" aria-hidden="true" />
                 <p>没有符合条件的配音演员</p>
+                <CgButton Variant="soft" Size="sm" Icon="mdiRestart" OnClick="ResetFilters">重置筛选</CgButton>
             </div>
         }
         else
@@ -153,6 +150,7 @@
         {
             return;
         }
+        var wasSelfNavigating = _selfNavigating;
         _selfNavigating = false;
         _initialized = true;
 
@@ -167,6 +165,20 @@
         SelectedTags = ParseTagQuery(QueryTags);
         UnlabeledTags = ParseTagQuery(QueryUnlabeled);
 
+        if (AllCVInfors.Count > 0 && wasSelfNavigating)
+        {
+            ApplyFilterAndSort();
+            IsLoading = false;
+            return;
+        }
+
+        await LoadDataAsync();
+    }
+
+    private Task ReloadAsync() => LoadDataAsync();
+
+    private async Task LoadDataAsync()
+    {
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
         PageResponse.Begin();
@@ -337,8 +349,19 @@
         return query.Split(TagQuerySeparator, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
     }
 
+    private void ResetFilters()
+    {
+        SortType = CVThematicPageSortType.None;
+        SearchString = null;
+        SelectedTags.Clear();
+        UnlabeledTags.Clear();
+        CurrentPage = 1;
+        Refresh();
+    }
+
     private void Refresh()
     {
+        ApplyFilterAndSort();
         _selfNavigating = true;
         NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
@@ -348,7 +371,7 @@
             ["page"] = CurrentPage,
             ["tags"] = SelectedTags.Count > 0 ? string.Join(TagQuerySeparator, SelectedTags.OrderBy(t => t, StringComparer.Ordinal)) : null,
             ["unlabeled"] = UnlabeledTags.Count > 0 ? string.Join(TagQuerySeparator, UnlabeledTags.OrderBy(t => t, StringComparer.Ordinal)) : null,
-        }));
+        }), replace: true);
     }
 
     public void Dispose()

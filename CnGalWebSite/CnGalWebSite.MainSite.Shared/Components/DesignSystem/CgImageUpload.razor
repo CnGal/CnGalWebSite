@@ -63,7 +63,8 @@
                 }
                 else
                 {
-                    @Text
+                    <CgMdiIcon Name="mdiUploadOutline" aria-hidden="true" />
+                    <span>@Text</span>
                 }
             </label>
             <InputFile id="@_inputId"
@@ -78,33 +79,35 @@
 </div>
 
 <CgModal IsOpen="@_cropDialogOpen" Title="裁剪图片" OnClose="CloseCropDialogAsync">
-    <div class="cg-image-upload__cropper">
-        @if (string.IsNullOrWhiteSpace(_pendingPreviewDataUrl) is false)
-        {
-            <cg-owned class="cg-image-upload__crop-stage"
-                 @ref="_cropStageRef">
-                <img class="cg-image-upload__crop-preview"
-                     src="@_pendingPreviewDataUrl"
-                     alt="裁剪预览"
-                     @onload="OnCropPreviewLoadedAsync" />
-                <div class="cg-image-upload__shade" style="@ShadeTopStyle"></div>
-                <div class="cg-image-upload__shade" style="@ShadeLeftStyle"></div>
-                <div class="cg-image-upload__shade" style="@ShadeRightStyle"></div>
-                <div class="cg-image-upload__shade" style="@ShadeBottomStyle"></div>
-                <div class="cg-image-upload__crop-overlay"
-                     style="@CropRectStyle">
-                    <button class="cg-image-upload__crop-handle"
-                            type="button"
-                            aria-label="拖动缩放裁剪区域"></button>
-                </div>
-            </cg-owned>
-        }
-        <p class="cg-image-upload__hint">直接上传可以更加快捷地裁剪图片</p>
-        <div class="cg-image-upload__crop-actions">
-            <CgButton Variant="secondary" Async Disabled="@_isUploading" OnClick="OnDirectUploadFromDialogAsync">直接上传</CgButton>
-            <CgButton Async Disabled="@_isUploading" OnClick="OnCropUploadAsync">裁剪并上传</CgButton>
+    <ChildContent>
+        <div class="cg-image-upload__cropper">
+            @if (string.IsNullOrWhiteSpace(_pendingPreviewDataUrl) is false)
+            {
+                <cg-owned class="cg-image-upload__crop-stage"
+                     @ref="_cropStageRef">
+                    <img class="cg-image-upload__crop-preview"
+                         src="@_pendingPreviewDataUrl"
+                         alt="裁剪预览"
+                         @onload="OnCropPreviewLoadedAsync" />
+                    <div class="cg-image-upload__shade" style="@ShadeTopStyle"></div>
+                    <div class="cg-image-upload__shade" style="@ShadeLeftStyle"></div>
+                    <div class="cg-image-upload__shade" style="@ShadeRightStyle"></div>
+                    <div class="cg-image-upload__shade" style="@ShadeBottomStyle"></div>
+                    <div class="cg-image-upload__crop-overlay"
+                         style="@CropRectStyle">
+                        <button class="cg-image-upload__crop-handle"
+                                type="button"
+                                aria-label="拖动缩放裁剪区域"></button>
+                    </div>
+                </cg-owned>
+            }
+            <p class="cg-image-upload__hint">拖动边框调整裁剪范围，或跳过裁剪直接上传原图。</p>
         </div>
-    </div>
+    </ChildContent>
+    <Footer>
+        <CgButton Variant="secondary" Icon="mdiUploadOutline" Async Disabled="@_isUploading" OnClick="OnDirectUploadFromDialogAsync">直接上传</CgButton>
+        <CgButton Variant="primary" Icon="mdiCrop" Async Disabled="@_isUploading" OnClick="OnCropUploadAsync">裁剪并上传</CgButton>
+    </Footer>
 </CgModal>
 
 @code {

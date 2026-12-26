@@ -11,7 +11,6 @@
     padding: 0.45rem 2.25rem 0.45rem var(--cg-control-padding-x);
     background-color: var(--cg-control-bg);
     color: var(--cg-color-text);
-    box-shadow: var(--cg-control-shadow);
     font-family: inherit;
     font-size: var(--cg-font-size-sm);
     line-height: 1.4;
@@ -24,17 +23,13 @@
 
 .cg-autocomplete__input:hover:not(:disabled):not(:focus) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
-.cg-autocomplete__input:focus {
+.cg-autocomplete__input:focus,
+.cg-autocomplete__input:focus-visible {
+    outline: none;
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
-}
-
-.cg-autocomplete__input:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
 }
 
 @media (pointer: coarse) and (max-width: 767px) {

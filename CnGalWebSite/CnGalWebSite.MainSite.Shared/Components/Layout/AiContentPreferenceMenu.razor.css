@@ -33,8 +33,7 @@
 .ai-content-menu__item:hover,
 .ai-content-menu__item:focus-visible {
     color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
-    transform: translateX(-2px);
+    background: var(--cg-color-primary-subtle);
 }
 
 .ai-content-menu__item:focus-visible {

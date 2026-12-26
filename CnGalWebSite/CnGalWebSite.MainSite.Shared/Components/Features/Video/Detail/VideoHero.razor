@@ -5,15 +5,30 @@
     <section class="video-hero">
         @if (!string.IsNullOrWhiteSpace(MainPicture))
         {
-            <div class="video-hero-image-wrapper">
-                <img class="video-hero-image" src="@MainPicture" alt="@Title" loading="eager" />
-                @if (Duration > TimeSpan.Zero)
-                {
-                    <span class="video-hero-duration">
-                        @FormatDuration(Duration)
-                    </span>
-                }
-            </div>
+            @if (!string.IsNullOrWhiteSpace(WatchUrl))
+            {
+                <a class="video-hero-image-wrapper" href="@WatchUrl" target="_blank" rel="noopener noreferrer" aria-label="前往观看 @Title">
+                    <img class="video-hero-image" src="@MainPicture" alt="@Title" loading="eager" />
+                    @if (Duration > TimeSpan.Zero)
+                    {
+                        <span class="video-hero-duration">
+                            @FormatDuration(Duration)
+                        </span>
+                    }
+                </a>
+            }
+            else
+            {
+                <div class="video-hero-image-wrapper">
+                    <img class="video-hero-image" src="@MainPicture" alt="@Title" loading="eager" />
+                    @if (Duration > TimeSpan.Zero)
+                    {
+                        <span class="video-hero-duration">
+                            @FormatDuration(Duration)
+                        </span>
+                    }
+                </div>
+            }
         }
 
         <div class="video-hero-text">
@@ -30,6 +45,7 @@
                         <a class="video-action-btn-primary" href="@WatchUrl" target="_blank" rel="noopener noreferrer">
                             <CgMdiIcon Name="mdiPlayCircleOutline" aria-hidden="true" />
                             <span>前往观看</span>
+                            <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
                         </a>
                     }
                     @if (VideoId > 0)
@@ -49,6 +65,7 @@
                                 </a>
                             </NotAuthorized>
                         </AuthorizeView>
+                        <CgShareButton Variant="outline" Size="sm" />
                         <AuthorizeView Roles="Admin">
                             <CgHideToggleButton IsHidden="IsHidden" Id="VideoId" Type="Video" />
                         </AuthorizeView>

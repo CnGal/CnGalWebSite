@@ -10,18 +10,28 @@
     {
         <CgProgressRing Size="sm" />
     }
-    else if (IsEnded || _hasParticipated)
+    else if (IsEnded)
     {
-        <CgButton Href="@($"/lotteries/index/{LotteryId}")" Variant="outline-primary" Size="lg" Pill="true" Class="lottery-card-action-btn">
-            <CgMdiIcon Name="mdiGiftOpenOutline" aria-hidden="true" />
-            <span>查看抽奖</span>
+        <CgButton Href="@($"/lotteries/index/{LotteryId}")" Variant="outline-primary" Size="lg" Pill="true" Icon="mdiEyeOutline" Class="lottery-card-action-btn">
+            查看结果
+        </CgButton>
+    }
+    else if (IsUpcoming)
+    {
+        <CgButton Href="@($"/lotteries/index/{LotteryId}")" Variant="outline" Size="lg" Pill="true" Icon="mdiClockOutline" Class="lottery-card-action-btn">
+            即将开始
+        </CgButton>
+    }
+    else if (_hasParticipated)
+    {
+        <CgButton Href="@($"/lotteries/index/{LotteryId}")" Variant="soft" Size="lg" Pill="true" Icon="mdiCheckCircleOutline" Class="lottery-card-action-btn">
+            已参与 · 查看
         </CgButton>
     }
     else
     {
-        <CgButton Variant="primary" Size="lg" Pill="true" Async OnClick="HandleParticipateAsync" Class="lottery-card-action-btn">
-            <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
-            <span>参与抽奖</span>
+        <CgButton Variant="primary" Size="lg" Pill="true" Icon="mdiTicketConfirmationOutline" Async OnClick="HandleParticipateAsync" Class="lottery-card-action-btn">
+            参与抽奖
         </CgButton>
     }
 </div>
@@ -43,6 +53,7 @@
     private bool _hasParticipated;
 
     private bool IsEnded => IsEnd || DateTime.Now > EndTime;
+    private bool IsUpcoming => DateTime.Now < BeginTime;
 
     protected override async Task OnInitializedAsync()
     {

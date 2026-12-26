@@ -1,4 +1,4 @@
-﻿/* ── Trigger Button (avatar-only circle) ── */
+﻿/* ── UserMenu — M3 × HIG 极简头像菜单（零彩虹方盒、零键帽影） ── */
 
 .cg-action-btn {
     position: relative;
@@ -9,23 +9,19 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--cg-radius-full);
-    background-color: var(--cg-color-surface);
+    background-color: var(--cg-surface-container);
     color: var(--cg-color-text-muted);
-    border: 1px solid var(--cg-color-border-subtle);
-    box-shadow: var(--cg-btn-secondary-shadow);
+    border: 1px solid transparent;
     cursor: pointer;
     transition:
         background-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
 }
 
 .cg-action-btn:hover {
     background-color: var(--cg-color-primary-subtle);
-    border-color: var(--cg-color-primary-border);
-    box-shadow: var(--cg-btn-secondary-shadow-hover);
     color: var(--cg-color-primary);
 }
 
@@ -46,13 +42,11 @@
 }
 
 .cg-user-menu-avatar {
-    width: 2rem;
-    height: 2rem;
+    width: 2.125rem;
+    height: 2.125rem;
     object-fit: cover;
     border-radius: var(--cg-radius-full);
 }
-
-/* ── Menu Header ── */
 
 .cg-menu-header {
     display: flex;
@@ -63,12 +57,12 @@
 }
 
 .cg-menu-header__avatar {
-    width: 3rem;
-    height: 3rem;
+    width: 2.75rem;
+    height: 2.75rem;
     flex-shrink: 0;
     border-radius: var(--cg-radius-full);
     overflow: hidden;
-    background: var(--cg-color-surface-subtle);
+    background: var(--cg-surface-container);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -115,32 +109,27 @@
     overflow: hidden;
 }
 
-/* ── Divider ── */
-
 .cg-menu-divider {
     height: 1px;
     margin: var(--cg-spacing-1) var(--cg-spacing-3);
     background: var(--cg-color-border-subtle);
 }
 
-/* ── Menu List ── */
-
 .cg-menu-list {
     padding: var(--cg-spacing-1);
 }
-
-/* ── Menu Item ── */
 
 .cg-menu-item {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
     width: 100%;
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
+    padding: 0.55rem var(--cg-spacing-3);
     color: var(--cg-color-text);
     text-decoration: none;
     text-align: left;
     font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-medium);
     background: transparent;
     border: none;
     border-radius: var(--cg-radius-md);
@@ -150,6 +139,7 @@
 
 .cg-menu-item:hover {
     background-color: var(--cg-color-hover-overlay);
+    color: var(--cg-color-primary);
     text-decoration: none;
 }
 
@@ -163,69 +153,39 @@
     min-width: 0;
 }
 
-/* ── Icon Backgrounds ── */
-
 .cg-menu-item__icon {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.375rem;
+    height: 1.375rem;
     flex-shrink: 0;
-    border-radius: var(--cg-radius-md);
-    transition: transform var(--cg-transition-fast);
+    color: var(--cg-color-text-muted);
+    transition: color var(--cg-transition-fast);
 }
 
 .cg-menu-item:hover .cg-menu-item__icon {
-    transform: scale(1.06);
-}
-
-.cg-menu-item__icon ::deep .cg-mdi-icon {
-    width: 16px;
-    height: 16px;
-}
-
-.cg-menu-item__icon--blue {
-    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
     color: var(--cg-color-primary);
 }
 
-.cg-menu-item__icon--amber {
-    background: color-mix(in oklab, var(--cg-color-warning) 12%, transparent);
-    color: var(--cg-color-warning);
+.cg-menu-item__icon ::deep .cg-mdi-icon {
+    width: 1.2rem;
+    height: 1.2rem;
 }
-
-.cg-menu-item__icon--red {
-    background: color-mix(in oklab, var(--cg-color-error) 12%, transparent);
-    color: var(--cg-color-error);
-}
-
-.cg-menu-item__icon--purple {
-    background: color-mix(in oklab, var(--cg-color-brand-purple) 12%, transparent);
-    color: var(--cg-color-brand-purple);
-}
-
-.cg-menu-item__icon--teal {
-    background: color-mix(in oklab, var(--cg-color-brand-teal) 12%, transparent);
-    color: var(--cg-color-brand-teal);
-}
-
-.cg-menu-item__icon--emerald {
-    background: color-mix(in oklab, var(--cg-color-emerald) 12%, transparent);
-    color: var(--cg-color-emerald);
-}
-
-/* ── Danger Item ── */
 
 .cg-menu-item--danger {
     color: var(--cg-color-error);
 }
 
-.cg-menu-item--danger:hover {
-    background-color: color-mix(in oklab, var(--cg-color-error) 8%, transparent);
+.cg-menu-item--danger .cg-menu-item__icon,
+.cg-menu-item--danger:hover .cg-menu-item__icon {
+    color: var(--cg-color-error);
 }
 
-/* ── Form Reset ── */
+.cg-menu-item--danger:hover {
+    color: var(--cg-color-error);
+    background-color: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
+}
 
 .cg-menu-form {
     margin: 0;
@@ -233,9 +193,7 @@
     width: 100%;
 }
 
-/* ── Badge (avatar overlay pill — 禁止 aspect-ratio: 1，避免 99+ 膨成巨圆) ── */
-
-.cg-badge {
+.cg-user-badge {
     position: absolute;
     top: -3px;
     right: -4px;
@@ -256,9 +214,7 @@
     z-index: 1;
 }
 
-/* ── Badge (inline in menu item) ── */
-
-.cg-badge--inline {
+.cg-user-badge--inline {
     position: static;
     border: none;
     min-width: 18px;
@@ -266,10 +222,4 @@
     padding: 0 6px;
     font-size: 11px;
     flex-shrink: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cg-menu-item:hover .cg-menu-item__icon {
-        transform: none;
-    }
 }

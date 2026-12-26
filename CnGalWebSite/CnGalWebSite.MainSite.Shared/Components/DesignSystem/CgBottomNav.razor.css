@@ -1,5 +1,5 @@
 ﻿/* ══════════════════════════════════════════════════════════
-   CgBottomNav — Mobile bottom navigation bar (< 768px)
+   CgBottomNav — Material Design 3 Navigation Bar (< 768px)
    ══════════════════════════════════════════════════════════ */
 
 .cg-bottom-nav {
@@ -8,15 +8,13 @@
     bottom: 0;
     inset-inline: 0;
     z-index: var(--cg-z-bottom-nav);
-    /* --cg-bottom-nav-height 已包含 env(safe-area-inset-bottom)，禁止重复累加 */
     min-height: var(--cg-bottom-nav-height);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
     background: var(--cg-color-surface-glass);
     backdrop-filter: blur(14px) saturate(160%);
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     border-top: 1px solid var(--cg-color-border-subtle);
-    box-shadow: var(--cg-shadow-md);
-    align-items: stretch;
+    align-items: center;
     justify-content: space-around;
 }
 
@@ -37,18 +35,16 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.125rem;
+    gap: 0.2rem;
     flex: 1;
     min-height: 48px;
     text-decoration: none;
     color: var(--cg-color-text-muted);
-    font-size: var(--cg-font-size-xs);
+    font-size: 0.7rem;
     font-weight: var(--cg-font-weight-medium);
     line-height: 1.2;
-    transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
-    padding: 0.25rem 0.125rem;
+    transition: color var(--cg-transition-fast);
     min-width: 0;
-    position: relative;
 }
 
 .cg-bottom-nav__item:hover {
@@ -58,8 +54,24 @@
 
 .cg-bottom-nav__item:focus-visible {
     outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: -3px;
+    outline-offset: -2px;
     border-radius: var(--cg-radius-md);
+}
+
+/* M3 胶囊指示器（包裹图标） */
+.cg-bottom-nav__pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 1.875rem;
+    border-radius: var(--cg-radius-full);
+    background-color: transparent;
+    transition: background-color var(--cg-duration-normal) var(--cg-ease-out);
+}
+
+.cg-bottom-nav__item:hover .cg-bottom-nav__pill {
+    background-color: var(--cg-color-hover-overlay);
 }
 
 .cg-bottom-nav__item--active {
@@ -67,58 +79,17 @@
     font-weight: var(--cg-font-weight-semibold);
 }
 
-/* 顶部细指示条，避免与底部文字碰撞 */
-.cg-bottom-nav__item--active::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 1.5rem;
-    height: 2.5px;
-    border-radius: 0 0 var(--cg-radius-full) var(--cg-radius-full);
-    background: var(--cg-color-primary);
+.cg-bottom-nav__item--active .cg-bottom-nav__pill,
+.cg-bottom-nav__item--active:hover .cg-bottom-nav__pill {
+    background-color: var(--cg-color-primary-subtle);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .cg-bottom-nav__item--active::before {
-        animation: cg-bottom-nav-indicator var(--cg-duration-normal) var(--cg-ease-out);
-    }
-
-    .cg-bottom-nav__item--active ::deep .cg-mdi-icon {
-        animation: cg-bottom-nav-pop var(--cg-duration-slow) var(--cg-ease-out);
-    }
+.cg-bottom-nav__pill ::deep .cg-mdi-icon {
+    width: 1.35rem;
+    height: 1.35rem;
 }
 
-@keyframes cg-bottom-nav-indicator {
-    from {
-        transform: translateX(-50%) scaleX(0.3);
-        opacity: 0;
-    }
-    to {
-        transform: translateX(-50%) scaleX(1);
-        opacity: 1;
-    }
-}
-
-@keyframes cg-bottom-nav-pop {
-    0% {
-        transform: scale(0.9);
-    }
-    55% {
-        transform: scale(1.1);
-    }
-    100% {
-        transform: scale(1);
-    }
-}
-
-.cg-bottom-nav__item ::deep .cg-mdi-icon {
-    width: 22px;
-    height: 22px;
-}
-
-.cg-bottom-nav__item span {
+.cg-bottom-nav__label {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

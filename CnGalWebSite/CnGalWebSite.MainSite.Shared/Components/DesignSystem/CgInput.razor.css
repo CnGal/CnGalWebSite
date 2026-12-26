@@ -7,7 +7,7 @@
 
 .cg-input-wrap__icon {
     position: absolute;
-    left: 0.7rem;
+    left: 0.75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -32,8 +32,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.625rem;
+    height: 1.625rem;
     padding: 0;
     border: none;
     border-radius: var(--cg-radius-full);
@@ -56,10 +56,9 @@
     line-height: 1.4;
     border: 1px solid var(--cg-control-border);
     border-radius: var(--cg-control-radius);
-    padding: 0.45rem var(--cg-control-padding-x);
+    padding: 0.5rem var(--cg-control-padding-x);
     background-color: var(--cg-control-bg);
     color: var(--cg-color-text);
-    box-shadow: var(--cg-control-shadow);
     transition:
         border-color var(--cg-transition-fast),
         background-color var(--cg-transition-fast),
@@ -67,16 +66,15 @@
 }
 
 .cg-input--with-leading {
-    padding-left: 2.25rem;
+    padding-left: 2.35rem;
 }
 
 .cg-input--with-clear {
-    padding-right: 2.25rem;
+    padding-right: 2.35rem;
 }
 
 .cg-input:hover:not(:disabled):not(:focus) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
 @media (pointer: coarse) and (max-width: 767px) {
@@ -89,11 +87,13 @@
 .cg-input:focus {
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
+    outline: none;
 }
 
 .cg-input:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
+    outline: none;
+    border-color: var(--cg-color-primary);
+    box-shadow: var(--cg-focus-ring-shadow);
 }
 
 .cg-input:user-invalid,
@@ -103,6 +103,7 @@
 
 .cg-input:user-invalid:focus,
 .cg-input[aria-invalid="true"]:focus {
+    border-color: var(--cg-color-error);
     box-shadow: var(--cg-focus-ring-error);
 }
 
@@ -114,7 +115,6 @@
     background-color: var(--cg-color-surface-disabled);
     color: var(--cg-color-text-muted);
     border-color: var(--cg-color-border-subtle);
-    box-shadow: none;
     cursor: not-allowed;
-    opacity: 0.72;
+    opacity: 0.65;
 }

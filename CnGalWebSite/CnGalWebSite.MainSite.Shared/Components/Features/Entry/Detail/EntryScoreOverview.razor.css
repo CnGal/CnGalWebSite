@@ -8,6 +8,9 @@
 .entry-score-header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
     margin-bottom: var(--cg-spacing-4);
 }
 
@@ -27,10 +30,17 @@
     color: var(--cg-color-primary);
 }
 
+.entry-score-header-right {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-3);
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
 .entry-score-count {
     font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
-    margin-left: auto;
 }
 
 /* Score summary block */
@@ -41,7 +51,6 @@
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
     padding: var(--cg-spacing-4);
     margin-bottom: var(--cg-spacing-4);
 }

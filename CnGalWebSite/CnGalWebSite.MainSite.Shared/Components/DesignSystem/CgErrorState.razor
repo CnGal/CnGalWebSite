@@ -21,11 +21,11 @@
     <div class="cg-error-state__actions">
         @if (OnRetry.HasDelegate)
         {
-            <CgButton Variant="primary" Async OnClick="OnRetry">@RetryText</CgButton>
+            <CgButton Variant="primary" Icon="mdiRefresh" Async OnClick="OnRetry">@RetryText</CgButton>
         }
         @if (ShowHomeLink)
         {
-            <CgButton Variant="@(OnRetry.HasDelegate ? "secondary" : "primary")" Href="@HomeHref">@HomeText</CgButton>
+            <CgButton Variant="@(OnRetry.HasDelegate ? "secondary" : "primary")" Icon="mdiHomeOutline" Href="@HomeHref">@HomeText</CgButton>
         }
         @ChildContent
     </div>

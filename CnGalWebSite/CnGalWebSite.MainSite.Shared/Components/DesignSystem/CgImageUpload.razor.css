@@ -25,8 +25,7 @@
 
 .cg-image-upload__drop-zone:hover {
     border-color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 5%, var(--cg-color-surface));
-    box-shadow: var(--cg-shadow-sm);
+    background: var(--cg-color-primary-subtle);
 }
 
 .cg-image-upload:has(.cg-image-upload__file-input:focus-visible) .cg-image-upload__drop-zone,
@@ -81,27 +80,16 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border-subtle);
-    box-shadow: var(--cg-shadow-sm);
+    background: var(--cg-surface-container-high);
     color: var(--cg-color-text-muted);
     transition:
         background-color var(--cg-transition-fast),
-        border-color var(--cg-transition-fast),
-        color var(--cg-transition-fast),
-        transform var(--cg-transition-fast);
+        color var(--cg-transition-fast);
 }
 
 .cg-image-upload__drop-zone:hover .cg-image-upload__icon-badge {
-    background: var(--cg-color-primary-subtle);
-    border-color: var(--cg-color-primary-border);
+    background: color-mix(in oklab, var(--cg-color-primary) 16%, transparent);
     color: var(--cg-color-primary);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .cg-image-upload__drop-zone:hover .cg-image-upload__icon-badge {
-        transform: translateY(-2px);
-    }
 }
 
 ::deep .cg-image-upload__placeholder-icon {
@@ -181,17 +169,17 @@
     gap: var(--cg-spacing-3);
 }
 
-/* ── 上传按钮（与新 CgButton 材质光影完全一致） ── */
+/* ── 上传按钮（与 M3 平面 CgButton 完全一致，零渐变零阴影） ── */
 .cg-image-upload__upload-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.45rem 1.05rem;
+    padding: 0.5rem 1.15rem;
     min-height: var(--cg-control-height);
     border: 1px solid transparent;
-    border-radius: var(--cg-control-radius);
+    border-radius: var(--cg-btn-radius);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     font-family: inherit;
     line-height: 1.25;
     cursor: pointer;
@@ -199,22 +187,25 @@
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
-    gap: 0.425rem;
+    gap: 0.45rem;
     white-space: nowrap;
 }
 
+.cg-image-upload__upload-btn ::deep .cg-mdi-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+}
+
 .cg-image-upload__upload-btn--primary {
-    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
-    border-color: color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
-    color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-primary-shadow);
+    background-color: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
 }
 
 .cg-image-upload__upload-btn--primary:hover {
-    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
-    box-shadow: var(--cg-btn-primary-shadow-hover);
+    background-color: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
 }
 
 .cg-image-upload__upload-btn--ghost {
@@ -228,17 +219,12 @@
 }
 
 .cg-image-upload__upload-btn--disabled {
-    opacity: 0.5;
+    opacity: 0.42;
     cursor: not-allowed;
     pointer-events: none;
-    box-shadow: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .cg-image-upload__upload-btn--primary:hover:not(.cg-image-upload__upload-btn--disabled) {
-        transform: translateY(-1px);
-    }
-
     .cg-image-upload__upload-btn:active:not(.cg-image-upload__upload-btn--disabled) {
         transform: scale(0.98);
     }

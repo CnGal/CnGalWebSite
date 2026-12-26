@@ -5,50 +5,57 @@
         color-scheme: light dark;
         accent-color: var(--cg-color-primary-solid);
 
-        /* ── 基础表面阶梯（清晰区分底面 / 卡片 / 弱面 / 浮层 / 悬停 / 禁用 / 真毛玻璃） ── */
-        --cg-color-bg: #f5f7fa;
-        --cg-color-surface: #ffffff;
-        --cg-color-surface-subtle: #f8fafc;
-        --cg-color-surface-elevated: #ffffff;
-        --cg-color-surface-hover: #f1f5f9;
-        --cg-color-surface-active: #e2e8f0;
-        --cg-color-surface-disabled: #f1f5f9;
-        --cg-color-surface-glass: color-mix(in oklab, var(--cg-color-surface) 82%, transparent);
-        --cg-color-section-bg: var(--cg-color-surface-subtle);
-        --cg-color-surface-2: var(--cg-color-surface-disabled);
-        --cg-color-surface-variant: var(--cg-color-surface-subtle);
+        /* ── M3 × HIG 表面色阶（Surface Container 五级阶梯，零伪 3D 凸起） ── */
+        --cg-color-bg: #f6f8fb;
+        --cg-surface-container-lowest: #ffffff;
+        --cg-surface-container-low: #f8fafc;
+        --cg-surface-container: #f1f5f9;
+        --cg-surface-container-high: #e7edf5;
+        --cg-surface-container-highest: #dce4ef;
 
-        /* ── 边框阶梯（装饰细线 / 卡片边框 / 精致控件边界） ── */
-        --cg-color-border-subtle: #e2e8f0;
-        --cg-color-border: #cbd5e1;
+        --cg-color-surface: var(--cg-surface-container-lowest);
+        --cg-color-surface-subtle: var(--cg-surface-container-low);
+        --cg-color-surface-elevated: var(--cg-surface-container-lowest);
+        --cg-color-surface-hover: var(--cg-surface-container);
+        --cg-color-surface-active: var(--cg-surface-container-high);
+        --cg-color-surface-disabled: var(--cg-surface-container);
+        --cg-color-surface-glass: color-mix(in oklab, var(--cg-color-surface) 84%, transparent);
+        --cg-color-section-bg: var(--cg-surface-container-low);
+        --cg-color-surface-2: var(--cg-surface-container);
+        --cg-color-surface-variant: var(--cg-surface-container-low);
+
+        /* ── 发丝边框阶梯（Apple HIG 细分割线 + M3 Outlined 清晰轮廓） ── */
+        --cg-color-border-subtle: #e5eaf1;
+        --cg-color-border: #cfd8e3;
         --cg-control-border: #c5d0de;
-        --cg-control-border-hover: #94a3b8;
+        --cg-control-border-hover: #8fa0b5;
         --cg-color-border-control: var(--cg-control-border);
         --cg-color-border-muted: var(--cg-color-border-subtle);
 
-        /* ── 文字阶梯（全表面均满足 WCAG AA ≥ 4.5:1） ── */
+        /* ── 文字阶梯（全部满足 WCAG AA ≥ 4.5:1） ── */
         --cg-color-text: #0f172a;
         --cg-color-text-muted: #475569;
-        --cg-color-text-subtle: #5b6b7f;
+        --cg-color-text-subtle: #64748b;
         --cg-color-text-primary: var(--cg-color-text);
         --cg-color-text-secondary: var(--cg-color-text-muted);
 
-        /* ── 语义色彩解耦（文字强调色 vs 实心填充底色 vs 浅底提示色） ── */
+        /* ── 语义色彩角色（文字强调色 vs 实心填充 vs M3 Tonal 柔色容器） ── */
         --cg-color-primary: #2563eb;
         --cg-color-primary-hover: #1d4ed8;
         --cg-color-primary-solid: #2563eb;
         --cg-color-primary-solid-hover: #1d4ed8;
         --cg-color-on-primary: #ffffff;
-        --cg-color-primary-subtle: color-mix(in oklab, var(--cg-color-primary) 10%, var(--cg-color-surface));
-        --cg-color-primary-border: color-mix(in oklab, var(--cg-color-primary) 26%, var(--cg-color-border));
+        --cg-color-primary-subtle: color-mix(in oklab, var(--cg-color-primary) 11%, var(--cg-color-surface));
+        --cg-color-primary-container-hover: color-mix(in oklab, var(--cg-color-primary) 17%, var(--cg-color-surface));
+        --cg-color-primary-border: color-mix(in oklab, var(--cg-color-primary) 28%, var(--cg-color-border));
         --cg-color-link: var(--cg-color-primary);
 
-        --cg-color-secondary: #c71f6a;
+        --cg-color-secondary: #db2777;
         --cg-color-secondary-hover: #be185d;
         --cg-color-secondary-solid: #db2777;
         --cg-color-secondary-solid-hover: #be185d;
         --cg-color-on-secondary: #ffffff;
-        --cg-color-secondary-subtle: color-mix(in oklab, var(--cg-color-secondary) 10%, var(--cg-color-surface));
+        --cg-color-secondary-subtle: color-mix(in oklab, var(--cg-color-secondary) 11%, var(--cg-color-surface));
 
         --cg-color-info-text: #1d4ed8;
         --cg-color-info-bg: #eff6ff;
@@ -66,7 +73,7 @@
         --cg-color-warning-bg: #fffbeb;
         --cg-color-warning-border: #fde68a;
 
-        --cg-color-error: #cf2222;
+        --cg-color-error: #dc2626;
         --cg-color-danger: var(--cg-color-error);
         --cg-color-error-solid: #dc2626;
         --cg-color-error-solid-hover: #b91c1c;
@@ -74,7 +81,7 @@
         --cg-color-error-bg: #fef2f2;
         --cg-color-error-border: #fecaca;
 
-        /* ── 编辑器状态色（与语义提示色保持单一真相） ── */
+        /* ── 编辑器状态色 ── */
         --cg-color-editor-warning-text: var(--cg-color-warning-text);
         --cg-color-editor-error-text: var(--cg-color-error-text);
         --cg-color-editor-error-bg: var(--cg-color-error-bg);
@@ -91,7 +98,7 @@
         --cg-diff-del-text: var(--cg-color-error-text);
         --cg-diff-del-border: color-mix(in oklab, var(--cg-color-error) 32%, var(--cg-color-border));
 
-        /* ── 间距 ── */
+        /* ── 间距（4px / 8px 节奏栅格） ── */
         --cg-spacing-1: 0.25rem;
         --cg-spacing-2: 0.5rem;
         --cg-spacing-3: 0.75rem;
@@ -102,11 +109,11 @@
         --cg-spacing-10: 2.5rem;
         --cg-spacing-12: 3rem;
 
-        /* ── 圆角 ── */
-        --cg-radius-sm: 0.25rem;
-        --cg-radius-md: 0.5rem;
-        --cg-radius-lg: 0.875rem;
-        --cg-radius-xl: 1.25rem;
+        /* ── 圆角体系（M3 胶囊按钮 × 10px 表单 × 16px 卡片 × 24px 弹窗） ── */
+        --cg-radius-sm: 0.375rem;
+        --cg-radius-md: 0.625rem;
+        --cg-radius-lg: 1rem;
+        --cg-radius-xl: 1.5rem;
         --cg-radius-full: 9999px;
 
         /* ── 字体与排版标尺 ── */
@@ -131,54 +138,48 @@
         --cg-leading-normal: 1.5;
         --cg-leading-relaxed: 1.7;
 
-        /* ── 阴影（中性深色基调 + 浮层/弹窗双层弥散光影） ── */
-        --cg-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 1px rgb(15 23 42 / 0.03);
+        /* ── 阴影（仅用于真正漂浮层；彻底移除伪 3D 内高光与控件阴影） ── */
+        --cg-shadow-sm: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
         --cg-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
-        --cg-shadow-lg: 0 14px 32px -6px rgb(15 23 42 / 0.14), 0 4px 10px -4px rgb(15 23 42 / 0.06);
-        --cg-shadow-card-hover: 0 10px 26px -6px rgb(15 23 42 / 0.12), 0 4px 10px -4px rgb(15 23 42 / 0.05);
-        --cg-shadow-popover: 0 0 0 1px rgb(15 23 42 / 0.05), 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 16px 32px -8px rgb(15 23 42 / 0.14);
-        --cg-shadow-modal: 0 0 0 1px rgb(15 23 42 / 0.06), 0 12px 28px -6px rgb(15 23 42 / 0.14), 0 28px 60px -12px rgb(15 23 42 / 0.2);
+        --cg-shadow-lg: 0 12px 28px -6px rgb(15 23 42 / 0.12), 0 4px 10px -4px rgb(15 23 42 / 0.05);
+        --cg-shadow-card-hover: 0 6px 18px -4px rgb(15 23 42 / 0.09), 0 2px 6px -2px rgb(15 23 42 / 0.04);
+        --cg-shadow-popover: 0 4px 14px -2px rgb(15 23 42 / 0.08), 0 14px 32px -6px rgb(15 23 42 / 0.12);
+        --cg-shadow-modal: 0 12px 32px -6px rgb(15 23 42 / 0.14), 0 24px 56px -12px rgb(15 23 42 / 0.18);
 
-        /* ── 控件与按钮光影触感 ── */
+        /* ── 纯净控件表面（零投影）与 M3 State Layer 状态层 ── */
         --cg-control-bg: var(--cg-color-surface);
-        --cg-control-shadow: inset 0 1px 1px rgb(15 23 42 / 0.02), 0 1px 2px rgb(15 23 42 / 0.045);
-        --cg-control-shadow-hover: 0 1px 3px rgb(15 23 42 / 0.08);
-        --cg-btn-primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(15 23 42 / 0.12), 0 2px 6px -1px color-mix(in oklab, var(--cg-color-primary-solid) 32%, transparent);
-        --cg-btn-primary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 3px 10px -2px color-mix(in oklab, var(--cg-color-primary-solid) 42%, transparent), 0 1px 3px rgb(15 23 42 / 0.12);
-        --cg-btn-secondary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(15 23 42 / 0.06);
-        --cg-btn-secondary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 6px -1px rgb(15 23 42 / 0.1);
-        --cg-btn-danger-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(15 23 42 / 0.12), 0 2px 6px -1px color-mix(in oklab, var(--cg-color-error-solid) 30%, transparent);
-        --cg-btn-danger-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 3px 10px -2px color-mix(in oklab, var(--cg-color-error-solid) 40%, transparent), 0 1px 3px rgb(15 23 42 / 0.12);
+        --cg-color-hover-overlay: rgb(15 23 42 / 0.06);
+        --cg-color-press-overlay: rgb(15 23 42 / 0.1);
 
-        /* ── 焦点环与交互覆盖 ── */
+        /* ── 焦点环（干净克制，无双层光晕冲突） ── */
         --cg-focus-outline-width: 2px;
         --cg-focus-outline-offset: 2px;
         --cg-focus-outline-color: var(--cg-color-primary);
-        --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 22%, transparent);
-        --cg-focus-ring-shadow: 0 0 0 3px var(--cg-color-focus-ring);
-        --cg-focus-ring-error: 0 0 0 3px color-mix(in oklab, var(--cg-color-error) 20%, transparent);
-        --cg-color-hover-overlay: rgb(15 23 42 / 0.045);
+        --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 18%, transparent);
+        --cg-focus-ring-shadow: inset 0 0 0 1px var(--cg-color-primary);
+        --cg-focus-ring-error: inset 0 0 0 1px var(--cg-color-error);
 
-        /* ── 滚动条 Token（满足 ≥ 3:1 对比度，且禁止对 scrollbar-color 做过渡动画） ── */
+        /* ── 滚动条 Token（满足 ≥ 3:1 对比度，禁止对 scrollbar-color 做过渡动画） ── */
         --cg-scrollbar-thumb: var(--cg-color-text-muted);
         --cg-scrollbar-track: transparent;
 
-        /* ── 动效标尺 ── */
-        --cg-duration-fast: 140ms;
+        /* ── 动效标尺（M3 Standard / Emphasized Decelerate） ── */
+        --cg-duration-fast: 150ms;
         --cg-duration-normal: 220ms;
-        --cg-duration-slow: 320ms;
-        --cg-ease-out: cubic-bezier(0.2, 0, 0, 1);
-        --cg-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-        --cg-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-        --cg-transition-fast: var(--cg-duration-fast) var(--cg-ease-out);
+        --cg-duration-slow: 300ms;
+        --cg-ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+        --cg-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+        --cg-ease-spring: cubic-bezier(0.05, 0.7, 0.1, 1);
+        --cg-transition-fast: var(--cg-duration-fast) var(--cg-ease-standard);
         --cg-transition-normal: var(--cg-duration-normal) var(--cg-ease-standard);
 
-        /* ── 统一控件几何标尺（10px 同心圆角协调 14px 卡片与 20px 弹窗） ── */
+        /* ── 统一控件几何标尺 ── */
         --cg-control-height-sm: 2rem;
         --cg-control-height: 2.5rem;
         --cg-control-height-lg: 2.75rem;
-        --cg-control-padding-x: 0.8rem;
+        --cg-control-padding-x: 0.875rem;
         --cg-control-radius: 0.625rem;
+        --cg-btn-radius: var(--cg-radius-full);
 
         /* ── 布局与容器宽度标尺 ── */
         --cg-header-height: 4rem;
@@ -188,7 +189,7 @@
         --cg-container-wide: 80rem;
         --cg-container-max: 90rem;
 
-        /* ── 统一 Z-Index 阶梯（顶栏及其下拉菜单高于 FAB 与看板娘；Top Layer 弹层不依赖 z-index） ── */
+        /* ── 统一 Z-Index 阶梯 ── */
         --cg-z-base: 1;
         --cg-z-sticky: 20;
         --cg-z-bottom-nav: 45;
@@ -200,12 +201,12 @@
         --cg-z-overlay: 100;
 
         /* ── 覆盖层 / 暗底文字 / 氛围图透明度 ── */
-        --cg-color-overlay: rgb(15 23 42 / 0.52);
-        --cg-color-scrim: rgb(15 23 42 / 0.68);
+        --cg-color-overlay: rgb(15 23 42 / 0.44);
+        --cg-color-scrim: rgb(15 23 42 / 0.64);
         --cg-color-on-dark: #ffffff;
         --cg-color-on-dark-secondary: rgb(255 255 255 / 0.88);
         --cg-color-on-dark-muted: rgb(255 255 255 / 0.74);
-        --cg-atmosphere-opacity: 0.14;
+        --cg-atmosphere-opacity: 0.12;
 
         /* ── 星标 / 徽章色 ── */
         --cg-color-amber: #d97706;
@@ -224,7 +225,6 @@
         --cg-color-brand-zhihu: #1f1f1f;
         --cg-color-brand-weibo: #e6162d;
         --cg-color-brand-purple: #7c3aed;
-        --cg-color-brand-purple-solid: #7c3aed;
         --cg-color-brand-teal: #0d9488;
 
         /* ── 分类标签色 ── */
@@ -255,17 +255,14 @@
         --cg-rank-editor: #15803d;
         --cg-rank-verify: #c2410c;
 
-        /* ── 断点约定（文档级，全站仅允许使用以下 4 档 @media 断点） ── */
-        /* sm: 640px   大手机/手机横屏 */
-        /* md: 768px   平板竖屏 */
-        /* lg: 1024px  平板横屏/小笔记本 */
-        /* xl: 1440px  桌面 */
+        /* ── 断点约定（全站仅允许使用以下 4 档 @media 断点） ── */
+        /* sm: 640px | md: 768px | lg: 1024px | xl: 1440px */
 
         /* ── 响应式间距（mobile-first 默认值） ── */
         --cg-page-gutter: 1rem;
         --cg-section-gap: 2rem;
 
-        /* ── 底部导航栏高度（默认 0px，仅移动端存在 .cg-bottom-nav 时激活，消除无底栏页面的底部空隙） ── */
+        /* ── 底部导航栏高度（默认 0px，仅移动端存在 .cg-bottom-nav 时激活） ── */
         --cg-bottom-nav-height: 0px;
     }
 
@@ -276,34 +273,42 @@
     [data-theme="dark"] {
         color-scheme: dark;
 
-        /* ── 暗黑三层表面阶梯 ── */
-        --cg-color-bg: #0d1117;
-        --cg-color-surface: #161d27;
-        --cg-color-surface-subtle: #111822;
-        --cg-color-surface-elevated: #1e2938;
-        --cg-color-surface-hover: #212d3d;
-        --cg-color-surface-active: #29384d;
-        --cg-color-surface-disabled: #131a24;
-        --cg-color-surface-glass: color-mix(in oklab, var(--cg-color-surface) 80%, transparent);
+        /* ── 暗黑 M3 五级亮度色阶（Luminance Elevation，零 inset 塑料高光） ── */
+        --cg-color-bg: #0e131b;
+        --cg-surface-container-lowest: #0a0e14;
+        --cg-surface-container-low: #141b25;
+        --cg-surface-container: #1a2330;
+        --cg-surface-container-high: #222d3d;
+        --cg-surface-container-highest: #2b384c;
 
-        /* ── 暗黑边框阶梯（精致清晰边界 + 悬停提亮） ── */
-        --cg-color-border-subtle: #243041;
-        --cg-color-border: #304156;
-        --cg-control-border: #33455d;
-        --cg-control-border-hover: #4e6685;
+        --cg-color-surface: var(--cg-surface-container-low);
+        --cg-color-surface-subtle: var(--cg-surface-container);
+        --cg-color-surface-elevated: var(--cg-surface-container-high);
+        --cg-color-surface-hover: var(--cg-surface-container-high);
+        --cg-color-surface-active: var(--cg-surface-container-highest);
+        --cg-color-surface-disabled: var(--cg-surface-container);
+        --cg-color-surface-glass: color-mix(in oklab, var(--cg-surface-container-low) 82%, transparent);
+
+        /* ── 暗黑发丝边框阶梯 ── */
+        --cg-color-border-subtle: #232f40;
+        --cg-color-border: #314157;
+        --cg-control-border: #384a63;
+        --cg-control-border-hover: #536a8a;
         --cg-color-border-control: var(--cg-control-border);
 
-        /* ── 暗黑文字阶梯（全表面均满足 WCAG AA ≥ 4.5:1） ── */
-        --cg-color-text: #e6edf3;
+        /* ── 暗黑文字阶梯 ── */
+        --cg-color-text: #e6edf5;
         --cg-color-text-muted: #9aa7b8;
-        --cg-color-text-subtle: #8b99ab;
+        --cg-color-text-subtle: #7e8c9e;
 
-        /* ── 暗黑语义色彩解耦（文字亮清透，实心填充深稳重，全部 ≥ 4.5:1） ── */
-        --cg-color-primary: #60a5fa;
-        --cg-color-primary-hover: #93c5fd;
+        /* ── 暗黑语义色彩角色（清透文字 vs 稳重实底，全档 ≥ 4.5:1） ── */
+        --cg-color-primary: #7bb3ff;
+        --cg-color-primary-hover: #a6cbff;
         --cg-color-primary-solid: #2563eb;
-        --cg-color-primary-solid-hover: #2e6ef0;
+        --cg-color-primary-solid-hover: #3370f2;
         --cg-color-on-primary: #ffffff;
+        --cg-color-primary-subtle: color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-surface));
+        --cg-color-primary-container-hover: color-mix(in oklab, var(--cg-color-primary) 23%, var(--cg-color-surface));
 
         --cg-color-secondary: #f472b6;
         --cg-color-secondary-hover: #f9a8d4;
@@ -312,8 +317,8 @@
         --cg-color-on-secondary: #ffffff;
 
         --cg-color-info-text: #93c5fd;
-        --cg-color-info-bg: #172554;
-        --cg-color-info-border: #1e3a8a;
+        --cg-color-info-bg: #142240;
+        --cg-color-info-border: #1e3a6d;
 
         --cg-color-success: #4ade80;
         --cg-color-success-solid: #15803d;
@@ -329,41 +334,33 @@
 
         --cg-color-error: #f87171;
         --cg-color-error-solid: #dc2626;
-        --cg-color-error-solid-hover: #b91c1c;
+        --cg-color-error-solid-hover: #e53935;
         --cg-color-error-text: #fca5a5;
         --cg-color-error-bg: #2d1215;
         --cg-color-error-border: #7f1d1d;
 
-        /* ── 暗黑差异对比语义色（提升可见度） ── */
+        /* ── 暗黑差异对比语义色 ── */
         --cg-diff-add-bg: color-mix(in oklab, var(--cg-color-success) 14%, var(--cg-color-surface));
         --cg-diff-add-strong: color-mix(in oklab, var(--cg-color-success) 26%, var(--cg-color-surface));
         --cg-diff-del-bg: color-mix(in oklab, var(--cg-color-error) 14%, var(--cg-color-surface));
         --cg-diff-del-strong: color-mix(in oklab, var(--cg-color-error) 26%, var(--cg-color-surface));
 
-        /* ── 暗黑阴影 + 顶部 1px 微妙内高光 + 按钮/浮层专属质感 ── */
-        --cg-shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.45);
-        --cg-shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 6px 16px -2px rgb(0 0 0 / 0.55);
-        --cg-shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 36px -6px rgb(0 0 0 / 0.65);
-        --cg-shadow-card-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 12px 28px -6px rgb(0 0 0 / 0.65);
-        --cg-shadow-popover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(0 0 0 / 0.35), 0 8px 20px -4px rgb(0 0 0 / 0.55), 0 18px 40px -8px rgb(0 0 0 / 0.65);
-        --cg-shadow-modal: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.4), 0 20px 44px -8px rgb(0 0 0 / 0.72), 0 32px 72px -14px rgb(0 0 0 / 0.8);
+        /* ── 暗黑自然浮层投影（彻底移除 inset 0 1px 0 内高光） ── */
+        --cg-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.32);
+        --cg-shadow-md: 0 6px 16px -2px rgb(0 0 0 / 0.42);
+        --cg-shadow-lg: 0 14px 32px -6px rgb(0 0 0 / 0.52);
+        --cg-shadow-card-hover: 0 8px 22px -4px rgb(0 0 0 / 0.48);
+        --cg-shadow-popover: 0 8px 24px -4px rgb(0 0 0 / 0.48), 0 18px 40px -8px rgb(0 0 0 / 0.56);
+        --cg-shadow-modal: 0 16px 36px -6px rgb(0 0 0 / 0.58), 0 28px 64px -12px rgb(0 0 0 / 0.66);
 
-        --cg-control-bg: #121923;
-        --cg-control-shadow: inset 0 1px 2px rgb(0 0 0 / 0.28), 0 1px 0 rgb(255 255 255 / 0.03);
-        --cg-control-shadow-hover: inset 0 1px 2px rgb(0 0 0 / 0.22), 0 1px 0 rgb(255 255 255 / 0.05);
-        --cg-btn-primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 8px -2px color-mix(in oklab, var(--cg-color-primary-solid) 45%, transparent);
-        --cg-btn-primary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 4px 12px -2px color-mix(in oklab, var(--cg-color-primary-solid) 55%, transparent), 0 2px 4px rgb(0 0 0 / 0.5);
-        --cg-btn-secondary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.35);
-        --cg-btn-secondary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 8px -1px rgb(0 0 0 / 0.45);
-        --cg-btn-danger-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 8px -2px color-mix(in oklab, var(--cg-color-error-solid) 42%, transparent);
-        --cg-btn-danger-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -2px color-mix(in oklab, var(--cg-color-error-solid) 52%, transparent), 0 2px 4px rgb(0 0 0 / 0.5);
+        --cg-control-bg: var(--cg-surface-container-low);
+        --cg-color-hover-overlay: rgb(255 255 255 / 0.08);
+        --cg-color-press-overlay: rgb(255 255 255 / 0.12);
+        --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 26%, transparent);
 
-        --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 28%, transparent);
-
-        --cg-color-hover-overlay: rgb(255 255 255 / 0.06);
-        --cg-color-overlay: rgb(2 6 14 / 0.72);
-        --cg-color-scrim: rgb(2 6 14 / 0.8);
-        --cg-atmosphere-opacity: 0.1;
+        --cg-color-overlay: rgb(2 6 14 / 0.64);
+        --cg-color-scrim: rgb(2 6 14 / 0.78);
+        --cg-atmosphere-opacity: 0.09;
 
         /* ── 星标 / 徽章色 ── */
         --cg-color-amber: #fbbf24;
@@ -377,9 +374,8 @@
         --cg-heatmap-lv3: #16a34a;
         --cg-heatmap-lv4: #4ade80;
 
-        /* ── 品牌色（暗底反白/提亮适配） ── */
-        --cg-color-brand-zhihu: #e6edf3;
-        --cg-color-brand-purple: #a78bfa;
+        /* ── 品牌色（暗底反白适配） ── */
+        --cg-color-brand-zhihu: #e6edf5;
 
         /* ── 分类标签色 ── */
         --cg-color-badge-entry: #0c2d48;
@@ -393,7 +389,7 @@
         --cg-color-badge-periphery: #0d3321;
         --cg-color-badge-periphery-text: #6ee7b7;
 
-        /* ── 暗黑头衔徽章色阶（深彩底配亮彩字，全档 ≥ 7.0:1） ── */
+        /* ── 暗黑头衔徽章色阶 ── */
         --cg-rank-lv10: #fca5a5;
         --cg-rank-lv9: #f9a8d4;
         --cg-rank-lv8: #d8b4fe;
@@ -410,138 +406,9 @@
         --cg-rank-verify: #fdba74;
     }
 
-    /* 无 JS 或未显式设置 data-theme="light" 时，跟随系统深色偏好，避免 color-scheme: light dark 与浅色 Token 错配 */
-    @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
-            color-scheme: dark;
-
-            --cg-color-bg: #0d1117;
-            --cg-color-surface: #161d27;
-            --cg-color-surface-subtle: #111822;
-            --cg-color-surface-elevated: #1e2938;
-            --cg-color-surface-hover: #212d3d;
-            --cg-color-surface-active: #29384d;
-            --cg-color-surface-disabled: #131a24;
-            --cg-color-surface-glass: color-mix(in oklab, var(--cg-color-surface) 80%, transparent);
-
-            --cg-color-border-subtle: #243041;
-            --cg-color-border: #304156;
-            --cg-control-border: #33455d;
-            --cg-control-border-hover: #4e6685;
-            --cg-color-border-control: var(--cg-control-border);
-
-            --cg-color-text: #e6edf3;
-            --cg-color-text-muted: #9aa7b8;
-            --cg-color-text-subtle: #8b99ab;
-
-            --cg-color-primary: #60a5fa;
-            --cg-color-primary-hover: #93c5fd;
-            --cg-color-primary-solid: #2563eb;
-            --cg-color-primary-solid-hover: #2e6ef0;
-            --cg-color-on-primary: #ffffff;
-
-            --cg-color-secondary: #f472b6;
-            --cg-color-secondary-hover: #f9a8d4;
-            --cg-color-secondary-solid: #be185d;
-            --cg-color-secondary-solid-hover: #db2777;
-            --cg-color-on-secondary: #ffffff;
-
-            --cg-color-info-text: #93c5fd;
-            --cg-color-info-bg: #172554;
-            --cg-color-info-border: #1e3a8a;
-
-            --cg-color-success: #4ade80;
-            --cg-color-success-solid: #15803d;
-            --cg-color-success-text: #86efac;
-            --cg-color-success-bg: #0f291e;
-            --cg-color-success-border: #166534;
-
-            --cg-color-warning: #fbbf24;
-            --cg-color-warning-solid: #b45309;
-            --cg-color-warning-text: #fde68a;
-            --cg-color-warning-bg: #2c1e08;
-            --cg-color-warning-border: #78350f;
-
-            --cg-color-error: #f87171;
-            --cg-color-error-solid: #dc2626;
-            --cg-color-error-solid-hover: #b91c1c;
-            --cg-color-error-text: #fca5a5;
-            --cg-color-error-bg: #2d1215;
-            --cg-color-error-border: #7f1d1d;
-
-            --cg-diff-add-bg: color-mix(in oklab, var(--cg-color-success) 14%, var(--cg-color-surface));
-            --cg-diff-add-strong: color-mix(in oklab, var(--cg-color-success) 26%, var(--cg-color-surface));
-            --cg-diff-del-bg: color-mix(in oklab, var(--cg-color-error) 14%, var(--cg-color-surface));
-            --cg-diff-del-strong: color-mix(in oklab, var(--cg-color-error) 26%, var(--cg-color-surface));
-
-            --cg-shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.45);
-            --cg-shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 6px 16px -2px rgb(0 0 0 / 0.55);
-            --cg-shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 36px -6px rgb(0 0 0 / 0.65);
-            --cg-shadow-card-hover: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 12px 28px -6px rgb(0 0 0 / 0.65);
-            --cg-shadow-popover: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(0 0 0 / 0.35), 0 8px 20px -4px rgb(0 0 0 / 0.55), 0 18px 40px -8px rgb(0 0 0 / 0.65);
-            --cg-shadow-modal: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.4), 0 20px 44px -8px rgb(0 0 0 / 0.72), 0 32px 72px -14px rgb(0 0 0 / 0.8);
-
-            --cg-control-bg: #121923;
-            --cg-control-shadow: inset 0 1px 2px rgb(0 0 0 / 0.28), 0 1px 0 rgb(255 255 255 / 0.03);
-            --cg-control-shadow-hover: inset 0 1px 2px rgb(0 0 0 / 0.22), 0 1px 0 rgb(255 255 255 / 0.05);
-            --cg-btn-primary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 8px -2px color-mix(in oklab, var(--cg-color-primary-solid) 45%, transparent);
-            --cg-btn-primary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 4px 12px -2px color-mix(in oklab, var(--cg-color-primary-solid) 55%, transparent), 0 2px 4px rgb(0 0 0 / 0.5);
-            --cg-btn-secondary-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.35);
-            --cg-btn-secondary-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 8px -1px rgb(0 0 0 / 0.45);
-            --cg-btn-danger-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.45), 0 2px 8px -2px color-mix(in oklab, var(--cg-color-error-solid) 42%, transparent);
-            --cg-btn-danger-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 4px 12px -2px color-mix(in oklab, var(--cg-color-error-solid) 52%, transparent), 0 2px 4px rgb(0 0 0 / 0.5);
-
-            --cg-color-focus-ring: color-mix(in oklab, var(--cg-color-primary) 28%, transparent);
-
-            --cg-color-hover-overlay: rgb(255 255 255 / 0.06);
-            --cg-color-overlay: rgb(2 6 14 / 0.72);
-            --cg-color-scrim: rgb(2 6 14 / 0.8);
-            --cg-atmosphere-opacity: 0.1;
-
-            --cg-color-amber: #fbbf24;
-            --cg-color-emerald: #34d399;
-            --cg-color-emerald-subtle: color-mix(in oklab, var(--cg-color-emerald) 16%, var(--cg-color-surface));
-
-            --cg-heatmap-lv0: #1e293b;
-            --cg-heatmap-lv1: #14532d;
-            --cg-heatmap-lv2: #166534;
-            --cg-heatmap-lv3: #16a34a;
-            --cg-heatmap-lv4: #4ade80;
-
-            --cg-color-brand-zhihu: #e6edf3;
-            --cg-color-brand-purple: #a78bfa;
-
-            --cg-color-badge-entry: #0c2d48;
-            --cg-color-badge-entry-text: #7cc4fa;
-            --cg-color-badge-article: #3d1236;
-            --cg-color-badge-article-text: #f9a8d4;
-            --cg-color-badge-tag: #1c1a3d;
-            --cg-color-badge-tag-text: #a5b4fc;
-            --cg-color-badge-video: #3d2900;
-            --cg-color-badge-video-text: #fcd34d;
-            --cg-color-badge-periphery: #0d3321;
-            --cg-color-badge-periphery-text: #6ee7b7;
-
-            --cg-rank-lv10: #fca5a5;
-            --cg-rank-lv9: #f9a8d4;
-            --cg-rank-lv8: #d8b4fe;
-            --cg-rank-lv7: #c4b5fd;
-            --cg-rank-lv6: #a5b4fc;
-            --cg-rank-lv5: #93c5fd;
-            --cg-rank-lv4: #7dd3fc;
-            --cg-rank-lv3: #67e8f9;
-            --cg-rank-lv2: #5eead4;
-            --cg-rank-lv1: #86efac;
-            --cg-rank-lv0: #cbd5e1;
-            --cg-rank-judges: #7dd3fc;
-            --cg-rank-editor: #86efac;
-            --cg-rank-verify: #fdba74;
-        }
-    }
-
-    @media (width < 768px) {
+    @media (max-width: 767px) {
         :root:has(.cg-bottom-nav) {
-            --cg-bottom-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
+            --cg-bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
         }
     }
 

@@ -24,6 +24,7 @@
         {
             <div class="cg-ff-move-empty">
                 <span>没有找到其他收藏夹</span>
+                <CgButton Variant="soft" Size="sm" Icon="mdiPlus" Href="/favoritefolders/create">创建新收藏夹</CgButton>
             </div>
         }
         else
@@ -42,9 +43,9 @@
         }
     </ChildContent>
     <Footer>
-        <CgButton Variant="outline" OnClick="Close" Disabled="_isMoving">取消</CgButton>
-        <CgButton Variant="primary" OnClick="OnConfirmMove" Disabled="@(_isMoving || _selectedFolderIds.Count == 0)">
-            @(_isMoving ? "移动中..." : "确认移动")
+        <CgButton Variant="ghost" OnClick="Close" Disabled="_isMoving">取消</CgButton>
+        <CgButton Variant="primary" Icon="mdiFolderMoveOutline" Loading="_isMoving" OnClick="OnConfirmMove" Disabled="@(_selectedFolderIds.Count == 0)">
+            确认移动
         </CgButton>
     </Footer>
 </CgModal>

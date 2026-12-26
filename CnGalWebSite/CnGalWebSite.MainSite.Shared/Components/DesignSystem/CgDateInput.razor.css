@@ -20,7 +20,6 @@
     padding: 0.45rem 0.65rem 0.45rem var(--cg-control-padding-x);
     background-color: var(--cg-control-bg);
     color: var(--cg-color-text);
-    box-shadow: var(--cg-control-shadow);
     font-family: inherit;
     font-size: var(--cg-font-size-sm);
     font-variant-numeric: tabular-nums;
@@ -35,7 +34,6 @@
 
 .cg-date-input__trigger:hover:not(:disabled) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
 .cg-date-input__trigger[aria-expanded="true"] {
@@ -50,8 +48,7 @@
 }
 
 .cg-date-input__trigger:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
+    outline: none;
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
 }
@@ -245,7 +242,6 @@
     background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-semibold);
-    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .cg-date-input__month-cell.is-selected:hover,
@@ -318,7 +314,6 @@
     background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-weight: var(--cg-font-weight-semibold);
-    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .cg-date-input__cell.is-selected:hover {

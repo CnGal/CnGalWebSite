@@ -13,7 +13,7 @@
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiEmailOutline" aria-hidden="true" />
+        <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
         消息管理
     </h1>
 
@@ -49,7 +49,7 @@
                 <div class="admin-actions">
                     @if (!string.IsNullOrWhiteSpace(item.Link))
                     {
-                        <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="查看" OnClick="() => NavigationManager.NavigateTo(item.Link)" />
+                        <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@item.Link" AriaLabel="查看详情" Title="查看详情" />
                     }
                 </div>
             </ChildContent>

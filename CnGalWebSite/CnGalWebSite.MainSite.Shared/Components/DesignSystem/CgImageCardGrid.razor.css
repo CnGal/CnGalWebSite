@@ -14,14 +14,12 @@
     background: var(--cg-color-surface);
     display: flex;
     flex-direction: column;
-    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-normal), transform var(--cg-transition-normal);
-    box-shadow: var(--cg-shadow-sm);
+    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-normal);
 }
 
 .cg-image-card:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 40%, var(--cg-color-border));
+    border-color: var(--cg-color-primary-border);
     box-shadow: var(--cg-shadow-card-hover);
-    transform: translateY(-2px);
 }
 
 .cg-image-card__preview {

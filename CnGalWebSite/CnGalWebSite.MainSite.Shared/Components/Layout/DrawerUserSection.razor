@@ -47,7 +47,7 @@
     <div class="cg-drawer-user__links">
         <a href="/space/messages" aria-current="@GetNavAriaCurrent("/space/messages")" data-cg-action="drawer-close">
             <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
-            <span class="cg-drawer-user__link-text">消息通知</span>
+            <span class="cg-drawer-user__link-text">消息中心</span>
             @if (_unreadCount > 0)
             {
                 <span class="cg-drawer-user__badge" aria-label="@($"{_unreadCount} 条未读")">@FormatBadge(_unreadCount)</span>
@@ -116,24 +116,16 @@
 
         try
         {
-            var spaceTask = SpaceQueryService.GetSpaceDetailAsync(UserId, request.Token);
-            var unreadTask = SpaceQueryService.GetUnreadMessageCountAsync(request.Token);
-            await Task.WhenAll(spaceTask, unreadTask);
+            var summary = await ShellUserSummaryLoader.LoadAsync(HttpContext, SpaceQueryService, UserId, request.Token);
             if (request.IsCancellationRequested || version != _requestVersion)
             {
                 return;
             }
 
-            var spaceResult = spaceTask.Result;
-            if (spaceResult.Success && spaceResult.Data is not null)
-            {
-                _avatarUrl = spaceResult.Data.PhotoPath ?? string.Empty;
-                _personalSignature = spaceResult.Data.PersonalSignature ?? string.Empty;
-                _ranks = spaceResult.Data.Ranks;
-            }
-
-            var unreadResult = unreadTask.Result;
-            _unreadCount = unreadResult.Success ? unreadResult.Data : 0;
+            _avatarUrl = summary.AvatarUrl;
+            _personalSignature = summary.PersonalSignature;
+            _ranks = summary.Ranks;
+            _unreadCount = summary.UnreadCount;
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {

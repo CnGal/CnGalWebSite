@@ -3,7 +3,6 @@
     border-radius: var(--cg-radius-lg);
     background-color: var(--cg-color-surface);
     overflow: hidden;
-    box-shadow: var(--cg-shadow-sm);
     border: 1px solid var(--cg-color-border-subtle);
 }
 
@@ -77,4 +76,10 @@
     text-align: center;
     line-height: 1.5;
     word-break: break-word;
+}
+
+.cg-space-hero-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--cg-spacing-2);
 }

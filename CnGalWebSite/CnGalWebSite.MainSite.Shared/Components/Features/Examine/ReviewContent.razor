@@ -29,7 +29,7 @@
                     <CgAlert Variant="warning">
                         <div class="review-content__notice">
                             <div><strong>历史对比加载失败</strong>以下仅为记录预览，可能不完整，请核对原始数据。</div>
-                            <CgButton Variant="secondary" OnClick="LoadHistoryAsync">重试历史对比</CgButton>
+                            <CgButton Variant="outline" Size="sm" Icon="mdiRefresh" OnClick="LoadHistoryAsync">重试历史对比</CgButton>
                         </div>
                     </CgAlert>
                 }
@@ -44,7 +44,7 @@
 
 @code {
     private const string RawKey = "raw";
-    private static readonly CgTabItem[] Tabs = [new("summary", "变更摘要"), new(RawKey, "原始数据")];
+    private static readonly CgTabItem[] Tabs = [new("summary", "变更摘要", "mdiCompareHorizontal"), new(RawKey, "原始数据", "mdiCodeJson")];
     [Parameter, EditorRequired] public ExamineViewModel Model { get; set; } = default!;
     [Parameter] public EditRecordComparison? Comparison { get; set; }
 

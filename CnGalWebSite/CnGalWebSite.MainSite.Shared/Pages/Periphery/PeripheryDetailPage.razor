@@ -15,11 +15,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="periphery-not-found">
-        <h1>周边加载失败</h1>
-        <p>@_errorMessage</p>
-        <a href="/">返回首页</a>
-    </section>
+    <CgErrorState Title="周边加载失败" Message="@_errorMessage" HomeHref="/" />
 }
 else if (_model is not null)
 {

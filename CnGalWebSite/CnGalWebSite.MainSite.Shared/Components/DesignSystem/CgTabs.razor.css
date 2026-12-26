@@ -1,14 +1,13 @@
 ﻿/* ═══════════════════════════════════════════════
-   CgTabs — 现代通用 Tab 切换组件
-   pill: 现代分段控制器（微凹底槽 + 立体悬浮卡）
-   underline: 精致底部指示条
+   CgTabs — Material Design 3 × Apple HIG 标签切换
+   pill: 纯净平面胶囊分段器（无凹槽投影）
+   underline: 纯粹 M3 底部发丝线 + 圆角指示条（无多余卡片外框）
    ═══════════════════════════════════════════════ */
 
 .cg-tabs {
     display: block;
 }
 
-/* ── Tab 栏 ── */
 .cg-tabs__bar {
     display: flex;
     overflow-x: auto;
@@ -23,7 +22,6 @@
     }
 }
 
-/* ── Tab 项 ── */
 .cg-tabs__tab {
     display: flex;
     align-items: center;
@@ -40,8 +38,7 @@
     transition:
         color var(--cg-transition-fast),
         background-color var(--cg-transition-fast),
-        border-color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast);
+        border-color var(--cg-transition-fast);
 }
 
 .cg-tabs__tab:focus-visible {
@@ -55,12 +52,11 @@
     flex-shrink: 0;
 }
 
-/* ── Badge（柔色现代数字胶囊） ── */
 .cg-tabs__badge {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     font-variant-numeric: tabular-nums;
-    background-color: var(--cg-color-surface-hover);
+    background-color: var(--cg-surface-container-high);
     color: var(--cg-color-text-muted);
     padding: 0.0625rem 0.45rem;
     border-radius: var(--cg-radius-full);
@@ -68,7 +64,6 @@
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
-/* ── Panels ── */
 .cg-tabs__panel {
     display: block;
 }
@@ -84,20 +79,20 @@
 }
 
 /* ═══════════════════════════════════════════════
-   Variant: pill（现代分段控制器 Segmented Control）
+   Variant: pill（现代平面胶囊分段器）
    ═══════════════════════════════════════════════ */
 .cg-tabs--pill > .cg-tabs__bar {
     gap: 0.25rem;
-    padding: 0.3rem;
-    background: var(--cg-color-surface-subtle);
-    border: 1px solid var(--cg-color-border-subtle);
-    border-radius: var(--cg-radius-lg);
-    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.04);
+    padding: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--cg-surface-container);
+    border-radius: var(--cg-radius-full);
 }
 
 .cg-tabs--pill .cg-tabs__tab {
-    padding: 0.45rem 0.95rem;
-    border-radius: var(--cg-control-radius);
+    padding: 0.45rem 1rem;
+    border-radius: var(--cg-radius-full);
     background: transparent;
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
@@ -112,16 +107,15 @@
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"],
 .cg-tabs--pill .cg-tabs__tab--active {
-    background-color: var(--cg-color-surface-elevated);
-    border-color: var(--cg-color-border-subtle);
+    background-color: var(--cg-color-surface);
     color: var(--cg-color-primary);
     font-weight: var(--cg-font-weight-semibold);
-    box-shadow: var(--cg-btn-secondary-shadow);
+    box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-tabs--pill .cg-tabs__tab[aria-selected="true"]:hover,
 .cg-tabs--pill .cg-tabs__tab--active:hover {
-    background-color: var(--cg-color-surface-elevated);
+    background-color: var(--cg-color-surface);
     color: var(--cg-color-primary);
 }
 
@@ -132,15 +126,15 @@
 }
 
 /* ═══════════════════════════════════════════════
-   Variant: underline（精致底部指示条）
+   Variant: underline（纯 M3 底线式标签栏，去卡片外框）
    ═══════════════════════════════════════════════ */
 .cg-tabs--underline > .cg-tabs__bar {
     gap: var(--cg-spacing-1);
-    padding: 0.25rem var(--cg-spacing-2) 0;
-    background-color: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border-subtle);
-    border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    border-radius: 0;
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
@@ -149,7 +143,7 @@
 }
 
 .cg-tabs--underline .cg-tabs__tab {
-    padding: 0.65rem 1rem 0.7rem;
+    padding: 0.65rem 1rem 0.75rem;
     border-radius: var(--cg-radius-md) var(--cg-radius-md) 0 0;
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
@@ -163,11 +157,11 @@
     bottom: 0;
     left: 0.75rem;
     right: 0.75rem;
-    height: 2.5px;
-    background: var(--cg-color-primary);
+    height: 3px;
+    border-bottom: 3px solid var(--cg-color-primary);
     border-radius: var(--cg-radius-full) var(--cg-radius-full) 0 0;
     transform: scaleX(0);
-    transition: transform var(--cg-duration-normal) var(--cg-ease-spring);
+    transition: transform var(--cg-duration-normal) var(--cg-ease-out);
 }
 
 .cg-tabs--underline .cg-tabs__tab:hover {
@@ -195,9 +189,6 @@
     color: var(--cg-color-primary);
 }
 
-/* ═══════════════════════════════════════════════
-   Forced Colors 高对比度模式增强
-   ═══════════════════════════════════════════════ */
 @media (forced-colors: active) {
     .cg-tabs--pill .cg-tabs__tab[aria-selected="true"],
     .cg-tabs--pill .cg-tabs__tab--active {
@@ -211,22 +202,19 @@
     }
 }
 
-/* ═══════════════════════════════════════════════
-   Responsive（严格对齐全站 768px 断点）
-   ═══════════════════════════════════════════════ */
 @media (max-width: 767px) {
     .cg-tabs--pill > .cg-tabs__bar {
-        padding: 0.25rem;
+        padding: 0.2rem;
         gap: 2px;
     }
 
     .cg-tabs--pill .cg-tabs__tab {
-        padding: 0.4rem 0.75rem;
+        padding: 0.4rem 0.8rem;
         font-size: var(--cg-font-size-xs);
     }
 
     .cg-tabs--underline .cg-tabs__tab {
-        padding: 0.55rem 0.75rem;
+        padding: 0.55rem 0.75rem 0.65rem;
         font-size: var(--cg-font-size-xs);
     }
 

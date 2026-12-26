@@ -58,7 +58,7 @@ else
 
         @if (Model.Lotteries.Any())
         {
-            <HomeSection Title="抽奖活动" Icon="mdiGiftOpenOutline" IconColor="var(--cg-color-secondary)">
+            <HomeSection Title="抽奖活动" Icon="mdiTicketConfirmationOutline" IconColor="var(--cg-color-secondary)">
                 <HeaderAppendContent>
                     <a href="/lotteries" class="square-section-more-link">
                         查看更多
@@ -78,7 +78,7 @@ else
 
         @if (Model.Votes.Any())
         {
-            <HomeSection Title="投票活动" Icon="mdiVote" IconColor="var(--cg-color-primary)">
+            <HomeSection Title="投票活动" Icon="mdiVoteOutline" IconColor="var(--cg-color-primary)">
                 <ul class="square-vote-grid">
                     @foreach (var vote in Model.Votes)
                     {
@@ -93,9 +93,6 @@ else
             <HomeWarning Warnings="@Model.Warnings" />
         }
     </div>
-
-    @* 移动端底部导航栏 — 仅 < 768px 显示 *@
-    <CgBottomNav ActiveTab="square" />
 }
 
 @code {

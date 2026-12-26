@@ -9,11 +9,11 @@
                 string? drawerAction = isDrawer ? "admin-drawer-close" : null;
                 <nav class="admin-sidebar__nav" aria-label="管理导航">
                     <a href="/admin" class="admin-nav-item @GetActiveClass("/admin/index", "/admin")" aria-current="@GetAriaCurrent("/admin/index", "/admin")" data-cg-action="@drawerAction">
-                        <CgMdiIcon Name="mdiViewDashboard" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
                         <span>概览</span>
                     </a>
                     <a href="/admin/tools" class="admin-nav-item @GetActiveClass("/admin/tools")" aria-current="@GetAriaCurrent("/admin/tools")" data-cg-action="@drawerAction">
-                        <CgMdiIcon Name="mdiWrenchOutline" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiToolboxOutline" aria-hidden="true" />
                         <span>工具</span>
                     </a>
                     <a href="/admin/data" class="admin-nav-item @GetActiveClass("/admin/data")" aria-current="@GetAriaCurrent("/admin/data")" data-cg-action="@drawerAction">
@@ -43,7 +43,7 @@
                         <span>评论</span>
                     </a>
                     <a href="/admin/listlotteries" class="admin-nav-item @GetActiveClass("/admin/listlotteries")" aria-current="@GetAriaCurrent("/admin/listlotteries")" data-cg-action="@drawerAction">
-                        <CgMdiIcon Name="mdiGiftOutline" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiTicketConfirmationOutline" aria-hidden="true" />
                         <span>抽奖</span>
                     </a>
                     <a href="/admin/listperipheries" class="admin-nav-item @GetActiveClass("/admin/listperipheries")" aria-current="@GetAriaCurrent("/admin/listperipheries")" data-cg-action="@drawerAction">
@@ -61,11 +61,11 @@
                         <span>用户</span>
                     </a>
                     <a href="/admin/listcircuits" class="admin-nav-item @GetActiveClass("/admin/listcircuits")" aria-current="@GetAriaCurrent("/admin/listcircuits")" data-cg-action="@drawerAction">
-                        <CgMdiIcon Name="mdiNetwork" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiServerNetworkOutline" aria-hidden="true" />
                         <span>线路</span>
                     </a>
                     <a href="/admin/listmessages" class="admin-nav-item @GetActiveClass("/admin/listmessages")" aria-current="@GetAriaCurrent("/admin/listmessages")" data-cg-action="@drawerAction">
-                        <CgMdiIcon Name="mdiEmailOutline" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
                         <span>消息</span>
                     </a>
                     <a href="/admin/listfavoritefolders" class="admin-nav-item @GetActiveClass("/admin/listfavoritefolders")" aria-current="@GetAriaCurrent("/admin/listfavoritefolders")" data-cg-action="@drawerAction">
@@ -95,7 +95,7 @@
                         <span>动态</span>
                     </a>
                     <a href="/admin/manageexpo" class="admin-nav-item @GetActiveClass("/admin/manageexpo")" aria-current="@GetAriaCurrent("/admin/manageexpo")" data-cg-action="@drawerAction">
-                        <CgMdiIcon Name="mdiCalendarStar" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiCalendarStarOutline" aria-hidden="true" />
                         <span>展会</span>
                     </a>
                     <a href="/admin/listcommodities" class="admin-nav-item @GetActiveClass("/admin/listcommodities")" aria-current="@GetAriaCurrent("/admin/listcommodities")" data-cg-action="@drawerAction">
@@ -124,7 +124,7 @@
 
         <div class="admin-layout">
             <aside class="admin-sidebar">
-                <a class="admin-sidebar__brand" href="/">
+                <a class="admin-sidebar__brand" href="/admin">
                     <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
                     <span>CnGal 管理后台</span>
                 </a>
@@ -143,7 +143,7 @@
             <dialog id="cg-admin-drawer" class="admin-drawer" aria-label="管理导航" closedby="any">
                 <div class="admin-drawer__shell">
                     <div class="admin-drawer__header">
-                        <a class="admin-sidebar__brand admin-sidebar__brand--drawer" href="/" data-cg-action="admin-drawer-close">
+                        <a class="admin-sidebar__brand admin-sidebar__brand--drawer" href="/admin" data-cg-action="admin-drawer-close">
                             <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
                             <span>CnGal 管理后台</span>
                         </a>
@@ -182,6 +182,7 @@
                             <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
                             <span>管理后台</span>
                         </a>
+                        <span class="admin-topbar__section">@CurrentSectionLabel</span>
                     </div>
 
                     <div class="admin-topbar__right">
@@ -213,7 +214,7 @@
             <CgMdiIcon Name="mdiShieldAlertOutline" aria-hidden="true" />
             <h2>无权访问</h2>
             <p>此页面仅限管理员访问。</p>
-            <a href="/">返回首页</a>
+            <CgButton Variant="primary" Icon="mdiHomeOutline" Href="/">返回首页</CgButton>
         </div>
     </NotAuthorized>
 </AuthorizeView>
@@ -225,6 +226,44 @@
 
 @code {
     private string CurrentReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
+
+    private string CurrentSectionLabel
+    {
+        get
+        {
+            var path = new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();
+            return path switch
+            {
+                "/admin" or "/admin/index" => "管理概览",
+                "/admin/tools" => "系统工具",
+                "/admin/data" => "数据概览",
+                "/admin/listentries" => "词条管理",
+                "/admin/listarticles" => "文章管理",
+                "/admin/listvideos" => "视频管理",
+                "/admin/listtags" => "标签管理",
+                "/admin/listcomments" => "评论管理",
+                "/admin/listlotteries" => "抽奖管理",
+                "/admin/listperipheries" => "周边管理",
+                "/admin/listvotes" => "投票管理",
+                "/admin/listusers" => "用户管理",
+                "/admin/listcircuits" => "线路管理",
+                "/admin/listmessages" => "消息管理",
+                "/admin/listfavoritefolders" => "收藏夹管理",
+                "/admin/listbackuparchives" => "数据备份",
+                "/admin/liststoreinfo" => "商店信息",
+                "/admin/listrecommends" => "推荐管理",
+                "/admin/listalmanacs" => "年鉴管理",
+                "/admin/listnews" => "动态管理",
+                "/admin/manageexpo" => "展会管理",
+                "/admin/listcommodities" => "小卖铺管理",
+                "/admin/listfiles" => "上传记录",
+                "/admin/listtimedtasks" => "定时任务",
+                "/admin/listcarousels" => "轮播图管理",
+                "/admin/listfriendlinks" => "友情链接",
+                _ => "管理后台"
+            };
+        }
+    }
 
     private bool IsPathActive(params string[] paths)
     {

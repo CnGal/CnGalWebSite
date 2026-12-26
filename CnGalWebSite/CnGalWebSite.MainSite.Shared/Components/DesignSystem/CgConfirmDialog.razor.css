@@ -1,0 +1,12 @@
+.cg-confirm-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-3);
+}
+
+.cg-confirm-dialog__message {
+    margin: 0;
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.65;
+    color: var(--cg-color-text-secondary);
+}

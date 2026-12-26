@@ -54,7 +54,7 @@
                             <div class="admin-actions">
                                 @if (item.IsHidden)
                                 {
-                                    <CgIconButton Icon="mdiEyeOutline" Variant="warning" AriaLabel="显示标签" Title="显示" OnClick="() => ToggleHidden(item, false)" />
+                                    <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示标签" Title="显示" OnClick="() => ToggleHidden(item, false)" />
                                 }
                                 else
                                 {
@@ -74,10 +74,7 @@
                              DefaultSortDesc="true"
                              @ref="_aiTable">
                     <ToolbarContent>
-                        <CgButton Variant="outline" OnClick="OpenAddAiTagModalAsync">
-                            <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
-                            添加 AI 标签
-                        </CgButton>
+                        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OpenAddAiTagModalAsync">添加 AI 标签</CgButton>
                     </ToolbarContent>
                     <ChildContent>
                         <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="标签 ID" SortField="AiTagRuleSortField.TagId" Value="item => item.TagId" Width="90px" />
@@ -140,7 +137,7 @@
         {
             <div class="admin-modal-error">
                 <CgAlert Variant="error">@_tagsLoadError</CgAlert>
-                <CgButton Variant="outline" Size="sm" OnClick="EnsureTagsLoadedAsync">重新加载</CgButton>
+                <CgButton Variant="outline" Size="sm" Icon="mdiRefresh" OnClick="EnsureTagsLoadedAsync">重新加载</CgButton>
             </div>
         }
         else
@@ -229,8 +226,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="CloseAddModal">取消</CgButton>
-            <CgButton Variant="primary" Async Disabled="@(_selectedTags.Count == 0 || _tagsLoading)" OnClick="AddAiTagsAsync">
+            <CgButton Variant="ghost" OnClick="CloseAddModal">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiCheck" Async Disabled="@(_selectedTags.Count == 0 || _tagsLoading)" OnClick="AddAiTagsAsync">
                 @(_selectedTags.Count > 1 ? $"确认添加 ({_selectedTags.Count})" : "确认添加")
             </CgButton>
         </div>
@@ -299,7 +296,7 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="CloseCoverageModal">关闭</CgButton>
+            <CgButton Variant="ghost" OnClick="CloseCoverageModal">关闭</CgButton>
         </div>
     </Footer>
 </CgModal>

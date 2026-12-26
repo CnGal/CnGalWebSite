@@ -26,15 +26,15 @@
     width: 1.625rem;
     height: 1.625rem;
     border: none;
-    border-radius: var(--cg-radius-sm);
+    border-radius: var(--cg-radius-full);
     padding: 0;
     cursor: pointer;
     background: transparent;
-    color: var(--cg-color-border);
+    color: var(--cg-color-text-subtle);
     transition:
         color var(--cg-transition-fast),
-        transform var(--cg-duration-fast) var(--cg-ease-spring),
-        filter var(--cg-transition-fast);
+        background-color var(--cg-transition-fast),
+        transform var(--cg-duration-fast) var(--cg-ease-out);
 }
 
 ::deep .cg-rating__star-icon {
@@ -46,20 +46,18 @@
     color: var(--cg-color-amber);
 }
 
-/* 悬停第 N 颗星时，同步高亮 1..N 预览区间并附带暖微光 */
 .cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover,
 .cg-rating:not(.cg-rating--disabled) .cg-rating__star:has(~ .cg-rating__star:hover) {
-    color: color-mix(in oklab, var(--cg-color-amber) 88%, #fef08a);
-    filter: drop-shadow(0 0 4px color-mix(in oklab, var(--cg-color-amber) 45%, transparent));
+    color: var(--cg-color-amber);
+}
+
+.cg-rating:not(.cg-rating--disabled) .cg-rating__star:hover {
+    background: color-mix(in oklab, var(--cg-color-amber) 12%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .cg-rating__star:not(:disabled):hover {
-        transform: scale(1.18);
-    }
-
     .cg-rating__star:not(:disabled):active {
-        transform: scale(0.95);
+        transform: scale(0.9);
     }
 }
 
@@ -75,7 +73,7 @@
     min-width: 1.75rem;
     padding: 0.1rem 0.45rem;
     border-radius: var(--cg-radius-full);
-    background: color-mix(in oklab, var(--cg-color-amber) 12%, var(--cg-color-surface-subtle));
+    background: color-mix(in oklab, var(--cg-color-amber) 14%, var(--cg-color-surface));
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-bold);
     font-variant-numeric: tabular-nums;
@@ -83,7 +81,7 @@
 }
 
 .cg-rating--disabled {
-    opacity: 0.72;
+    opacity: 0.65;
 }
 
 .cg-rating--disabled .cg-rating__star {

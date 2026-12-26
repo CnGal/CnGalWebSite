@@ -22,7 +22,7 @@
     private string GetIconName() => State switch
     {
         EditRecordReviewState.UnRead => "mdiEmailOutline",
-        EditRecordReviewState.Reviewed => "mdiCheckBold",
+        EditRecordReviewState.Reviewed => "mdiCheckCircleOutline",
         EditRecordReviewState.Ignored => "mdiBellOffOutline",
         _ => "mdiEmailOutline"
     };

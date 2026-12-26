@@ -10,7 +10,7 @@
         else
         {
             <div class="message-card__avatar message-card__avatar--placeholder">
-                <CgMdiIcon Name="mdiAccountCircleOutline" aria-hidden="true" />
+                <CgMdiIcon Name="@GetTypeIcon()" aria-hidden="true" />
             </div>
         }
         <div class="message-card__meta">
@@ -51,6 +51,15 @@
         MessageType.ExamineUnPassed => "rejected",
         MessageType.LotteryWinner => "lottery",
         _ => "default"
+    };
+
+    private string GetTypeIcon() => Model.Type switch
+    {
+        MessageType.ArticleReply or MessageType.CommentReply or MessageType.SpaceReply => "mdiCommentTextOutline",
+        MessageType.ExaminePassed => "mdiCheckCircleOutline",
+        MessageType.ExamineUnPassed => "mdiAlertCircleOutline",
+        MessageType.LotteryWinner => "mdiTicketConfirmationOutline",
+        _ => "mdiBellOutline"
     };
 
     private string GetTypeLabel() => Model.Type switch

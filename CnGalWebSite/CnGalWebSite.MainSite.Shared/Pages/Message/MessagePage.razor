@@ -7,6 +7,7 @@
 
 @inject ISpaceQueryService SpaceQueryService
 @inject ISpaceCommandService SpaceCommandService
+@inject ICgToastService ToastService
 @implements IDisposable
 
 <CgPageMeta Title="消息中心" />
@@ -14,9 +15,31 @@
 <div class="message-page">
     <div class="message-page__header">
         <h1 class="message-page__title">
-            <CgMdiIcon Name="mdiEmailOutline" aria-hidden="true" />
+            <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
             <span>消息中心</span>
         </h1>
+        @if (_model is not null)
+        {
+            var unreadCount = _model.All.Count(m => !m.IsReaded);
+            <div class="message-page__header-actions">
+                <CgButton Variant="@(_onlyUnread ? "soft" : "outline")"
+                          Size="sm"
+                          Icon="@(_onlyUnread ? "mdiFilterCheckOutline" : "mdiFilterVariant")"
+                          OnClick="ToggleOnlyUnread">
+                    仅看未读@(unreadCount > 0 ? $" ({unreadCount})" : "")
+                </CgButton>
+                @if (unreadCount > 0)
+                {
+                    <CgButton Variant="soft"
+                              Size="sm"
+                              Icon="mdiCheckAll"
+                              Async
+                              OnClick="MarkAllReadAsync">
+                        全部标为已读
+                    </CgButton>
+                }
+            </div>
+        }
     </div>
 
     @if (_isLoading)
@@ -28,11 +51,7 @@
     }
     else if (_isError)
     {
-        <div class="message-page__error">
-            <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-            <p>@_errorMessage</p>
-            <CgButton Variant="primary" OnClick="LoadDataAsync">重试</CgButton>
-        </div>
+        <CgErrorState Title="消息加载失败" Message="@_errorMessage" OnRetry="LoadDataAsync" HomeHref="/" />
     }
     else if (_model is not null)
     {
@@ -46,22 +65,22 @@
                 {
                     case "all":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="_model.All" />
+                            <MessageList Messages="FilterMessages(_model.All)" />
                         </div>
                         break;
                     case "replies":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="_model.Replies" />
+                            <MessageList Messages="FilterMessages(_model.Replies)" />
                         </div>
                         break;
                     case "passed":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="_model.Passed" />
+                            <MessageList Messages="FilterMessages(_model.Passed)" />
                         </div>
                         break;
                     case "rejected":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="_model.Rejected" />
+                            <MessageList Messages="FilterMessages(_model.Rejected)" />
                         </div>
                         break;
                 }
@@ -74,6 +93,7 @@
     private MessageListViewModel? _model;
     private bool _isLoading = true;
     private bool _isError;
+    private bool _onlyUnread;
     private string _errorMessage = string.Empty;
     private string _defaultTab = "all";
     private CancellationTokenSource? _cts;
@@ -96,7 +116,6 @@
         {
             _model = result.Data;
 
-            // 优先显示有未读消息的标签页
             if (_model.HasUnreadRejected)
             {
                 _defaultTab = "rejected";
@@ -113,9 +132,6 @@
             {
                 _defaultTab = "all";
             }
-
-            // 后台标记全部已读
-            _ = SpaceCommandService.ReadAllMessagesAsync(_cts?.Token ?? CancellationToken.None);
         }
         else
         {
@@ -126,20 +142,52 @@
         _isLoading = false;
     }
 
+    private void ToggleOnlyUnread()
+    {
+        _onlyUnread = !_onlyUnread;
+    }
+
+    private IReadOnlyList<MessageItemViewModel> FilterMessages(IReadOnlyList<MessageItemViewModel> source)
+    {
+        return _onlyUnread ? source.Where(m => !m.IsReaded).ToList() : source;
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        var result = await SpaceCommandService.ReadAllMessagesAsync(_cts?.Token ?? CancellationToken.None);
+        if (result.Success)
+        {
+            ToastService.Show("已全部标为已读", null, "success");
+            await LoadDataAsync();
+        }
+        else
+        {
+            ToastService.Show(result.Error?.Message ?? "标记已读失败", null, "error");
+        }
+    }
+
     private IReadOnlyList<CgTabItem> GetMessageTabs()
     {
-        var allCount = _model?.All.Count;
-        var replyCount = _model?.Replies.Count;
-        var passedCount = _model?.Passed.Count;
-        var rejectedCount = _model?.Rejected.Count;
+        var allBadge = GetTabBadge(_model?.All);
+        var replyBadge = GetTabBadge(_model?.Replies);
+        var passedBadge = GetTabBadge(_model?.Passed);
+        var rejectedBadge = GetTabBadge(_model?.Rejected);
 
         return
         [
-            new CgTabItem("all", "全部", "mdiEmailMultipleOutline", allCount > 0 ? allCount.ToString() : null),
-            new CgTabItem("replies", "回复我的", "mdiCommentTextOutline", replyCount > 0 ? replyCount.ToString() : null),
-            new CgTabItem("passed", "审核通过", "mdiCheckCircleOutline", passedCount > 0 ? passedCount.ToString() : null),
-            new CgTabItem("rejected", "审核驳回", "mdiAlertCircleOutline", rejectedCount > 0 ? rejectedCount.ToString() : null),
+            new CgTabItem("all", "全部", "mdiBellOutline", allBadge),
+            new CgTabItem("replies", "回复我的", "mdiCommentTextOutline", replyBadge),
+            new CgTabItem("passed", "审核通过", "mdiCheckCircleOutline", passedBadge),
+            new CgTabItem("rejected", "审核驳回", "mdiAlertCircleOutline", rejectedBadge),
         ];
+    }
+
+    private string? GetTabBadge(IReadOnlyList<MessageItemViewModel>? list)
+    {
+        if (list is null || list.Count == 0) return null;
+        var unread = list.Count(m => !m.IsReaded);
+        if (_onlyUnread) return unread > 0 ? unread.ToString() : null;
+        return unread > 0 ? $"{unread}未读" : list.Count.ToString();
     }
 
     public void Dispose()

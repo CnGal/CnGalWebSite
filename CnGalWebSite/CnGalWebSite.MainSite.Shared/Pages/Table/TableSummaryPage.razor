@@ -16,6 +16,7 @@
 
 @inject ITableQueryService TableService
 @inject PageResponseState PageResponse
+@inject NavigationManager NavigationManager
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -36,7 +37,7 @@
                 <span class="table-summary__stat-label">个词条</span>
             </div>
             <div class="table-summary__stat">
-                <CgMdiIcon Name="mdiGamepadSquare" class="table-summary__stat-icon" aria-hidden="true"/>
+                <CgMdiIcon Name="mdiGamepadVariantOutline" class="table-summary__stat-icon" aria-hidden="true"/>
                 <span class="table-summary__stat-value">@_summary.GamesCount</span>
                 <span class="table-summary__stat-label">个游戏</span>
             </div>
@@ -51,12 +52,12 @@
                 <span class="table-summary__stat-label">个制作组</span>
             </div>
             <div class="table-summary__stat">
-                <CgMdiIcon Name="mdiAccountHardHat" class="table-summary__stat-icon" aria-hidden="true"/>
+                <CgMdiIcon Name="mdiAccountTieOutline" class="table-summary__stat-icon" aria-hidden="true"/>
                 <span class="table-summary__stat-value">@_summary.StaffsCount</span>
                 <span class="table-summary__stat-label">位STAFF</span>
             </div>
             <div class="table-summary__stat">
-                <CgMdiIcon Name="mdiClover" class="table-summary__stat-icon" aria-hidden="true"/>
+                <CgMdiIcon Name="mdiAccountHeartOutline" class="table-summary__stat-icon" aria-hidden="true"/>
                 <span class="table-summary__stat-value">@_summary.RolesCount</span>
                 <span class="table-summary__stat-label">个角色</span>
             </div>
@@ -86,26 +87,8 @@
 
 <noscript>请启用 JavaScript 以查看和导出表格明细。</noscript>
 
-@* ── 导出工具栏 ── *@
-<div class="table-summary__toolbar">
-    <div class="table-summary__toolbar-label">
-        <CgMdiIcon Name="mdiDatabaseExportOutline" class="table-summary__toolbar-icon" aria-hidden="true"/>
-        <span>导出当前数据</span>
-    </div>
-    <div class="table-summary__toolbar-actions">
-        <button type="button" class="table-summary__export-btn" @onclick="OnExportJson" disabled="@_isExporting">
-            <CgMdiIcon Name="mdiCodeJson" class="table-summary__export-icon" aria-hidden="true"/>
-            @(_isExporting ? "导出中..." : "JSON")
-        </button>
-        <button type="button" class="table-summary__export-btn" @onclick="OnExportCsv" disabled="@_isExporting">
-            <CgMdiIcon Name="mdiFileDelimitedOutline" class="table-summary__export-icon" aria-hidden="true"/>
-            @(_isExporting ? "导出中..." : "CSV")
-        </button>
-    </div>
-</div>
-
 @* ── Tab 切换栏 + 内容面板 ── *@
-<CgTabs Variant="underline" Items="_tabs" DefaultActiveKey="games" Id="table-tabs" AriaLabel="数据类别" ActiveKeyChanged="key => _activeTab = key">
+<CgTabs Variant="underline" Items="_tabs" DefaultActiveKey="@_activeTab" Id="table-tabs" AriaLabel="数据类别" ActiveKeyChanged="OnTabChanged">
 <PanelTemplate Context="tabKey">
 
 @switch (tabKey)
@@ -117,6 +100,8 @@
                      DefaultSortField="BasicInforSortField.RealId"
                      DefaultSortDesc="true"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="BasicInforTableModel" TSort="BasicInforSortField" Title="Id" SortField="BasicInforSortField.RealId" Value="item => item.RealId" Width="80px">
                 <a href="/entries/index/@context.RealId" class="table-summary__link">@context.RealId</a>
             </CgDataTableColumn>
@@ -142,6 +127,7 @@
             </CgDataTableColumn>
             <CgDataTableColumn TItem="BasicInforTableModel" TSort="BasicInforSortField" Title="SteamId" SortField="BasicInforSortField.SteamId" Value="item => item.SteamId"/>
             <CgDataTableColumn TItem="BasicInforTableModel" TSort="BasicInforSortField" Title="QQ群" SortField="BasicInforSortField.QQgroupGame" Value="item => item.QQgroupGame" Sortable="false"/>
+            </ChildContent>
         </CgDataTable>
         break;
 
@@ -152,6 +138,8 @@
                      DefaultSortField="GroupInforSortField.RealId"
                      DefaultSortDesc="true"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="GroupInforTableModel" TSort="GroupInforSortField" Title="Id" SortField="GroupInforSortField.RealId" Value="item => item.RealId" Width="80px">
                 <a href="/entries/index/@context.RealId" class="table-summary__link">@context.RealId</a>
             </CgDataTableColumn>
@@ -172,6 +160,7 @@
                     <a href="@context.MicroBlog" target="_blank" rel="noopener" class="table-summary__link">链接</a>
                 }
             </CgDataTableColumn>
+            </ChildContent>
         </CgDataTable>
         break;
 
@@ -182,6 +171,8 @@
                      DefaultSortField="StaffInforSortField.RealId"
                      DefaultSortDesc="true"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="StaffInforTableModel" TSort="StaffInforSortField" Title="Id" SortField="StaffInforSortField.RealId" Value="item => item.RealId" Width="80px"/>
             <CgDataTableColumn TItem="StaffInforTableModel" TSort="StaffInforSortField" Title="游戏名称" SortField="StaffInforSortField.GameName" Value="item => item.GameName"/>
             <CgDataTableColumn TItem="StaffInforTableModel" TSort="StaffInforSortField" Title="分组" SortField="StaffInforSortField.Subcategory" Value="item => item.Subcategory"/>
@@ -189,6 +180,7 @@
             <CgDataTableColumn TItem="StaffInforTableModel" TSort="StaffInforSortField" Title="官方称呼" SortField="StaffInforSortField.NicknameOfficial" Value="item => item.NicknameOfficial"/>
             <CgDataTableColumn TItem="StaffInforTableModel" TSort="StaffInforSortField" Title="通用职位" SortField="StaffInforSortField.PositionGeneral" Value="item => item.PositionGeneral"/>
             <CgDataTableColumn TItem="StaffInforTableModel" TSort="StaffInforSortField" Title="隶属组织" SortField="StaffInforSortField.SubordinateOrganization" Value="item => item.SubordinateOrganization"/>
+            </ChildContent>
         </CgDataTable>
         break;
 
@@ -199,6 +191,8 @@
                      DefaultSortField="MakerInforSortField.RealId"
                      DefaultSortDesc="true"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="MakerInforTableModel" TSort="MakerInforSortField" Title="Id" SortField="MakerInforSortField.RealId" Value="item => item.RealId" Width="80px">
                 <a href="/entries/index/@context.RealId" class="table-summary__link">@context.RealId</a>
             </CgDataTableColumn>
@@ -218,6 +212,7 @@
                     <a href="@context.MicroBlog" target="_blank" rel="noopener" class="table-summary__link">链接</a>
                 }
             </CgDataTableColumn>
+            </ChildContent>
         </CgDataTable>
         break;
 
@@ -228,6 +223,8 @@
                      DefaultSortField="RoleInforSortField.RealId"
                      DefaultSortDesc="true"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="RoleInforTableModel" TSort="RoleInforSortField" Title="Id" SortField="RoleInforSortField.RealId" Value="item => item.RealId" Width="80px">
                 <a href="/entries/index/@context.RealId" class="table-summary__link">@context.RealId</a>
             </CgDataTableColumn>
@@ -254,6 +251,7 @@
             <CgDataTableColumn TItem="RoleInforTableModel" TSort="RoleInforSortField" Title="兴趣" SortField="RoleInforSortField.RoleTaste" Value="item => item.RoleTaste" Sortable="false"/>
             <CgDataTableColumn TItem="RoleInforTableModel" TSort="RoleInforSortField" Title="年龄" SortField="RoleInforSortField.RoleAge" Value="item => item.RoleAge" Sortable="false"/>
             <CgDataTableColumn TItem="RoleInforTableModel" TSort="RoleInforSortField" Title="登场游戏" SortField="RoleInforSortField.GameName" Value="item => item.GameName"/>
+            </ChildContent>
         </CgDataTable>
         break;
 
@@ -264,6 +262,8 @@
                      DefaultSortField="StoreTableSortField.Name"
                      DefaultSortDesc="false"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="StoreInfoViewModel" TSort="StoreTableSortField" Title="名称" SortField="StoreTableSortField.Name" Value="item => item.Name"/>
             <CgDataTableColumn TItem="StoreInfoViewModel" TSort="StoreTableSortField" Title="平台" SortField="StoreTableSortField.PlatformName" Value="item => item.PlatformName"/>
             <CgDataTableColumn TItem="StoreInfoViewModel" TSort="StoreTableSortField" Title="状态" SortField="StoreTableSortField.State" Value="item => item.State"/>
@@ -304,6 +304,7 @@
                     <a href="@context.Link" target="_blank" rel="noopener" class="table-summary__link">查看</a>
                 }
             </CgDataTableColumn>
+            </ChildContent>
         </CgDataTable>
         break;
 
@@ -314,54 +315,57 @@
                      DefaultSortField="GameScoreSortField.AllTotalSocre"
                      DefaultSortDesc="true"
                      DefaultPageSize="10">
+            <ToolbarContent>@RenderExportToolbar</ToolbarContent>
+            <ChildContent>
             <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="Id" SortField="GameScoreSortField.GameId" Value="item => item.GameId" Width="80px">
                 <a href="/entries/index/@context.GameId" class="table-summary__link">@context.GameId</a>
             </CgDataTableColumn>
             <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="游戏名" SortField="GameScoreSortField.GameName" Value="item => item.GameName">
                 <a href="/entries/index/@context.GameId" class="table-summary__link">@context.GameName</a>
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="配音" SortField="GameScoreSortField.AllCVSocre" Value="item => item.AllCVSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="配音(全)" SortField="GameScoreSortField.AllCVSocre" Value="item => item.AllCVSocre">
                 @context.AllCVSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="程序" SortField="GameScoreSortField.AllSystemSocre" Value="item => item.AllSystemSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="程序(全)" SortField="GameScoreSortField.AllSystemSocre" Value="item => item.AllSystemSocre">
                 @context.AllSystemSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="演出" SortField="GameScoreSortField.AllShowSocre" Value="item => item.AllShowSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="演出(全)" SortField="GameScoreSortField.AllShowSocre" Value="item => item.AllShowSocre">
                 @context.AllShowSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="美术" SortField="GameScoreSortField.AllPaintSocre" Value="item => item.AllPaintSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="美术(全)" SortField="GameScoreSortField.AllPaintSocre" Value="item => item.AllPaintSocre">
                 @context.AllPaintSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="剧本" SortField="GameScoreSortField.AllScriptSocre" Value="item => item.AllScriptSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="剧本(全)" SortField="GameScoreSortField.AllScriptSocre" Value="item => item.AllScriptSocre">
                 @context.AllScriptSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="音乐" SortField="GameScoreSortField.AllMusicSocre" Value="item => item.AllMusicSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="音乐(全)" SortField="GameScoreSortField.AllMusicSocre" Value="item => item.AllMusicSocre">
                 @context.AllMusicSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="总分(所有)" SortField="GameScoreSortField.AllTotalSocre" Value="item => item.AllTotalSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="总分(全)" SortField="GameScoreSortField.AllTotalSocre" Value="item => item.AllTotalSocre">
                 <strong>@context.AllTotalSocre.ToString("F1")</strong>
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="配音" SortField="GameScoreSortField.FilterCVSocre" Value="item => item.FilterCVSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="配音(滤)" SortField="GameScoreSortField.FilterCVSocre" Value="item => item.FilterCVSocre">
                 @context.FilterCVSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="程序" SortField="GameScoreSortField.FilterSystemSocre" Value="item => item.FilterSystemSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="程序(滤)" SortField="GameScoreSortField.FilterSystemSocre" Value="item => item.FilterSystemSocre">
                 @context.FilterSystemSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="演出" SortField="GameScoreSortField.FilterShowSocre" Value="item => item.FilterShowSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="演出(滤)" SortField="GameScoreSortField.FilterShowSocre" Value="item => item.FilterShowSocre">
                 @context.FilterShowSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="美术" SortField="GameScoreSortField.FilterPaintSocre" Value="item => item.FilterPaintSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="美术(滤)" SortField="GameScoreSortField.FilterPaintSocre" Value="item => item.FilterPaintSocre">
                 @context.FilterPaintSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="剧本" SortField="GameScoreSortField.FilterScriptSocre" Value="item => item.FilterScriptSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="剧本(滤)" SortField="GameScoreSortField.FilterScriptSocre" Value="item => item.FilterScriptSocre">
                 @context.FilterScriptSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="音乐" SortField="GameScoreSortField.FilterMusicSocre" Value="item => item.FilterMusicSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="音乐(滤)" SortField="GameScoreSortField.FilterMusicSocre" Value="item => item.FilterMusicSocre">
                 @context.FilterMusicSocre.ToString("F1")
             </CgDataTableColumn>
-            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="总分(过滤)" SortField="GameScoreSortField.FilterTotalSocre" Value="item => item.FilterTotalSocre">
+            <CgDataTableColumn TItem="GameScoreTableModel" TSort="GameScoreSortField" Title="总分(滤)" SortField="GameScoreSortField.FilterTotalSocre" Value="item => item.FilterTotalSocre">
                 <strong>@context.FilterTotalSocre.ToString("F1")</strong>
             </CgDataTableColumn>
+            </ChildContent>
         </CgDataTable>
         break;
 }
@@ -371,6 +375,10 @@
 </div>
 
 @code {
+
+    // ── 查询参数 ──
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? TabQuery { get; set; }
 
     // ── 数据 ──
     private TableViewModel? _summary;
@@ -382,19 +390,31 @@
     // ── Tab 定义 ──
     private static readonly CgTabItem[] _tabs =
     [
-        new("games", "游戏", "mdiGamepadSquare"),
-        new("groups", "制作组", "mdiAccountMultiple"),
-        new("staffs", "STAFF", "mdiMagicStaff"),
-        new("makers", "制作人", "mdiCoffeeMakerOutline"),
-        new("roles", "角色", "mdiClover"),
-        new("prices", "游戏价格", "mdiCurrencyUsd"),
-        new("scores", "游戏评分", "mdiStar"),
+        new("games", "游戏", "mdiGamepadVariantOutline"),
+        new("groups", "制作组", "mdiAccountGroupOutline"),
+        new("staffs", "STAFF", "mdiAccountTieOutline"),
+        new("makers", "制作人", "mdiAccountStarOutline"),
+        new("roles", "角色", "mdiAccountHeartOutline"),
+        new("prices", "游戏价格", "mdiCurrencyCny"),
+        new("scores", "游戏评分", "mdiStarOutline"),
     ];
+
+    private RenderFragment RenderExportToolbar => __builder =>
+    {
+        <div class="table-summary__toolbar-actions">
+            <CgButton Variant="outline" Size="sm" Icon="mdiCodeJson" Loading="_isExporting" OnClick="OnExportJson">导出 JSON</CgButton>
+            <CgButton Variant="outline" Size="sm" Icon="mdiFileDelimitedOutline" Loading="_isExporting" OnClick="OnExportCsv">导出 CSV</CgButton>
+        </div>
+    };
 
     // ── 生命周期 ──
 
     protected override async Task OnInitializedAsync()
     {
+        if (!string.IsNullOrWhiteSpace(TabQuery) && _tabs.Any(t => t.Key == TabQuery))
+        {
+            _activeTab = TabQuery;
+        }
         _cts = new CancellationTokenSource();
         PageResponse.Begin();
         try
@@ -414,6 +434,16 @@
         catch (OperationCanceledException)
         {
             // Component disposed, ignore.
+        }
+    }
+
+    private void OnTabChanged(string key)
+    {
+        _activeTab = key;
+        var uri = NavigationManager.GetUriWithQueryParameter("tab", key == "games" ? null : key);
+        if (uri != NavigationManager.Uri)
+        {
+            NavigationManager.NavigateTo(uri, replace: true);
         }
     }
 
@@ -541,6 +571,7 @@
             using var streamRef = new DotNetStreamReference(stream);
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/scripts/site-shell.js");
             await module.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+            ToastService.Show("导出成功", $"已导出 {count} 条{tabDef.Label}数据（{format.ToUpperInvariant()}）", "success");
         }
         catch (JSDisconnectedException) { }
         catch (Exception ex) when (ex is JSException or OperationCanceledException)

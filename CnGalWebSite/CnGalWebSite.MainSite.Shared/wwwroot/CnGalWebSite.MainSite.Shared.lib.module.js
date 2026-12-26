@@ -15,21 +15,41 @@ function getInputState(element) {
     if (!state) {
         state = {
             isComposing: false,
-            suppressedFinalValue: undefined
+            suppressedFinalValue: undefined,
+            debounceTimer: null
         };
         inputStates.set(element, state);
     }
     return state;
 }
 
-function dispatchCommittedValue(element) {
-    element.dispatchEvent(new CustomEvent('cg-input-commit', {
-        bubbles: true,
-        composed: true,
-        detail: {
-            value: element.value
-        }
-    }));
+function dispatchCommittedValue(element, { immediate = false } = {}) {
+    const state = getInputState(element);
+    if (state.debounceTimer !== null) {
+        clearTimeout(state.debounceTimer);
+        state.debounceTimer = null;
+    }
+
+    const emit = () => {
+        element.dispatchEvent(new CustomEvent('cg-input-commit', {
+            bubbles: true,
+            composed: true,
+            detail: {
+                value: element.value
+            }
+        }));
+    };
+
+    const delay = Number(element.dataset.cgImeDebounce);
+    if (!immediate && Number.isFinite(delay) && delay > 0 && element.value.length > 0) {
+        state.debounceTimer = setTimeout(() => {
+            state.debounceTimer = null;
+            emit();
+        }, delay);
+        return;
+    }
+
+    emit();
 }
 
 function installImeInputListeners() {
@@ -78,6 +98,20 @@ function installImeInputListeners() {
         dispatchCommittedValue(element);
     });
 
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') {
+            return;
+        }
+        const element = getImeInput(event);
+        if (!element || !element.dataset.cgImeDebounce) {
+            return;
+        }
+        const state = getInputState(element);
+        if (state.debounceTimer !== null) {
+            dispatchCommittedValue(element, { immediate: true });
+        }
+    });
+
     document.addEventListener('blur', function (event) {
         const element = getImeInput(event);
         if (!element) {
@@ -85,13 +119,16 @@ function installImeInputListeners() {
         }
 
         const state = getInputState(element);
+        if (state.debounceTimer !== null) {
+            dispatchCommittedValue(element, { immediate: true });
+        }
         if (!state.isComposing) {
             return;
         }
 
         state.isComposing = false;
         state.suppressedFinalValue = element.value;
-        dispatchCommittedValue(element);
+        dispatchCommittedValue(element, { immediate: true });
     }, true);
 }
 

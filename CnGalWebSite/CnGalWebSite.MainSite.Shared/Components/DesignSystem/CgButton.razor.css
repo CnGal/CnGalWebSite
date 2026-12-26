@@ -1,13 +1,18 @@
-﻿.cg-btn {
+﻿/* ═══════════════════════════════════════════════════
+   CgButton — Material Design 3 × Apple HIG 现代平面按钮
+   零高光渐变 / 零内描边 / 零悬停上跳，纯色阶 + State Layer
+   ═══════════════════════════════════════════════════ */
+
+.cg-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.45rem 1.05rem;
+    padding: 0.5rem 1.25rem;
     min-height: var(--cg-control-height);
     border: 1px solid transparent;
-    border-radius: var(--cg-control-radius);
+    border-radius: var(--cg-btn-radius);
     font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     font-family: inherit;
     letter-spacing: 0.01em;
     line-height: 1.25;
@@ -16,28 +21,26 @@
         background-color var(--cg-transition-fast),
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
     text-decoration: none;
-    gap: 0.425rem;
+    gap: 0.45rem;
     user-select: none;
     white-space: nowrap;
     background-color: transparent;
 }
 
-/* 默认按钮图标与按钮文字保持同一视觉尺寸 */
+/* 按钮图标与文字保持光学对齐（M3 18px 视觉比例） */
 .cg-btn ::deep .cg-mdi-icon {
-    width: 1.125em;
-    height: 1.125em;
+    width: 1.125rem;
+    height: 1.125rem;
     flex-shrink: 0;
 }
 
 .cg-btn:disabled,
 .cg-btn--disabled {
-    opacity: 0.48;
+    opacity: 0.42;
     cursor: not-allowed;
     pointer-events: none;
-    box-shadow: none;
     transform: none;
 }
 
@@ -46,76 +49,75 @@
     outline-offset: var(--cg-focus-outline-offset);
 }
 
-/* ── primary（精工立体主操作） ── */
+/* ── primary（M3 Filled：纯净实色 + 状态层） ── */
 .cg-btn--primary {
-    background: linear-gradient(180deg, color-mix(in oklab, white 8%, var(--cg-color-primary-solid)), var(--cg-color-primary-solid));
-    border-color: color-mix(in oklab, black 12%, var(--cg-color-primary-solid));
+    background-color: var(--cg-color-primary-solid);
+    border-color: transparent;
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-primary-shadow);
 }
 
 .cg-btn--primary:hover:not(:disabled):not(.cg-btn--disabled) {
-    background: linear-gradient(180deg, color-mix(in oklab, white 10%, var(--cg-color-primary-solid-hover)), var(--cg-color-primary-solid-hover));
-    border-color: color-mix(in oklab, black 14%, var(--cg-color-primary-solid-hover));
+    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-primary-shadow-hover);
     text-decoration: none;
 }
 
 .cg-btn--primary:active:not(:disabled):not(.cg-btn--disabled) {
-    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.22);
+    background-color: color-mix(in oklab, var(--cg-color-on-primary) 15%, var(--cg-color-primary-solid));
 }
 
-/* ── secondary（实体按键次操作） ── */
-.cg-btn--secondary {
-    background: var(--cg-color-surface);
-    border-color: var(--cg-control-border);
-    color: var(--cg-color-text);
-    box-shadow: var(--cg-btn-secondary-shadow);
-}
-
-.cg-btn--secondary:hover:not(:disabled):not(.cg-btn--disabled) {
-    background: var(--cg-color-surface-hover);
-    border-color: var(--cg-control-border-hover);
-    color: var(--cg-color-text);
-    box-shadow: var(--cg-btn-secondary-shadow-hover);
-    text-decoration: none;
-}
-
-.cg-btn--secondary:active:not(:disabled):not(.cg-btn--disabled) {
-    background: var(--cg-color-surface-active);
-    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.08);
-}
-
-/* ── soft（现代柔底轻主操作） ── */
+/* ── soft（M3 Filled Tonal / Apple Tinted：次主操作主力） ── */
 .cg-btn--soft {
-    background: var(--cg-color-primary-subtle);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 18%, transparent);
+    background-color: var(--cg-color-primary-subtle);
+    border-color: transparent;
     color: var(--cg-color-primary);
 }
 
 .cg-btn--soft:hover:not(:disabled):not(.cg-btn--disabled) {
-    background: color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-primary) 30%, transparent);
+    background-color: var(--cg-color-primary-container-hover);
     color: var(--cg-color-primary-hover);
     text-decoration: none;
 }
 
-/* ── soft-danger（柔底危险操作） ── */
+.cg-btn--soft:active:not(:disabled):not(.cg-btn--disabled) {
+    background-color: color-mix(in oklab, var(--cg-color-primary) 22%, var(--cg-color-surface));
+}
+
+/* ── secondary（Apple Neutral Fill：纯净中性柔灰底，无重框与键帽影） ── */
+.cg-btn--secondary {
+    background-color: var(--cg-surface-container-high);
+    border-color: transparent;
+    color: var(--cg-color-text);
+}
+
+.cg-btn--secondary:hover:not(:disabled):not(.cg-btn--disabled) {
+    background-color: color-mix(in oklab, var(--cg-color-text) 7%, var(--cg-surface-container-high));
+    color: var(--cg-color-text);
+    text-decoration: none;
+}
+
+.cg-btn--secondary:active:not(:disabled):not(.cg-btn--disabled) {
+    background-color: color-mix(in oklab, var(--cg-color-text) 12%, var(--cg-surface-container-high));
+}
+
+/* ── soft-danger（M3 Error Tonal：柔底警示操作） ── */
 .cg-btn--soft-danger {
-    background: var(--cg-color-error-bg);
-    border-color: var(--cg-color-error-border);
+    background-color: var(--cg-color-error-bg);
+    border-color: transparent;
     color: var(--cg-color-error-text);
 }
 
 .cg-btn--soft-danger:hover:not(:disabled):not(.cg-btn--disabled) {
-    background: color-mix(in oklab, var(--cg-color-error) 16%, var(--cg-color-surface));
-    border-color: color-mix(in oklab, var(--cg-color-error) 36%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-error) 16%, var(--cg-color-surface));
     color: var(--cg-color-error-text);
     text-decoration: none;
 }
 
-/* ── outline ── */
+.cg-btn--soft-danger:active:not(:disabled):not(.cg-btn--disabled) {
+    background-color: color-mix(in oklab, var(--cg-color-error) 22%, var(--cg-color-surface));
+}
+
+/* ── outline（M3 Outlined：纯净透明底 + 1px 清晰轮廓） ── */
 .cg-btn--outline {
     background-color: transparent;
     border-color: var(--cg-control-border);
@@ -129,10 +131,14 @@
     text-decoration: none;
 }
 
+.cg-btn--outline:active:not(:disabled):not(.cg-btn--disabled) {
+    background-color: var(--cg-color-press-overlay);
+}
+
 /* ── outline-primary ── */
 .cg-btn--outline-primary {
     background-color: transparent;
-    border-color: color-mix(in oklab, var(--cg-color-primary) 48%, transparent);
+    border-color: color-mix(in oklab, var(--cg-color-primary) 50%, transparent);
     color: var(--cg-color-primary);
 }
 
@@ -143,32 +149,29 @@
     text-decoration: none;
 }
 
-/* ── danger（立体警示主操作） ── */
+/* ── danger（M3 Error Filled：高危确认主操作） ── */
 .cg-btn--danger {
-    background: linear-gradient(180deg, color-mix(in oklab, white 7%, var(--cg-color-error-solid)), var(--cg-color-error-solid));
-    border-color: color-mix(in oklab, black 12%, var(--cg-color-error-solid));
+    background-color: var(--cg-color-error-solid);
+    border-color: transparent;
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-danger-shadow);
 }
 
 .cg-btn--danger:hover:not(:disabled):not(.cg-btn--disabled) {
-    background: linear-gradient(180deg, color-mix(in oklab, white 9%, var(--cg-color-error-solid-hover)), var(--cg-color-error-solid-hover));
-    border-color: color-mix(in oklab, black 14%, var(--cg-color-error-solid-hover));
+    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-error-solid));
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-btn-danger-shadow-hover);
     text-decoration: none;
 }
 
 .cg-btn--danger:active:not(:disabled):not(.cg-btn--disabled) {
-    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.22);
+    background-color: color-mix(in oklab, var(--cg-color-on-primary) 15%, var(--cg-color-error-solid));
 }
 
-/* ── ghost（无背景次级操作按钮） ── */
+/* ── ghost（M3 Text Neutral：无背景轻量操作） ── */
 .cg-btn--ghost {
-    background: transparent;
+    background-color: transparent;
     border-color: transparent;
     color: var(--cg-color-text-secondary);
-    padding: 0.45rem 0.75rem;
+    padding-inline: 0.9rem;
 }
 
 .cg-btn--ghost:hover:not(:disabled):not(.cg-btn--disabled) {
@@ -177,26 +180,34 @@
     text-decoration: none;
 }
 
-/* ── ghost-danger ── */
+.cg-btn--ghost:active:not(:disabled):not(.cg-btn--disabled) {
+    background-color: var(--cg-color-press-overlay);
+}
+
+/* ── ghost-danger（无背景轻量危险操作） ── */
 .cg-btn--ghost-danger {
-    background: transparent;
+    background-color: transparent;
     border-color: transparent;
     color: var(--cg-color-error);
-    padding: 0.45rem 0.75rem;
+    padding-inline: 0.9rem;
 }
 
 .cg-btn--ghost-danger:hover:not(:disabled):not(.cg-btn--disabled) {
-    background-color: color-mix(in oklab, var(--cg-color-error) 11%, transparent);
+    background-color: color-mix(in oklab, var(--cg-color-error) 10%, transparent);
     color: var(--cg-color-error);
     text-decoration: none;
 }
 
-/* ── text（轻文字链接型按钮） ── */
+.cg-btn--ghost-danger:active:not(:disabled):not(.cg-btn--disabled) {
+    background-color: color-mix(in oklab, var(--cg-color-error) 16%, transparent);
+}
+
+/* ── text（M3 Text Primary：品牌色轻文字按钮） ── */
 .cg-btn--text {
-    background: transparent;
+    background-color: transparent;
     border-color: transparent;
     color: var(--cg-color-primary);
-    padding: 0.35rem 0.65rem;
+    padding-inline: 0.85rem;
 }
 
 .cg-btn--text:hover:not(:disabled):not(.cg-btn--disabled) {
@@ -205,41 +216,44 @@
     text-decoration: none;
 }
 
-/* ── 物理微抬与按压反馈（仅尊重非减弱动效） ── */
+/* ── 克制按压微反馈（无 hover 上跳） ── */
 @media (prefers-reduced-motion: no-preference) {
-    .cg-btn--primary:hover:not(:disabled):not(.cg-btn--disabled),
-    .cg-btn--danger:hover:not(:disabled):not(.cg-btn--disabled) {
-        transform: translateY(-1px);
-    }
-
     .cg-btn:active:not(:disabled):not(.cg-btn--disabled) {
-        transform: translateY(0) scale(0.98);
+        transform: scale(0.98);
     }
 }
 
 /* ── 尺寸与形状修饰 ── */
 .cg-btn--sm {
     min-height: var(--cg-control-height-sm);
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--cg-radius-md);
+    padding: 0.3rem 0.9rem;
     font-size: var(--cg-font-size-xs);
     gap: 0.35rem;
+}
+
+.cg-btn--sm ::deep .cg-mdi-icon {
+    width: 1rem;
+    height: 1rem;
 }
 
 .cg-btn--sm.cg-btn--ghost,
 .cg-btn--sm.cg-btn--ghost-danger,
 .cg-btn--sm.cg-btn--text {
-    padding: 0.25rem 0.55rem;
+    padding-inline: 0.7rem;
 }
 
 .cg-btn--lg {
     min-height: var(--cg-control-height-lg);
-    padding: 0.6rem 1.35rem;
+    padding: 0.65rem 1.5rem;
     font-size: var(--cg-font-size-md);
 }
 
 .cg-btn--pill {
     border-radius: var(--cg-radius-full);
+}
+
+.cg-btn--full {
+    width: 100%;
 }
 
 /* ── loading ── */

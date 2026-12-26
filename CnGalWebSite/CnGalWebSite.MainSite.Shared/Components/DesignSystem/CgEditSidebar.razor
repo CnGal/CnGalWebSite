@@ -6,7 +6,6 @@
 @using CnGalWebSite.DataModel.ViewModel.Peripheries
 @using CnGalWebSite.DataModel.ViewModel.Tags
 @using CnGalWebSite.DataModel.ViewModel.Videos
-@inject IJSRuntime JS
 
 @{
     var hasLockedSections = Sections != null && Sections.Layout.Sections.Any(s => Sections.Locked(s.Operation));
@@ -68,7 +67,7 @@
     @if (activeRecovery is { } recovery)
     {
         <div class="cg-edit-sidebar__card cg-edit-sidebar__card--error" role="note">
-            <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+            <CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />
             <div class="cg-edit-sidebar__card-body">
                 <h3>@(recovery.MainRecordId.HasValue ? $"恢复创建 #{recovery.MainRecordId}" : $"驳回记录 #{recovery.RecordId}")</h3>
                 <p>@(recoveredLabels.Length > 0 ? $"已载入：{string.Join("、", recoveredLabels)}" : "已载入驳回稿")</p>
@@ -204,7 +203,7 @@
                 else if (IsRecovered(item))
                 {
                     <small class="cg-edit-nav-item__badge cg-edit-nav-item__badge--recovered">
-                        <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+                        <CgMdiIcon Name="mdiFileRestoreOutline" aria-hidden="true" />
                         <span>重编</span>
                     </small>
                 }
@@ -225,14 +224,25 @@
             <p class="cg-edit-sidebar__notice">已载入驳回稿的分区如有变化，将更新现有待审稿。</p>
         }
         <div class="cg-edit-sidebar__actions">
-            <CgButton Variant="primary" Disabled="@(IsSubmitting || _submitting || DisableSubmit || Sections?.CanSubmit == false)" OnClick="SubmitAsync">
-                @if ((IsSubmitting || _submitting) && ShowSpinner) { <CgProgressRing Size="sm" Color="currentColor" /> }
-                <span>@(IsSubmitting || _submitting ? BusyText : SubmitText)</span>
+            <CgButton Variant="primary"
+                      Icon="@ResolveSubmitIcon()"
+                      Loading="@((IsSubmitting || _submitting) && ShowSpinner)"
+                      Disabled="@(IsSubmitting || _submitting || DisableSubmit || Sections?.CanSubmit == false)"
+                      OnClick="SubmitAsync">
+                @(IsSubmitting || _submitting ? BusyText : SubmitText)
             </CgButton>
             <CgButton Variant="outline" Disabled="@((IsSubmitting || _submitting) && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>
         </div>
     </div>
 </cg-edit-nav>
+
+<CgConfirmDialog IsOpen="_confirmOpen"
+                 Title="@_confirmTitle"
+                 Message="@_confirmMessage"
+                 ConfirmText="@_confirmConfirmText"
+                 Variant="warning"
+                 OnConfirm="OnConfirmAcceptedAsync"
+                 OnCancel="OnConfirmCancelled" />
 
 @code {
     [CascadingParameter] private IEditSections? Sections { get; set; }
@@ -268,6 +278,14 @@
     [Parameter] public EventCallback OnRefresh { get; set; }
 
     private bool _submitting;
+    private bool _confirmOpen;
+    private string _confirmTitle = string.Empty;
+    private string _confirmMessage = string.Empty;
+    private string _confirmConfirmText = "确认";
+    private Func<Task>? _confirmAction;
+
+    private string ResolveSubmitIcon() =>
+        SubmitText.Contains("保存", StringComparison.Ordinal) ? "mdiContentSaveOutline" : "mdiSendOutline";
 
     private string? LockLabel(CgEditNavItem item)
     {
@@ -296,36 +314,57 @@
         finally { _submitting = false; }
     }
 
-    private async Task<bool> ConfirmAsync(string message)
+    private void RequestConfirm(string title, string message, string confirmText, Func<Task> action)
     {
-        // 断线或确认框超时时保留当前输入。
-        try
+        _confirmTitle = title;
+        _confirmMessage = message;
+        _confirmConfirmText = confirmText;
+        _confirmAction = action;
+        _confirmOpen = true;
+    }
+
+    private async Task OnConfirmAcceptedAsync()
+    {
+        var action = _confirmAction;
+        _confirmOpen = false;
+        _confirmAction = null;
+        if (action != null)
         {
-            return await JS.InvokeAsync<bool>("confirm", message);
+            await action();
         }
-        catch (JSDisconnectedException) { return false; }
-        catch (TaskCanceledException) { return false; }
+    }
+
+    private void OnConfirmCancelled()
+    {
+        _confirmOpen = false;
+        _confirmAction = null;
     }
 
     private async Task ContinueAsync()
     {
         if (OnContinueDraft.HasDelegate)
             await OnContinueDraft.InvokeAsync();
-        else if (Sections != null && await ConfirmAsync("将用版本匹配的草稿替换对应分区的输入。继续吗？"))
-            await Sections.ContinueAsync();
+        else if (Sections != null)
+            RequestConfirm("恢复本地草稿", "将用版本匹配的草稿替换对应分区的输入。继续吗？", "确认恢复", () => Sections.ContinueAsync());
     }
 
-    private async Task KeepConflictsAsync(EditSection[] conflicts)
+    private void KeepConflictsAsync(EditSection[] conflicts)
     {
-        if (Sections == null || !await ConfirmAsync("已核对最新版本？下次提交将以你的输入为准。")) return;
-        foreach (var section in conflicts)
-            await Sections.KeepInputAsync(section.Operation);
+        if (Sections == null) return;
+        RequestConfirm("保留我的输入", "已核对最新版本？下次提交将以你的输入为准。", "确认保留", async () =>
+        {
+            foreach (var section in conflicts)
+                await Sections.KeepInputAsync(section.Operation);
+        });
     }
 
-    private async Task UseCurrentConflictsAsync(EditSection[] conflicts)
+    private void UseCurrentConflictsAsync(EditSection[] conflicts)
     {
-        if (Sections == null || !await ConfirmAsync("将用服务器当前版本替换冲突分区的输入。继续吗？")) return;
-        foreach (var section in conflicts)
-            await Sections.UseCurrentAsync(section.Operation);
+        if (Sections == null) return;
+        RequestConfirm("使用当前版本", "将用服务器当前版本替换冲突分区的输入。继续吗？", "确认替换", async () =>
+        {
+            foreach (var section in conflicts)
+                await Sections.UseCurrentAsync(section.Operation);
+        });
     }
 }

@@ -40,8 +40,8 @@
             }
         </ChildContent>
         <Footer>
-            <CgButton Variant="outline" OnClick="CloseDialog" Disabled="@_isLoading">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="ImportSteamAsync" Disabled="@(_isLoading || Unavailable)">确定导入</CgButton>
+            <CgButton Variant="ghost" OnClick="CloseDialog" Disabled="@_isLoading">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiImport" Loading="@_isLoading" OnClick="ImportSteamAsync" Disabled="@Unavailable">确定导入</CgButton>
         </Footer>
     </CgModal>
 }

@@ -17,7 +17,6 @@
 
 .entry-release-card:hover {
     border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .entry-release-header {
@@ -229,10 +228,37 @@ details[open] .entry-release-header-right ::deep .entry-release-chevron {
     text-decoration: underline;
 }
 
-.entry-release-details a:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
-    border-radius: var(--cg-radius-sm);
+.entry-release-store-row {
+    margin-top: var(--cg-spacing-2);
+}
+
+.entry-release-store-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-primary-container);
+    color: var(--cg-color-on-primary-container);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    text-decoration: none;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.entry-release-store-btn:hover {
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-on-primary-container);
+    text-decoration: none;
+}
+
+.entry-release-store-btn ::deep .cg-mdi-icon {
+    width: 15px;
+    height: 15px;
+    color: currentColor;
+    margin-top: 0;
 }
 
 /* ── Tablet (≥ 768px) ── */

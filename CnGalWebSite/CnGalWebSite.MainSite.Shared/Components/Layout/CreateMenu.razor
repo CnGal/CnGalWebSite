@@ -3,21 +3,17 @@
 <CgMiniModeContainer>
     <CgPopupMenu>
         <TriggerContent>
-            <button type="button" class="cg-action-btn" aria-label="创建内容">
-                <CgMdiIcon Name="mdiPlusCircleOutline" aria-hidden="true" />
+            <button type="button" class="cg-action-btn" aria-label="创建内容" title="创建内容">
+                <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
                 <span>创建</span>
             </button>
         </TriggerContent>
         <ChildContent>
-            <div class="cg-menu-header cg-menu-header--create">
-                <span class="cg-menu-header__title">创建内容</span>
-            </div>
-            <div class="cg-menu-divider"></div>
-            <div class="cg-menu-list">
+            <div class="cg-menu-list" role="menu" aria-label="创建内容">
                 @foreach (var item in CreateContentItems.All)
                 {
-                    <a class="cg-menu-item" href="@item.Href">
-                        <span class="cg-menu-item__icon cg-menu-item__icon--@item.Tone">
+                    <a class="cg-menu-item" role="menuitem" href="@item.Href">
+                        <span class="cg-menu-item__icon" aria-hidden="true">
                             <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
                         </span>
                         <div class="cg-menu-item__content">

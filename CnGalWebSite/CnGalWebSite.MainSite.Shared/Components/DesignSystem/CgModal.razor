@@ -3,8 +3,8 @@
 @implements IAsyncDisposable
 
 <cg-owned @ref="_root" style="display:contents">
-    <dialog class="cg-modal-panel"
-            closedby="any"
+    <dialog class="cg-modal-panel @SizeClass"
+            closedby="@ResolvedClosedBy"
             style="@(Width is not null ? $"width:{Width};max-width:92vw" : null)"
             aria-labelledby="@(!string.IsNullOrWhiteSpace(Title) ? _titleId : null)"
             aria-label="@(string.IsNullOrWhiteSpace(Title) ? "对话框" : null)">
@@ -14,10 +14,19 @@
             {
                 <header class="cg-modal-header">
                     <h3 id="@_titleId">@Title</h3>
-                    <button type="button" class="cg-modal-close" aria-label="关闭" @onclick="RequestClose">
-                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
-                    </button>
+                    @if (ShowCloseButton)
+                    {
+                        <button type="button" class="cg-modal-close" aria-label="关闭" title="关闭" @onclick="RequestClose">
+                            <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                        </button>
+                    }
                 </header>
+            }
+            else if (ShowCloseButton)
+            {
+                <button type="button" class="cg-modal-close cg-modal-close--floating" aria-label="关闭" title="关闭" @onclick="RequestClose">
+                    <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                </button>
             }
             <div class="cg-modal-content">@ChildContent</div>
             @if (Footer is not null)
@@ -29,9 +38,11 @@
     @if (_loadError is not null && IsOpen)
     {
         <section class="cg-modal-fallback" aria-label="@Title">
-            <CgAlert>@_loadError</CgAlert>
-            <button type="button" @onclick="Retry">重试弹层</button>
-            <button type="button" @onclick="RequestClose">关闭</button>
+            <CgAlert Variant="warning">@_loadError</CgAlert>
+            <div class="cg-modal-fallback__actions">
+                <CgButton Variant="secondary" Size="sm" Icon="mdiRefresh" OnClick="Retry">重试弹层</CgButton>
+                <CgButton Variant="ghost" Size="sm" OnClick="RequestClose">关闭</CgButton>
+            </div>
             @ChildContent
             @Footer
         </section>
@@ -42,6 +53,19 @@
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public string Title { get; set; } = string.Empty;
     [Parameter] public string? Width { get; set; }
+
+    /// <summary>预设宽度："sm" (440px) | "md" (560px) | "lg" (720px) | "xl" (900px)</summary>
+    [Parameter] public string? Size { get; set; }
+
+    /// <summary>是否允许点击遮罩外部关闭。</summary>
+    [Parameter] public bool CloseOnBackdropClick { get; set; } = true;
+
+    /// <summary>是否允许按 Esc 键关闭。</summary>
+    [Parameter] public bool CloseOnEscape { get; set; } = true;
+
+    /// <summary>是否展示右上角关闭按钮。</summary>
+    [Parameter] public bool ShowCloseButton { get; set; } = true;
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
@@ -51,6 +75,22 @@
     private DotNetObjectReference<CgModal>? _callback;
     private bool _renderContent, _disposed;
     private string? _loadError;
+
+    private string ResolvedClosedBy => (CloseOnBackdropClick, CloseOnEscape) switch
+    {
+        (true, true) => "any",
+        (false, true) => "closerequest",
+        _ => "none"
+    };
+
+    private string SizeClass => Size switch
+    {
+        "sm" => "cg-modal-panel--sm",
+        "md" => "cg-modal-panel--md",
+        "lg" => "cg-modal-panel--lg",
+        "xl" => "cg-modal-panel--xl",
+        _ => string.Empty
+    };
 
     protected override void OnParametersSet() { if (IsOpen) _renderContent = true; }
 

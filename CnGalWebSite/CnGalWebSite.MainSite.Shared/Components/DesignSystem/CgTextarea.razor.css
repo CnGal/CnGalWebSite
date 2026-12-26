@@ -4,7 +4,6 @@
     border-radius: var(--cg-control-radius);
     background-color: var(--cg-control-bg);
     color: var(--cg-color-text-primary);
-    box-shadow: var(--cg-control-shadow);
     font-family: inherit;
     font-size: var(--cg-font-size-sm);
     transition:
@@ -20,17 +19,13 @@
 
 .cg-textarea:hover:not(:disabled):not(:focus) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
-.cg-textarea:focus {
+.cg-textarea:focus,
+.cg-textarea:focus-visible {
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
-}
-
-.cg-textarea:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
+    outline: none;
 }
 
 .cg-textarea::placeholder {
@@ -41,9 +36,8 @@
     background-color: var(--cg-color-surface-disabled);
     color: var(--cg-color-text-muted);
     border-color: var(--cg-color-border-subtle);
-    box-shadow: none;
     cursor: not-allowed;
-    opacity: 0.72;
+    opacity: 0.65;
     resize: none;
 }
 
@@ -71,5 +65,6 @@
 
 .cg-textarea:user-invalid:focus,
 .cg-textarea[aria-invalid="true"]:focus {
+    border-color: var(--cg-color-error);
     box-shadow: var(--cg-focus-ring-error);
 }

@@ -107,7 +107,6 @@
     border-radius: var(--cg-control-radius);
     background: var(--cg-control-bg);
     border: 1px solid var(--cg-control-border);
-    box-shadow: var(--cg-control-shadow);
     transition:
         border-color var(--cg-transition-fast),
         box-shadow var(--cg-transition-fast);

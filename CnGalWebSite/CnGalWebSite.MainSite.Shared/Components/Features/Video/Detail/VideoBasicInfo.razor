@@ -2,33 +2,22 @@
 
 <section class="video-basic-info">
     <div class="video-basic-info-item">
-        <CgMdiIcon Name="mdiEyeOutline" />
+        <CgMdiIcon Name="mdiEyeOutline" aria-hidden="true" />
         <span>@ReaderCount 播放</span>
     </div>
     <div class="video-basic-info-item">
-        <CgMdiIcon Name="mdiCommentTextOutline" />
+        <CgMdiIcon Name="mdiCommentTextOutline" aria-hidden="true" />
         <span>@CommentCount 评论</span>
-    </div>
-    @if (!string.IsNullOrWhiteSpace(Type))
-    {
-        <div class="video-basic-info-item">
-            <CgMdiIcon Name="mdiTagOutline" />
-            <span>@Type</span>
-        </div>
-    }
-    <div class="video-basic-info-item">
-        <CgMdiIcon Name="mdiShieldCheckOutline" />
-        <span>@GetCopyrightText()</span>
     </div>
     @if (IsInteractive)
     {
         <div class="video-basic-info-item">
-            <CgMdiIcon Name="mdiGestureTapButton" />
+            <CgMdiIcon Name="mdiGestureTapButton" aria-hidden="true" />
             <span>互动视频</span>
         </div>
     }
     <div class="video-basic-info-item video-basic-info-item--time">
-        <CgMdiIcon Name="mdiCalendarOutline" />
+        <CgMdiIcon Name="mdiCalendarOutline" aria-hidden="true" />
         <time datetime="@TimeValue">@TimeDisplay</time>
     </div>
 </section>

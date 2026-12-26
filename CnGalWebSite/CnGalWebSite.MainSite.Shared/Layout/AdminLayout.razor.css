@@ -311,10 +311,30 @@
 }
 
 .admin-topbar__left {
-    display: none;
+    display: flex;
     align-items: center;
     gap: var(--cg-spacing-2);
     min-width: 0;
+}
+
+.admin-topbar__section {
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-text);
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    .admin-topbar__menu-toggle,
+    .admin-topbar__brand {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .admin-topbar__section {
+        display: none;
+    }
 }
 
 .admin-topbar__menu-toggle {
@@ -408,19 +428,16 @@
     align-items: stretch;
     border-radius: var(--cg-radius-full);
     height: 100%;
-    background-color: var(--cg-color-surface-subtle);
+    background-color: var(--cg-surface-container-low);
     border: 1px solid var(--cg-color-border-subtle);
-    box-shadow: var(--cg-control-shadow);
     transition:
         border-color var(--cg-transition-fast),
-        background-color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast);
+        background-color var(--cg-transition-fast);
 }
 
 .admin-topbar__search:hover .admin-topbar__search-inner {
     border-color: var(--cg-color-primary-border);
     background-color: var(--cg-color-surface);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
 .admin-topbar__search-icon {

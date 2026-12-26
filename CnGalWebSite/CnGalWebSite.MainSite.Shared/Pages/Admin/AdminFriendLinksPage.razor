@@ -29,10 +29,7 @@
                  DefaultSortDesc="true"
                  @ref="_table">
         <ToolbarContent>
-            <CgButton Variant="outline" OnClick="OnCreateAsync">
-                <CgMdiIcon Name="mdiPlus" />
-                添加友情链接
-            </CgButton>
+            <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加友情链接</CgButton>
         </ToolbarContent>
         <ChildContent>
             <CgDataTableColumn TItem="FriendLinkOverviewModel" TSort="FriendLinkSortField" Title="ID" SortField="FriendLinkSortField.Id" Value="item => item.Id" Width="100px" />
@@ -47,9 +44,9 @@
         <CgDataTableColumn TItem="FriendLinkOverviewModel" TSort="FriendLinkSortField" Title="操作" Width="140px">
             <ChildContent Context="context">
                 <div class="admin-actions">
-                    <CgIconButton Icon="mdiArrowUpBold" Variant="success" AriaLabel="增加权重" OnClick="() => OnEditPriorityAsync(context, 1)" />
-                    <CgIconButton Icon="mdiArrowDownBold" Variant="primary" AriaLabel="降低权重" OnClick="() => OnEditPriorityAsync(context, -1)" />
-                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OnEditAsync(context)" />
+                    <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => OnEditPriorityAsync(context, 1)" />
+                    <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => OnEditPriorityAsync(context, -1)" />
+                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(context)" />
                 </div>
             </ChildContent>
         </CgDataTableColumn>
@@ -89,8 +86,8 @@
     </ChildContent>
     <Footer>
         <div class="admin-modal-footer">
-            <CgButton Variant="secondary" OnClick="() => _showEditModal = false">取消</CgButton>
-            <CgButton Variant="primary" Async OnClick="SaveAsync">保存</CgButton>
+            <CgButton Variant="ghost" OnClick="() => _showEditModal = false">取消</CgButton>
+            <CgButton Variant="primary" Icon="mdiContentSaveOutline" Async OnClick="SaveAsync">保存</CgButton>
         </div>
     </Footer>
 </CgModal>

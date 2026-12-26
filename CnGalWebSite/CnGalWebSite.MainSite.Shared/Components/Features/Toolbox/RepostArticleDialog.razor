@@ -11,6 +11,10 @@
                     OnRetry="Retry">
     <InputContent>
         <CgAlert Variant="info">目前只支持知乎、B 站专栏文章。</CgAlert>
+        @if (!string.IsNullOrWhiteSpace(_validationError))
+        {
+            <CgAlert Variant="error">@_validationError</CgAlert>
+        }
         <p class="toolbox-dialog__hint">
             每行一条链接。示例：<br />
             <span class="toolbox-dialog__sample">https://zhuanlan.zhihu.com/p/480692805</span>、
@@ -75,6 +79,7 @@
     private RepostArticleTaskModel? _currentTask;
     private int _currentIndex;
     private string _message = "准备中";
+    private string? _validationError;
 
     protected override void OnInitialized()
     {
@@ -86,9 +91,10 @@
         var urls = ParseLines(_urls);
         if (urls.Count == 0)
         {
-            _message = "请至少输入一个文章链接";
+            _validationError = "请至少输入一个文章链接";
             return;
         }
+        _validationError = null;
 
         _tasks = urls.Select(url => new RepostArticleTaskModel
         {
@@ -122,6 +128,7 @@
     {
         _step = 1;
         _message = "准备中";
+        _validationError = null;
     }
 
     private Task CloseAsync()

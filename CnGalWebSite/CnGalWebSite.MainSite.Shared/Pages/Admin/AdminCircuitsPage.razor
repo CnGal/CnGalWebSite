@@ -10,7 +10,7 @@
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">
-        <CgMdiIcon Name="mdiNetwork" aria-hidden="true" />
+        <CgMdiIcon Name="mdiServerNetworkOutline" aria-hidden="true" />
         线路版块
     </h1>
 
@@ -21,10 +21,7 @@
                  DefaultSortDesc="true"
                  @ref="_table">
         <ToolbarContent>
-            <CgButton Variant="outline" OnClick="Refresh">
-                <CgMdiIcon Name="mdiRefresh" />
-                刷新
-            </CgButton>
+            <CgButton Variant="outline" Size="sm" Icon="mdiRefresh" OnClick="Refresh">刷新</CgButton>
         </ToolbarContent>
         <ChildContent>
             <CgDataTableColumn TItem="CircuitHandlerModel" TSort="CircuitHandlerSortField" Title="Id" SortField="CircuitHandlerSortField.Id" Value="item => item.Id" />

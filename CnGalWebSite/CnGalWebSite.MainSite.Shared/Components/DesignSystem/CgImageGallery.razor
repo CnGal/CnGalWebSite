@@ -98,17 +98,33 @@
 
             <div class="cg-image-gallery__fullscreen-backdrop"></div>
 
-            @* 顶部栏：计数 + 关闭（关闭按钮 hover 有提示环） *@
+            @* 顶部栏：计数 + 图注 + 查看原图 + 关闭 *@
             <div class="cg-image-gallery__fullscreen-topbar">
-                <span class="cg-image-gallery__fullscreen-counter" data-cg-image-gallery-counter>
-                    1 / @total
-                </span>
-                <button type="button"
-                        class="cg-image-gallery__fullscreen-btn-close"
-                        aria-label="关闭全屏"
-                        title="关闭 (Esc)">
-                    <CgMdiIcon Name="mdiClose" aria-hidden="true" />
-                </button>
+                <div class="cg-image-gallery__fullscreen-meta">
+                    <span class="cg-image-gallery__fullscreen-counter" data-cg-image-gallery-counter>
+                        1 / @total
+                    </span>
+                    <span class="cg-image-gallery__fullscreen-caption" data-cg-image-gallery-caption>
+                        @items[0].Alt
+                    </span>
+                </div>
+                <div class="cg-image-gallery__fullscreen-tools">
+                    <a class="cg-image-gallery__fullscreen-btn-original"
+                       href="@items[0].Url"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       data-cg-image-gallery-original
+                       aria-label="在新标签页查看原图"
+                       title="查看原图">
+                        <CgMdiIcon Name="mdiOpenInNew" aria-hidden="true" />
+                    </a>
+                    <button type="button"
+                            class="cg-image-gallery__fullscreen-btn-close"
+                            aria-label="关闭全屏"
+                            title="关闭 (Esc)">
+                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                    </button>
+                </div>
             </div>
 
             @* 主图区域 *@
@@ -185,7 +201,10 @@
             <p>暂无图片</p>
         </div>
     }
-    <button type="button" data-cg-module-retry>重新加载画廊</button>
+    <button type="button" data-cg-module-retry>
+        <CgMdiIcon Name="mdiRefresh" aria-hidden="true" />
+        <span>重新加载画廊</span>
+    </button>
 </cg-image-gallery>
 
 @code {

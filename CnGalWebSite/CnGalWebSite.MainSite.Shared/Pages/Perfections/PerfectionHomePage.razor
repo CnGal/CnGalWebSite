@@ -14,15 +14,7 @@
 
 @if (_errorMessage is not null)
 {
-    <section class="perfection-page__error">
-        <CgMdiIcon Name="mdiAlertCircleOutline" aria-hidden="true" />
-        <h1 class="perfection-page__error-title">完善度数据加载失败</h1>
-        <p class="perfection-page__error-text">@_errorMessage</p>
-        <div class="perfection-page__error-actions">
-            <CgButton Variant="primary" OnClick="@LoadAllDataAsync">重试</CgButton>
-            <a href="/" class="perfection-page__error-link">返回首页</a>
-        </div>
-    </section>
+    <CgErrorState Title="完善度数据加载失败" Message="@_errorMessage" OnRetry="@LoadAllDataAsync" HomeHref="/" />
 }
 else if (_isLoaded)
 {
@@ -52,7 +44,12 @@ else if (_isLoaded)
                                             HighChecks="@_highChecks"
                                             MiddleChecks="@_middleChecks"
                                             OnStatisticalTimeRangeChanged="@ReloadStatisticalChartAsync"
-                                            OnPerfectionLevelTimeRangeChanged="@ReloadPerfectionLevelChartAsync" />
+                                            OnPerfectionLevelTimeRangeChanged="@ReloadPerfectionLevelChartAsync"
+                                            OnRefreshExcellent="@RefreshExcellentAsync"
+                                            OnRefreshToBeImproved="@RefreshToBeImprovedAsync"
+                                            OnRefreshGood="@RefreshGoodAsync"
+                                            OnRefreshHighChecks="@RefreshHighChecksAsync"
+                                            OnRefreshMiddleChecks="@RefreshMiddleChecksAsync" />
                         break;
 
                     case "perfection-list":
@@ -99,9 +96,9 @@ else
 
     private static IReadOnlyList<CgTabItem> GetTabs() =>
     [
-        new CgTabItem("overview", "概览", "mdiChartPie"),
-        new CgTabItem("perfection-list", "完善度列表", "mdiFormatListBulleted"),
-        new CgTabItem("check-list", "单项检查列表", "mdiAlertCircleOutline"),
+        new CgTabItem("overview", "概览", "mdiChartPieOutline"),
+        new CgTabItem("perfection-list", "完善度列表", "mdiProgressCheck"),
+        new CgTabItem("check-list", "单项检查列表", "mdiPlaylistCheck"),
     ];
 
     protected override async Task OnInitializedAsync()
@@ -257,6 +254,36 @@ else
         {
             CgToastService.Show("完善度趋势折线图数据刷新失败", ex.Message, "warning");
         }
+    }
+
+    private async Task RefreshExcellentAsync()
+    {
+        var r = await PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Excellent, _cts!.Token);
+        if (r.Success && r.Data is not null) _excellentEntries = r.Data;
+    }
+
+    private async Task RefreshToBeImprovedAsync()
+    {
+        var r = await PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.ToBeImproved, _cts!.Token);
+        if (r.Success && r.Data is not null) _toBeImprovedEntries = r.Data;
+    }
+
+    private async Task RefreshGoodAsync()
+    {
+        var r = await PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Good, _cts!.Token);
+        if (r.Success && r.Data is not null) _goodEntries = r.Data;
+    }
+
+    private async Task RefreshHighChecksAsync()
+    {
+        var r = await PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.High, _cts!.Token);
+        if (r.Success && r.Data is not null) _highChecks = r.Data;
+    }
+
+    private async Task RefreshMiddleChecksAsync()
+    {
+        var r = await PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.Middle, _cts!.Token);
+        if (r.Success && r.Data is not null) _middleChecks = r.Data;
     }
 
     private static (DateTime afterTime, DateTime beforeTime) ComputeTimeRange(int days)

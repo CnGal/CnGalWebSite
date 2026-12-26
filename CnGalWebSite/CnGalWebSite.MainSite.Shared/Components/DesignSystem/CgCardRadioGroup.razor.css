@@ -1,4 +1,4 @@
-﻿/* ── CgCardRadioGroup — 现代精工卡片式单选网格（mobile-first） ── */
+﻿/* ── CgCardRadioGroup — M3 现代扁平卡片单选网格（零投影、零上跳） ── */
 
 .cg-card-radio-group {
     display: grid;
@@ -14,17 +14,15 @@
     justify-content: center;
     gap: 0.625rem;
     padding: var(--cg-spacing-4) var(--cg-spacing-3);
-    border: 1px solid var(--cg-control-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
     background: var(--cg-color-surface);
     color: var(--cg-color-text-muted);
-    box-shadow: var(--cg-shadow-sm);
     cursor: pointer;
     transition:
         border-color var(--cg-transition-fast),
         color var(--cg-transition-fast),
         background-color var(--cg-transition-fast),
-        box-shadow var(--cg-transition-fast),
         transform var(--cg-transition-fast);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
@@ -35,8 +33,7 @@
 .cg-card-radio-group__btn:hover:not(:disabled) {
     border-color: var(--cg-control-border-hover);
     color: var(--cg-color-text);
-    background: var(--cg-color-surface-subtle);
-    box-shadow: var(--cg-shadow-md);
+    background: var(--cg-surface-container-low);
 }
 
 .cg-card-radio-group__btn:focus-visible {
@@ -45,52 +42,45 @@
 }
 
 .cg-card-radio-group__btn:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
-    box-shadow: none;
 }
 
 .cg-card-radio-group__btn.is-active {
     border-color: var(--cg-color-primary);
-    background: color-mix(in oklab, var(--cg-color-primary) 7%, var(--cg-color-surface));
+    background: var(--cg-color-primary-subtle);
     color: var(--cg-color-primary);
-    box-shadow:
-        0 0 0 1.5px var(--cg-color-primary),
-        0 6px 16px -4px color-mix(in oklab, var(--cg-color-primary) 22%, transparent);
+    box-shadow: inset 0 0 0 1px var(--cg-color-primary);
 }
 
-/* ── 柔色图标托盘 ── */
 .cg-card-radio-group__icon-wrap {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--cg-radius-lg);
-    background: var(--cg-color-surface-subtle);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-surface-container);
     color: var(--cg-color-text-muted);
     transition:
         background-color var(--cg-transition-fast),
-        color var(--cg-transition-fast),
-        transform var(--cg-transition-fast);
+        color var(--cg-transition-fast);
 }
 
 .cg-card-radio-group__btn:hover:not(:disabled) .cg-card-radio-group__icon-wrap {
-    background: var(--cg-color-surface-hover);
     color: var(--cg-color-primary);
 }
 
 .cg-card-radio-group__btn.is-active .cg-card-radio-group__icon-wrap {
-    background: color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 16%, transparent);
     color: var(--cg-color-primary);
 }
 
 .cg-card-radio-group__icon-wrap ::deep .cg-mdi-icon {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.375rem;
+    height: 1.375rem;
 }
 
-/* ── 选中态右上角勾选角标 ── */
 .cg-card-radio-group__check {
     position: absolute;
     top: 0.5rem;
@@ -103,7 +93,6 @@
     border-radius: var(--cg-radius-full);
     background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-card-radio-group__check ::deep .cg-mdi-icon {
@@ -116,16 +105,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .cg-card-radio-group__btn:hover:not(:disabled) {
-        transform: translateY(-1px);
-    }
-
     .cg-card-radio-group__btn:active:not(:disabled) {
         transform: scale(0.985);
     }
 
     .cg-card-radio-group__check {
-        animation: cg-card-check-pop var(--cg-duration-fast) var(--cg-ease-spring);
+        animation: cg-card-check-pop var(--cg-duration-fast) var(--cg-ease-out);
     }
 }
 

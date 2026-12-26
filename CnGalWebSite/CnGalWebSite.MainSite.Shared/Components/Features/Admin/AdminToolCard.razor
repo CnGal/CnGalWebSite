@@ -9,18 +9,11 @@
     {
         <p class="admin-tool-card__desc">@Description</p>
     }
-    <CgButton Variant="secondary"
-              Disabled="@Loading"
+    <CgButton Variant="soft"
+              Icon="mdiPlayOutline"
+              Loading="@Loading"
               OnClick="@HandleClick">
-        @if (Loading)
-        {
-            <CgProgressRing Size="sm" Color="currentColor" />
-            <span>执行中…</span>
-        }
-        else
-        {
-            <span>执行</span>
-        }
+        执行
     </CgButton>
 </div>
 

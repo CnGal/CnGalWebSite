@@ -113,7 +113,7 @@
 
 ### 4.2 组件分层（MUST）
 
-- `Components/DesignSystem/`：基础组件（Button/Input/Modal/Card/Badge/Skeleton/IconButton/EmptyState/ErrorState/PageHeader/Avatar/Divider/编辑器通用基元/图表/上传/SEO 等），当前 66 个 `.razor` 组件，除 `UserAtmosphere` 外使用 `Cg` 前缀。
+- `Components/DesignSystem/`：基础组件（Button/Input/Modal/ConfirmDialog/ShareButton/Card/Badge/Skeleton/IconButton/EmptyState/ErrorState/PageHeader/Avatar/Divider/编辑器通用基元/图表/上传/SEO 等），当前 68 个 `.razor` 组件，除 `UserAtmosphere` 外使用 `Cg` 前缀。
 - `Components/Features/{Domain}/`：业务组件，当前覆盖 `Admin`、`Analytics`、`Article`、`Comment`、`Commodities`、`Entry`、`Examine`、`Expo`、`FavoriteFolder`、`Home`、`Kanban`、`Lottery`、`Message`、`Perfections`、`Periphery`、`Space`、`Tag`、`Toolbox`、`Video`；按 `Detail/`、`Editor/` 等子目录分组。
 - `Components/Layout/`：布局辅助组件（`UserMenu`、`CreateMenu`、`ThemeToggle`、`UserSessionTracker`、`FloatingActionToolbar`、`KanbanToggleContainer`）。
 - `Layout/`：全局壳（`MainLayout`、`AdminLayout`），不承载业务查询逻辑。
@@ -165,17 +165,18 @@
   2. `wwwroot/styles/base.css`：Reset、`box-sizing`、排版、`:focus-visible` 与 `.visually-hidden`。
   3. `wwwroot/styles/surfaces.css`：通用表面与交互卡片工具类。
   4. `wwwroot/styles/shell-states.css`：运行态全局状态覆写（如 `html[data-ai-mode]`、`html[data-ai-menu]`、AI 遮罩悬停解模糊等），置于隔离样式包之后且不进 `@layer`，确保稳定覆写组件默认样式。
-- 核心 Token 分类：
-  - **三层表面与真毛玻璃**：`--cg-color-bg`、`--cg-color-surface`、`--cg-color-surface-subtle`、`--cg-color-surface-elevated`、`--cg-color-surface-hover`、`--cg-color-surface-active`、`--cg-color-surface-disabled`、`--cg-color-surface-glass`（`color-mix(in oklab, ...)`）。
-  - **三层边框与控件边界**：`--cg-color-border-subtle`（装饰细线/卡片默认边框）、`--cg-color-border`（强调边界）、`--cg-control-border` / `--cg-control-border-hover`（控件精致中性边框与悬停加深，兼容旧别名 `--cg-color-border-control`）。
+- 核心 Token 分类（遵循 Material Design 3 扁平设计 × Apple HIG 克制留白）：
+  - **M3 五档 Surface Container 阶梯与真毛玻璃**：`--cg-surface-container-lowest` / `-low` / `-default` / `-high` / `-highest`，兼容映射 `--cg-color-bg`、`--cg-color-surface`、`--cg-color-surface-subtle`、`--cg-color-surface-elevated`、`--cg-color-surface-hover`、`--cg-color-surface-active`、`--cg-color-surface-disabled`、`--cg-color-surface-glass`（`color-mix(in oklab, ...)`）。
+  - **M3 State Layer 交互叠层**：`--cg-state-hover-opacity`（`0.08`）、`--cg-state-focus-opacity`（`0.10`）、`--cg-state-pressed-opacity`（`0.12`），控件悬停/按压通过半透明前景叠层与温和颜色过渡表达，**禁止**伪 3D 顶边反光、按钮光泽渐变或按钮悬停上跳。
+  - **三层边框与扁平轮廓控件边界**：`--cg-color-border-subtle`（装饰细线/卡片默认边框）、`--cg-color-border`（强调边界）、`--cg-control-border` / `--cg-control-border-hover`（扁平 1px 清晰轮廓线，聚焦态采用 `inset 0 0 0 1px` 锐利 2px 描边，零常态投影）。
   - **文字阶梯**：`--cg-color-text`、`--cg-color-text-muted`、`--cg-color-text-subtle`（均满足 WCAG AA ≥ 4.5:1）。
   - **语义色解耦（文字强调色 vs 实心填充色 vs 浅底提示色）**：
     - 主色文字/链接 `--cg-color-primary`（亮 `#2563eb` / 暗 `#60a5fa`），实心按钮/激活胶囊填充 `--cg-color-primary-solid`（`#2563eb`，配 `--cg-color-on-primary: #ffffff` 对比度 `5.17:1`）及 `--cg-color-primary-solid-hover`；
     - 辅助/语义色同理拆分为 `--cg-color-{secondary|success|warning|error}-solid` 与 `--cg-color-{info|success|warning|error}-{bg|border|text}`；
     - 审核差异对比专用 `--cg-diff-{add|del}-{bg|strong|text|border}`。
-  - **间距、圆角、字号、字重与行高**：`--cg-spacing-1` 至 `--cg-spacing-12`、`--cg-radius-sm/md/lg/xl/full`、`--cg-control-radius`（`0.625rem`，与 `14px` 卡片和 `20px` 弹窗同心协调）、`--cg-font-size-xs` 至 `--cg-font-size-3xl`、`--cg-font-weight-normal/medium/semibold/bold`、`--cg-leading-tight/normal/relaxed`。
+  - **间距、同心圆角、字号、字重与行高**：`--cg-spacing-1` 至 `--cg-spacing-12`、`--cg-radius-sm/md/lg/xl/full`、`--cg-btn-radius`（`9999px` 胶囊按钮）、`--cg-control-radius`（`0.625rem` 表单控件）、`1rem`（`16px` 卡片）与 `1.5rem`（`24px` 模态框）形成同心视觉体系；`--cg-font-size-xs` 至 `--cg-font-size-3xl`、`--cg-font-weight-normal/medium/semibold/bold`、`--cg-leading-tight/normal/relaxed`。
   - **字体栈**：`--cg-font-family`（系统原生无衬线字体栈）与 `--cg-font-mono`（等宽字体栈）。
-  - **阴影、控件光影与焦点柔光环**：`--cg-shadow-sm/md/lg/card-hover/popover/modal`、`--cg-control-bg/shadow/shadow-hover`、`--cg-btn-{primary|secondary|danger}-shadow{-hover}`、`--cg-focus-ring-shadow` / `--cg-focus-ring-error`、`--cg-ease-spring`（暗黑模式自带 `inset 0 1px 0 rgb(255 255 255 / ...)` 顶边微高光）。
+  - **克制阴影与焦点环**：仅浮层/抽屉/弹窗/Toast 使用环境阴影（`--cg-shadow-sm/md/lg/popover/modal`），常规按钮、输入框、静态卡片常态零投影；`--cg-focus-ring-shadow` / `--cg-focus-ring-error` 提供高对比焦点指示。
   - **统一控件、容器与 Z-Index 阶梯**：`--cg-control-height{-sm,,-lg}`、`--cg-header-height`（`4rem`）、`--cg-bottom-nav-height`（移动端仅存在 `.cg-bottom-nav` 时通过 `:has()` 激活）、`--cg-container-{narrow|prose|standard|wide|max}`、`--cg-z-{base|sticky|bottom-nav|fab|kanban|header|dropdown|nav-status|overlay}`。
   - **覆盖层、热力图、品牌与分类徽章**：`--cg-color-overlay`、`--cg-color-scrim`、`--cg-color-on-dark*`、`--cg-heatmap-lv0..4`、`--cg-color-brand-*`、`--cg-color-badge-*`、`--cg-rank-*`。
 - 组件样式与页面样式禁止硬编码重复色值，优先消费 `--cg-*` 变量；颜色混合统一使用 `color-mix(in oklab, ...)`，禁止 `in srgb`。
@@ -186,11 +187,17 @@
 - 跨组件样式穿透仅在必要时使用 `::deep`，并在 PR 说明原因。
 - **真毛玻璃严格受限**：`backdrop-filter: blur(14px) saturate(160%)` 配合 `--cg-color-surface-glass` 仅允许用于吸顶顶栏（置于 `::before` 伪元素避免截断固定定位子元素）、移动底栏、悬浮工具栏/看板操作组以及 `<dialog>::backdrop` / 遮罩层；**禁止**在不透明卡片、Hero、弹窗、浮层或 Toast 上叠加无效假毛玻璃。
 - **禁止以下反模式**：
+  - 禁止伪 3D 装饰：禁止在按钮/控件上使用光泽线性渐变、顶边高光/键帽斜角（`inset 0 1px 0`）、常规按钮/输入框静态投影、以及按钮/分页器悬停上跳（`translateY(-1px/-2px)`）；
   - 禁止 `transition: all` 或省略属性名的隐式过渡（必须显式列出过渡属性并配合 `@media (prefers-reduced-motion: reduce)`）；
   - 禁止在生产业务样式中使用 `!important`（`.visually-hidden` 与已加注释豁免的第三方编辑器样式除外）；
   - 禁止裸 `vh`（如 `100vh`），视口高度统一使用 `dvh` / `svh`；
-  - 禁止在 `:focus-visible` 上直接写 `outline: none` 吞掉焦点（整卡伪元素焦点需保留 `outline-color: transparent` 以兼容 Windows Forced Colors 高对比模式）。
-- **优先复用 DesignSystem 基元**：按钮使用 `CgButton`（支持 `primary`/`secondary`/`soft`/`soft-danger`/`outline`/`outline-primary`/`danger`/`ghost`/`ghost-danger`/`text`），纯图标动作使用 `CgIconButton`（支持 `Circle`），勾选与拨动开关使用 `CgCheckbox`（`Variant="checkbox" | "switch"`），卡片使用 `CgCard`，语义标签使用 `CgBadge`（支持 `Dot` 状态点），空态/错误态/骨架屏分别使用 `CgEmptyState`、`CgErrorState`、`CgSkeleton`，页头使用 `CgPageHeader`，头像/分割线使用 `CgAvatar`、`CgDivider`，编辑器列表/单选卡/图集网格复用 `CgRelevanceListEditor`、`CgCardRadioGroup`、`CgImageCardGrid`。
+  - 禁止在 `:focus-visible` 上直接写 `outline: none` 吞掉焦点（整卡伪元素焦点需保留 `outline-color: transparent` 以兼容 Windows Forced Colors 高对比模式）；
+  - 禁止调用浏览器原生 `window.confirm()` / `window.alert()`，破坏性或不可逆操作统一使用 `CgConfirmDialog`。
+- **优先复用 DesignSystem 基元与操作层级规范**：
+  - 按钮使用 `CgButton`（支持 `primary`/`soft`/`secondary`/`outline`/`outline-primary`/`danger`/`soft-danger`/`ghost`/`ghost-danger`/`text`，并通过 `Icon`、`TrailingIcon`、`Loading`、`Async` 声明图标与加载态）；纯图标动作使用 `CgIconButton`（强制 `AriaLabel`，推荐附带 `Title`）。
+  - 模态框页脚统一采用「左次右主」：`ghost` 变体“取消/关闭”（不加多余图标）居左，`primary` / `danger` 主提交按钮（带准确语义图标 + `Async` / `Loading`）居右。
+  - 管理后台表格行操作色彩遵循统一语义：编辑 `primary`、查看/辅助动作 `ghost`、启用/显示/通过 `success`、置顶/降权/重置等警示项 `warning`、隐藏/删除/驳回 `danger`；页面跳转操作优先使用原生 `Href` 链接。
+  - 勾选与拨动开关使用 `CgCheckbox`（`Variant="checkbox" | "switch"`），卡片使用 `CgCard`，语义标签使用 `CgBadge`（支持 `Dot` 状态点），二次确认使用 `CgConfirmDialog`，一键复制分享使用 `CgShareButton`，空态/错误态/骨架屏分别使用 `CgEmptyState`、`CgErrorState`、`CgSkeleton`，页头使用 `CgPageHeader`，头像/分割线使用 `CgAvatar`、`CgDivider`，编辑器列表/单选卡/图集网格复用 `CgRelevanceListEditor`、`CgCardRadioGroup`、`CgImageCardGrid`。
 
 ### 5.3 命名规范（MUST）
 
@@ -211,6 +218,8 @@
 - 当新增、删除或重命名任何 `mdi*` 图标引用后，必须在仓库根目录执行 `python mdi_extract.py` 重新生成映射文件。
 - `mdi_extract.py` 会扫描 `MainSite.Shared` 与 `MainSite` 中的 `.razor` / `.cs` 文件并按实际使用生成最小映射；若报 `non-icon or unresolved names`，必须修正对应名称后再提交。
 - 组件样式中若需从父组件调整 `CgMdiIcon` 尺寸/颜色，需遵循 CSS 隔离规则，使用 `::deep .cg-mdi-icon` 进行穿透，避免样式失效。
+- 图标风格统一优先采用 `@mdi/js` **Outline（线性描边）** 家族以保持全局笔画粗细一致；实心（Filled）图标仅用于激活/已收藏/星级实心等二元状态切换。
+- 具有实质业务语义的按钮（创建、保存、提交、导出、刷新、分享、筛选、删除等）应通过 `CgButton` 的 `Icon` / `TrailingIcon` 配置准确语义图标；模态框内的次要“取消”/“关闭”按钮保持纯文字 `Variant="ghost"` 以避免视觉噪声。
 - 图标默认应标记 `aria-hidden="true"`；若图标承担语义信息，必须提供等价可读文本（可见文本或 `aria-label`）。
 
 ### 5.6 响应式设计规范（MUST）
@@ -239,7 +248,7 @@
   - `Program.cs`、`appsettings.json`、`wwwroot/`
 - `MainSite.Shared` 当前结构：
   - `Pages/{Domain}/`：`Admin`、`Article`、`Commodities`、`Entry`、`Examine`、`Expo`、`FavoriteFolder`、`Home`、`Lottery`、`Message`、`Perfections`、`Periphery`、`Space`、`Table`、`Tag`、`UserCenter`、`Video`。
-  - `Components/DesignSystem/`：66 个基础组件及 `CgMdiIconMap.g.cs` 等辅助文件。
+  - `Components/DesignSystem/`：68 个基础组件及 `CgMdiIconMap.g.cs` 等辅助文件。
   - `Components/Features/{Domain}/`：按领域和 `Detail/`、`Editor/` 等子场景分组。
   - `Components/Layout/`：`UserMenu`、`CreateMenu`、`ThemeToggle`、`UserSessionTracker` 等。
   - `Layout/`：`MainLayout`、`AdminLayout`。

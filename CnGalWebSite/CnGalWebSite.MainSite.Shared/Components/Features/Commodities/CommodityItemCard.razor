@@ -26,24 +26,29 @@
         @* 价格与操作 *@
         <div class="commodity-item-card__footer">
             <div class="commodity-item-card__price">
-                <CgMdiIcon Name="mdiCircleMultiple" class="commodity-item-card__gcoin-icon" aria-hidden="true" />
+                <CgMdiIcon Name="mdiCircleMultipleOutline" class="commodity-item-card__gcoin-icon" aria-hidden="true" />
                 <span class="commodity-item-card__price-value">@Model.Price</span>
-
             </div>
 
             <div class="commodity-item-card__action">
                 @if (Model.IsOwned)
                 {
-                        <CgMdiIcon Name="mdiCheckBold" aria-hidden="true" />
-                        <div>已解锁</div>
-
+                    <CgMdiIcon Name="mdiCheckCircleOutline" aria-hidden="true" />
+                    <span>已解锁</span>
+                }
+                else if (GCoins.HasValue && GCoins.Value < Model.Price)
+                {
+                    <CgButton Variant="outline" Size="sm" Icon="mdiCartOutline" Disabled="true" Title="@($"余额不足（需要 {Model.Price} G币）")">
+                        余额不足
+                    </CgButton>
                 }
                 else
                 {
                     <CgButton Variant="primary"
-                              Async="@_isProcessing"
+                              Size="sm"
+                              Icon="mdiCartOutline"
+                              Loading="_isProcessing"
                               OnClick="HandleBuyAsync">
-                        <CgMdiIcon Name="mdiCartOutline" aria-hidden="true" />
                         解锁
                     </CgButton>
                 }
@@ -57,13 +62,16 @@
     public CommodityUserModel Model { get; set; } = default!;
 
     [Parameter]
+    public int? GCoins { get; set; }
+
+    [Parameter]
     public EventCallback<long> OnBuy { get; set; }
 
     private bool _isProcessing;
 
     private async Task HandleBuyAsync(MouseEventArgs args)
     {
-        if (!OnBuy.HasDelegate)
+        if (!OnBuy.HasDelegate || _isProcessing)
         {
             return;
         }

@@ -32,8 +32,7 @@ else if (_model != null)
                     <CgMdiIcon Name="mdiEmailOutline" class="user-content-section__icon" aria-hidden="true" />
                     近期修改
                 </h3>
-                <CgButton Variant="primary" OnClick="ReviewAll">
-                    <CgMdiIcon Name="mdiCheckAll" aria-hidden="true" />
+                <CgButton Variant="soft" Size="sm" Icon="mdiCheckAll" Async OnClick="ReviewAll">
                     全部已读
                 </CgButton>
             </div>
@@ -50,12 +49,9 @@ else if (_model != null)
                         <span class="user-content-card__time">@item.ApplyTime.ToString("yyyy-MM-dd HH:mm")</span>
                     </div>
                     <div class="user-content-card__actions">
-                        <button type="button" class="user-content-action user-content-action--approve" title="已读" aria-label="标记已读" @onclick="() => OnReviewItem(item, EditRecordReviewState.Reviewed)">
-                            <CgMdiIcon Name="mdiEmailOpenOutline" Size="18" aria-hidden="true" />
-                        </button>
-                        <button type="button" class="user-content-action user-content-action--ignore" title="忽略" aria-label="忽略" @onclick="() => OnReviewItem(item, EditRecordReviewState.Ignored)">
-                            <CgMdiIcon Name="mdiBellOffOutline" Size="18" aria-hidden="true" />
-                        </button>
+                        <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Size="sm" Href="@($"/examine?Id={item.Id}")" AriaLabel="@($"查看修改记录 {item.Id}")" Title="查看差异" />
+                        <CgIconButton Icon="mdiEmailOpenOutline" Variant="success" Size="sm" AriaLabel="标记已读" Title="标记已读" OnClick="() => OnReviewItem(item, EditRecordReviewState.Reviewed)" />
+                        <CgIconButton Icon="mdiBellOffOutline" Variant="warning" Size="sm" AriaLabel="忽略" Title="忽略" OnClick="() => OnReviewItem(item, EditRecordReviewState.Ignored)" />
                     </div>
                 </div>
             }
@@ -90,7 +86,7 @@ else if (_model != null)
                         <span class="user-content-card__time">@item.ApplyTime.ToString("yyyy-MM-dd HH:mm")</span>
                     </div>
                     <div class="user-content-card__actions">
-                        <CgIconButton Icon="mdiEyeOutline" Variant="primary" Href="@($"/examine?id={item.Id}")" AriaLabel="@($"查看待审核记录 {item.Id}")" Title="查看" />
+                        <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/examine?id={item.Id}")" AriaLabel="@($"查看待审核记录 {item.Id}")" Title="查看详情" />
                     </div>
                 </div>
             }
@@ -166,7 +162,7 @@ else if (_model != null)
             <CgAlert Variant="error">
                 <div class="user-content-alert-row">
                     <span>@_previewsError</span>
-                    <CgButton Variant="secondary" Size="sm" OnClick="RetryPreviewsAsync">重试</CgButton>
+                    <CgButton Variant="outline" Size="sm" Icon="mdiRefresh" OnClick="RetryPreviewsAsync">重试</CgButton>
                 </div>
             </CgAlert>
         }

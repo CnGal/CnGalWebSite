@@ -7,7 +7,7 @@
 @if (Model.TotalObjectCount == 0)
 {
     <div class="cg-ff-objects-empty">
-        <CgMdiIcon Name="mdiPackageVariant" aria-hidden="true" />
+        <CgMdiIcon Name="mdiFolderHeartOutline" aria-hidden="true" />
         <span>暂无收藏</span>
     </div>
 }
@@ -65,7 +65,7 @@ else
         if (Model.Tags.Count > 0)
             tabs.Add(new CgTabItem("tags", "标签", "mdiTagOutline", Model.Tags.Count.ToString()));
         if (Model.Peripheries.Count > 0)
-            tabs.Add(new CgTabItem("peripheries", "周边", "mdiBasketOutline", Model.Peripheries.Count.ToString()));
+            tabs.Add(new CgTabItem("peripheries", "周边", "mdiGiftOutline", Model.Peripheries.Count.ToString()));
         return tabs;
     }
 

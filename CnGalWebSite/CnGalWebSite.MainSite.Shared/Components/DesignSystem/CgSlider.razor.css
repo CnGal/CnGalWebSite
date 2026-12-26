@@ -1,17 +1,16 @@
-﻿/* ── Container ── */
+﻿/* ── CgSlider — M3 扁平滑块（44px 触控热区，零凹槽阴影） ── */
 .cg-slider {
     display: flex;
     flex-direction: column;
-    gap: var(--cg-spacing-2);
+    gap: var(--cg-spacing-1);
     width: 100%;
 }
 
 .cg-slider--disabled {
-    opacity: 0.48;
+    opacity: 0.45;
     pointer-events: none;
 }
 
-/* ── Label ── */
 .cg-slider__label {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
@@ -19,15 +18,14 @@
     user-select: none;
 }
 
-/* ── Track wrapper ── */
+/* ── Track wrapper（44px M3/HIG 标准热区） ── */
 .cg-slider__track-wrap {
     position: relative;
-    height: 26px;
+    height: 2.75rem;
     display: flex;
     align-items: center;
 }
 
-/* Recessed background track */
 .cg-slider__track-wrap::before {
     content: '';
     position: absolute;
@@ -35,32 +33,29 @@
     right: 0;
     top: 50%;
     transform: translateY(-50%);
-    height: 6px;
+    height: 4px;
     border-radius: var(--cg-radius-full);
-    background: var(--cg-color-surface-active);
-    box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.12);
+    background: var(--cg-surface-container-highest);
     pointer-events: none;
 }
 
-/* ── Fill bar ── */
 .cg-slider__fill {
     position: absolute;
     left: 0;
     top: 50%;
     transform: translateY(-50%);
-    height: 6px;
+    height: 4px;
     border-radius: var(--cg-radius-full);
     background: var(--cg-color-primary-solid);
     pointer-events: none;
     transition: width 60ms ease-out;
 }
 
-/* ── Native range input ── */
 .cg-slider__input {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 26px;
+    height: 2.75rem;
     background: transparent;
     cursor: pointer;
     position: relative;
@@ -74,50 +69,45 @@
     border-radius: var(--cg-radius-sm);
 }
 
-/* ── Sculpted Thumb – WebKit ── */
+/* ── M3 纯色圆点滑块 + 状态层环 ── */
 .cg-slider__input::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 18px;
     height: 18px;
     border-radius: var(--cg-radius-full);
-    background: #ffffff;
-    border: 2.5px solid var(--cg-color-primary-solid);
-    box-shadow: 0 1px 4px rgb(15 23 42 / 0.22);
+    background: var(--cg-color-primary-solid);
+    border: 2px solid var(--cg-color-surface);
     cursor: pointer;
     transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .cg-slider__input:hover::-webkit-slider-thumb {
-    transform: scale(1.14);
-    box-shadow: 0 0 0 5px var(--cg-color-focus-ring), 0 1px 4px rgb(15 23 42 / 0.25);
+    box-shadow: 0 0 0 6px var(--cg-color-focus-ring);
 }
 
 .cg-slider__input:active::-webkit-slider-thumb {
-    transform: scale(1.06);
-    box-shadow: 0 0 0 7px var(--cg-color-focus-ring), 0 1px 4px rgb(15 23 42 / 0.28);
+    transform: scale(1.1);
+    box-shadow: 0 0 0 8px var(--cg-color-focus-ring);
 }
 
-/* ── Sculpted Thumb – Firefox ── */
 .cg-slider__input::-moz-range-thumb {
     width: 18px;
     height: 18px;
     box-sizing: border-box;
     border-radius: var(--cg-radius-full);
-    background: #ffffff;
-    border: 2.5px solid var(--cg-color-primary-solid);
-    box-shadow: 0 1px 4px rgb(15 23 42 / 0.22);
+    background: var(--cg-color-primary-solid);
+    border: 2px solid var(--cg-color-surface);
     cursor: pointer;
     transition: transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
 }
 
 .cg-slider__input:hover::-moz-range-thumb {
-    transform: scale(1.14);
-    box-shadow: 0 0 0 5px var(--cg-color-focus-ring), 0 1px 4px rgb(15 23 42 / 0.25);
+    box-shadow: 0 0 0 6px var(--cg-color-focus-ring);
 }
 
 .cg-slider__input::-moz-range-track {
-    height: 6px;
+    height: 4px;
     border-radius: var(--cg-radius-full);
     background: transparent;
     border: none;
@@ -127,15 +117,13 @@
     background: transparent;
 }
 
-/* ── Value pill ── */
 .cg-slider__value {
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
     font-variant-numeric: tabular-nums;
     color: var(--cg-color-primary);
     background: var(--cg-color-primary-subtle);
-    border: 1px solid var(--cg-color-primary-border);
-    padding: 0.125rem 0.55rem;
+    padding: 0.15rem 0.6rem;
     border-radius: var(--cg-radius-full);
     width: fit-content;
     align-self: flex-end;
@@ -158,11 +146,7 @@
         background: Highlight;
     }
 
-    .cg-slider__input::-webkit-slider-thumb {
-        background: Highlight;
-        border: 2px solid ButtonText;
-    }
-
+    .cg-slider__input::-webkit-slider-thumb,
     .cg-slider__input::-moz-range-thumb {
         background: Highlight;
         border: 2px solid ButtonText;

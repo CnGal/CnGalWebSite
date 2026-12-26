@@ -19,7 +19,6 @@
     padding: 0.45rem 0.65rem 0.45rem var(--cg-control-padding-x);
     background-color: var(--cg-control-bg);
     color: var(--cg-color-text);
-    box-shadow: var(--cg-control-shadow);
     font-family: var(--cg-font-family);
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-normal);
@@ -40,7 +39,6 @@
 
 .cg-select__trigger:hover:not(:disabled) {
     border-color: var(--cg-control-border-hover);
-    box-shadow: var(--cg-control-shadow-hover);
 }
 
 .cg-select__trigger[aria-expanded="true"] {
@@ -49,8 +47,7 @@
 }
 
 .cg-select__trigger:focus-visible {
-    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
-    outline-offset: var(--cg-focus-outline-offset);
+    outline: none;
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
 }
