@@ -31,6 +31,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 只裁剪 HTML 解析库及其未使用的 XML 依赖，保留共享程序集中的动态路由。 -->
+    <TrimmableAssembly Include="HtmlAgilityPack" />
     <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
   </ItemGroup>
 

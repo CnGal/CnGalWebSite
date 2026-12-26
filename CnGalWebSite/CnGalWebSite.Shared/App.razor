@@ -88,10 +88,23 @@
         await base.SetParametersAsync(parameters);
     }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        await base.OnParametersSetAsync();
+    private bool _deviceDetected;
 
+    protected override void OnInitialized()
+    {
+        // WASM 可以同步判断设备，避免先创建桌面布局并请求桌面首页数据。
+        if (!ToolHelper.IsSSR && !ToolHelper.IsMaui && JS is IJSInProcessRuntime browser)
+        {
+            try
+            {
+                _dataCacheService.IsApp = browser.Invoke<bool>("isMobile");
+                _deviceDetected = true;
+            }
+            catch (JSException ex)
+            {
+                Console.Error.WriteLine($"无法预先检测移动端布局，首次渲染后重试：{ex.Message}");
+            }
+        }
     }
 
 
@@ -102,12 +115,14 @@
         if (firstRender)
         {
             var needRefresh = false;
-            //检查是否为移动设备
             if (!ToolHelper.IsSSR && !ToolHelper.IsMaui)
             {
                 try
                 {
-                    _dataCacheService.IsApp = await JS.InvokeAsync<bool>("isMobile");
+                    if (!_deviceDetected)
+                    {
+                        _dataCacheService.IsApp = await JS.InvokeAsync<bool>("isMobile");
+                    }
                     _eventService.OnSavaTheme();
                 }
                 catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
