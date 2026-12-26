@@ -314,7 +314,7 @@
 - SDK 公共数据缓存只保存确认匿名、身份代次未变化的数据；`PublicDataCache.BeginQueryAsync` 每次查询捕获身份与失效代次。
 - 写请求通过 `CommandServiceBase` 推进对应 API 来源的失效代次；旧代次结果不得回填。
 - 缓存失效只影响缓存命中和回填，不把并发读取的正常快照或原始错误改为页面失败，也不因此重发请求；身份代次变化仍必须拒绝旧身份结果。
-- HTML 是否可共享只由 `PublicHtmlCachePolicy` 决定；默认 `private, no-store`。当前实现要求页面通过 `PageResponseState` 标记成功、请求为 GET、响应 200、未认证、无 `Authorization` / `Set-Cookie`、无 MiniMode Cookie 或查询参数，且除主题 Cookie 外无其他 Cookie。
+- 源站通过 `PublicHtmlCachePolicy` 判断 HTML 是否可共享，默认 `private, no-store`。页面必须通过 `PageResponseState` 标记成功，请求为 GET，响应为 200，用户未认证，无 `Authorization` / `Set-Cookie`，且不含 MiniMode 查询参数。请求允许携带主题 Cookie `cg-theme` 和 ESA 安全 Cookie `acw_tc`、`cdn_sec_tc`，携带其他任何 Cookie 均禁止共享缓存。
 - 因此新增/改造静态公共页面时必须调用 `PageResponseState.Succeeded()` / `Failed(...)`；未上报结果的页面不会被共享缓存。
 
 ---
