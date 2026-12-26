@@ -100,6 +100,26 @@ public sealed class SpaceCommandService(
         }
     }
 
+    public async Task<SdkResult<string>> ReadMessageAsync(long messageId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            var result = await PostAsJsonAsync<EditMessageIsReadedModel, Result>(
+                "api/space/UserEditMessageIsReaded",
+                new() { Ids = [messageId], IsReaded = true }, cancellationToken);
+            return result?.Successful == true
+                ? SdkResult<string>.Ok("消息已读")
+                : SdkResult<string>.Fail("MESSAGE_READ_FAILED", result?.Error ?? "标记消息已读失败");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "标记消息已读异常。MessageId={MessageId}", messageId);
+            return SdkFailure.FromException<string>(ex, "MESSAGE_READ_EXCEPTION", "标记消息已读时发生异常");
+        }
+    }
+
     public async Task<SdkResult<string>> ReadAllMessagesAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

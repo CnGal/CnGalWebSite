@@ -3,10 +3,9 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("线路版块")]
 @inject ICircuitHandlerService CircuitHandlerService
 @implements IDisposable
-
-<CgPageMeta Title="线路版块" />
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">

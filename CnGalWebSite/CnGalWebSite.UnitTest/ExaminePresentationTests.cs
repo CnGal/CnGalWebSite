@@ -673,7 +673,7 @@ public class ExaminePresentationTests
             Assert.That(metadata, Does.Not.Contain("<details").And.Contain("正式版").And.Contain("2016-08-11")
                 .And.Contain("试玩版 · 官网").And.Contain("https://example.org/demo"));
         }
-        Assert.That(html, Does.Not.Contain("特别置顶开始").And.Not.Contain("datetime-local"));
+        Assert.That(html, Does.Not.Contain("置顶开始").And.Not.Contain("datetime-local"));
         Assert.That(html.Contains("aria-label=\"审核操作\""), Is.EqualTo(admin));
     }
 

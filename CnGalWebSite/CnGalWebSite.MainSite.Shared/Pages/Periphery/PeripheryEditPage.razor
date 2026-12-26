@@ -6,6 +6,7 @@
 @page "/peripheries/edit/{Id:long}"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("创建周边", EditTitle = "编辑周边")]
 @attribute [Authorize]
 @using CnGalWebSite.DataModel.ViewModel.Peripheries
 @using CnGalWebSite.MainSite.Shared.Components.Features.Periphery.Editor
@@ -16,8 +17,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Id is null or <= 0 ? "创建周边" : "编辑周边")" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

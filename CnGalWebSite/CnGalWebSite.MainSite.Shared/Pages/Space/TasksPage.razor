@@ -1,6 +1,7 @@
 ﻿@page "/tasks"
 @attribute [Authorize]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("每日任务")]
 
 @using CnGalWebSite.DataModel.ViewModel.Space
 @using CnGalWebSite.MainSite.Shared.Components.Features.Space
@@ -9,8 +10,6 @@
 @inject ISpaceCommandService SpaceCommandService
 @inject ICgToastService ToastService
 @implements IDisposable
-
-<CgPageMeta Title="每日任务" />
 
 <div class="tasks-page">
     <CgPageHeader Title="每日任务" Subtitle="完成日常与新手任务获取经验值和 G 币奖励" Icon="mdiClipboardCheckOutline" />

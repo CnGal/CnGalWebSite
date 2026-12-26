@@ -6,10 +6,10 @@
                Interval="4000"
                HideDelimiters="HideDelimiters"
                ShowArrowsOnHover>
-        @foreach (var item in Model.OrderByDescending(s => s.Priority))
+        @foreach (var item in OrderedItems)
         {
             <MCarouselItem Transition="@(RendererInfo.IsInteractive ? null : "")">
-                <MDCard Class="ma-1" Href="@item.Link" Target="@(item.Link.Contains("http") ? "_blank" : "_self")" OnClick="@(async () => await OnClick.InvokeAsync(item))">
+                <MDCard Class="ma-1" Href="@item.Link" Target="@(item.Link?.Contains("http") == true ? "_blank" : "_self")" OnClick="@(async () => await OnClick.InvokeAsync(item))">
                     <img src="@item.Image" alt="@item.Note" class="w-100" style="@($" aspect-ratio: {AspectRatio.ToDouble()};")" />
                 </MDCard>
             </MCarouselItem>
@@ -20,6 +20,9 @@
 @code {
     [Parameter]
     public List<CarouselViewModel> Model { get; set; }
+    [Parameter]
+    public bool PreserveOrder { get; set; }
+    private IEnumerable<CarouselViewModel> OrderedItems => PreserveOrder ? Model : Model.OrderByDescending(s => s.Priority);
     [Parameter]
     public EventCallback<CarouselViewModel> OnClick { get; set; }
     [Parameter]

@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("定时任务")]
 @inject ITimedTaskService TimedTaskService
 @inject ICgToastService ToastService
 @implements IDisposable
@@ -10,8 +11,6 @@
 @using CnGalWebSite.TimedTask.Models.ViewModels
 @using CnGalWebSite.TimedTask.Models.DataModels
 @using CnGalWebSite.SDK.MainSite.Models
-
-<CgPageMeta Title="定时任务" />
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">

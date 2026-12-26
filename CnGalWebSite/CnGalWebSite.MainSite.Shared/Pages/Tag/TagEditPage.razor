@@ -6,6 +6,7 @@
 @page "/tags/edit/{Id:int}"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("创建标签", EditTitle = "编辑标签")]
 @attribute [Authorize]
 @using CnGalWebSite.DataModel.ViewModel.Tags
 @using CnGalWebSite.MainSite.Shared.Components.Features.Tag.Editor
@@ -20,8 +21,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Id is null or <= 0 ? "创建标签" : "编辑标签")" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

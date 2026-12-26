@@ -215,11 +215,11 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<CarouselViewModel>>> GetHomeCarouselsViewAsync(bool selectedOnly = false)
+        public async Task<ActionResult<List<CarouselViewModel>>> GetHomeCarouselsViewAsync()
         {
             try
             {
-                return await _homeService.GetHomeCarouselsViewAsync(selectedOnly);
+                return await _homeService.GetHomeCarouselsViewAsync();
             }
             catch
             {
@@ -888,6 +888,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 return new Result { Error = "已审核横幅不能更改类型、关联游戏或审核记录。" };
             if (model.Type == CarouselType.Home)
             {
+                if (model.Priority < -1) return new Result { Error = "首页横幅权重不能低于 -1。" };
                 if (model.Priority >= 0 && model.GameEntryId is int game && !await _entryRepository.GetAll()
                     .AnyAsync(g => g.Id == game && !g.IsHidden && g.Type == EntryType.Game))
                     return new Result { Error = "请选择公开的游戏词条。" };
@@ -896,18 +897,23 @@ namespace CnGalWebSite.APIServer.Controllers
                 if (item.PublishAt != model.PublishAt && model.PublishAt < now)
                     return new Result { Error = "预约时间须晚于当前时间。" };
                 var publishAt = model.PublishAt ?? (item.Id == 0 || item.PublishAt.HasValue ? now : (DateTime?)null);
-                var schedule = new BannerSchedule { PinStartAt = model.PinStartAt, PinEndAt = model.PinEndAt };
-                var others = await _carouselRepository.GetAll().AsNoTracking()
-                    .Where(c => c.Type == CarouselType.Home && c.Id != model.Id).ToListAsync();
-                if (model.GameEntryId.HasValue && publishAt == null &&
-                    others.Any(c => c.GameEntryId == model.GameEntryId && c.PublishAt == null))
-                    return new Result { Error = "该游戏已关联历史横幅。" };
-                if (HomeBannerSelection.ValidateSchedule(schedule, publishAt, others, model.GameEntryId, now, model.Priority >= 0) is string conflict)
+                var schedule = new BannerSchedule { PublishAt = publishAt, PinStartAt = model.PinStartAt, PinEndAt = model.PinEndAt };
+                if (item.Id == 0 && !schedule.PinStartAt.HasValue && !schedule.PinEndAt.HasValue && publishAt is DateTime start)
+                {
+                    if (start > HomeBannerSelection.LatestDefaultPublishUtc)
+                        return new Result { Error = "预约时间超出有效范围。" };
+                    schedule.PinStartAt = start;
+                    schedule.PinEndAt = start.AddDays(BannerSchedule.DefaultPinDays);
+                }
+                if (HomeBannerSelection.ValidateSchedule(schedule) is string conflict)
                     return new Result { Error = conflict };
+                if (model.GameEntryId.HasValue && await _carouselRepository.GetAll().AnyAsync(c =>
+                    c.Type == CarouselType.Home && c.Id != model.Id && c.GameEntryId == model.GameEntryId && c.PublishAt == publishAt))
+                    return new Result { Error = publishAt.HasValue ? "该游戏此时已有排期。" : "该游戏已关联历史横幅。" };
                 item.GameEntryId = model.GameEntryId;
                 item.PublishAt = publishAt;
-                item.PinStartAt = model.PinStartAt;
-                item.PinEndAt = model.PinEndAt;
+                item.PinStartAt = schedule.PinStartAt;
+                item.PinEndAt = schedule.PinEndAt;
             }
             else
             {
@@ -933,10 +939,12 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 await _unitOfWork.LockCarouselScheduleAsync();
                 var selected = await _carouselRepository.GetAll().Where(c => model.Ids.Contains(c.Id)).ToListAsync();
-                if (selected.Any(c => c.Type == CarouselType.Home && c.Priority < 0 &&
-                    c.Priority + model.PlusPriority >= 0 && c.PinEndAt > DateTime.UtcNow))
-                    return new Result { Error = "该横幅有置顶排期，请在编辑页重新上线。" };
-                foreach (var row in selected) row.Priority += model.PlusPriority;
+                foreach (var row in selected)
+                {
+                    row.Priority = row.Type == CarouselType.Home
+                        ? (int)Math.Clamp((long)Math.Max(-1, row.Priority) + model.PlusPriority, -1, int.MaxValue)
+                        : row.Priority + model.PlusPriority;
+                }
                 return new Result { Successful = true };
             }, r => r.Successful, retryOnDeadlock: true);
         }

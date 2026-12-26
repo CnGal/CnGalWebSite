@@ -6,7 +6,7 @@ internal static class PublicHtmlCachePolicy
 {
     public static bool CanShare(HttpContext context)
     {
-        // Theme is client-side only, so cg-theme does not create a server HTML variant.
+        // The theme, AI guide dismissal and ESA security cookies do not change the rendered HTML.
         // MiniMode changes the SSR output and must never enter a shared cache.
         return context.RequestServices.GetRequiredService<PageResponseState>().Ready == true
             && HttpMethods.IsGet(context.Request.Method)
@@ -16,6 +16,8 @@ internal static class PublicHtmlCachePolicy
             && !context.Response.Headers.ContainsKey("Set-Cookie")
             && !context.Request.Cookies.ContainsKey(MiniModeConstants.CookieName)
             && !context.Request.Query.ContainsKey(MiniModeConstants.QueryParameterName)
-            && !context.Request.Cookies.Keys.Any(key => !string.Equals(key, ThemeConstants.CookieName, StringComparison.OrdinalIgnoreCase));
+            && context.Request.Cookies.Keys.All(key =>
+                key is "cg-ai-guide" or "acw_tc" or "cdn_sec_tc"
+                || string.Equals(key, ThemeConstants.CookieName, StringComparison.OrdinalIgnoreCase));
     }
 }

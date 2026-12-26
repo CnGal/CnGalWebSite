@@ -1,10 +1,16 @@
 @using Microsoft.AspNetCore.Components.Authorization
+@using CnGalWebSite.MainSite.Shared.Components.DesignSystem
+@using CnGalWebSite.MainSite.Shared.Services
 
 <CascadingAuthenticationState>
     <Router AppAssembly="typeof(Program).Assembly"
             AdditionalAssemblies="new[] { typeof(CnGalWebSite.MainSite.Shared.AssemblyMarker).Assembly }"
             NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
+            @if (RouteTitleAttribute.Resolve(routeData) is { } title)
+            {
+                <CgPageMeta Title="@title" />
+            }
             <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(CnGalWebSite.MainSite.Shared.Layout.MainLayout)" />
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
         </Found>

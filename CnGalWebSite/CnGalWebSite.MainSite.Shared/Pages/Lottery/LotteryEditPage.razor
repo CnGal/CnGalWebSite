@@ -4,6 +4,7 @@
 @page "/lotteries/editlottery/{Id:long}"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("创建抽奖", EditTitle = "编辑抽奖")]
 @attribute [Authorize(Roles = "Admin")]
 @using CnGalWebSite.DataModel.ViewModel.Lotteries
 @using CnGalWebSite.MainSite.Shared.Components.Features.Lottery.Editor
@@ -14,8 +15,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Session.IsCreate ? "创建抽奖" : "编辑抽奖")" />
 
 @if (Session.IsLoading)
 {

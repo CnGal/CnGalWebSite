@@ -24,6 +24,7 @@ public sealed class HomeQueryService(
 {
     private readonly PublicDataCache memoryCache = publicCache.ForSource(httpClient.BaseAddress);
 
+    private const string CarouselsFailed = "HOME_CAROUSELS_FAILED";
     private const string HotRecommendsFailed = "HOME_HOT_RECOMMENDS_FAILED";
     private static readonly TimeSpan HomeCacheDuration = TimeSpan.FromMinutes(5);
 
@@ -35,31 +36,29 @@ public sealed class HomeQueryService(
         var cacheRead = await memoryCache.BeginQueryAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var cacheKey = $"main-site:home-summary:{aiMode}";
+        // 每次加载首页只请求一次轮播图和随机推荐，命中其他板块的缓存时也重新获取。
+        var warnings = new ThreadSafeWarnings();
+        var carouselsTask = GetListSafeAsync<CarouselViewModel>("api/home/GetHomeCarouselsView",
+            CarouselsFailed, warnings, cancellationToken);
+        var hotRecommendsTask = GetListSafeAsync<HotRecommendItemModel>($"api/home/ListHotRecommends?aiMode={aiMode}",
+            HotRecommendsFailed, warnings, cancellationToken);
         if (memoryCache.TryGetValue(cacheKey, out HomeSummaryViewModel? cached, cacheRead) && cached is not null)
         {
-            // 随机推荐数据不走缓存，每次重新请求
-            var freshWarnings = new List<SdkErrorModel>();
-            var freshRecommends = await GetListSafeAsync<HotRecommendItemModel>(
-                $"api/home/ListHotRecommends?aiMode={aiMode}", HotRecommendsFailed,
-                freshWarnings, cancellationToken);
+            await Task.WhenAll(carouselsTask, hotRecommendsTask);
             cancellationToken.ThrowIfCancellationRequested();
             return memoryCache.Complete<HomeSummaryViewModel>(cached with
             {
-                HotRecommends = NormalizeHomeItemUrls(freshRecommends),
-                Warnings = [.. cached.Warnings.Where(w => w.Code != HotRecommendsFailed), .. freshWarnings]
+                Carousels = NormalizeCarouselLinks(carouselsTask.Result),
+                HotRecommends = NormalizeHomeItemUrls(hotRecommendsTask.Result),
+                Warnings = [.. cached.Warnings, .. warnings]
             }, cacheRead);
         }
 
-        var warnings = new ThreadSafeWarnings();
         const int totalRequests = 20;
 
         // 并行启动所有请求
         var tableTask = GetResultSafeAsync<TableViewModel>("api/tables/GetTableView", "HOME_TABLE_FAILED",
             warnings, cancellationToken);
-        var carouselsTask = GetListSafeAsync<CarouselViewModel>("api/home/GetHomeCarouselsView",
-            "HOME_CAROUSELS_FAILED", warnings, cancellationToken);
-        var hotRecommendsTask = GetListSafeAsync<HotRecommendItemModel>($"api/home/ListHotRecommends?aiMode={aiMode}",
-            HotRecommendsFailed, warnings, cancellationToken);
         var publishedGamesTask = GetListSafeAsync<PublishedGameItemModel>($"api/home/ListPublishedGames?aiMode={aiMode}",
             "HOME_PUBLISHED_GAMES_FAILED", warnings, cancellationToken);
         var recentlyDemoGamesTask = GetListSafeAsync<RecentlyDemoGameItemModel>(
@@ -143,7 +142,12 @@ public sealed class HomeQueryService(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        memoryCache.Set(cacheKey, model with { HotRecommends = [] }, HomeCacheDuration, cacheRead);
+        memoryCache.Set(cacheKey, model with
+        {
+            Carousels = [],
+            HotRecommends = [],
+            Warnings = [.. model.Warnings.Where(w => w.Code is not (CarouselsFailed or HotRecommendsFailed))]
+        }, HomeCacheDuration, cacheRead);
         cancellationToken.ThrowIfCancellationRequested();
         return memoryCache.Complete<HomeSummaryViewModel>(model, cacheRead);
     }

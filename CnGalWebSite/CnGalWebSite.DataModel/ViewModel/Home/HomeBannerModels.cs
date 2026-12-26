@@ -17,6 +17,8 @@ public class HomeBannerEditModel
 
 public class BannerSchedule
 {
+    public const int DefaultPinDays = 14;
+
     public DateTime? PublishAt { get; set; }
     public DateTime? PinStartAt { get; set; }
     public DateTime? PinEndAt { get; set; }
@@ -52,14 +54,15 @@ public class PublishedBanner : CarouselViewModel
     public int? GameEntryId { get; set; }
     public string GameName { get; set; }
     public bool IsPinned { get; set; }
-    public bool IsSpecial { get; set; }
 }
 
 public class PublishedBanners
 {
+    public const int PoolLimit = 3;
+
     public int Total { get; set; }
     public int Pinned { get; set; }
     public int Pool => Total - Pinned;
-    public double? Probability => Pool == 0 ? null : Math.Min(3, Pool) / (double)Pool;
+    public double? Probability => Pool == 0 ? null : Math.Min(PoolLimit, Pool) / (double)Pool;
     public List<PublishedBanner> Items { get; set; } = new();
 }

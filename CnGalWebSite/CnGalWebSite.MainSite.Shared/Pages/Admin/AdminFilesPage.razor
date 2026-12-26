@@ -3,12 +3,11 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("上传记录")]
 @inject IFileQueryService FileQueryService
 @implements IDisposable
 @using CnGalWebSite.DrawingBed.Models.ViewModels
 @using CnGalWebSite.DrawingBed.Models.DataModels
-
-<CgPageMeta Title="上传记录" />
 
 <div class="admin-list-page admin-files" data-cg-audio-group>
     <h1 class="admin-page-title">

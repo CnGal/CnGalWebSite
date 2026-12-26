@@ -5,12 +5,11 @@
 @attribute [Authorize(Roles = "Admin")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("标签管理")]
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
 @implements IDisposable
-
-<CgPageMeta Title="标签管理" />
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">

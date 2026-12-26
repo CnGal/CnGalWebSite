@@ -1,16 +1,16 @@
 @page "/space/messages"
 @attribute [Authorize]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("消息中心")]
 
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.MainSite.Shared.Components.Features.Message
 
 @inject ISpaceQueryService SpaceQueryService
 @inject ISpaceCommandService SpaceCommandService
+@inject MessageUnreadState UnreadState
 @inject ICgToastService ToastService
 @implements IDisposable
-
-<CgPageMeta Title="消息中心" />
 
 <div class="message-page">
     <div class="message-page__header">
@@ -65,22 +65,22 @@
                 {
                     case "all":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="FilterMessages(_model.All)" />
+                            <MessageList Messages="FilterMessages(_model.All)" OnRead="MarkReadAsync" />
                         </div>
                         break;
                     case "replies":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="FilterMessages(_model.Replies)" />
+                            <MessageList Messages="FilterMessages(_model.Replies)" OnRead="MarkReadAsync" />
                         </div>
                         break;
                     case "passed":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="FilterMessages(_model.Passed)" />
+                            <MessageList Messages="FilterMessages(_model.Passed)" OnRead="MarkReadAsync" />
                         </div>
                         break;
                     case "rejected":
                         <div class="message-page__tab-panel">
-                            <MessageList Messages="FilterMessages(_model.Rejected)" />
+                            <MessageList Messages="FilterMessages(_model.Rejected)" OnRead="MarkReadAsync" />
                         </div>
                         break;
                 }
@@ -91,6 +91,7 @@
 
 @code {
     private MessageListViewModel? _model;
+    private readonly HashSet<long> _pendingReads = [];
     private bool _isLoading = true;
     private bool _isError;
     private bool _onlyUnread;
@@ -115,6 +116,7 @@
         if (result.Success && result.Data is not null)
         {
             _model = result.Data;
+            UnreadState.SetCount(_model.All.Count(m => !m.IsReaded));
 
             if (_model.HasUnreadRejected)
             {
@@ -152,12 +154,39 @@
         return _onlyUnread ? source.Where(m => !m.IsReaded).ToList() : source;
     }
 
+    private async Task MarkReadAsync(MessageItemViewModel message)
+    {
+        if (message.IsReaded || _model is null || !_pendingReads.Add(message.Id)) return;
+
+        var model = _model;
+        var token = _cts!.Token;
+        try
+        {
+            var result = await SpaceCommandService.ReadMessageAsync(message.Id, token);
+            if (token.IsCancellationRequested || model != _model) return;
+            if (!result.Success)
+            {
+                ToastService.Show(result.Error?.Message ?? "标记已读失败", null, "error");
+                return;
+            }
+
+            // 全部和分类列表共享同一条消息，更新后保留当前标签和分页。
+            message.IsReaded = true;
+            UnreadState.SetCount(model.All.Count(m => !m.IsReaded));
+        }
+        finally
+        {
+            _pendingReads.Remove(message.Id);
+        }
+    }
+
     private async Task MarkAllReadAsync()
     {
         var result = await SpaceCommandService.ReadAllMessagesAsync(_cts?.Token ?? CancellationToken.None);
         if (result.Success)
         {
             ToastService.Show("已全部标为已读", null, "success");
+            UnreadState.SetCount(0);
             await LoadDataAsync();
         }
         else
@@ -192,6 +221,7 @@
 
     public void Dispose()
     {
+        UnreadState.Reset();
         _cts?.Cancel();
         _cts?.Dispose();
     }

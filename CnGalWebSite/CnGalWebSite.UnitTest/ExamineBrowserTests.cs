@@ -48,6 +48,32 @@ public class ExamineBrowserTests
     }
 
     [Test]
+    public async Task DefaultAiModeRestoresSharedCachingWithoutReopeningGuide()
+    {
+        await _page.SetViewportSizeAsync(375, 850);
+        await _context.ClearCookiesAsync();
+        await _context.AddCookiesAsync([new() { Name = "cg-ai-content", Value = "v1:mask", Url = Site }]);
+        await _page.GotoAsync(Site + "/entries/index/42");
+        var root = _page.Locator("html");
+        await Expect(root).ToHaveAttributeAsync("data-ai-guide", "hidden");
+        Assert.That((await _context.CookiesAsync()).Any(c => c.Name == "cg-ai-content"), Is.False);
+
+        foreach (var mode in new[] { "hide", "none", "only", "mask" })
+        {
+            await _page.Locator("[data-cg-action='ai-menu-toggle']:visible").ClickAsync();
+            var response = await _page.RunAndWaitForResponseAsync(
+                () => _page.Locator($"[data-cg-action='ai-content-save'][data-ai-mode='{mode}']:visible").ClickAsync(),
+                r => r.Request.IsNavigationRequest && r.Url == Site + "/entries/index/42");
+            await Expect(root).ToHaveAttributeAsync("data-ai-mode", mode);
+            await Expect(root).ToHaveAttributeAsync("data-ai-guide", "hidden");
+            var cookies = (await _context.CookiesAsync()).ToDictionary(c => c.Name, c => c.Value);
+            Assert.That(cookies["cg-ai-guide"], Is.EqualTo("dismissed"));
+            Assert.That(cookies.GetValueOrDefault("cg-ai-content"), Is.EqualTo(mode == "mask" ? null : $"v1:{mode}"));
+            Assert.That(response.Headers["cache-control"], Does.Contain(mode == "mask" ? "s-maxage=300" : "private, no-store"));
+        }
+    }
+
+    [Test]
     public async Task ProfileEditRecordsPreserveFiltersSortingAndHistory()
     {
         await _page.SetViewportSizeAsync(375, 850);
@@ -243,10 +269,19 @@ public class ExamineBrowserTests
             });
         }
         await NoOverflow();
-        await pictures.First.GetByRole(AriaRole.Button, new() { Name = "全屏查看" }).ClickAsync();
-        await Expect(pictures.First.Locator("dialog")).ToBeVisibleAsync();
+        var open = pictures.First.GetByRole(AriaRole.Button, new() { Name = "全屏查看" });
+        var viewer = pictures.First.Locator("dialog");
+        await open.ClickAsync();
+        await Expect(viewer).ToBeVisibleAsync();
+        await viewer.Locator("[data-cg-image-gallery-fs-image]").ClickAsync();
+        await Expect(viewer).ToBeVisibleAsync();
+        await viewer.Locator(".cg-image-gallery__fullscreen-image-wrap").ClickAsync(new() { Position = new() { X = 4, Y = 4 } });
+        await Expect(viewer).ToBeHiddenAsync();
+        await Expect(open).ToBeFocusedAsync();
+        await open.ClickAsync();
+        await Expect(viewer).ToBeVisibleAsync();
         await _page.Keyboard.PressAsync("Escape");
-        await Expect(pictures.First.Locator("dialog")).ToBeHiddenAsync();
+        await Expect(viewer).ToBeHiddenAsync();
     }
 
     [Test]

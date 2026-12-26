@@ -1,23 +1,23 @@
 @using CnGalWebSite.DataModel.ViewModel.Home
-<CgFormGroup Label="上线时间" HelpText="@(Published ? null : "留空立即上线")">
+<CgFormGroup Label="上线时间" HelpText="@(Published ? null : IsNew ? "留空立即上线" : "留空立即上线。改期时请一并检查置顶时段。")">
     <CgInput Type="datetime-local" @bind-Value="Publish" AriaLabel="上线时间" Disabled="Published" />
 </CgFormGroup>
 <CgGrid Columns="2" MinWidth="14rem">
-    <CgFormGroup Label="特别置顶开始">
-        <CgInput Type="datetime-local" @bind-Value="Start" AriaLabel="特别置顶开始" />
+    <CgFormGroup Label="置顶开始" HelpText="@(IsNew ? "起止时间都留空时，自上线起置顶 14 天。" : "清空起止时间可取消置顶。")">
+        <CgInput Type="datetime-local" @bind-Value="Start" AriaLabel="置顶开始" />
     </CgFormGroup>
-    <CgFormGroup Label="特别置顶结束">
-        <CgInput Type="datetime-local" @bind-Value="End" AriaLabel="特别置顶结束" />
+    <CgFormGroup Label="置顶结束" HelpText="发售首周或站内活动可手动指定时段。">
+        <CgInput Type="datetime-local" @bind-Value="End" AriaLabel="置顶结束" />
     </CgFormGroup>
 </CgGrid>
 <div class="tools">
-    @if (BannerTime.Beijing(ReleaseAt) is DateTime date && date.Date.AddDays(7) > BannerTime.Beijing(DateTime.UtcNow))
+    @if (CanUseReleaseWeek)
     {
         <CgButton Variant="soft" Size="sm" OnClick="ReleaseWeek">填入发售首周</CgButton>
     }
     @if (Start.HasValue || End.HasValue)
     {
-        <CgButton Variant="ghost" Size="sm" OnClick="Clear">清除特别置顶</CgButton>
+        <CgButton Variant="ghost" Size="sm" OnClick="Clear">@(IsNew ? "恢复默认置顶" : "取消置顶")</CgButton>
     }
 </div>
 
@@ -25,10 +25,21 @@
     [Parameter, EditorRequired] public BannerSchedule Schedule { get; set; } = default!;
     [Parameter] public DateTime? ReleaseAt { get; set; }
     [Parameter] public bool Published { get; set; }
+    [Parameter] public bool IsNew { get; set; }
 
     private DateTime? Publish { get => BannerTime.Beijing(Schedule.PublishAt); set => Schedule.PublishAt = BannerTime.Utc(value); }
     private DateTime? Start { get => BannerTime.Beijing(Schedule.PinStartAt); set => Schedule.PinStartAt = BannerTime.Utc(value); }
     private DateTime? End { get => BannerTime.Beijing(Schedule.PinEndAt); set => Schedule.PinEndAt = BannerTime.Utc(value); }
+
+    private bool CanUseReleaseWeek
+    {
+        get
+        {
+            if (BannerTime.Beijing(ReleaseAt) is not DateTime date || date.Date > DateTime.MaxValue.AddDays(-7)) return false;
+            var end = date.Date.AddDays(7);
+            return end > BannerTime.Beijing(DateTime.UtcNow) && (Publish == null || end > Publish);
+        }
+    }
 
     private void Clear() => Start = End = null;
     private void ReleaseWeek()

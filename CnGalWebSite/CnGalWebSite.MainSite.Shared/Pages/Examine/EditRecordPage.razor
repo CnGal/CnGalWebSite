@@ -1,5 +1,6 @@
 ﻿@page "/home/editrecord"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("编辑记录")]
 @using CnGalWebSite.DataModel.ViewModel.Home
 @using CnGalWebSite.DataModel.ViewModel.Admin
 @using CnGalWebSite.SDK.MainSite.Models
@@ -8,7 +9,6 @@
 @inject NavigationManager NavigationManager
 @implements IDisposable
 
-<CgPageMeta Title="编辑记录" />
 <div class="edit-record-page">
     <header class="edit-record-page__header">
         <h1><CgMdiIcon Name="mdiHistory" aria-hidden="true" />编辑记录</h1>

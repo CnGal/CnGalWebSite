@@ -4,6 +4,7 @@
 @page "/space/edit"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("编辑个人空间")]
 @attribute [Authorize]
 @using CnGalWebSite.DataModel.ViewModel.Space
 @using CnGalWebSite.MainSite.Shared.Components.Features.Space.Editor
@@ -17,8 +18,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="编辑个人空间" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

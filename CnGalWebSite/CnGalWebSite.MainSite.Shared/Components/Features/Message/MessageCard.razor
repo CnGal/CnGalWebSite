@@ -1,4 +1,6 @@
 @using CnGalWebSite.DataModel.Model
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 @* MessageCard — 单条消息展示卡片 *@
 
 <div class="message-card @(Model.IsReaded ? "" : "message-card--unread")">
@@ -14,14 +16,22 @@
             </div>
         }
         <div class="message-card__meta">
-            @if (string.IsNullOrWhiteSpace(Model.Link))
+            @if (Href is { } href)
             {
-                <span class="message-card__title">@Model.Title</span>
+                @* 等待已读请求结束再跳转，保存失败时仍可打开链接。 *@
+                <a class="message-card__title message-card__link" href="@href"
+                   data-enhance-nav="@(Model.IsReaded ? null : "false")"
+                   @onclick="OpenAsync" @onclick:preventDefault="@(!Model.IsReaded)"
+                   aria-label="@(string.IsNullOrWhiteSpace(Model.Title) ? GetTypeLabel() : null)">@Model.Title</a>
+            }
+            else if (!Model.IsReaded)
+            {
+                <button type="button" class="message-card__title message-card__link message-card__read"
+                        aria-label="@($"标为已读：{Model.Title}")" @onclick="MarkReadAsync">@Model.Title</button>
             }
             else
             {
-                <a class="message-card__title message-card__link" href="@Model.Link"
-                   aria-label="@(string.IsNullOrWhiteSpace(Model.Title) ? GetTypeLabel() : null)">@Model.Title</a>
+                <span class="message-card__title">@Model.Title</span>
             }
             <time class="message-card__time" datetime="@Model.PostTime.ToString("yyyy-MM-ddTHH:mm:ss")">
                 @Model.PostTime.ToString("yyyy-MM-dd HH:mm")
@@ -34,7 +44,7 @@
 
     @if (!string.IsNullOrWhiteSpace(Model.Text))
     {
-        <div class="message-card__body">
+        <div class="message-card__body" @onclick="MarkReadAsync">
             <CgHtmlContent Content="@Model.Text" />
         </div>
     }
@@ -43,6 +53,37 @@
 @code {
     [Parameter, EditorRequired]
     public required MessageItemViewModel Model { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<MessageItemViewModel> OnRead { get; set; }
+
+    private string? Href => !string.IsNullOrWhiteSpace(Model.Link)
+        && Uri.TryCreate(new Uri(Navigation.BaseUri), Model.Link, out var url)
+            ? UrlSafety.GetSafeHref(url.AbsoluteUri)
+            : null;
+
+    private Task MarkReadAsync() => Model.IsReaded ? Task.CompletedTask : OnRead.InvokeAsync(Model);
+
+    private async Task OpenAsync(MouseEventArgs args)
+    {
+        if (Model.IsReaded || Href is not { } href) return;
+
+        var newTab = args.CtrlKey || args.MetaKey || args.ShiftKey;
+        if (newTab)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("open", href, "_blank", "noopener");
+            }
+            catch (JSDisconnectedException) { return; }
+            catch (JSException) { newTab = false; }
+        }
+        await MarkReadAsync();
+        if (!newTab)
+        {
+            Navigation.NavigateTo(href);
+        }
+    }
 
     private string GetTypeClass() => Model.Type switch
     {

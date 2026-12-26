@@ -20,6 +20,11 @@
 @inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 
+@if (_model is null)
+{
+    <CgPageMeta Title="@(_isLoginRequired ? "登录后查看个人空间" : PageTitles.Detail("个人空间", null, PageResponse.FailureStatusCode))" />
+}
+
 @if (_isLoginRequired)
 {
     <div class="cg-space-not-found">

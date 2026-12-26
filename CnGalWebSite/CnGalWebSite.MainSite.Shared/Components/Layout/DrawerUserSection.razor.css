@@ -150,19 +150,3 @@
     flex: 1;
     min-width: 0;
 }
-
-.cg-drawer-user__badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 6px;
-    font-size: 11px;
-    font-weight: var(--cg-font-weight-bold);
-    line-height: 1;
-    color: var(--cg-color-on-primary);
-    background: var(--cg-color-error-solid);
-    border-radius: var(--cg-radius-full);
-    flex-shrink: 0;
-}

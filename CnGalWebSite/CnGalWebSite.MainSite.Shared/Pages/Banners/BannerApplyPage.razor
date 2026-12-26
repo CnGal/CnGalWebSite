@@ -1,5 +1,6 @@
 @page "/banners/apply"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("申请首页横幅")]
 @attribute [Authorize]
 @using CnGalWebSite.MainSite.Shared.Components.Features.Home
 @using CnGalWebSite.MainSite.Shared.Services.Editing
@@ -10,8 +11,6 @@
 @inject NavigationManager Navigation
 @inject ICgToastService Toast
 @implements IAsyncDisposable
-
-<CgPageMeta Title="申请首页横幅" />
 
 @if (_sessions?.HasCurrent != true || Session.Loading)
 {

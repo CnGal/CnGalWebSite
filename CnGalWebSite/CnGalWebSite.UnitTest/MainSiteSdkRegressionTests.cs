@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Lotteries;
@@ -17,8 +18,43 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteSdkRegressionTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SingleMessageReadUsesUserEndpointAndOnlyTheSelectedId(bool success)
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var client = CreateClient(async (request, token) =>
+        {
+            Assert.That(request.Method, Is.EqualTo(HttpMethod.Post));
+            Assert.That(request.RequestUri!.AbsolutePath, Is.EqualTo("/api/space/UserEditMessageIsReaded"));
+            var body = await request.Content!.ReadFromJsonAsync<CnGalWebSite.DataModel.ViewModel.Space.EditMessageIsReadedModel>(token);
+            Assert.That(body!.Ids, Is.EqualTo(new long[] { 42 }));
+            Assert.That(body.IsReaded, Is.True);
+            return Json(HttpStatusCode.OK, success ? """{"successful":true}""" : """{"successful":false,"error":"保存失败"}""");
+        });
+        var command = new SpaceCommandService(client, new(storage, new User()), NullLogger<SpaceCommandService>.Instance);
+        var result = await command.ReadMessageAsync(42);
+        Assert.That(result.Success, Is.EqualTo(success));
+        if (!success) Assert.That(result.Error?.Message, Is.EqualTo("保存失败"));
+    }
+
     [Test]
-    public async Task HomeRefreshReplacesOnlyHotRecommendationWarnings()
+    public async Task MarkingApprovalReadUpdatesAllAndPassedButNotOtherMessages()
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var client = CreateClient((_, _) => Task.FromResult(Json(HttpStatusCode.OK,
+            """[{"id":42,"type":0,"isReaded":false},{"id":43,"type":1,"isReaded":false}]""")));
+        var query = new SpaceQueryService(client, new(storage, new User()), NullLogger<SpaceQueryService>.Instance);
+        var messages = (await query.GetUserMessagesAsync()).Data!;
+        Assert.That(messages.HasUnreadPassed, Is.True);
+        messages.Passed.Single().IsReaded = true;
+        Assert.That(messages.HasUnreadPassed, Is.False);
+        Assert.That(messages.HasUnreadRejected, Is.True);
+        Assert.That(messages.All.Where(m => !m.IsReaded).Select(m => m.Id), Is.EqualTo(new long[] { 43 }));
+    }
+
+    [Test]
+    public async Task HomeRefreshReplacesBannerAndRecommendationWarnings()
     {
         using var storage = new MemoryCache(new MemoryCacheOptions());
         var status = HttpStatusCode.ServiceUnavailable;
@@ -40,19 +76,18 @@ public class MainSiteSdkRegressionTests
         var failed = (await home.GetHomeSummaryAsync()).Data!;
         Assert.That(failed.Warnings.Select(w => w.Code), Is.EquivalentTo(failures));
         Assert.That(failed.Warnings.Single(w => w.Code == "HOME_HOT_RECOMMENDS_FAILED").StatusCode, Is.EqualTo(400));
-        Assert.That(failed.Warnings.Single(w => w.Code == "HOME_CAROUSELS_FAILED").StatusCode, Is.EqualTo(503));
+        Assert.That(failed.Warnings.Single(w => w.Code == "HOME_CAROUSELS_FAILED").StatusCode, Is.EqualTo(400));
 
         status = HttpStatusCode.OK;
         var recovered = (await home.GetHomeSummaryAsync()).Data!;
-        Assert.That(recovered.Warnings.Select(w => w.Code),
-            Is.EquivalentTo(new[] { "HOME_TABLE_FAILED", "HOME_CAROUSELS_FAILED" }));
+        Assert.That(recovered.Warnings.Select(w => w.Code), Is.EquivalentTo(new[] { "HOME_TABLE_FAILED" }));
     }
 
     [Test]
-    public async Task HomeBannersAreCachedWithTheRestOfHome()
+    public async Task HomeRefreshFetchesBannersAndRecommendationsOnceWhileReusingOtherSections()
     {
         using var storage = new MemoryCache(new MemoryCacheOptions());
-        int tables = 0, banners = 0;
+        int tables = 0, banners = 0, recommendations = 0;
         using var client = CreateClient((request, _) =>
         {
             var path = request.RequestUri!.PathAndQuery;
@@ -63,12 +98,15 @@ public class MainSiteSdkRegressionTests
             }
             if (path.EndsWith("GetHomeCarouselsView"))
                 return Task.FromResult(Json(HttpStatusCode.OK, $$"""[{"image":"https://image.cngal.org/{{Interlocked.Increment(ref banners)}}.png","link":"/entries/index/42"}]"""));
+            if (path.Contains("ListHotRecommends"))
+                Interlocked.Increment(ref recommendations);
             return Task.FromResult(Json(HttpStatusCode.OK, "[]"));
         });
         var home = new HomeQueryService(client, new(storage, new User()), NullLogger<HomeQueryService>.Instance);
         Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
-        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
-        Assert.That(banners, Is.EqualTo(1));
+        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/2.png"));
+        Assert.That(banners, Is.EqualTo(2));
+        Assert.That(recommendations, Is.EqualTo(2));
         Assert.That(tables, Is.EqualTo(1));
     }
 

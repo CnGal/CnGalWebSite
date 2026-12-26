@@ -2,6 +2,7 @@
 @page "/lotteries/manage/{Id:long}"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("抽奖参与管理")]
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -10,8 +11,6 @@
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel.Lotteries
 @using CnGalWebSite.Core.Models
-
-<CgPageMeta Title="@($"抽奖参与管理")" />
 
 <div class="lottery-manage-page">
     <header class="lottery-manage-page__header">

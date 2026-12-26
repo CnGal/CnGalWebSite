@@ -25,7 +25,7 @@
         <CgGrid Columns="2" MinWidth="22rem">
             <section>
                 <h2><CgMdiIcon Name="mdiHomeOutline" Size="1.25em" aria-hidden="true" />会在哪里展示？</h2>
-                <p>官网首页顶部。每轮展示 3 张置顶横幅，再从随机池抽取最多 3 张。</p>
+                <p>官网首页顶部。每次加载时，全部置顶横幅和从随机池抽取的最多 3 张横幅组成一组，循环播放。</p>
             </section>
             <section>
                 <h2><CgMdiIcon Name="mdiGiftOutline" Size="1.25em" aria-hidden="true" />如何收费？</h2>
@@ -37,7 +37,7 @@
             </section>
             <section>
                 <h2><CgMdiIcon Name="mdiPinOutline" Size="1.25em" aria-hidden="true" />什么是置顶横幅？</h2>
-                <p>新横幅默认置顶，旧横幅依次进入随机池。发售首周和站内活动优先置顶。</p>
+                <p>新横幅自上线起默认置顶 14 天，到期后进入随机池。游戏发售首周和站内活动期间，相关横幅可优先置顶。</p>
             </section>
         </CgGrid>
     </CgCard>
@@ -71,8 +71,8 @@
                         <img src="@UrlSafety.GetSafeHref(row.Image)" alt="@row.Note" loading="lazy" decoding="async" />
                         <div class="banners__caption">
                             <strong>@(string.IsNullOrWhiteSpace(row.GameName) ? $"横幅 #{row.Id}" : row.GameName)</strong>
-                            <CgBadge Variant="@(row.IsSpecial ? "primary" : row.IsPinned ? "success" : "neutral")">
-                                @(row.IsSpecial ? "特别置顶" : row.IsPinned ? "置顶" : "随机池")
+                            <CgBadge Variant="@(row.IsPinned ? "success" : "neutral")">
+                                @(row.IsPinned ? "置顶" : "随机池")
                             </CgBadge>
                         </div>
                     </CgCard>

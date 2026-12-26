@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Editor")]
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("动态管理")]
 @inject IAdminQueryService AdminQueryService
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
@@ -15,8 +16,6 @@
 @using CnGalWebSite.DataModel.ViewModel.News
 @using CnGalWebSite.DataModel.ViewModel.Articles
 @using CnGalWebSite.DataModel.ViewModel
-
-<CgPageMeta Title="动态管理" />
 
 <div class="admin-list-page">
     <h1 class="admin-page-title">

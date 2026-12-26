@@ -11,6 +11,11 @@
 @inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 
+@if (_model is null)
+{
+    <CgPageMeta Title="@PageTitles.Detail("收藏夹", null, PageResponse.FailureStatusCode)" />
+}
+
 @if (_isNotFound)
 {
     <section class="cg-ff-not-found">

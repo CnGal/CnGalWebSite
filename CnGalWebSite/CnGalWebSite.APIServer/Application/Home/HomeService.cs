@@ -407,11 +407,8 @@ namespace CnGalWebSite.APIServer.Application.Home
             return HomeBannerSelection.Rank(rows, now, games, image => _appHelper.GetImagePath(image, ""));
         }
 
-        public async Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync(bool selectedOnly = false)
-        {
-            var ranked = await ListPublishedBannersAsync();
-            return selectedOnly ? HomeBannerSelection.Draw(ranked, Random.Shared) : ranked.Cast<CarouselViewModel>().ToList();
-        }
+        public async Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync()
+            => HomeBannerSelection.Draw(await ListPublishedBannersAsync(), Random.Shared);
 
         public async Task<List<CarouselViewModel>> GetActivityCarouselsViewAsync()
             => await GetCarouselsViewAsync(CarouselType.Activity);

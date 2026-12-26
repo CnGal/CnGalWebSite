@@ -68,11 +68,19 @@ export function mount(root, { signal }) {
         const thumb = track?.children[selected];
         if (thumb) track.scrollTo({ left: thumb.offsetLeft - track.offsetLeft - track.clientWidth / 2 + thumb.clientWidth / 2, behavior: 'smooth' });
     }
+    // 从图片或控件拖到空白处松开时，浏览器可能把 click 派发给共同的父容器。
+    const isBackground = target => dialogElement?.contains(target) && !target.closest('img, a, button');
+    let pressedOnBackground = false;
+    root.addEventListener('pointerdown', event => {
+        pressedOnBackground = isBackground(event.target);
+    }, { signal });
     root.addEventListener('click', event => {
         if (event.target.closest('cg-image-gallery') !== root) return;
-        const target = event.target.closest('a, button, .cg-image-gallery__fullscreen-backdrop');
-        if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        if (target.matches('.cg-image-gallery__fullscreen-btn-close, .cg-image-gallery__fullscreen-backdrop')) { dialog?.close(); return; }
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        if (pressedOnBackground && isBackground(event.target)) { dialog?.close(); return; }
+        const target = event.target.closest('a, button');
+        if (!target) return;
+        if (target.matches('.cg-image-gallery__fullscreen-btn-close')) { dialog?.close(); return; }
         if (target.matches('.cg-image-gallery__fullscreen-nav--prev')) { choose(selected - 1); return; }
         if (target.matches('.cg-image-gallery__fullscreen-nav--next')) { choose(selected + 1); return; }
         if (target.matches('[data-index]')) {

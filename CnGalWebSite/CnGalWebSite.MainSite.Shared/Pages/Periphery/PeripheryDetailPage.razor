@@ -11,7 +11,8 @@
 @using CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail
 @using CnGalWebSite.MainSite.Shared.Components.Features.Examine
 
-<CgPageMeta Title="@(_model is null ? null : GetDisplayTitle())" Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" />
+<CgPageMeta Title="@PageTitles.Detail("周边", GetDisplayTitle(), PageResponse.FailureStatusCode)"
+            Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" />
 
 @if (_errorMessage is not null)
 {

@@ -5,6 +5,7 @@
 @page "/videos/edit/{Id:long}"
 
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("发布视频", EditTitle = "编辑视频")]
 @attribute [Authorize]
 @using CnGalWebSite.DataModel.ViewModel.Videos
 @using CnGalWebSite.MainSite.Shared.Components.Features.Video.Editor
@@ -18,8 +19,6 @@
 @inject ILocalStorageService LocalStorage
 @inject ICgToastService ToastService
 @implements IAsyncDisposable
-
-<CgPageMeta Title="@(Id is null or <= 0 ? "发布视频" : "编辑视频")" />
 
 @if (_sessions?.HasCurrent != true || Session.IsLoading)
 {

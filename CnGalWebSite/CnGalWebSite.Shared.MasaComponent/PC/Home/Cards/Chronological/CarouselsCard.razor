@@ -1,12 +1,7 @@
-﻿@inject IHttpService _httpService
-@inject IDataCacheService _dataCacheService
-@inject IEventService _eventService
-@inject IStructuredDataService _structuredDataService
-@inject IPageModelCatche<List<CarouselViewModel>> _pageModelCatche
-@inject NavigationManager NavigationManager
+﻿@inject IPageModelCatche<List<CarouselViewModel>> _pageModelCatche
 
 <section class="carousels-card">
-    <CnGalWebSite.Shared.MasaComponent.Shared.Components.MasaCarousel Model="Images" OnClick="OnClick" />
+    <CnGalWebSite.Shared.MasaComponent.Shared.Components.MasaCarousel Model="Images" PreserveOrder="true" OnClick="OnClick" />
 </section>
 
 
@@ -21,7 +16,7 @@
 
 @code {
 
-    private List<CarouselViewModel> Images = new List<CarouselViewModel>();
+    private List<CarouselViewModel> Images = new();
 
     [CascadingParameter]
     public ErrorHandler ErrorHandler { get; set; }
@@ -31,22 +26,7 @@
     {
         try
         {
-            var Carousels = await _pageModelCatche.GetCache(ToolHelper.WebApiPath + "api/home/GetHomeCarouselsView");
-
-            Images = Carousels.OrderByDescending(s => s.Priority).Take(3).ToList();
-            if (Carousels.Count >= 6)
-            {
-                Images.AddRange(Carousels.Where(s => Images.Any(x => s.Image == x.Image) == false).ToList().Random().Take(3));
-
-            }
-            else
-            {
-                Images.AddRange(Carousels.Where(s => Images.Any(x => s.Image == x.Image) == false));
-            }
-
-            //生成轮播结构数据
-            //await GenerateCarouselStructuredDataJson();
-
+            Images = await _pageModelCatche.GetCache(ToolHelper.WebApiPath + "api/home/GetHomeCarouselsView") ?? [];
         }
         catch (Exception ex)
         {

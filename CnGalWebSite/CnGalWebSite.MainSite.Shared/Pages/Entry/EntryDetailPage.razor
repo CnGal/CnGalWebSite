@@ -20,7 +20,8 @@
 @using Microsoft.AspNetCore.Http
 @using System.Text.Json.Nodes
 
-<CgPageMeta Title="@(Model?.Name)" Description="@(Model?.BriefIntroduction)" Image="@(Model?.MainPicture)" StructuredData="@GenerateStructuredDataJson()" />
+<CgPageMeta Title="@PageTitles.Detail("词条", Model?.Name, PageResponse.FailureStatusCode)"
+            Description="@(Model?.BriefIntroduction)" Image="@(Model?.MainPicture)" StructuredData="@GenerateStructuredDataJson()" />
 
 @if (Model is not null)
 {

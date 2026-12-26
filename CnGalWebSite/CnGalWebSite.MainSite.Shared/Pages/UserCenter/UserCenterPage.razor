@@ -1,5 +1,6 @@
 ﻿@page "/usercenter"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [RouteTitle("内容中心")]
 
 @using CnGalWebSite.MainSite.Shared.Components.Features.Examine
 @using CnGalWebSite.DataModel.Sorting
@@ -7,8 +8,6 @@
 @inject IExamineQueryService ExamineQueryService
 @inject IMainSiteAuthRequestService AuthRequestService
 @implements IDisposable
-
-<CgPageMeta Title="内容中心" />
 
 <AuthorizeView>
     <Authorized>

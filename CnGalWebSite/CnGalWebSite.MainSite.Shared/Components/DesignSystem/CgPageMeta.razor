@@ -63,10 +63,7 @@
             return;
         }
 
-        // HeadContent is emitted during static SSR. Interactive pages with
-        // prerender:false do not have a static head, so mirror the same values
-        // into document.head once the circuit is alive. Running on every render
-        // also handles dynamic titles (for example after detail data loads).
+        // 交互页面切换筛选条件等操作可能改变标题，静态 HeadOutlet 不会自动更新。
         var signature = string.Join('\n',
             ComputedTitle,
             ComputedDescription,

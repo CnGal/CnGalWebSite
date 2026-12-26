@@ -15,7 +15,8 @@
 @using CnGalWebSite.MainSite.Shared.Components.DesignSystem
 @using System.Text.Json.Nodes
 
-<CgPageMeta Title="@(_model is null ? null : GetDisplayTitle())" Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" StructuredData="@GenerateStructuredDataJson()" />
+<CgPageMeta Title="@PageTitles.Detail("文章", GetDisplayTitle(), PageResponse.FailureStatusCode)"
+            Description="@(_model?.BriefIntroduction)" Image="@(_model?.MainPicture)" StructuredData="@GenerateStructuredDataJson()" />
 
 @if (_model is not null)
 {
