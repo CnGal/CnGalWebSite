@@ -73,6 +73,7 @@ public partial class ExaminesAPIController
     internal static string ValidateBanner(HomeBannerEditModel draft)
     {
         if (draft == null || draft.Version != 1 || draft.GameEntryId <= 0) return "请选择已收录的游戏。";
+        if (draft.PublishAt > HomeBannerSelection.LatestDisplayableUtc) return "预约时间超出有效范围。";
         if (string.IsNullOrWhiteSpace(draft.AltText) || draft.AltText.Length > 160 || draft.Note?.Length > 1000)
             return "请填写 160 字以内的图片说明，补充信息最多 1000 字。";
         if (draft.Image?.Length > 2048 || !UrlSafety.IsExternalHttpUrl(draft.Image) ||
@@ -91,9 +92,9 @@ public partial class ExaminesAPIController
     {
         var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
         if (user == null) return Unauthorized();
+        if (draft?.PublishAt is DateTime publishAt) draft.PublishAt = publishAt.ToUniversalTime();
         var error = ValidateBanner(draft);
         if (error != null) return new Result { Error = error };
-        draft.PublishAt = draft.PublishAt?.ToUniversalTime();
         if (draft.PublishAt <= DateTime.UtcNow)
             return new Result { Error = "预约时间须晚于当前时间。" };
         var game = await BannerGames.SingleOrDefaultAsync(e => e.Id == draft.GameEntryId);
@@ -124,7 +125,7 @@ public partial class ExaminesAPIController
         {
             Draft = draft, Game = game,
             PublicationStatus = own == null ? null : own.Priority < 0 || game == null ? "已下架" :
-                own.PublishAt > now ? $"待上线 · {own.PublishAt.Value.AddHours(8):yyyy-MM-dd HH:mm}" :
+                own.PublishAt > now ? $"待上线 · {FormatBannerTime(own.PublishAt.Value)}" :
                 current?.Id == own.Id ? "已上线" : "已替换"
         };
         model.ObjectBriefIntroduction = model.Banner.PublicationStatus;
@@ -133,7 +134,7 @@ public partial class ExaminesAPIController
         {
             var next = versions.Where(c => c.PublishAt > now && c.Priority >= 0).Min(c => c.PublishAt);
             if (model.IsAdmin && next.HasValue)
-                model.ObjectBriefIntroduction = $"同一游戏的另一张横幅将于 {next.Value.AddHours(8):yyyy-MM-dd HH:mm} 上线";
+                model.ObjectBriefIntroduction = $"同一游戏的另一张横幅将于 {FormatBannerTime(next.Value)} 上线";
             if (current != null)
                 model.BeforeModel = BannerPreview(current.Image, current.Note, current.Link, current.PublishAt, "历史横幅");
         }
@@ -148,6 +149,9 @@ public partial class ExaminesAPIController
     private static string BannerLink(HomeBannerEditModel draft) =>
         string.IsNullOrWhiteSpace(draft.ExternalUrl) ? $"/entries/index/{draft.GameEntryId}" : draft.ExternalUrl;
 
+    private static string FormatBannerTime(DateTime utc) =>
+        utc > HomeBannerSelection.LatestDisplayableUtc ? "时间超出有效范围" : utc.AddHours(8).ToString("yyyy-MM-dd HH:mm");
+
     private ExaminePreDataModel BannerPreview(string image, string altText, string link, DateTime? publishAt,
         string defaultTime = "审核通过后立即上线")
     {
@@ -160,7 +164,7 @@ public partial class ExaminesAPIController
             [
                 new() { DisplayName = "图片说明", DisplayValue = altText },
                 new() { DisplayName = "上线时间", DisplayValue = publishAt.HasValue
-                    ? $"{publishAt.Value.AddHours(8):yyyy-MM-dd HH:mm}" : defaultTime }
+                    ? FormatBannerTime(publishAt.Value) : defaultTime }
             ]
         });
         preview.Outlinks.Add(new() { DisplayName = "跳转目标", Link = UrlSafety.GetSafeHref(link) });
@@ -238,7 +242,7 @@ public partial class ExaminesAPIController
             {
                 ApplicationUserId = record.ApplicationUserId, Title = request.IsPassed ? "首页横幅审核通过" : "首页横幅已驳回",
                 Text = request.IsPassed
-                    ? $"上线时间 {publish.AddHours(8):yyyy-MM-dd HH:mm}"
+                    ? $"上线时间 {FormatBannerTime(publish)}"
                     : string.IsNullOrWhiteSpace(request.Comments) ? "修改后可重新提交。" : "可根据审核批注修改后重新提交。",
                 Link = $"examine?Id={record.Id}", LinkTitle = "查看申请", PostTime = now, Rank = "系统",
                 Image = "default/logo.png", Type = request.IsPassed ? MessageType.ExaminePassed : MessageType.ExamineUnPassed

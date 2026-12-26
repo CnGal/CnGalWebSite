@@ -8,13 +8,19 @@ namespace CnGalWebSite.APIServer.Application.Home;
 
 public static class HomeBannerSelection
 {
+    private const int PinCapacity = 3;
+    internal static readonly DateTime LatestDisplayableUtc = DateTime.MaxValue.AddHours(-8);
+
+    private static IEnumerable<Carousel> NewestFirst(IEnumerable<Carousel> rows) =>
+        rows.OrderByDescending(x => x.PublishAt).ThenByDescending(x => x.Priority).ThenByDescending(x => x.Id);
+
     // Select the newest effective version before checking visibility. Removing a
     // published banner must never resurrect an older campaign for the same game.
     public static IEnumerable<Carousel> Current(IEnumerable<Carousel> rows, DateTime now)
     {
         var seen = new HashSet<int>();
-        foreach (var row in rows.Where(x => x.Type == CarouselType.Home && (x.PublishAt == null || x.PublishAt <= now))
-            .OrderByDescending(x => x.PublishAt).ThenByDescending(x => x.Priority).ThenByDescending(x => x.Id))
+        var published = rows.Where(x => x.Type == CarouselType.Home && (x.PublishAt == null || x.PublishAt <= now));
+        foreach (var row in NewestFirst(published))
         {
             if (row.GameEntryId is int game && !seen.Add(game)) continue;
             if (row.Priority >= 0) yield return row;
@@ -43,14 +49,14 @@ public static class HomeBannerSelection
             if (c.GameEntryId is int id && !games.ContainsKey(id)) continue;
             var image = imagePath(c.Image);
             if (string.IsNullOrWhiteSpace(image) || !images.Add(image)) continue;
-            var pinned = result.Count < 3;
+            var pinned = result.Count < PinCapacity;
             result.Add(new PublishedBanner
             {
                 Id = c.Id, GameEntryId = c.GameEntryId,
                 GameName = c.GameEntryId is int game ? games[game] : c.Note,
                 Image = image, Link = PublicLink(c.Link), Note = c.Note, Type = c.Type,
                 IsPinned = pinned, IsSpecial = pinned && Special(c),
-                Priority = pinned ? 3 - result.Count : 0
+                Priority = pinned ? PinCapacity - result.Count : 0
             });
         }
         return result;
@@ -69,26 +75,49 @@ public static class HomeBannerSelection
         if (gameId.HasValue && publishAt.HasValue &&
             others.Any(x => x.GameEntryId == gameId && x.PublishAt == publishAt))
             return "该游戏此时已有排期。";
-        if (schedule.PinStartAt == null && schedule.PinEndAt == null) return null;
-        if (schedule.PinStartAt is not DateTime start || schedule.PinEndAt is not DateTime end || end <= start)
-            return "请填写有效的置顶起止时间。";
-        if (publishAt >= end) return "置顶结束时间须晚于上线时间。";
-        if (!visible || end <= now) return null;
-
-        // A release week may already have begun. Count only the part of each
-        // interval when its banner is live, including replacement by an unpinned version.
-        if (publishAt > start) start = publishAt.Value;
-        if (start < now) start = now;
-        var changes = others.Where(c => c.Priority >= 0 && c.PinStartAt < end && c.PinEndAt > start)
-            .Select(c => c.PublishAt > c.PinStartAt ? c.PublishAt.Value : c.PinStartAt.Value)
-            .Where(t => t > start && t < end).Append(start).Distinct();
-        foreach (var t in changes)
+        if (publishAt > LatestDisplayableUtc || schedule.PinStartAt > LatestDisplayableUtc ||
+            schedule.PinEndAt > LatestDisplayableUtc)
+            return "排期时间超出有效范围。";
+        if (schedule.PinStartAt.HasValue || schedule.PinEndAt.HasValue)
         {
-            if (gameId.HasValue && others.Any(c => c.GameEntryId == gameId && c.PublishAt <= t &&
-                (publishAt == null || c.PublishAt > publishAt))) continue;
-            if (Current(others, t).Count(c => (!gameId.HasValue || c.GameEntryId != gameId)
-                && c.PinStartAt <= t && t < c.PinEndAt) >= 3)
-                return "该时段的三个置顶位已满，请调整时间。";
+            if (schedule.PinStartAt is not DateTime start || schedule.PinEndAt is not DateTime end || end <= start)
+                return "请填写有效的置顶起止时间。";
+            if (publishAt >= end) return "置顶结束时间须晚于上线时间。";
+        }
+
+        var candidate = new Carousel
+        {
+            Type = CarouselType.Home, GameEntryId = gameId, PublishAt = publishAt, Priority = visible ? 0 : -1,
+            PinStartAt = schedule.PinStartAt, PinEndAt = schedule.PinEndAt
+        };
+        var replacements = new Dictionary<int, DateTime>();
+        var changes = new SortedDictionary<DateTime, int>();
+        foreach (var row in NewestFirst(others.Append(candidate).Where(c => c.Type == CarouselType.Home)))
+        {
+            // 即使新版已下架或没有置顶，它的上线时间也会截断上一版的置顶。
+            var published = row.PublishAt ?? DateTime.MinValue;
+            var replaced = DateTime.MaxValue;
+            if (row.GameEntryId is int game)
+            {
+                replaced = replacements.GetValueOrDefault(game, DateTime.MaxValue);
+                replacements[game] = published;
+            }
+            if (row.Priority < 0 || row.PinStartAt is not DateTime start || row.PinEndAt is not DateTime end) continue;
+            if (start < published) start = published;
+            if (start < now) start = now;
+            if (end > replaced) end = replaced;
+            if (start >= end) continue;
+
+            // 同一时刻的开始和结束合并计算，允许无缝交接。
+            changes[start] = changes.GetValueOrDefault(start) + 1;
+            changes[end] = changes.GetValueOrDefault(end) - 1;
+        }
+
+        var count = 0;
+        foreach (var change in changes.Values)
+        {
+            count += change;
+            if (count > PinCapacity) return "该时段的三个置顶位已满，请调整时间。";
         }
         return null;
     }

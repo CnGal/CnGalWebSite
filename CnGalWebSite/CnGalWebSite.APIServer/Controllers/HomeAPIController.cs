@@ -215,7 +215,6 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<ActionResult<List<CarouselViewModel>>> GetHomeCarouselsViewAsync(bool selectedOnly = false)
         {
             try

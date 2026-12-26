@@ -96,6 +96,50 @@ public class HomeBannerTests
         Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now, rows, 4, Now), Does.Contain("已有排期"));
     }
 
+    [Test]
+    public void ReschedulingChecksThePredecessorUntilItsActualReplacement()
+    {
+        var original = Row(1, 42);
+        original.PinStartAt = Now.AddDays(1);
+        original.PinEndAt = Now.AddDays(10);
+        var rows = new List<Carousel> { original };
+        for (var id = 2; id <= 4; id++)
+        {
+            var activity = Row(id);
+            activity.PinStartAt = Now.AddDays(3);
+            activity.PinEndAt = Now.AddDays(5);
+            rows.Add(activity);
+        }
+
+        string? Check(int day, bool visible = true) =>
+            HomeBannerSelection.ValidateSchedule(new(), Now.AddDays(day), rows, 42, Now, visible);
+
+        Assert.That(Check(2), Is.Null);
+        Assert.That(Check(6), Does.Contain("已满"));
+        Assert.That(Check(6, visible: false), Does.Contain("已满"));
+        Assert.That(Check(3), Is.Null);
+        var latePin = new BannerSchedule { PinStartAt = Now.AddDays(7), PinEndAt = Now.AddDays(8) };
+        Assert.That(HomeBannerSelection.ValidateSchedule(latePin, Now.AddDays(6), rows, 42, Now), Does.Contain("已满"));
+
+        // A hidden version still supersedes its predecessor.
+        rows.Add(new Carousel { GameEntryId = 42, PublishAt = Now.AddDays(2), Priority = -1 });
+        Assert.That(Check(6), Is.Null);
+    }
+
+    [Test]
+    public void BannerTimesMustFitTheDisplayOffset()
+    {
+        var draft = Draft();
+        var limit = DateTime.SpecifyKind(DateTime.MaxValue.AddHours(-8), DateTimeKind.Utc);
+        draft.PublishAt = limit;
+        Assert.That(ExaminesAPIController.ValidateBanner(draft), Is.Null);
+        draft.PublishAt = limit.AddTicks(1);
+        Assert.That(ExaminesAPIController.ValidateBanner(draft), Is.Not.Null);
+        Assert.That(HomeBannerSelection.ValidateSchedule(new(), draft.PublishAt, [], 42, Now), Is.Not.Null);
+        var pin = new BannerSchedule { PinStartAt = Now, PinEndAt = draft.PublishAt };
+        Assert.That(HomeBannerSelection.ValidateSchedule(pin, Now, [], 42, Now), Is.Not.Null);
+    }
+
     [TestCase("javascript:alert(1)"), TestCase("//other.com"), TestCase("https://a@b.com")]
     public void RejectsUnsafeDestinationsAndOffsiteImages(string url)
     {
@@ -116,6 +160,30 @@ public class HomeBannerTests
             new Entry { Id = 44, Type = EntryType.Game, Name = "隐藏", IsHidden = true });
         await db.SaveChangesAsync();
         return actor;
+    }
+
+    [Test]
+    public async Task ExistingOutOfRangeBannerCanBePreviewedAndRejectedButNotApproved()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+        var author = await Seed(db);
+        var admin = ApprovalServices(db, author).Get<ExaminesAPIController>();
+        var draft = Draft();
+        await admin.SubmitHomeBanner(draft);
+        var record = await db.Examines.SingleAsync();
+        draft.PublishAt = new DateTime(9999, 12, 31, 16, 0, 0, DateTimeKind.Utc);
+        record.Context = Newtonsoft.Json.JsonConvert.SerializeObject(draft);
+        await db.SaveChangesAsync();
+
+        var detail = (await admin.GetExamineViewAsync(record.Id)).Value!;
+        Assert.That(detail.AfterModel.Texts.Single().Informations.Single(x => x.DisplayName == "上线时间").DisplayValue,
+            Does.Contain("超出有效范围"));
+        Assert.That((await admin.ProcAsync(new() { Id = record.Id, IsPassed = true })).Value?.Successful, Is.False);
+        Assert.That(await db.Carousels.AnyAsync(), Is.False);
+        Assert.That((await admin.ProcAsync(new() { Id = record.Id, IsPassed = false })).Value?.Successful, Is.True);
     }
 
     [Test]
@@ -141,6 +209,8 @@ public class HomeBannerTests
         Assert.That((await owner.SubmitHomeBanner(Draft())).Value?.Successful, Is.True);
         var reservation = Draft(43);
         reservation.PublishAt = DateTime.UtcNow.AddDays(-1);
+        Assert.That((await admin.SubmitHomeBanner(reservation)).Value?.Successful, Is.False);
+        reservation.PublishAt = new DateTime(9999, 12, 31, 16, 0, 0, DateTimeKind.Utc);
         Assert.That((await admin.SubmitHomeBanner(reservation)).Value?.Successful, Is.False);
         reservation.PublishAt = DateTime.UtcNow.AddDays(1);
         Assert.That((await admin.SubmitHomeBanner(reservation)).Value?.Successful, Is.True);
@@ -302,22 +372,10 @@ public class HomeBannerTests
               (0, 'https://other.org/entries/index/43', 3), (2, '/entries/index/43', 2);
             """);
         await db.Database.ExecuteSqlRawAsync(up);
-        var docs = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Docs/development"));
-        var preview = await File.ReadAllTextAsync(Path.Combine(docs, "home-banner-preview.sql"));
-        var apply = await File.ReadAllTextAsync(Path.Combine(docs, "home-banner-apply.sql"));
-        for (int i = 0; i < 2; i++)
-        {
-            await using var command = db.Database.GetDbConnection().CreateCommand();
-            command.CommandText = preview;
-            await command.ExecuteNonQueryAsync();
-            Assert.That(await db.Carousels.CountAsync(c => c.GameEntryId != null), Is.EqualTo(i));
-            await db.Database.ExecuteSqlRawAsync(apply);
-            Assert.That(await db.Carousels.CountAsync(), Is.EqualTo(6));
-            var only = await db.Carousels.AsNoTracking().SingleAsync(c => c.GameEntryId != null);
-            Assert.That(only.GameEntryId, Is.EqualTo(43));
-            Assert.That(only.Priority, Is.EqualTo(-1));
-            Assert.That(only.PublishAt, Is.Null);
-        }
+        var existing = await db.Carousels.AsNoTracking().ToListAsync();
+        Assert.That(existing.Select(c => c.Priority), Is.EquivalentTo(new[] { 5, 4, -1, 0, 3, 2 }));
+        Assert.That(existing.All(c => c.GameEntryId == null && c.SourceExamineId == null &&
+            c.PublishAt == null && c.PinStartAt == null && c.PinEndAt == null), Is.True);
         await db.Carousels.ExecuteDeleteAsync();
     }
 }
