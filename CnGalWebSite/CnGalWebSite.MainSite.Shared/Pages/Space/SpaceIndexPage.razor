@@ -20,8 +20,10 @@
 @inject IAiContentPreferenceService AiContentPreference
 @implements IDisposable
 
-<CgPageMeta Title="@(_isLoginRequired ? "登录后查看个人空间" : PageTitles.Detail("个人空间", _model?.Name, PageResponse.FailureStatusCode))"
-            Description="@(_model?.PersonalSignature)" Image="@(_model?.PhotoPath)" />
+@if (_model is null)
+{
+    <CgPageMeta Title="@(_isLoginRequired ? "登录后查看个人空间" : PageTitles.Detail("个人空间", null, PageResponse.FailureStatusCode))" />
+}
 
 @if (_isLoginRequired)
 {
@@ -41,6 +43,7 @@ else if (_isNotFound)
 }
 else if (_model != null)
 {
+    <CgPageMeta Title="@($"{_model.Name} - 个人空间")" Description="@(_model.PersonalSignature)" Image="@(_model.PhotoPath)" />
     <TrackingMeta Type="space" Id="@_model.Id" Name="@_model.Name" />
 
     <div class="cg-space-container">

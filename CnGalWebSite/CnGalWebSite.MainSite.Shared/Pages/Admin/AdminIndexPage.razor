@@ -2,7 +2,7 @@
 @page "/admin/index"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
-@attribute [RouteTitle("管理后台概览")]
+@attribute [RouteTitle("管理后台")]
 @layout AdminLayout
 @inject IAdminQueryService AdminQueryService
 @implements IAsyncDisposable

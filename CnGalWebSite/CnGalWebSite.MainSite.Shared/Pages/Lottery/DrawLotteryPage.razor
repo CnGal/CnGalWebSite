@@ -1,7 +1,7 @@
 ﻿@page "/lotteries/drawlottery/{Id:long}"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
-@attribute [RouteTitle("现场开奖")]
+@attribute [RouteTitle("抽奖")]
 @implements IDisposable
 @inject ILotteryCommandService LotteryCommandService
 @inject ICgToastService ToastService

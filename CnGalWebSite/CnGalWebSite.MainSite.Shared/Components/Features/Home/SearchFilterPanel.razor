@@ -175,7 +175,7 @@
     private bool HasActiveFilters => SelectedTypes.Count > 0 || SelectedTimes.Count > 0 || CurrentSort != SearchSortField.Default;
     private string ResetFiltersUrl => string.IsNullOrWhiteSpace(SearchText) ? "/search" : "/search?Text=" + Uri.EscapeDataString(SearchText);
 
-    internal static string GetTypeLabel(string key) =>
+    private static string GetTypeLabel(string key) =>
         EntryTypes.Concat(ArticleTypes).Concat(OtherTypes).FirstOrDefault(x => x.Key == key).Value ?? key;
 
     private static string GetTimeLabel(string key) =>
