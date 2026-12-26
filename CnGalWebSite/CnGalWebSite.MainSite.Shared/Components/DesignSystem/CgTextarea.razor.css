@@ -25,7 +25,8 @@
 .cg-textarea:focus-visible {
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
-    outline: none;
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
 }
 
 .cg-textarea::placeholder {

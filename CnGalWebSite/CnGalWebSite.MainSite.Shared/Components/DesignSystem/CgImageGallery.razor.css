@@ -80,6 +80,15 @@
     pointer-events: none;
 }
 
+/* 自适应高度时仅当前图片参与排版，切换图片时随宽高比更新。 */
+.cg-image-gallery__preview--auto .cg-image-gallery__preview-slide--active {
+    position: static;
+}
+
+.cg-image-gallery__preview--auto .cg-image-gallery__preview-slide img {
+    height: auto;
+}
+
 /* ── 全屏按钮覆盖层 ── */
 .cg-image-gallery__preview-fullscreen-btn {
     position: absolute;

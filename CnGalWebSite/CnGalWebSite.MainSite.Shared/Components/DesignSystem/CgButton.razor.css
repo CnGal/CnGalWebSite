@@ -57,13 +57,13 @@
 }
 
 .cg-btn--primary:hover:not(:disabled):not(.cg-btn--disabled) {
-    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    background-color: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
     text-decoration: none;
 }
 
 .cg-btn--primary:active:not(:disabled):not(.cg-btn--disabled) {
-    background-color: color-mix(in oklab, var(--cg-color-on-primary) 15%, var(--cg-color-primary-solid));
+    background-color: var(--cg-color-primary-solid-pressed);
 }
 
 /* ── soft（M3 Filled Tonal / Apple Tinted：次主操作主力） ── */
@@ -157,13 +157,13 @@
 }
 
 .cg-btn--danger:hover:not(:disabled):not(.cg-btn--disabled) {
-    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-error-solid));
+    background-color: var(--cg-color-error-solid-hover);
     color: var(--cg-color-on-primary);
     text-decoration: none;
 }
 
 .cg-btn--danger:active:not(:disabled):not(.cg-btn--disabled) {
-    background-color: color-mix(in oklab, var(--cg-color-on-primary) 15%, var(--cg-color-error-solid));
+    background-color: var(--cg-color-error-solid-pressed);
 }
 
 /* ── ghost（M3 Text Neutral：无背景轻量操作） ── */

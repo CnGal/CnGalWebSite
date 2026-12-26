@@ -167,11 +167,11 @@
   4. `wwwroot/styles/shell-states.css`：运行态全局状态覆写（如 `html[data-ai-mode]`、`html[data-ai-menu]`、AI 遮罩悬停解模糊等），置于隔离样式包之后且不进 `@layer`，确保稳定覆写组件默认样式。
 - 核心 Token 分类（遵循 Material Design 3 扁平设计 × Apple HIG 克制留白）：
   - **M3 五档 Surface Container 阶梯与真毛玻璃**：`--cg-surface-container-lowest` / `-low` / `-default` / `-high` / `-highest`，兼容映射 `--cg-color-bg`、`--cg-color-surface`、`--cg-color-surface-subtle`、`--cg-color-surface-elevated`、`--cg-color-surface-hover`、`--cg-color-surface-active`、`--cg-color-surface-disabled`、`--cg-color-surface-glass`（`color-mix(in oklab, ...)`）。
-  - **M3 State Layer 交互叠层**：`--cg-state-hover-opacity`（`0.08`）、`--cg-state-focus-opacity`（`0.10`）、`--cg-state-pressed-opacity`（`0.12`），控件悬停/按压通过半透明前景叠层与温和颜色过渡表达，**禁止**伪 3D 顶边反光、按钮光泽渐变或按钮悬停上跳。
+  - **M3 State Layer 交互叠层**：`--cg-color-hover-overlay`、`--cg-color-press-overlay`，控件悬停/按压通过半透明前景叠层与温和颜色过渡表达，**禁止**伪 3D 顶边反光、按钮光泽渐变或按钮悬停上跳。
   - **三层边框与扁平轮廓控件边界**：`--cg-color-border-subtle`（装饰细线/卡片默认边框）、`--cg-color-border`（强调边界）、`--cg-control-border` / `--cg-control-border-hover`（扁平 1px 清晰轮廓线，聚焦态采用 `inset 0 0 0 1px` 锐利 2px 描边，零常态投影）。
   - **文字阶梯**：`--cg-color-text`、`--cg-color-text-muted`、`--cg-color-text-subtle`（均满足 WCAG AA ≥ 4.5:1）。
   - **语义色解耦（文字强调色 vs 实心填充色 vs 浅底提示色）**：
-    - 主色文字/链接 `--cg-color-primary`（亮 `#2563eb` / 暗 `#60a5fa`），实心按钮/激活胶囊填充 `--cg-color-primary-solid`（`#2563eb`，配 `--cg-color-on-primary: #ffffff` 对比度 `5.17:1`）及 `--cg-color-primary-solid-hover`；
+    - 主色文字/链接 `--cg-color-primary`（亮 `#2563eb` / 暗 `#7bb3ff`），实心按钮/激活胶囊填充 `--cg-color-primary-solid`（`#2563eb`，配 `--cg-color-on-primary: #ffffff` 对比度 `5.17:1`）及 `--cg-color-primary-solid-hover`；
     - 辅助/语义色同理拆分为 `--cg-color-{secondary|success|warning|error}-solid` 与 `--cg-color-{info|success|warning|error}-{bg|border|text}`；
     - 审核差异对比专用 `--cg-diff-{add|del}-{bg|strong|text|border}`。
   - **间距、同心圆角、字号、字重与行高**：`--cg-spacing-1` 至 `--cg-spacing-12`、`--cg-radius-sm/md/lg/xl/full`、`--cg-btn-radius`（`9999px` 胶囊按钮）、`--cg-control-radius`（`0.625rem` 表单控件）、`1rem`（`16px` 卡片）与 `1.5rem`（`24px` 模态框）形成同心视觉体系；`--cg-font-size-xs` 至 `--cg-font-size-3xl`、`--cg-font-weight-normal/medium/semibold/bold`、`--cg-leading-tight/normal/relaxed`。

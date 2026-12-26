@@ -118,9 +118,15 @@ else
         (PlayedGameType.Uninterested, "不感兴趣", "mdiCloseCircleOutline"),
     ];
 
-    private IReadOnlyList<GameRecordItem> VisibleRecords => Model.Records
-        .Where(r => IsCurrentUser || (!r.IsHidden && r.ShowPublicly))
-        .ToList();
+    private IReadOnlyList<GameRecordItem> VisibleRecords = [];
+
+    protected override void OnParametersSet()
+    {
+        VisibleRecords = IsCurrentUser ? Model.Records
+            : Model.Records.Where(r => !r.IsHidden && r.ShowPublicly).ToList();
+        if (_selectedType.HasValue && !VisibleRecords.Any(r => r.Type == _selectedType.Value))
+            _selectedType = null;
+    }
 
     private IReadOnlyList<GameRecordItem> FilteredRecords => VisibleRecords
         .Where(r => !_selectedType.HasValue || r.Type == _selectedType.Value)

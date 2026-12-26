@@ -33,6 +33,8 @@
 .periphery-cover--empty {
     display: grid;
     place-items: center;
+    align-content: center;
+    gap: var(--cg-spacing-2);
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-xs);
     letter-spacing: 0.08em;

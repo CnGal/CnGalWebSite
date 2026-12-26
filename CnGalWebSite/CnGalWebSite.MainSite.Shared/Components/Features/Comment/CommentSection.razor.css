@@ -49,7 +49,7 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.comment-section__login-prompt ::deep .cg-mdi-icon {
+.comment-section__login-prompt ::deep > .cg-mdi-icon {
     width: 20px;
     height: 20px;
     opacity: 0.6;

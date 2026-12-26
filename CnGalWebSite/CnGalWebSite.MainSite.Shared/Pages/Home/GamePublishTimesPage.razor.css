@@ -284,7 +284,7 @@
     color: var(--cg-color-error);
 }
 
-::deep .publish-times-empty .cg-mdi-icon {
+.publish-times-empty ::deep > .cg-mdi-icon {
     width: 48px;
     height: 48px;
     color: var(--cg-color-text-muted);
@@ -333,14 +333,14 @@
 
 @media (min-width: 640px) {
     .publish-times-card-grid {
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
         gap: var(--cg-spacing-5);
     }
 }
 
 @media (min-width: 1024px) {
     .publish-times-card-grid {
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     }
 }
 

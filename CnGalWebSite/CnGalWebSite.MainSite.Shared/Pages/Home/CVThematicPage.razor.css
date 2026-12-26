@@ -124,7 +124,7 @@
     border: 1px dashed var(--cg-color-border);
 }
 
-::deep .cv-page__empty .cg-mdi-icon {
+.cv-page__empty ::deep > .cg-mdi-icon {
     width: 48px;
     height: 48px;
     color: var(--cg-color-text-muted);

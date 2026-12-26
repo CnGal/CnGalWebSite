@@ -191,7 +191,7 @@
         IEnumerable<DiscountGameItem> items = AllItems;
 
         // Filter: discount
-        if (!ShowNoDiscount)
+        if (!ShowNoDiscount && MaxOriginalPrice >= 10)
         {
             items = items.Where(s => s.CutNow > 0);
         }

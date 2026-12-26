@@ -289,11 +289,6 @@
     }
 }
 
-.share-games-login-cta ::deep .cg-mdi-icon {
-    width: 20px;
-    height: 20px;
-    fill: var(--cg-color-text-muted);
-}
 
 /* ── Loading ── */
 .share-games-loading {

@@ -805,7 +805,7 @@
     color: var(--cg-color-text-muted);
 }
 
-.admin-not-authorized ::deep .cg-mdi-icon {
+.admin-not-authorized ::deep > .cg-mdi-icon {
     width: 64px;
     height: 64px;
     color: var(--cg-color-error);

@@ -59,25 +59,23 @@
 
     private async Task HandleCancelAsync()
     {
-        if (_busy) return;
-        IsOpen = false;
+        if (!IsOpen || _busy) return;
         await IsOpenChanged.InvokeAsync(false);
         await OnCancel.InvokeAsync();
     }
 
     private async Task HandleConfirmAsync()
     {
-        if (_busy) return;
+        if (!IsOpen || _busy || ConfirmDisabled) return;
         _busy = true;
         try
         {
             await OnConfirm.InvokeAsync();
-            IsOpen = false;
-            await IsOpenChanged.InvokeAsync(false);
         }
         finally
         {
             _busy = false;
+            await IsOpenChanged.InvokeAsync(false);
         }
     }
 }

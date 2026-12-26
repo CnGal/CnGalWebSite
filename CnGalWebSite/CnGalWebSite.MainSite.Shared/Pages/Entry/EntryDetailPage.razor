@@ -43,7 +43,7 @@ else if (Model is not null)
 
         <EntryHero Name="@Model.Name" AnotherName="@Model.AnotherName" BriefIntroduction="@Model.BriefIntroduction"
                    TypeText="@GetTypeText(Model.Type)" IsEdit="Model.IsEdit" HeroImageUrl="@GetHeroImageUrl()"
-                   IsSquareCover="IsSquareCover()" IsGame="Model.Type == EntryType.Game" ProductionGroups="Model.ProductionGroups" Publishers="Model.Publishers"
+                   IsSquareCover="IsSquareCover()" ShowScoreLink="Model.Type == EntryType.Game && ScoreOverview is not null" ProductionGroups="Model.ProductionGroups" Publishers="Model.Publishers"
                    BuildEntryUrl="BuildEntryUrl" EntryId="Id"
                    IsHidden="Model.IsHidden" />
 
@@ -119,7 +119,7 @@ else if (Model is not null)
                     <EntryPeripheryCard Model="PeripheryOverview" />
                 </div>
 
-                <div class="entry-cell entry-cell--score">
+                <div id="entry-score" class="entry-cell entry-cell--score">
                     <CgMiniModeContainer>
                         @if (_page?.Score?.Error is { } scoreError) { <CgAlert>@scoreError.Message</CgAlert> }
                         @* 仅游戏类词条显示评分区域 *@

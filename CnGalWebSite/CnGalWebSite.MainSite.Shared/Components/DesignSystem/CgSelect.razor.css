@@ -47,7 +47,8 @@
 }
 
 .cg-select__trigger:focus-visible {
-    outline: none;
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
 }
@@ -224,5 +225,12 @@
 @media (prefers-reduced-motion: reduce) {
     ::deep .cg-select__arrow {
         transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .cg-select__option.is-active {
+        outline: 2px solid Highlight;
+        outline-offset: -3px;
     }
 }

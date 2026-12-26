@@ -22,7 +22,11 @@
     }
 }
 
-.space-game-record-item--clickable {
+button.space-game-record-item {
+    width: 100%;
+    padding: 0;
+    text-align: start;
+    font: inherit;
     cursor: pointer;
 }
 

@@ -23,7 +23,7 @@ else
             @onclick="HandleClickAsync">
         @if (_isLoading)
         {
-            <CgProgressRing Size="sm" Color="currentColor" />
+            <CgProgressRing Decorative="true" Size="sm" Color="currentColor" />
         }
         else
         {
@@ -61,13 +61,13 @@ else
 
     private async Task HandleClickAsync(MouseEventArgs args)
     {
+        if (IsDisabled) return;
         if (!Async)
         {
             await OnClick.InvokeAsync(args);
             return;
         }
 
-        if (_isLoading) return;
         _isLoading = true;
         try
         {

@@ -8,6 +8,7 @@
            type="text"
            role="combobox"
            aria-autocomplete="list"
+           aria-label="@Placeholder"
            aria-expanded="@(_isOpen ? "true" : "false")"
            aria-controls="@(_isOpen ? _listboxId : null)"
            aria-activedescendant="@(_isOpen && _activeIndex >= 0 && _activeIndex < _filtered.Count ? GetOptionId(_activeIndex) : null)"
@@ -30,18 +31,16 @@
                     var index = i;
                     var item = _filtered[i];
                     var isSelected = string.Equals(item, _boundValue, StringComparison.OrdinalIgnoreCase);
-                    <div id="@GetOptionId(index)" role="option" aria-selected="@(isSelected ? "true" : "false")">
-                        <button type="button"
-                                class="cg-autocomplete__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
-                                @onmouseenter="() => _activeIndex = index"
-                                @onpointerdown:preventDefault="true"
-                                @onclick="() => SelectOption(item)">
-                            <span class="cg-autocomplete__option-label">@item</span>
-                            @if (isSelected)
-                            {
-                                <CgMdiIcon Name="mdiCheck" Class="cg-autocomplete__check" aria-hidden="true" />
-                            }
-                        </button>
+                    <div id="@GetOptionId(index)" role="option" aria-selected="@(isSelected ? "true" : "false")"
+                         class="cg-autocomplete__option @(isSelected ? "is-selected" : string.Empty) @(index == _activeIndex ? "is-active" : string.Empty)"
+                         @onmouseenter="() => _activeIndex = index"
+                         @onpointerdown:preventDefault="true"
+                         @onclick="() => SelectOption(item)">
+                        <span class="cg-autocomplete__option-label">@item</span>
+                        @if (isSelected)
+                        {
+                            <CgMdiIcon Name="mdiCheck" Class="cg-autocomplete__check" aria-hidden="true" />
+                        }
                     </div>
                 }
             }
@@ -59,7 +58,6 @@
                 class="cg-autocomplete__clear"
                 aria-label="清空输入"
                 title="清空"
-                tabindex="-1"
                 @onpointerdown:preventDefault="true"
                 @onclick="ClearAsync">
             <CgMdiIcon Name="mdiClose" aria-hidden="true" />
@@ -106,6 +104,11 @@
 
     protected override void OnParametersSet()
     {
+        if (Disabled)
+        {
+            _isOpen = false;
+            _activeIndex = -1;
+        }
         // 父组件回传有效值（或空值）时保留尚未完成的搜索草稿。
         // 外部主动更改 Value 时才替换输入，不在候选项异步加载时校验已有值。
         if (!_initialized || !string.Equals(Value ?? string.Empty, _boundValue ?? string.Empty, StringComparison.Ordinal))
@@ -222,7 +225,6 @@
         _draft = null;
         _editing = false;
         _activeIndex = -1;
-        _inputKey++;
         await SetValueAsync(null);
         UpdateFiltered(null);
         _isOpen = false;
@@ -248,7 +250,6 @@
         _activeIndex = -1;
         _draft = item;
         _editing = false;
-        _inputKey++;
         await SetValueAsync(item);
     }
 }

@@ -69,7 +69,6 @@
     grid-column: 1 / -1;
     grid-row: 1;
     justify-self: center;
-    position: static;
     display: block;
     width: fit-content;
     max-width: 100%;

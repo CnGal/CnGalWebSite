@@ -334,6 +334,8 @@ var parameter = request.ToQueryParameter();
             var ok = await module.InvokeAsync<bool>("copyText", _exportData);
             ToastService.Show(ok ? "已复制导出数据" : "复制失败，请手动复制", variant: ok ? "success" : "warning");
         }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
         catch (Microsoft.JSInterop.JSException)
         {
             ToastService.Show("复制失败，请手动复制", variant: "warning");

@@ -82,7 +82,7 @@
                  ConfirmText="确认移出"
                  Variant="danger"
                  OnConfirm="ConfirmDeleteAsync"
-                 OnCancel="CancelDelete" />
+                 IsOpenChanged="_ => ClearDeleteTarget()" />
 
 @code {
     [Parameter, EditorRequired]
@@ -148,7 +148,7 @@
         _pendingDeleteMessage = $"确定要将已选中的 {_pendingDeleteIds.Length} 项内容从当前收藏夹中移出吗？";
     }
 
-    private void CancelDelete()
+    private void ClearDeleteTarget()
     {
         _pendingDeleteIds = null;
         _pendingDeleteMessage = null;
@@ -158,7 +158,6 @@
     {
         if (_pendingDeleteIds is null || _pendingDeleteIds.Length == 0) return;
         var ids = _pendingDeleteIds;
-        CancelDelete();
 
         var result = await FavoriteFolderCommandService.DeleteFavoriteObjectsAsync(FolderId, ids);
         if (result.Success)

@@ -29,6 +29,7 @@
                 var active = _status == opt.Value;
                 <CgButton Variant="@(active ? "soft" : "ghost")"
                           Size="sm"
+                          aria-pressed="@(active ? "true" : "false")"
                           OnClick="() => ChangeStatusAsync(opt.Value)">
                     @opt.Label
                 </CgButton>
@@ -102,7 +103,7 @@
         _status = status;
         if (_dataTable != null)
         {
-            await _dataTable.RefreshAsync();
+            await _dataTable.RefreshFromFirstPageAsync();
         }
     }
 

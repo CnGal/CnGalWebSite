@@ -11,7 +11,7 @@
         type="button">
     @if (_isToggling)
     {
-        <CgProgressRing Size="sm" />
+        <CgProgressRing Decorative="true" Size="sm" />
     }
     else
     {
@@ -29,17 +29,15 @@
     private bool _isToggling;
     private CancellationTokenSource? _cts;
 
-    protected override void OnInitialized()
-    {
-        _isHidden = IsHidden;
-    }
+    private (string Type, long Id, bool Hidden)? _lastParameters;
 
     protected override void OnParametersSet()
     {
-        if (!_isToggling && IsHidden != _isHidden)
-        {
-            _isHidden = IsHidden;
-        }
+        var current = (Type, Id, IsHidden);
+        if (_lastParameters == current) return;
+        _lastParameters = current;
+        _cts?.Cancel();
+        _isHidden = IsHidden;
     }
 
     private async Task HandleToggle()
@@ -72,6 +70,7 @@
                 _ => throw new InvalidOperationException($"Unknown entity type: {Type}")
             };
 
+            _cts.Token.ThrowIfCancellationRequested();
             if (r.Success)
             {
                 _isHidden = hide;
@@ -94,6 +93,5 @@
     public void Dispose()
     {
         _cts?.Cancel();
-        _cts?.Dispose();
     }
 }

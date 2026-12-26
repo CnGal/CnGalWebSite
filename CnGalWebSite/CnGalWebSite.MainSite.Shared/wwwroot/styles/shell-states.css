@@ -95,6 +95,6 @@ html[data-theme-pref="dark"] .cg-theme-toggle__icon--dark {
 }
 
 /* ── 回到顶部悬浮按钮：首屏顶部自动隐藏，滚过 240px 后平滑出现 ── */
-html[data-scroll-top-visible="false"] [data-cg-scroll-top] {
+html:not([data-scroll-top-visible="true"]) [data-cg-scroll-top] {
     display: none;
 }

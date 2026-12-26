@@ -16,9 +16,8 @@
         var effectiveAspect = GalleryAspectRatio ?? "16 / 9";
 
         @* ── 大图预览区 ── *@
-        <div class="cg-image-gallery__preview"
-             style="aspect-ratio: @effectiveAspect;"
-             aria-label="点击查看全屏大图">
+        <div class="cg-image-gallery__preview @(effectiveAspect == "auto" ? "cg-image-gallery__preview--auto" : null)"
+             style="aspect-ratio: @effectiveAspect;">
             @for (var i = 0; i < total; i++)
             {
                 var item = items[i];
@@ -212,7 +211,7 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<CgImageGalleryItem> Items { get; set; } = [];
 
-    /// <summary>预览区宽高比（CSS aspect-ratio 值，如 "16 / 9"。为空则不设置）</summary>
+    /// <summary>预览区宽高比（CSS aspect-ratio 值，默认 "16 / 9"，"auto" 跟随当前图片高度）</summary>
     [Parameter]
     public string? GalleryAspectRatio { get; set; }
 

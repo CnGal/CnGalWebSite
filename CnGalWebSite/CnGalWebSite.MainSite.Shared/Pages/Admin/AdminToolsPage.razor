@@ -28,17 +28,16 @@
     </div>
 </div>
 
-<CgConfirmDialog IsOpen="_confirmOpen"
+<CgConfirmDialog IsOpen="_pendingAction is not null"
                  Title="@_confirmTitle"
                  Message="@_confirmMessage"
                  ConfirmText="确认执行"
                  Variant="danger"
                  OnConfirm="ExecuteConfirmedActionAsync"
-                 OnCancel="CancelConfirm" />
+                 IsOpenChanged="_ => _pendingAction = null" />
 
 @code {
     private CancellationTokenSource? _cts = new();
-    private bool _confirmOpen;
     private string _confirmTitle = string.Empty;
     private string _confirmMessage = string.Empty;
     private Func<Task>? _pendingAction;
@@ -48,7 +47,6 @@
         _confirmTitle = "确认刷新搜索缓存";
         _confirmMessage = "此操作将删除并重建全站 Elasticsearch 搜索索引，执行期间搜索功能可能短暂不可用。确定继续吗？";
         _pendingAction = OnRefreshSearchData;
-        _confirmOpen = true;
     }
 
     private void RequestRunTempFunction()
@@ -56,24 +54,9 @@
         _confirmTitle = "确认执行临时脚本";
         _confirmMessage = "此操作将直接运行服务器预置的临时维护脚本，请确认已核对当前环境与数据备份。确定执行吗？";
         _pendingAction = OnRunTempFunction;
-        _confirmOpen = true;
     }
 
-    private void CancelConfirm()
-    {
-        _confirmOpen = false;
-        _pendingAction = null;
-    }
-
-    private async Task ExecuteConfirmedActionAsync()
-    {
-        var action = _pendingAction;
-        CancelConfirm();
-        if (action is not null)
-        {
-            await action();
-        }
-    }
+    private Task ExecuteConfirmedActionAsync() => _pendingAction?.Invoke() ?? Task.CompletedTask;
 
     private async Task OnRefreshSearchData()
     {

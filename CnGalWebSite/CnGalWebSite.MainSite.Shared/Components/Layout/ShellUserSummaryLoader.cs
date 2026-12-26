@@ -26,12 +26,12 @@ internal static class ShellUserSummaryLoader
                 cached is (string cachedUserId, Task<ShellUserSummary> cachedTask) &&
                 string.Equals(cachedUserId, userId, StringComparison.Ordinal))
             {
-                return cachedTask;
+                return cachedTask.WaitAsync(cancellationToken);
             }
 
-            var task = FetchAsync(spaceQueryService, userId, cancellationToken);
+            var task = FetchAsync(spaceQueryService, userId, httpContext.RequestAborted);
             httpContext.Items[CacheKey] = (userId, task);
-            return task;
+            return task.WaitAsync(cancellationToken);
         }
 
         return FetchAsync(spaceQueryService, userId, cancellationToken);

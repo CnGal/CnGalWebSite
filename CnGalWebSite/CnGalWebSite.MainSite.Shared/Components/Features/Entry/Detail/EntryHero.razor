@@ -73,7 +73,7 @@
                             </a>
                         </NotAuthorized>
                     </AuthorizeView>
-                    @if (IsGame)
+                    @if (ShowScoreLink)
                     {
                         <a class="entry-quick-link"
                            href="@($"{CurrentPathAndQuery}#entry-score")"
@@ -105,7 +105,7 @@
     [Parameter] public int EntryId { get; set; }
     [Parameter] public string? HeroImageUrl { get; set; }
     [Parameter] public bool IsSquareCover { get; set; }
-    [Parameter] public bool IsGame { get; set; }
+    [Parameter] public bool ShowScoreLink { get; set; }
     [Parameter] public IReadOnlyList<StaffNameModel> ProductionGroups { get; set; } = [];
     [Parameter] public IReadOnlyList<StaffNameModel> Publishers { get; set; } = [];
     // 渲染辅助函数，非事件回调

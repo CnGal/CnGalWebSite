@@ -236,13 +236,13 @@
     </div>
 </cg-edit-nav>
 
-<CgConfirmDialog IsOpen="_confirmOpen"
+<CgConfirmDialog IsOpen="_confirmAction is not null"
                  Title="@_confirmTitle"
                  Message="@_confirmMessage"
                  ConfirmText="@_confirmConfirmText"
-                 Variant="warning"
+                 Variant="danger"
                  OnConfirm="OnConfirmAcceptedAsync"
-                 OnCancel="OnConfirmCancelled" />
+                 IsOpenChanged="_ => _confirmAction = null" />
 
 @code {
     [CascadingParameter] private IEditSections? Sections { get; set; }
@@ -278,7 +278,6 @@
     [Parameter] public EventCallback OnRefresh { get; set; }
 
     private bool _submitting;
-    private bool _confirmOpen;
     private string _confirmTitle = string.Empty;
     private string _confirmMessage = string.Empty;
     private string _confirmConfirmText = "确认";
@@ -320,25 +319,9 @@
         _confirmMessage = message;
         _confirmConfirmText = confirmText;
         _confirmAction = action;
-        _confirmOpen = true;
     }
 
-    private async Task OnConfirmAcceptedAsync()
-    {
-        var action = _confirmAction;
-        _confirmOpen = false;
-        _confirmAction = null;
-        if (action != null)
-        {
-            await action();
-        }
-    }
-
-    private void OnConfirmCancelled()
-    {
-        _confirmOpen = false;
-        _confirmAction = null;
-    }
+    private Task OnConfirmAcceptedAsync() => _confirmAction?.Invoke() ?? Task.CompletedTask;
 
     private async Task ContinueAsync()
     {

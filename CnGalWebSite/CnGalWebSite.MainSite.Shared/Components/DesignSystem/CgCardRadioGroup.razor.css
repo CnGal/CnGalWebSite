@@ -137,9 +137,7 @@
 
 @media (forced-colors: active) {
     .cg-card-radio-group__btn.is-active {
-        border-color: Highlight;
-        outline: 2px solid Highlight;
-        outline-offset: -2px;
+        border: 2px solid Highlight;
     }
 
     .cg-card-radio-group__check {

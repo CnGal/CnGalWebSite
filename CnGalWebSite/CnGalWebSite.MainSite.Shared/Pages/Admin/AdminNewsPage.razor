@@ -85,12 +85,12 @@
                                 <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OpenEditGameNewsModal(item.Id)" />
                                 @if (item.State == GameNewsState.Edit)
                                 {
-                                    <CgIconButton Icon="mdiPublish" Variant="success" AriaLabel="发布" OnClick="() => PublishGameNews(item.Id)" />
-                                    <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="忽略" OnClick="() => IgnoreGameNews(item.Id, true)" />
+                                    <CgIconButton Icon="mdiPublish" Variant="success" AriaLabel="发布" Async OnClick="() => PublishGameNews(item.Id)" />
+                                    <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="忽略" Async OnClick="() => IgnoreGameNews(item.Id, true)" />
                                 }
                                 else if (item.State == GameNewsState.Ignore)
                                 {
-                                    <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="恢复" Title="恢复" OnClick="() => IgnoreGameNews(item.Id, false)" />
+                                    <CgIconButton Icon="mdiRestart" Variant="success" AriaLabel="恢复" Title="恢复" Async OnClick="() => IgnoreGameNews(item.Id, false)" />
                                 }
                                 <CgIconButton Icon="mdiEyeOutline" Variant="ghost" AriaLabel="预览" Title="预览" OnClick="() => PreviewGameNews(item.Id)" />
                             </div>
@@ -141,7 +141,7 @@
                                 <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" OnClick="() => OpenEditWeeklyNewsModal(item.Id)" />
                                 @if (item.State == GameNewsState.Edit)
                                 {
-                                    <CgIconButton Icon="mdiPublish" Variant="success" AriaLabel="发布" OnClick="() => PublishWeeklyNews(item.Id)" />
+                                    <CgIconButton Icon="mdiPublish" Variant="success" AriaLabel="发布" Async OnClick="() => PublishWeeklyNews(item.Id)" />
                                 }
                                 <CgIconButton Icon="mdiRestart" Variant="warning" AriaLabel="重置" Title="重置周报" OnClick="() => RequestResetWeeklyNews(item.Id, false)" />
                                 <CgIconButton Icon="mdiEyeOutline" Variant="ghost" AriaLabel="预览" Title="预览" OnClick="() => PreviewWeeklyNews(item.Id)" />
@@ -308,7 +308,7 @@
                  ConfirmText="确认重置"
                  Variant="danger"
                  OnConfirm="ConfirmResetWeeklyNewsAsync"
-                 OnCancel="() => _resetWeeklyNewsId = null" />
+                 IsOpenChanged="_ => _resetWeeklyNewsId = null" />
 
 @* ═══════════════════  微博导入弹窗  ═══════════════════ *@
 <CgModal IsOpen="_showWeiboModal" Title="导入微博动态" OnClose="() => _showWeiboModal = false">
@@ -651,7 +651,6 @@
         if (!_resetWeeklyNewsId.HasValue) return;
         var id = _resetWeeklyNewsId.Value;
         var fromModal = _resetWeeklyNewsFromModal;
-        _resetWeeklyNewsId = null;
 
         if (fromModal)
         {

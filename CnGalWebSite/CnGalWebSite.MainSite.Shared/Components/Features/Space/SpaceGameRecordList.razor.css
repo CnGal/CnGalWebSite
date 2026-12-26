@@ -119,7 +119,7 @@
     }
 }
 
-.space-game-record-list__empty ::deep .cg-mdi-icon {
+.space-game-record-list__empty ::deep > .cg-mdi-icon {
     width: 36px;
     height: 36px;
     fill: var(--cg-color-text-muted);
@@ -128,7 +128,7 @@
 }
 
 @media (min-width: 768px) {
-    .space-game-record-list__empty ::deep .cg-mdi-icon {
+    .space-game-record-list__empty ::deep > .cg-mdi-icon {
         width: 48px;
         height: 48px;
         margin-bottom: 0.75rem;

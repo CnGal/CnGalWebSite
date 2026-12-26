@@ -261,7 +261,7 @@
     border: 1px dashed var(--cg-color-border);
 }
 
-::deep .revenue-page__empty .cg-mdi-icon {
+.revenue-page__empty ::deep > .cg-mdi-icon {
     width: 44px;
     height: 44px;
     color: var(--cg-color-text-muted);
@@ -335,7 +335,7 @@
     }
 
     .revenue-page__grid {
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
         gap: var(--cg-spacing-5);
     }
 

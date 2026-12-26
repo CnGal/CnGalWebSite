@@ -109,7 +109,7 @@ else if (_commodities is not null)
                      ConfirmText="确认解锁"
                      Variant="primary"
                      OnConfirm="ConfirmBuyCommodityAsync"
-                     OnCancel="() => _pendingBuyItem = null" />
+                     IsOpenChanged="_ => _pendingBuyItem = null" />
 }
 else
 {
@@ -251,7 +251,6 @@ else
     private async Task ConfirmBuyCommodityAsync()
     {
         var target = _pendingBuyItem;
-        _pendingBuyItem = null;
         if (target is null) return;
         await OnBuyCommodityAsync(target.Id);
     }

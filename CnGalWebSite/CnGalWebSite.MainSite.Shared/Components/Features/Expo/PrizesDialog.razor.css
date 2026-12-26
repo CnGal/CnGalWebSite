@@ -1,5 +1,13 @@
 ﻿.cg-prizes-dialog {
     min-height: 120px;
+    overflow-x: auto;
+}
+
+.cg-prizes-dialog__content {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    overflow-wrap: anywhere;
 }
 
 .cg-prizes-dialog__loading,

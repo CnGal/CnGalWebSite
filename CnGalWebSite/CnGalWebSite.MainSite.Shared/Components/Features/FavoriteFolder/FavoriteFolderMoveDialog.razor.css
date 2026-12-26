@@ -28,11 +28,16 @@
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     border-radius: var(--cg-radius-md);
     border: 1px solid var(--cg-color-border);
-    cursor: pointer;
     transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
 }
 
-.cg-ff-move-folder-item:focus-visible {
+.cg-ff-move-folder-item ::deep .cg-checkbox {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cg-ff-move-folder-item:focus-within {
     outline: 2px solid var(--cg-color-primary);
     outline-offset: 2px;
 }

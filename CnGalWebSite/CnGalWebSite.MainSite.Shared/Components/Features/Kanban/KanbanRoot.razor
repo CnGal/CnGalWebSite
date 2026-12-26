@@ -177,7 +177,7 @@
     private string GetStyleString()
     {
         var kanban = Live2DService.Kanban;
-        return $"position:fixed; left:{kanban.Position.Left}px; top:{kanban.Position.Top}px; width:{kanban.Size.Width}px; height:{kanban.Size.Height}px; z-index:var(--cg-kanban-z-index);";
+        return $"position:fixed; left:{kanban.Position.Left}px; top:{kanban.Position.Top}px; width:{kanban.Size.Width}px; height:{kanban.Size.Height}px;";
     }
 
     private async Task HandleBackToTop()

@@ -103,10 +103,14 @@ function installImeInputListeners() {
             return;
         }
         const element = getImeInput(event);
-        if (!element || !element.dataset.cgImeDebounce) {
+        if (!element || event.isComposing || event.keyCode === 229) return;
+        const state = getInputState(element);
+        if (state.isComposing) return;
+        if (!event.shiftKey && element.matches('textarea') && element.form?.hasAttribute('data-cg-enter-submit')) {
+            event.preventDefault();
+            if (!event.repeat) element.form.requestSubmit();
             return;
         }
-        const state = getInputState(element);
         if (state.debounceTimer !== null) {
             dispatchCommittedValue(element, { immediate: true });
         }

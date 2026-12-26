@@ -13,7 +13,7 @@
     width: 1px;
     min-height: 1em;
     align-self: stretch;
-    background: var(--cg-color-border-subtle);
+    border-inline-start: 1px solid var(--cg-color-border-subtle);
     margin-block: 0;
 }
 
@@ -34,8 +34,7 @@
 .cg-divider--labeled::after {
     content: '';
     flex: 1;
-    height: 1px;
-    background: var(--cg-color-border-subtle);
+    border-top: 1px solid var(--cg-color-border-subtle);
 }
 
 .cg-divider__label {

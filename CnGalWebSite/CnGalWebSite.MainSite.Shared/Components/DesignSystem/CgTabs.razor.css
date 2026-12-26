@@ -223,3 +223,7 @@
         right: 0.65rem;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-tabs--underline .cg-tabs__tab::after { transition: none; }
+}

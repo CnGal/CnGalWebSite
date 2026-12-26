@@ -84,14 +84,10 @@
     }
 }
 
-.cg-input:focus {
-    border-color: var(--cg-color-primary);
-    box-shadow: var(--cg-focus-ring-shadow);
-    outline: none;
-}
-
+.cg-input:focus,
 .cg-input:focus-visible {
-    outline: none;
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
 }
@@ -117,4 +113,9 @@
     border-color: var(--cg-color-border-subtle);
     cursor: not-allowed;
     opacity: 0.65;
+}
+
+@media (pointer: coarse) {
+    .cg-input--with-clear { padding-right: 3rem; }
+    .cg-input-wrap__clear { right: 0; width: 2.75rem; height: 2.75rem; }
 }

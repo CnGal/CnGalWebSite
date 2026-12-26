@@ -88,26 +88,28 @@ export function createDialog(dialog, { signal, requestClose, animateClose = fals
     dialog.addEventListener('cancel', event => {
         if (event.cancelable) {
             event.preventDefault();
+            if (dialog.getAttribute('closedby') === 'none') return;
             if (requestClose) requestClose();
             else close();
         }
     }, { signal: lifetime.signal });
 
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-        let pressedOutside = false;
-        dialog.addEventListener('pointerdown', event => {
-            if (dialog.getAttribute('closedby') !== 'any') { pressedOutside = false; return; }
-            pressedOutside = event.target === dialog && isPointOutside(event, dialog);
-        }, { signal: lifetime.signal });
-        dialog.addEventListener('pointerup', event => {
-            if (!pressedOutside) return;
-            pressedOutside = false;
-            if (dialog.getAttribute('closedby') === 'any' && event.target === dialog && isPointOutside(event, dialog)) {
-                if (requestClose) requestClose();
-                else close();
-            }
-        }, { signal: lifetime.signal });
-    }
+    // Native closedby cannot express backdrop dismissal without Escape.
+    const useBackdropFallback = () => dialog.hasAttribute('data-backdrop-only')
+        || (!('closedBy' in HTMLDialogElement.prototype) && dialog.getAttribute('closedby') === 'any');
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', event => {
+        if (!useBackdropFallback()) { pressedOutside = false; return; }
+        pressedOutside = event.target === dialog && isPointOutside(event, dialog);
+    }, { signal: lifetime.signal });
+    dialog.addEventListener('pointerup', event => {
+        if (!pressedOutside) return;
+        pressedOutside = false;
+        if (useBackdropFallback() && event.target === dialog && isPointOutside(event, dialog)) {
+            if (requestClose) requestClose();
+            else close();
+        }
+    }, { signal: lifetime.signal });
 
     const dispose = () => {
         if (disposed) return;

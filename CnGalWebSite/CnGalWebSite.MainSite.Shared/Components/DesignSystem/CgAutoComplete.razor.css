@@ -27,7 +27,8 @@
 
 .cg-autocomplete__input:focus,
 .cg-autocomplete__input:focus-visible {
-    outline: none;
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
 }
@@ -213,4 +214,16 @@
     font-size: var(--cg-font-size-xs);
     color: var(--cg-color-text-muted);
     user-select: none;
+}
+
+@media (forced-colors: active) {
+    .cg-autocomplete__option.is-active {
+        outline: 2px solid Highlight;
+        outline-offset: -3px;
+    }
+}
+
+@media (pointer: coarse) {
+    .cg-autocomplete__input--has-clear { padding-right: 3rem; }
+    .cg-autocomplete__clear { right: 0; width: 2.75rem; height: 2.75rem; }
 }

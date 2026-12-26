@@ -59,7 +59,7 @@ function cycleTheme() {
     const raw = cookie('cg-theme');
     const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
     if (pref === 'system') {
-        setCookie('cg-theme', systemTheme.matches ? 'light' : 'dark');
+        setCookie('cg-theme', 'light');
     } else if (pref === 'light') {
         setCookie('cg-theme', 'dark');
     } else {
@@ -433,6 +433,8 @@ export function install(blazor) {
         }
     }, true);
     document.addEventListener('click', event => {
+        const clearButton = event.target.closest?.('.cg-autocomplete__clear');
+        if (clearButton) clearButton.closest('[data-cg-autocomplete]')?.querySelector('input')?.focus({ preventScroll: true });
         const popupTrigger = event.target.closest?.('.cg-popup-menu__trigger');
         if (popupTrigger) {
             popupOpeners.set(popupTrigger, event.target.closest(popupTriggerControls));
@@ -482,14 +484,17 @@ export function install(blazor) {
                     const handledByToast = !document.dispatchEvent(toastEvent);
                     if (ok) {
                         target.setAttribute('data-cg-copied', 'true');
-                        if (!handledByToast) {
+                        if (!handledByToast && target._cgShareTitle === undefined) {
+                            target._cgShareTitle = target.getAttribute('title');
                             target.setAttribute('title', '链接已复制');
                         }
                         clearTimeout(target._cgShareTimer);
                         target._cgShareTimer = setTimeout(() => {
                             target.removeAttribute('data-cg-copied');
-                            if (!handledByToast) {
-                                target.removeAttribute('title');
+                            if (target._cgShareTitle !== undefined) {
+                                if (target._cgShareTitle === null) target.removeAttribute('title');
+                                else target.setAttribute('title', target._cgShareTitle);
+                                delete target._cgShareTitle;
                             }
                         }, 1800);
                     }
@@ -591,12 +596,16 @@ export function install(blazor) {
                 (event.repeat && event.key === 'Enter')) {
                 event.preventDefault();
             }
-        } else if (event.target.matches?.('.cg-autocomplete__input:not(:disabled)') && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-            event.preventDefault();
+        } else if (event.target.matches?.('.cg-autocomplete__input:not(:disabled)')) {
+            if (!event.isComposing && (event.key === 'ArrowDown' || event.key === 'ArrowUp'
+                || (event.key === 'Enter' && event.target.hasAttribute('aria-activedescendant')))) {
+                event.preventDefault();
+            }
         } else if (navigationKeys.has(event.key) && event.target.closest?.('.cg-popup-menu')?.hasAttribute('data-cg-menu-navigation')) {
             event.preventDefault();
         } else if (navigationKeys.has(event.key)) {
-            const panel = event.target.closest?.('.cg-popup-menu-panel');
+            const panel = event.target.closest?.('.cg-popup-menu-panel')
+                ?? event.target.closest?.('.cg-popup-menu__trigger')?.parentElement.querySelector(':scope > .cg-popup-menu-panel');
             if (panel) {
                 const items = Array.from(panel.querySelectorAll('[role="menuitem"], .cg-menu-item')).filter(el => !el.matches(':disabled') && el.getClientRects().length > 0);
                 if (items.length > 0) {
@@ -631,7 +640,7 @@ export function install(blazor) {
     const selectObserver = new MutationObserver(records => {
         const triggers = new Set(records.map(record => record.target));
         for (const trigger of triggers) {
-            if (trigger.matches('.cg-select__trigger[aria-activedescendant]')) scrollActiveSelectOption(trigger);
+            if (trigger.matches(':is(.cg-select__trigger, .cg-autocomplete__input)[aria-activedescendant]')) scrollActiveSelectOption(trigger);
         }
     });
     selectObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-activedescendant'] });

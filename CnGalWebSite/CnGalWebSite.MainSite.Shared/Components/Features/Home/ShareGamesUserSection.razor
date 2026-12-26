@@ -17,7 +17,7 @@
 }
 else if (_spaceDetail is not null)
 {
-    <SpaceGameRecordSection UserId="@_spaceDetail.Id" SteamId="@_spaceDetail.SteamId" TotalGameCount="_totalGameCount" AiMode="AiMode" />
+    <SpaceGameRecordSection IsCurrentUser="true" UserId="@_spaceDetail.Id" SteamId="@_spaceDetail.SteamId" TotalGameCount="_totalGameCount" AiMode="AiMode" />
 }
 
 @code {

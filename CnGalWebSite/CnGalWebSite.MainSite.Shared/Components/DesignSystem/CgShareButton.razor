@@ -4,7 +4,7 @@
 {
     <CgIconButton Icon="mdiShareVariantOutline"
                   Variant="@Variant"
-                  Size="@Size"
+                  Size="@(Size is "sm" or "small" ? "sm" : "md")"
                   AriaLabel="@Label"
                   Title="@Label"
                   Class="@Class"

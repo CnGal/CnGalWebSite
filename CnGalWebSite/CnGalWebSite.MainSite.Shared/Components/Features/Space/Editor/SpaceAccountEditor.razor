@@ -197,13 +197,12 @@
     </Footer>
 </CgModal>
 
-<CgConfirmDialog IsOpen="_showCancelCertConfirm"
+<CgConfirmDialog @bind-IsOpen="_showCancelCertConfirm"
                  Title="取消用户认证"
                  Message="@($"确定要取消「{Model?.UserCertificationModel?.EntryName}」的认证吗？取消后将不再享有对应词条的审核权限。")"
                  ConfirmText="确认取消认证"
                  Variant="danger"
-                 OnConfirm="ConfirmCancelCertAsync"
-                 OnCancel="() => _showCancelCertConfirm = false" />
+                 OnConfirm="OnCancelCertAsync" />
 
 @* ── 身份识别码弹窗 ── *@
 <CgModal IsOpen="_showCodeDialog"
@@ -480,25 +479,16 @@
     private bool IsCurrentCertEntriesRequest(UserCertificationType requestedType, int requestVersion) =>
         requestVersion == _certEntriesRequestVersion && _certType == requestedType;
 
-    private async Task ConfirmCancelCertAsync()
-    {
-        _showCancelCertConfirm = false;
-        await OnCancelCertAsync();
-    }
-
-    /// <summary>
-    /// 取消认证。
-    /// </summary>
     private async Task OnCancelCertAsync()
     {
-        if (Model.UserCertificationModel == null)
+        if (Model.UserCertificationModel is not { } current) return;
+        await SubmitCertAsync(new EditUserCertificationModel
         {
-            return;
-        }
-
-        Model.UserCertificationModel.EntryName = null;
-        Model.UserCertificationModel.Note = null;
-        await SubmitCertAsync();
+            Type = current.Type,
+            Verification = current.Verification,
+            EntryName = null,
+            Note = null
+        });
     }
 
     /// <summary>
@@ -518,38 +508,30 @@
             return;
         }
 
-        if (Model.UserCertificationModel == null)
+        await SubmitCertAsync(new EditUserCertificationModel
         {
-            Model.UserCertificationModel = new EditUserCertificationModel();
-        }
-
-        Model.UserCertificationModel.Type = _certType;
-        Model.UserCertificationModel.EntryName = _certEntryName;
-        Model.UserCertificationModel.Note = _certNote;
-
-        await SubmitCertAsync();
+            Type = _certType,
+            Verification = Model.UserCertificationModel?.Verification,
+            EntryName = _certEntryName,
+            Note = _certNote
+        });
     }
 
-    /// <summary>
-    /// 调用 API 提交认证或取消认证。
-    /// </summary>
-    private async Task SubmitCertAsync()
+    private async Task SubmitCertAsync(EditUserCertificationModel request)
     {
         try
         {
-            var result = await SpaceCommandService.EditUserCertificationAsync(Model.UserCertificationModel!);
+            var result = await SpaceCommandService.EditUserCertificationAsync(request);
             if (result.Success)
             {
                 ToastService.Show(result.Data ?? "操作成功", null, "success");
-                if (!string.IsNullOrWhiteSpace(Model.UserCertificationModel!.EntryName))
-                {
-                    Model.UserCertificationModel.IsPending = true;
-                }
+                request.IsPending = !string.IsNullOrWhiteSpace(request.EntryName);
+                Model.UserCertificationModel = request;
                 _showCertDialog = false;
             }
             else
             {
-                var title = string.IsNullOrWhiteSpace(Model.UserCertificationModel!.EntryName) ? "取消认证失败" : "提交用户认证申请失败";
+                var title = string.IsNullOrWhiteSpace(request.EntryName) ? "取消认证失败" : "提交用户认证申请失败";
                 ToastService.Show(title, result.Error?.Message, "error");
             }
         }

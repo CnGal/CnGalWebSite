@@ -51,7 +51,7 @@ h3 {
     line-height: 1.6;
 }
 
-.examine-detail-panel__dependency-message ::deep .cg-mdi-icon {
+.examine-detail-panel__dependency-message ::deep > .cg-mdi-icon {
     width: 1.25rem;
     height: 1.25rem;
     color: var(--cg-color-warning);

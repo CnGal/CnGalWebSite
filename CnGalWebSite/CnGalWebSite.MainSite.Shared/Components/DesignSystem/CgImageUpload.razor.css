@@ -236,9 +236,8 @@
 }
 
 @media (pointer: coarse) {
-    .cg-image-upload__upload-btn--sm {
-        min-height: 2.25rem;
-    }
+    .cg-image-upload__upload-btn { min-height: 2.75rem; }
+    .cg-image-upload__clear-btn { min-width: 2.75rem; min-height: 2.75rem; }
 }
 
 .cg-image-upload__upload-btn--disabled {

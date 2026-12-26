@@ -47,9 +47,9 @@
         <CgDataTableColumn TItem="MessageOverviewModel" TSort="MessageSortField" Title="操作" Sortable="false" Width="72px">
             <ChildContent Context="item">
                 <div class="admin-actions">
-                    @if (!string.IsNullOrWhiteSpace(item.Link))
+                    @if (UrlSafety.GetSafeHref(item.Link) is { } href)
                     {
-                        <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@item.Link" AriaLabel="查看详情" Title="查看详情" />
+                        <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@href" AriaLabel="查看详情" Title="查看详情" />
                     }
                 </div>
             </ChildContent>

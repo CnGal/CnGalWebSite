@@ -62,7 +62,7 @@
                 <CgIconButton Icon="mdiEyeOutline" Variant="ghost" Href="@($"/examine?Id={item.Id}")" AriaLabel="@($"查看审核 {item.Id}")" Title="查看详情" />
                 @if (item.IsPassed == null)
                 {
-                    <CgIconButton Icon="mdiCheck" Variant="success" AriaLabel="@($"通过审核 {item.Id}")" Title="通过" OnClick="() => ProcItem(item, true)" />
+                    <CgIconButton Icon="mdiCheck" Variant="success" AriaLabel="@($"通过审核 {item.Id}")" Title="通过" Async OnClick="() => ProcItem(item, true)" />
                     <CgIconButton Icon="mdiClose" Variant="danger" AriaLabel="@($"驳回审核 {item.Id}")" Title="驳回" OnClick="() => RequestReject(item)" />
                 }
             </div>
@@ -77,7 +77,7 @@
                  ConfirmText="确认驳回"
                  Variant="danger"
                  OnConfirm="ConfirmRejectAsync"
-                 OnCancel="() => _rejectTarget = null" />
+                 IsOpenChanged="_ => _rejectTarget = null" />
 
 @code {
     [Parameter] public CgDataTableRequest<ExamineSortField>? State { get; set; }
@@ -110,7 +110,6 @@
     private async Task ConfirmRejectAsync()
     {
         var target = _rejectTarget;
-        _rejectTarget = null;
         if (target is null) return;
         await ProcItem(target, false);
     }

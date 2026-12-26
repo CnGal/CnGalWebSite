@@ -42,31 +42,30 @@ else if (!string.IsNullOrWhiteSpace(SearchText))
                 <span class="cg-tree__toggle-placeholder"></span>
             }
 
-            @* Checkbox（仅叶子节点可选） *@
             @if (Selectable && isLeaf)
             {
-                <CgCheckbox Value="@isSelected"
-                            ValueChanged="(v) => OnCheckChanged(node.Key, v)" />
-            }
-
-            @* 图标 *@
-            @if (!string.IsNullOrWhiteSpace(node.Icon))
-            {
-                <CgMdiIcon Name="@node.Icon" Class="cg-tree__icon" aria-hidden="true" />
-            }
-
-            @* 文本 *@
-            @if (Selectable || !isLeaf)
-            {
-                <button type="button"
-                        class="cg-tree__text"
-                        @onclick="() => OnTextClicked(node.Key, isLeaf, isSelected)">
-                    @node.Text
-                </button>
+                <CgCheckbox Value="@isSelected" ValueChanged="v => OnCheckChanged(node.Key, v)">
+                    @if (!string.IsNullOrWhiteSpace(node.Icon))
+                    {
+                        <CgMdiIcon Name="@node.Icon" Class="cg-tree__icon" aria-hidden="true" />
+                    }
+                    <span class="cg-tree__text">@node.Text</span>
+                </CgCheckbox>
             }
             else
             {
-                <span class="cg-tree__text cg-tree__text--static">@node.Text</span>
+                @if (!string.IsNullOrWhiteSpace(node.Icon))
+                {
+                    <CgMdiIcon Name="@node.Icon" Class="cg-tree__icon" aria-hidden="true" />
+                }
+                @if (!isLeaf)
+                {
+                    <button type="button" class="cg-tree__text" @onclick="() => ToggleExpand(node.Key)">@node.Text</button>
+                }
+                else
+                {
+                    <span class="cg-tree__text cg-tree__text--static">@node.Text</span>
+                }
             }
         </div>
 
@@ -162,18 +161,6 @@ else if (!string.IsNullOrWhiteSpace(SearchText))
         if (!_expandedKeys.Remove(key))
         {
             _expandedKeys.Add(key);
-        }
-    }
-
-    private async Task OnTextClicked(string key, bool isLeaf, bool isCurrentlySelected)
-    {
-        if (Selectable && isLeaf)
-        {
-            await OnCheckChanged(key, !isCurrentlySelected);
-        }
-        else if (!isLeaf)
-        {
-            ToggleExpand(key);
         }
     }
 

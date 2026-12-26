@@ -34,7 +34,7 @@
         }
     </div>
 
-    <div class="kanban-chat-input-area" @onkeydown="OnInputKeyDownAsync">
+    <form class="kanban-chat-input-area" data-cg-enter-submit @onsubmit="SendMessageCoreAsync" @onsubmit:preventDefault>
         <CgTextarea @bind-Value="@_inputText"
                     Placeholder="来聊天吧~（Enter 发送，Shift+Enter 换行）"
                     Rows="2"
@@ -43,11 +43,11 @@
                   Size="sm"
                   Icon="mdiSendOutline"
                   Loading="@_isSending"
-                  OnClick="SendAsync"
+                  Type="submit"
                   Disabled="@(string.IsNullOrWhiteSpace(_inputText) || _isSending)">
             发送
         </CgButton>
-    </div>
+    </form>
 </div>
 
 @code {
@@ -72,16 +72,6 @@
             await ScrollToBottomAsync();
         }
     }
-
-    private async Task OnInputKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter" && !e.ShiftKey && !string.IsNullOrWhiteSpace(_inputText) && !_isSending)
-        {
-            await SendMessageCoreAsync();
-        }
-    }
-
-    private Task SendAsync(MouseEventArgs args) => SendMessageCoreAsync();
 
     private async Task SendMessageCoreAsync()
     {

@@ -4,6 +4,7 @@
          style="@ComputedStyle"
          viewBox="0 0 24 24"
          fill="currentColor"
+         aria-hidden="@(AdditionalAttributes?.ContainsKey("aria-label") == true || AdditionalAttributes?.ContainsKey("aria-labelledby") == true ? null : "true")"
          @attributes="ForwardedAttributes">
         <path d="@_path" />
     </svg>

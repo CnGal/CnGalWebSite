@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components.Authorization;
 using CnGalWebSite.MainSite.Shared.Pages.Space;
+using CnGalWebSite.MainSite.Shared.Components.Features.Admin;
+using CnGalWebSite.MainSite.Shared.Components.Features.Space;
 using CnGalWebSite.SDK.MainSite.Auth;
 using CnGalWebSite.Components.Audios;
 using CnGalWebSite.Core.Services;
@@ -990,6 +992,118 @@ public class MainSiteEditorStateTests
         await renderer.EventAsync(id, "onclick", new MouseEventArgs(), index: 3);
 
         Assert.That(emissions, Is.EqualTo(new[] { 0, 4 }));
+    }
+
+    [Test]
+    public async Task AdminCommandKeepsConfirmationLockedUntilTheRequestFinishes()
+    {
+        var commands = DispatchProxy.Create<IAdminCommandService, ServiceProxy>();
+        var pending = new TaskCompletionSource<SdkResult<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        ((ServiceProxy)(object)commands).Handler = (method, _) =>
+        {
+            Assert.That(method.Name, Is.EqualTo(nameof(IAdminCommandService.RefreshSearchDataAsync)));
+            calls++;
+            return pending.Task;
+        };
+        using var services = new ServiceCollection().AddLogging().AddSingleton(commands)
+            .AddSingleton<ICgToastService, CgToastService>().AddSingleton<IJSRuntime, RecordingJsRuntime>()
+            .BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, root) = await renderer.MountAsync<AdminToolsPage>();
+        var tool = renderer.ChildIds<AdminToolCard>(root).First();
+        await renderer.EventAsync(renderer.ChildId<CgButton>(tool), "onclick", new MouseEventArgs());
+        var modal = renderer.ChildId<CgModal>(renderer.ChildId<CgConfirmDialog>(root));
+        var actions = renderer.ChildIds<CgButton>(modal).ToArray();
+        var execution = renderer.EventAsync(actions[1], "onclick", new MouseEventArgs());
+        try
+        {
+            Assert.That(renderer.Descendants<CgModal>(root).Single().IsOpen, Is.True);
+            Assert.That(renderer.Attribute(modal, "closedby"), Is.EqualTo("none"));
+            Assert.That(renderer.Attribute(actions[1], "aria-busy"), Is.EqualTo("true"));
+            await renderer.EventAsync(actions[0], "onclick", new MouseEventArgs());
+            await renderer.EventAsync(actions[1], "onclick", new MouseEventArgs());
+            Assert.That(calls, Is.EqualTo(1));
+        }
+        finally
+        {
+            pending.SetResult(SdkResult<bool>.Ok(true));
+            await execution;
+        }
+        Assert.That(renderer.Descendants<CgModal>(root).Single().IsOpen, Is.False);
+    }
+
+    [Test]
+    public async Task HideToggleKeepsLocalSuccessUntilTheExternalValueOrTargetChanges()
+    {
+        var commands = DispatchProxy.Create<IAdminCommandService, ServiceProxy>();
+        ((ServiceProxy)(object)commands).Handler = (_, _) => Task.FromResult(SdkResult<bool>.Ok(true));
+        using var services = new ServiceCollection().AddLogging().AddSingleton(commands)
+            .AddSingleton<ICgToastService, CgToastService>().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, id) = await renderer.MountAsync<CgHideToggleButton>(new() { ["Id"] = 1L, ["IsHidden"] = false });
+        await renderer.EventAsync(id, "onclick", new MouseEventArgs());
+        await renderer.UpdateAsync(id, new() { ["Id"] = 1L, ["IsHidden"] = false });
+        Assert.That(renderer.Attribute(id, "aria-pressed"), Is.EqualTo("true"));
+        await renderer.UpdateAsync(id, new() { ["Id"] = 2L, ["IsHidden"] = false });
+        Assert.That(renderer.Attribute(id, "aria-pressed"), Is.EqualTo("false"));
+    }
+
+    [Test]
+    public async Task ExternalFilterResetsTableAndBoundStateWithOneQuery()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (host, _) = await renderer.MountAsync<TableHost>();
+        var expected = host.State with { Page = 1 };
+        host.Requests.Clear();
+        await renderer.Dispatcher.InvokeAsync(host.Table!.RefreshFromFirstPageAsync);
+        Assert.That(host.State, Is.EqualTo(expected));
+        Assert.That(host.Requests, Is.EqualTo(new[] { expected }));
+    }
+
+    [Test]
+    [SetCulture("fr-FR")]
+    public async Task ProgressRingUsesSvgNumbersIndependentOfCulture()
+    {
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, id) = await renderer.MountAsync<CgProgressRing>();
+        Assert.That(renderer.Attribute(id, "r"), Is.EqualTo("22.5"));
+        Assert.That(renderer.Attribute(id, "stroke-dasharray"), Does.Contain(".").And.Not.Contain(","));
+    }
+
+    [Test]
+    public async Task VisitorCanOpenOnlyPublicRecordsWithoutOwnerActionsOrPrivateNotes()
+    {
+        static GameRecordItem Game(int id, bool hidden = false, bool visible = true) => new()
+        {
+            GameId = id, GameName = $"游戏{id}", GameImage = "/cover.png", GameBriefIntroduction = "游戏介绍",
+            IsHidden = hidden, ShowPublicly = visible, PlayImpressions = "私人感想", Type = default,
+            PlayDuration = 0, IsInSteam = false, IsDubbing = false, IsAiGenerated = false,
+            MusicScore = 0, PaintScore = 0, ScriptScore = 0, ShowScore = 0, SystemScore = 0, CVScore = 0, TotalScore = 0
+        };
+        var query = DispatchProxy.Create<IPlayedGameQueryService, ServiceProxy>();
+        ((ServiceProxy)(object)query).Handler = (method, _) => method.Name switch
+        {
+            nameof(IPlayedGameQueryService.GetUserGameRecordsAsync) => Task.FromResult(SdkResult<UserGameRecordsViewModel>.Ok(
+                new() { Records = [Game(1), Game(2, hidden: true), Game(3, visible: false)] })),
+            nameof(IPlayedGameQueryService.GetUserSteamInfoAsync) => Task.FromResult(SdkResult<IReadOnlyList<SteamUserInfoItem>>.Ok([])),
+            _ => throw new NotSupportedException()
+        };
+        using var services = new ServiceCollection().AddLogging().AddSingleton(query)
+            .AddSingleton(DispatchProxy.Create<ISpaceQueryService, ServiceProxy>())
+            .AddSingleton(DispatchProxy.Create<IPlayedGameCommandService, ServiceProxy>())
+            .AddSingleton<IJSRuntime, RecordingJsRuntime>().AddSingleton<ICgToastService, CgToastService>()
+            .BuildServiceProvider();
+        await using var renderer = new ComponentRenderer(services);
+        var (_, root) = await renderer.MountAsync<SpaceGameRecordSection>(new() { ["UserId"] = "42" });
+        var list = renderer.ChildId<SpaceGameRecordList>(root);
+        var card = renderer.ChildId<SpaceGameRecordItem>(list);
+        Assert.That(renderer.SubtreeText(card), Does.Contain("游戏1"));
+        await renderer.EventAsync(card, "onclick", new MouseEventArgs());
+        Assert.That(renderer.SubtreeText(list), Does.Contain("游戏介绍").And.Contain("查看词条详情")
+            .And.Not.Contain("私人感想").And.Not.Contain("编辑游玩记录"));
     }
 
     [Test]

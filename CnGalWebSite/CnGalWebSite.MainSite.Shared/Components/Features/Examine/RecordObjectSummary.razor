@@ -18,7 +18,7 @@
         <div class="record-object__actions">
             @if (RecordPresentation.ObjectUrl(Type, ObjectId, UserId, PlayedGameEntryId) is { } url)
             {
-                <a class="record-object__action" href="@url">@(Type == ExaminedNormalListModelType.PlayedGame ? "查看游戏词条" : "查看对象详情") <CgMdiIcon Name="mdiArrowRight" aria-hidden="true" /></a>
+                <a class="record-object__action" href="@url">@(Type == ExaminedNormalListModelType.PlayedGame ? "查看游戏词条" : "查看对象详情") <CgMdiIcon Name="mdiArrowRight" Size="1em" aria-hidden="true" /></a>
             }
             @ChildContent
         </div>

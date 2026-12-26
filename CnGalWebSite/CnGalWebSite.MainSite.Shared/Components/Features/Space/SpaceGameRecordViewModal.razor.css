@@ -62,7 +62,9 @@
 
 .space-game-record-view__footer {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--cg-spacing-2);
     align-items: center;
     width: 100%;
 }

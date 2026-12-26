@@ -163,7 +163,8 @@
 
 .cg-datatable__search-input:focus,
 .cg-datatable__search-input:focus-visible {
-    outline: none;
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
 }
@@ -403,4 +404,8 @@
     .cg-datatable__table tbody td {
         padding: var(--cg-spacing-2);
     }
+}
+
+@media (pointer: coarse) {
+    ::deep .cg-datatable__page-size .cg-select__trigger { min-height: 2.75rem; }
 }

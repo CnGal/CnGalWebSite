@@ -73,6 +73,7 @@
 }
 
 .search-page__input-wrapper {
+    min-width: 0;
     flex: 1;
     display: flex;
     align-items: center;
@@ -278,7 +279,7 @@
     }
 }
 
-::deep .search-page__empty .cg-mdi-icon {
+.search-page__empty ::deep > .cg-mdi-icon {
     width: 44px;
     height: 44px;
     color: var(--cg-color-text-muted);

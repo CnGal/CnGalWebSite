@@ -33,7 +33,7 @@
     private ElementReference _root;
     private IJSObjectReference? _module, _controller;
     private readonly Queue<(string Title, string? Detail, string Variant)> _queue = new();
-    private bool _disposed, _draining, _loadError;
+    private bool _disposed, _draining, _loadError, _initializing;
     private Task _delivery = Task.CompletedTask;
     protected override void OnInitialized()
     {
@@ -42,16 +42,20 @@
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_disposed || _controller is not null || _loadError) return;
+        if (_disposed || _initializing || _controller is not null || _loadError) return;
         try
         {
+            _initializing = true;
             _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgToast.razor.js");
             if (_disposed) { await _module.DisposeAsync(); return; }
             _controller = await _module.InvokeAsync<IJSObjectReference>("create", _root);
             if (_disposed) { await _controller.InvokeVoidAsync("dispose"); await _controller.DisposeAsync(); return; }
             await DrainAsync();
         }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
         catch (JSException ex) { _loadError = true; Console.Error.WriteLine($"CgToast mount: {ex.Message}"); if (!_disposed) StateHasChanged(); }
+        finally { _initializing = false; }
     }
     private void Retry() => _loadError = false;
     private void HandleShow(string title, string? detail, string variant)
@@ -74,6 +78,7 @@
                 await _controller.InvokeVoidAsync("show", item.Title, item.Detail, item.Variant, Duration);
         }
         catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
         catch (JSException ex) { Console.Error.WriteLine($"CgToast deliver: {ex.Message}"); }
         finally { _draining = false; }
     }

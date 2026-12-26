@@ -54,11 +54,11 @@
                             <div class="admin-actions">
                                 @if (item.IsHidden)
                                 {
-                                    <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示标签" Title="显示" OnClick="() => ToggleHidden(item, false)" />
+                                    <CgIconButton Icon="mdiEyeOutline" Variant="success" AriaLabel="显示标签" Title="显示" Async OnClick="() => ToggleHidden(item, false)" />
                                 }
                                 else
                                 {
-                                    <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏标签" Title="隐藏" OnClick="() => ToggleHidden(item, true)" />
+                                    <CgIconButton Icon="mdiEyeOffOutline" Variant="danger" AriaLabel="隐藏标签" Title="隐藏" Async OnClick="() => ToggleHidden(item, true)" />
                                 }
                             </div>
                         </ChildContent>
@@ -112,7 +112,7 @@
                         <CgDataTableColumn TItem="AiTagRuleOverviewModel" TSort="AiTagRuleSortField" Title="操作" Sortable="false" Width="80px">
                             <ChildContent Context="item">
                                 <div class="admin-actions">
-                                    <CgIconButton Icon="mdiDeleteOutline" Variant="danger" AriaLabel="移除 AI 标签规则" Disabled="@_removingTagIds.Contains(item.TagId)" OnClick="() => RemoveAiTagAsync(item)" />
+                                    <CgIconButton Icon="mdiDeleteOutline" Variant="danger" AriaLabel="移除 AI 标签规则" Disabled="@_removingTagIds.Contains(item.TagId)" OnClick="() => _pendingRemoval = item" />
                                 </div>
                             </ChildContent>
                         </CgDataTableColumn>
@@ -301,7 +301,18 @@
     </Footer>
 </CgModal>
 
+<CgConfirmDialog IsOpen="_pendingRemoval is not null"
+                 Title="移除 AI 标签规则"
+                 Message="@($"确定移除「{_pendingRemoval?.Name}」的根规则吗？这可能影响下级标签的 AI 内容标记，标签本身会保留。")"
+                 Variant="danger"
+                 ConfirmText="确认移除"
+                 IsOpenChanged="_ => _pendingRemoval = null"
+                 OnConfirm="ConfirmRemovalAsync" />
+
 @code {
+    private AiTagRuleOverviewModel? _pendingRemoval;
+    private Task ConfirmRemovalAsync() => _pendingRemoval is { } item ? RemoveAiTagAsync(item) : Task.CompletedTask;
+
     private const int MaxDisplayedTags = 50;
 
     private readonly IReadOnlyList<CgTabItem> _tabs =

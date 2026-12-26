@@ -9,15 +9,15 @@
      style="@RootStyle">
     <svg class="cg-progress-ring__svg" viewBox="0 0 @ViewBoxSize @ViewBoxSize">
         <circle class="cg-progress-ring__track"
-                cx="@Center" cy="@Center" r="@Radius"
+                cx="@Number(Center)" cy="@Number(Center)" r="@Number(Radius)"
                 fill="none"
-                stroke-width="@StrokeWidth" />
+                stroke-width="@Number(StrokeWidth)" />
         <circle class="cg-progress-ring__indicator"
-                cx="@Center" cy="@Center" r="@Radius"
+                cx="@Number(Center)" cy="@Number(Center)" r="@Number(Radius)"
                 fill="none"
-                stroke-width="@StrokeWidth"
-                stroke-dasharray="@Circumference"
-                stroke-dashoffset="@DashOffset"
+                stroke-width="@Number(StrokeWidth)"
+                stroke-dasharray="@Number(Circumference)"
+                stroke-dashoffset="@Number(DashOffset)"
                 stroke-linecap="round" />
     </svg>
 </div>
@@ -58,6 +58,8 @@
     /// </summary>
     [Parameter]
     public bool Decorative { get; set; }
+
+    private static string Number(double value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private const double ViewBoxSize = 48;
     private double Center => ViewBoxSize / 2;

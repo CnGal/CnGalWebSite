@@ -81,7 +81,7 @@
 
     private async Task ImportSteamAsync()
     {
-        if (Unavailable) return;
+        if (_isLoading || Unavailable) return;
         var target = Model;
         if (string.IsNullOrWhiteSpace(_steamId))
         {

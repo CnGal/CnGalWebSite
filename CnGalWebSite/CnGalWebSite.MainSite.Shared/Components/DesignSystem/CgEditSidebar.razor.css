@@ -11,7 +11,7 @@
     top: calc(var(--cg-header-height) + var(--cg-spacing-8) + var(--cg-spacing-6));
     max-height: calc(100dvh - var(--cg-header-height) - 60px);
     align-self: flex-start;
-    overflow: hidden;
+    overflow-y: auto;
     z-index: 10;
     border-radius: var(--cg-radius-lg);
     margin: var(--cg-spacing-8) 0 var(--cg-spacing-8) var(--cg-spacing-8);
@@ -223,7 +223,7 @@
     flex-direction: column;
     gap: 2px;
     flex: 1;
-    min-height: 0;
+    min-height: 8rem;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
@@ -306,11 +306,6 @@
     color: currentColor;
 }
 
-.cg-edit-nav-item--active .cg-edit-nav-item__badge {
-    background: rgb(255 255 255 / 0.22);
-    color: var(--cg-color-on-primary);
-}
-
 /* ── 底部提交区 ── */
 .cg-edit-sidebar__footer {
     display: flex;
@@ -377,6 +372,7 @@
     }
 
     .cg-edit-sidebar__nav {
+        min-height: 0;
         flex-direction: row;
         overflow-x: auto;
         overflow-y: visible;

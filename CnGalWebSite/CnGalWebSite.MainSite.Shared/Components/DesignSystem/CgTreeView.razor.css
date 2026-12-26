@@ -132,8 +132,9 @@
 }
 
 /* ── checkbox 对齐 ── */
-::deep .cg-tree__row .cg-checkbox {
-    flex-shrink: 0;
+.cg-tree__row ::deep .cg-checkbox {
+    flex: 1;
+    min-width: 0;
     min-height: auto;
     padding-block: 0;
 }
@@ -158,4 +159,8 @@
     .cg-tree__toggle {
         transition: color var(--cg-transition-fast), background-color var(--cg-transition-fast);
     }
+}
+
+@media (pointer: coarse) {
+    .cg-tree__toggle, .cg-tree__toggle-placeholder { width: 2.75rem; height: 2.75rem; }
 }

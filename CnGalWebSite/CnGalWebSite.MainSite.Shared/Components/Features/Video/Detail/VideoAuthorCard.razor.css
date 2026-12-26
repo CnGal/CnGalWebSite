@@ -44,7 +44,6 @@
 .video-author-name {
     font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-bold);
-    color: var(--cg-color-text);
 }
 
 .video-author-meta {

@@ -2,8 +2,8 @@
 
 <CgMiniModeContainer>
     <CgPopupMenu>
-        <TriggerContent>
-            <button type="button" class="cg-action-btn" aria-label="创建内容" title="创建内容">
+        <TriggerContent Context="expanded">
+            <button aria-haspopup="menu" aria-expanded="@(expanded ? "true" : "false")" type="button" class="cg-action-btn" aria-label="创建内容" title="创建内容">
                 <CgMdiIcon Name="mdiPlus" aria-hidden="true" />
                 <span>创建</span>
             </button>

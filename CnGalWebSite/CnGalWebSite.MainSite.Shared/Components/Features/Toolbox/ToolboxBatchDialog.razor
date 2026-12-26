@@ -4,7 +4,7 @@
          CloseOnBackdropClick="@(Step != 2)"
          CloseOnEscape="@(Step != 2)"
          ShowCloseButton="@(Step != 2)"
-         OnClose="OnClose">
+         OnClose="HandleCloseAsync">
     <ChildContent>
         <div class="toolbox-dialog">
             @if (Step == 1)
@@ -25,7 +25,7 @@
         <div class="toolbox-dialog__footer">
             @if (Step == 1)
             {
-                <CgButton Variant="ghost" OnClick="OnClose">取消</CgButton>
+                <CgButton Variant="ghost" OnClick="HandleCloseAsync">取消</CgButton>
                 <CgButton Variant="primary" Icon="@StartButtonIcon" OnClick="OnStart" Async>@StartButtonText</CgButton>
             }
             else if (Step == 2)
@@ -35,13 +35,15 @@
             else
             {
                 <CgButton Variant="outline" Icon="mdiRestart" OnClick="OnRetry">重新输入</CgButton>
-                <CgButton Variant="primary" Icon="mdiCheck" OnClick="OnClose">完成</CgButton>
+                <CgButton Variant="primary" Icon="mdiCheck" OnClick="HandleCloseAsync">完成</CgButton>
             }
         </div>
     </Footer>
 </CgModal>
 
 @code {
+    private Task HandleCloseAsync() => Step == 2 ? Task.CompletedTask : OnClose.InvokeAsync();
+
     [Parameter]
     public bool IsOpen { get; set; }
 

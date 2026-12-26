@@ -234,6 +234,8 @@
 }
 
 .cg-topbar__search-form:focus-within {
+    outline: var(--cg-focus-outline-width) solid transparent;
+    outline-offset: var(--cg-focus-outline-offset);
     background-color: var(--cg-color-surface);
     border-color: var(--cg-color-primary);
     box-shadow: var(--cg-focus-ring-shadow);
@@ -307,7 +309,7 @@
 }
 
 .cg-auth-login:hover {
-    background-color: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    background-color: var(--cg-color-primary-solid-hover);
     color: var(--cg-color-on-primary);
     text-decoration: none;
 }

@@ -32,12 +32,12 @@
             <div class="cg-ff-move-folder-list">
                 @foreach (var folder in _folders)
                 {
-                    <label class="cg-ff-move-folder-item @(_selectedFolderIds.Contains(folder.Id) ? "selected" : "")">
+                    <div class="cg-ff-move-folder-item @(_selectedFolderIds.Contains(folder.Id) ? "selected" : "")">
                         <CgCheckbox Label="@folder.Name"
                                     Value="@_selectedFolderIds.Contains(folder.Id)"
                                     ValueChanged="@(v => ToggleFolder(folder.Id, v))" />
                         <span class="cg-ff-move-folder-count">@folder.Count 项</span>
-                    </label>
+                    </div>
                 }
             </div>
         }

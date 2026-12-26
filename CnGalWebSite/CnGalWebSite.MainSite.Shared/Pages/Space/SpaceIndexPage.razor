@@ -13,7 +13,6 @@
 
 @inject ISpaceQueryService SpaceQueryService
 @inject PageResponseState PageResponse
-@inject IPlayedGameQueryService PlayedGameQueryService
 @inject IFavoriteFolderQueryService FavoriteFolderQueryService
 @inject IPeripheryQueryService PeripheryQueryService
 @inject IMainSiteAuthRequestService AuthRequestService
@@ -113,16 +112,13 @@ else if (_model != null)
                                 {
                                     <AuthorizeView>
                                         <Authorized>
-                                            <SpaceGameRecordSection UserId="@_model.Id" SteamId="@_model.SteamId" AiMode="AiContentPreference.Mode" />
+                                            <SpaceGameRecordSection @key="_model.Id" IsCurrentUser="true" UserId="@_model.Id" SteamId="@_model.SteamId" AiMode="AiContentPreference.Mode" />
                                         </Authorized>
                                     </AuthorizeView>
                                 }
-                                else if (_gameRecords is not null)
+                                else if (_model.IsShowGameRecord)
                                 {
-                                    <SpaceGameRecordList Model="_gameRecords"
-                                                        IsCurrentUser="false"
-                                                        SteamUsers="_steamUsers"
-                                                        SteamId="@_model.SteamId" />
+                                    <SpaceGameRecordSection @key="_model.Id" UserId="@_model.Id" AiMode="AiContentPreference.Mode" />
                                 }
                                 break;
 
@@ -171,8 +167,6 @@ else
     private string _activeTab => string.IsNullOrWhiteSpace(Tab) ? "home" : Tab;
 
     private SpaceDetailViewModel? _model;
-    private UserGameRecordsViewModel? _gameRecords;
-    private IReadOnlyList<SteamUserInfoItem> _steamUsers = [];
     private IReadOnlyList<FavoriteFolderSummaryItem>? _favoriteFolders;
     private UserArticlesViewModel? _articles;
     private UserVideosViewModel? _videos;
@@ -273,8 +267,6 @@ else
         _isNotFound = false;
         _isError = false;
         _model = null;
-        _gameRecords = null;
-        _steamUsers = [];
         _favoriteFolders = null;
         _articles = null;
         _videos = null;
@@ -340,10 +332,6 @@ else
                 if (_model.VideoCount > 0 && _videos is null)
                     tasks.Add(LoadVideosAsync(token));
                 break;
-            case "records":
-                if (!_model.IsCurrentUser && _model.IsShowGameRecord && _gameRecords is null)
-                    tasks.Add(LoadGameRecordsAsync(token));
-                break;
             case "favorites":
                 if ((_model.IsCurrentUser || _model.IsShowFavorites) && _favoriteFolders is null)
                     tasks.Add(LoadFavoriteFoldersAsync(token));
@@ -359,23 +347,6 @@ else
             await Task.WhenAll(tasks);
             token.ThrowIfCancellationRequested();
         }
-    }
-
-    private async Task LoadGameRecordsAsync(CancellationToken token)
-    {
-        var recordsTask = PlayedGameQueryService.GetUserGameRecordsAsync(_model!.Id, token, AiContentPreference.Mode);
-        var steamInfoTask = PlayedGameQueryService.GetUserSteamInfoAsync(_model.Id, token);
-
-        await Task.WhenAll(recordsTask, steamInfoTask);
-        token.ThrowIfCancellationRequested();
-
-        var recordsResult = recordsTask.Result;
-        _gameRecords = recordsResult.Success ? recordsResult.Data : null;
-
-        var steamInfoResult = steamInfoTask.Result;
-        _steamUsers = steamInfoResult.Success && steamInfoResult.Data is not null
-            ? steamInfoResult.Data
-            : [];
     }
 
     private async Task LoadFavoriteFoldersAsync(CancellationToken token)

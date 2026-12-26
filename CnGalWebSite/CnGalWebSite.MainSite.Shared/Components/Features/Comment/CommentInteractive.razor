@@ -49,7 +49,7 @@
                  ConfirmText="确认删除"
                  Variant="danger"
                  OnConfirm="ConfirmDeleteAsync"
-                 OnCancel="CancelDelete" />
+                 IsOpenChanged="_ => ClearDeleteTarget()" />
 
 @code {
     [Parameter, EditorRequired]
@@ -173,7 +173,7 @@
         _deleteTargetId = comment.Id;
     }
 
-    private void CancelDelete()
+    private void ClearDeleteTarget()
     {
         _deleteTargetId = null;
     }
@@ -186,7 +186,6 @@
         }
 
         var targetId = _deleteTargetId.Value;
-        _deleteTargetId = null;
         var result = await CommentCommandService.DeleteCommentAsync(targetId);
         if (result.Success)
         {

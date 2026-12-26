@@ -16,8 +16,8 @@ export function mount(root, { signal }) {
             strip.classList.toggle('cg-image-gallery__filmstrip--scrollable', scrollable);
         }
     };
-    const resizeObserver = new ResizeObserver(updateFilmstripState);
-    resizeObserver.observe(root);
+    const resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(updateFilmstripState) : null;
+    resizeObserver?.observe(root);
     function render() {
         const items = slides();
         if (!items.length) return;
@@ -101,14 +101,14 @@ export function mount(root, { signal }) {
         && (record.type === 'childList' || record.type === 'attributes'));
     signal.addEventListener('abort', () => {
         stopObserving();
-        resizeObserver.disconnect();
+        resizeObserver?.disconnect();
     }, { once: true });
     return {
         update,
         suspend: () => dialog?.close(),
         dispose() {
             stopObserving();
-            resizeObserver.disconnect();
+            resizeObserver?.disconnect();
             dialog?.dispose();
         }
     };

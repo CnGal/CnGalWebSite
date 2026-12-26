@@ -18,7 +18,7 @@
                     @if (_isUploading)
                     {
                         <span class="cg-image-upload__icon-badge" aria-hidden="true">
-                            <CgProgressRing Size="sm" />
+                            <CgProgressRing Decorative="true" Size="sm" />
                         </span>
                         <span class="cg-image-upload__placeholder-text">上传中...</span>
                     }
@@ -58,7 +58,7 @@
                    for="@_inputId">
                 @if (_isUploading)
                 {
-                    <CgProgressRing Size="sm" />
+                    <CgProgressRing Decorative="true" Size="sm" />
                     <span>上传中...</span>
                 }
                 else
@@ -176,14 +176,14 @@
     private bool IsSmall => Size is "sm" or "small";
     private string? CurrentImagePath => Value ?? ImagePath ?? _localImagePath;
     private string CropRectStyle =>
-        $"left:{_cropRect.X * 100:0.###}%;top:{_cropRect.Y * 100:0.###}%;width:{_cropRect.Width * 100:0.###}%;height:{_cropRect.Height * 100:0.###}%;";
-    private string ShadeTopStyle => $"left:0;top:0;width:100%;height:{_cropRect.Y * 100:0.###}%;";
+        FormattableString.Invariant($"left:{_cropRect.X * 100:0.###}%;top:{_cropRect.Y * 100:0.###}%;width:{_cropRect.Width * 100:0.###}%;height:{_cropRect.Height * 100:0.###}%;");
+    private string ShadeTopStyle => FormattableString.Invariant($"left:0;top:0;width:100%;height:{_cropRect.Y * 100:0.###}%;");
     private string ShadeLeftStyle =>
-        $"left:0;top:{_cropRect.Y * 100:0.###}%;width:{_cropRect.X * 100:0.###}%;height:{_cropRect.Height * 100:0.###}%;";
+        FormattableString.Invariant($"left:0;top:{_cropRect.Y * 100:0.###}%;width:{_cropRect.X * 100:0.###}%;height:{_cropRect.Height * 100:0.###}%;");
     private string ShadeRightStyle =>
-        $"left:{(_cropRect.X + _cropRect.Width) * 100:0.###}%;top:{_cropRect.Y * 100:0.###}%;width:{(1d - _cropRect.X - _cropRect.Width) * 100:0.###}%;height:{_cropRect.Height * 100:0.###}%;";
+        FormattableString.Invariant($"left:{(_cropRect.X + _cropRect.Width) * 100:0.###}%;top:{_cropRect.Y * 100:0.###}%;width:{(1d - _cropRect.X - _cropRect.Width) * 100:0.###}%;height:{_cropRect.Height * 100:0.###}%;");
     private string ShadeBottomStyle =>
-        $"left:0;top:{(_cropRect.Y + _cropRect.Height) * 100:0.###}%;width:100%;height:{(1d - _cropRect.Y - _cropRect.Height) * 100:0.###}%;";
+        FormattableString.Invariant($"left:0;top:{(_cropRect.Y + _cropRect.Height) * 100:0.###}%;width:100%;height:{(1d - _cropRect.Y - _cropRect.Height) * 100:0.###}%;");
 
     protected override void OnParametersSet()
     {

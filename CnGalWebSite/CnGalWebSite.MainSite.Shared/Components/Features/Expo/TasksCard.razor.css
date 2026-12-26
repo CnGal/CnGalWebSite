@@ -72,6 +72,7 @@
 }
 
 .lottery-tasks-card .task-card .action-card {
+    gap: var(--cg-spacing-1);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -132,6 +133,7 @@
     }
 
     .lottery-tasks-card .task-card .action-card {
+    gap: var(--cg-spacing-1);
         min-width: 4.5rem;
         padding: 0 var(--cg-spacing-3);
         font-size: var(--cg-font-size-xs);

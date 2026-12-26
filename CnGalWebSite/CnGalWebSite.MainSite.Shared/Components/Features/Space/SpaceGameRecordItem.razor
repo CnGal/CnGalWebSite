@@ -2,39 +2,14 @@
 
 @if (OnClick.HasDelegate)
 {
-    <div class="space-game-record-item space-game-record-item--clickable @(Model.IsAiGenerated ? "ai-content-mask" : null)"
-         title="@Model.GameName"
-         tabindex="0"
-         role="button"
-         @onclick="OnClick"
-         @onkeydown="OnKeyDownAsync">
-        <div class="space-game-record-item__cover">
-            <img src="@Model.GameImage" alt="@Model.GameName" loading="lazy" />
-            @if (Model.IsAiGenerated)
-            {
-                <CgAiContentMask />
-            }
-        </div>
-        <div class="space-game-record-item__info">
-            <h3 class="space-game-record-item__name">@Model.GameName</h3>
-            <SpaceGameRecordTag Model="Model" />
-        </div>
-    </div>
+    <button type="button" class="@CardClass" title="@Model.GameName" @onclick="OnClick">
+        @CardContent
+    </button>
 }
 else
 {
-    <a href="@($"/entries/index/{Model.GameId}")" class="space-game-record-item @(Model.IsAiGenerated ? "ai-content-mask" : null)" title="@Model.GameName">
-        <div class="space-game-record-item__cover">
-            <img src="@Model.GameImage" alt="@Model.GameName" loading="lazy" />
-            @if (Model.IsAiGenerated)
-            {
-                <CgAiContentMask />
-            }
-        </div>
-        <div class="space-game-record-item__info">
-            <h3 class="space-game-record-item__name">@Model.GameName</h3>
-            <SpaceGameRecordTag Model="Model" />
-        </div>
+    <a href="@($"/entries/index/{Model.GameId}")" class="@CardClass" title="@Model.GameName">
+        @CardContent
     </a>
 }
 
@@ -45,12 +20,19 @@ else
     [Parameter]
     public EventCallback OnClick { get; set; }
 
-    private Task OnKeyDownAsync(KeyboardEventArgs e)
-    {
-        if (e.Key is "Enter" or " ")
-        {
-            return OnClick.InvokeAsync();
-        }
-        return Task.CompletedTask;
-    }
+    private string CardClass => Model.IsAiGenerated ? "space-game-record-item ai-content-mask" : "space-game-record-item";
+
+    private RenderFragment CardContent => @<text>
+        <span class="space-game-record-item__cover">
+            <img src="@Model.GameImage" alt="" loading="lazy" />
+            @if (Model.IsAiGenerated)
+            {
+                <CgAiContentMask />
+            }
+        </span>
+        <span class="space-game-record-item__info">
+            <span class="space-game-record-item__name">@Model.GameName</span>
+            <SpaceGameRecordTag Model="Model" />
+        </span>
+    </text>;
 }

@@ -84,6 +84,9 @@
 }
 
 .edit-record-page__modes a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
     padding: var(--cg-spacing-3) var(--cg-spacing-1);
     font-size: var(--cg-font-size-sm);
     color: var(--cg-color-text-muted);

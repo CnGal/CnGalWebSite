@@ -6,41 +6,44 @@
 
 <div class="cg-datatable">
     @* ── 工具栏 ── *@
-    <div class="cg-datatable__toolbar">
-        @if (!string.IsNullOrWhiteSpace(Title))
-        {
-            <h3 class="cg-datatable__title">@Title</h3>
-        }
-        <div class="cg-datatable__spacer"></div>
-        <div class="cg-datatable__actions">
-            @ToolbarContent
-            @if (ShowSearch)
+    @if (ShowSearch || ToolbarContent is not null || !string.IsNullOrWhiteSpace(Title))
+    {
+        <div class="cg-datatable__toolbar">
+            @if (!string.IsNullOrWhiteSpace(Title))
             {
-                <search class="cg-datatable__search">
-                    <CgMdiIcon Name="mdiMagnify" class="cg-datatable__search-icon" aria-hidden="true" />
-                    <input class="cg-datatable__search-input"
-                           type="search"
-                           aria-label="@($"搜索{Title ?? "表格"}")"
-                           placeholder="搜索…"
-                           value="@_search"
-                           autocorrect="off"
-                           autocapitalize="none"
-                           spellcheck="false"
-                           data-cg-ime-input="true"
-                           data-cg-ime-debounce="300"
-                           @oncginputcommit="OnSearchInput" />
-                    <button type="button"
-                            class="cg-datatable__search-clear"
-                            data-cg-action="clear-input"
-                            aria-label="清空搜索"
-                            title="清空"
-                            hidden="@string.IsNullOrEmpty(_search)">
-                        <CgMdiIcon Name="mdiClose" aria-hidden="true" />
-                    </button>
-                </search>
+                <h3 class="cg-datatable__title">@Title</h3>
             }
+            <div class="cg-datatable__spacer"></div>
+            <div class="cg-datatable__actions">
+                @ToolbarContent
+                @if (ShowSearch)
+                {
+                    <search class="cg-datatable__search">
+                        <CgMdiIcon Name="mdiMagnify" class="cg-datatable__search-icon" aria-hidden="true" />
+                        <input class="cg-datatable__search-input"
+                               type="search"
+                               aria-label="@($"搜索{Title ?? "表格"}")"
+                               placeholder="搜索…"
+                               value="@_search"
+                               autocorrect="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               data-cg-ime-input="true"
+                               data-cg-ime-debounce="300"
+                               @oncginputcommit="OnSearchInput" />
+                        <button type="button"
+                                class="cg-datatable__search-clear"
+                                data-cg-action="clear-input"
+                                aria-label="清空搜索"
+                                title="清空"
+                                hidden="@string.IsNullOrEmpty(_search)">
+                            <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                        </button>
+                    </search>
+                }
+            </div>
         </div>
-    </div>
+    }
 
     <div class="visually-hidden" role="status">@_sortAnnouncement</div>
 
@@ -563,6 +566,8 @@
     /// 允许外部调用方强制刷新数据（如操作完成后需重新加载）。
     /// </summary>
     public Task RefreshAsync() => RefreshDataAsync();
+
+    public Task RefreshFromFirstPageAsync() => OnPageChanged(1);
 
     public void Dispose()
     {

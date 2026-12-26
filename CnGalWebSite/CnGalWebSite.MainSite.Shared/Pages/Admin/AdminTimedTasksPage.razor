@@ -86,14 +86,14 @@
                 <ChildContent Context="item">
                     <div class="admin-actions">
                         <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(item)" />
-                        <CgIconButton Icon="mdiPlayOutline" Variant="success" AriaLabel="运行" Title="立即运行" OnClick="() => RunTask(item)" />
+                        <CgIconButton Icon="mdiPlayOutline" Variant="success" AriaLabel="运行" Title="立即运行" Async OnClick="() => RunTask(item)" />
                         @if (item.IsPause)
                         {
-                            <CgIconButton Icon="mdiPlayCircleOutline" Variant="success" AriaLabel="恢复" Title="恢复" OnClick="() => PauseTask(item, false)" />
+                            <CgIconButton Icon="mdiPlayCircleOutline" Variant="success" AriaLabel="恢复" Title="恢复" Async OnClick="() => PauseTask(item, false)" />
                         }
                         else
                         {
-                            <CgIconButton Icon="mdiPauseCircleOutline" Variant="warning" AriaLabel="暂停" Title="暂停" OnClick="() => PauseTask(item, true)" />
+                            <CgIconButton Icon="mdiPauseCircleOutline" Variant="warning" AriaLabel="暂停" Title="暂停" Async OnClick="() => PauseTask(item, true)" />
                         }
                     </div>
                 </ChildContent>

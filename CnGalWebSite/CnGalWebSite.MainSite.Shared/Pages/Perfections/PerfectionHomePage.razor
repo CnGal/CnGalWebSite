@@ -256,34 +256,37 @@ else
         }
     }
 
-    private async Task RefreshExcellentAsync()
-    {
-        var r = await PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Excellent, _cts!.Token);
-        if (r.Success && r.Data is not null) _excellentEntries = r.Data;
-    }
+    private Task RefreshExcellentAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Excellent, ct), items => _excellentEntries = items);
 
-    private async Task RefreshToBeImprovedAsync()
-    {
-        var r = await PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.ToBeImproved, _cts!.Token);
-        if (r.Success && r.Data is not null) _toBeImprovedEntries = r.Data;
-    }
+    private Task RefreshToBeImprovedAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.ToBeImproved, ct), items => _toBeImprovedEntries = items);
 
-    private async Task RefreshGoodAsync()
-    {
-        var r = await PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Good, _cts!.Token);
-        if (r.Success && r.Data is not null) _goodEntries = r.Data;
-    }
+    private Task RefreshGoodAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionLevelRadomListAsync(PerfectionLevel.Good, ct), items => _goodEntries = items);
 
-    private async Task RefreshHighChecksAsync()
-    {
-        var r = await PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.High, _cts!.Token);
-        if (r.Success && r.Data is not null) _highChecks = r.Data;
-    }
+    private Task RefreshHighChecksAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.High, ct), items => _highChecks = items);
 
-    private async Task RefreshMiddleChecksAsync()
+    private Task RefreshMiddleChecksAsync() =>
+        RefreshListAsync(ct => PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.Middle, ct), items => _middleChecks = items);
+
+    private async Task RefreshListAsync<T>(Func<CancellationToken, Task<SdkResult<T>>> load, Action<T> apply)
     {
-        var r = await PerfectionQueryService.GetPerfectionCheckLevelRadomListAsync(PerfectionCheckLevel.Middle, _cts!.Token);
-        if (r.Success && r.Data is not null) _middleChecks = r.Data;
+        if (_cts is not { IsCancellationRequested: false }) return;
+        var token = _cts.Token;
+        try
+        {
+            var result = await load(token);
+            if (token.IsCancellationRequested) return;
+            if (result.Success && result.Data is not null) apply(result.Data);
+            else CgToastService.Show("换一组失败", result.Error?.Message, "warning");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            CgToastService.Show("换一组失败", ex.Message, "warning");
+        }
     }
 
     private static (DateTime afterTime, DateTime beforeTime) ComputeTimeRange(int days)

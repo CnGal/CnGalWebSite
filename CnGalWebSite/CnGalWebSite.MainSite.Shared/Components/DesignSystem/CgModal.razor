@@ -5,6 +5,7 @@
 <cg-owned @ref="_root" style="display:contents">
     <dialog class="cg-modal-panel @SizeClass"
             closedby="@ResolvedClosedBy"
+            data-backdrop-only="@(CloseOnBackdropClick && !CloseOnEscape ? "true" : null)"
             style="@(Width is not null ? $"width:{Width};max-width:92vw" : null)"
             aria-labelledby="@(!string.IsNullOrWhiteSpace(Title) ? _titleId : null)"
             aria-label="@(string.IsNullOrWhiteSpace(Title) ? "对话框" : null)">
@@ -41,7 +42,10 @@
             <CgAlert Variant="warning">@_loadError</CgAlert>
             <div class="cg-modal-fallback__actions">
                 <CgButton Variant="secondary" Size="sm" Icon="mdiRefresh" OnClick="Retry">重试弹层</CgButton>
-                <CgButton Variant="ghost" Size="sm" OnClick="RequestClose">关闭</CgButton>
+                @if (ShowCloseButton)
+                {
+                    <CgButton Variant="ghost" Size="sm" OnClick="RequestClose">关闭</CgButton>
+                }
             </div>
             @ChildContent
             @Footer
@@ -73,7 +77,7 @@
     private readonly string _titleId = $"cg-modal-title-{Guid.NewGuid():N}";
     private IJSObjectReference? _module, _controller;
     private DotNetObjectReference<CgModal>? _callback;
-    private bool _renderContent, _disposed;
+    private bool _renderContent, _disposed, _initializing;
     private string? _loadError;
 
     private string ResolvedClosedBy => (CloseOnBackdropClick, CloseOnEscape) switch
@@ -96,14 +100,16 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_disposed || _loadError is not null || (!_renderContent && _controller is null)) return;
+        if (_disposed || _initializing || _loadError is not null || (!_renderContent && _controller is null)) return;
         try
         {
+            _initializing = true;
             _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/CnGalWebSite.MainSite.Shared/Components/DesignSystem/CgModal.razor.js");
             if (_disposed) { await _module.DisposeAsync(); return; }
             _callback ??= DotNetObjectReference.Create(this);
             _controller ??= await _module.InvokeAsync<IJSObjectReference>("create", _root, _callback);
             if (_disposed) { await _controller.InvokeVoidAsync("dispose"); await _controller.DisposeAsync(); return; }
+            _initializing = false;
             var closed = await _controller.InvokeAsync<bool>("setOpen", IsOpen);
             if (!_disposed && closed && !IsOpen && _renderContent)
             {
@@ -112,12 +118,14 @@
             }
         }
         catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
         catch (JSException ex) { _loadError = "弹层加载失败，内容已在页面中显示"; Console.Error.WriteLine($"CgModal mount: {ex.Message}"); if (!_disposed) StateHasChanged(); }
+        finally { _initializing = false; }
     }
 
     private void Retry() => _loadError = null;
 
-    [JSInvokable] public Task RequestClose() => _disposed ? Task.CompletedTask : OnClose.InvokeAsync();
+    [JSInvokable] public Task RequestClose() => _disposed || !IsOpen || !(ShowCloseButton || CloseOnEscape || CloseOnBackdropClick) ? Task.CompletedTask : OnClose.InvokeAsync();
 
     public async ValueTask DisposeAsync()
     {

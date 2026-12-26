@@ -209,23 +209,12 @@ details[open] .entry-release-header-right ::deep .entry-release-chevron {
     line-height: 1.4;
 }
 
-.entry-release-details li ::deep .cg-mdi-icon {
+.entry-release-details li ::deep > .cg-mdi-icon {
     width: 0.9rem;
     height: 0.9rem;
     color: var(--cg-color-text-muted);
     flex-shrink: 0;
     margin-top: 0.15rem;
-}
-
-.entry-release-details a {
-    color: var(--cg-color-primary);
-    text-decoration: none;
-    font-weight: 600;
-    transition: color var(--cg-transition-fast);
-}
-
-.entry-release-details a:hover {
-    text-decoration: underline;
 }
 
 .entry-release-store-row {
@@ -349,7 +338,7 @@ details[open] .entry-release-header-right ::deep .entry-release-chevron {
         gap: 0.5rem;
     }
 
-    .entry-release-details li ::deep .cg-mdi-icon {
+    .entry-release-details li ::deep > .cg-mdi-icon {
         width: 1rem;
         height: 1rem;
         margin-top: 0.1rem;

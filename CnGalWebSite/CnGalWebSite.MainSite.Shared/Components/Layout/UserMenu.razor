@@ -13,8 +13,8 @@
 
 <CgMiniModeContainer>
     <CgPopupMenu>
-        <TriggerContent>
-            <button type="button" class="cg-action-btn" aria-label="用户菜单" title="个人中心与账号">
+        <TriggerContent Context="expanded">
+            <button aria-haspopup="menu" aria-expanded="@(expanded ? "true" : "false")" type="button" class="cg-action-btn" aria-label="用户菜单" title="个人中心与账号">
                 @if (_avatarReady)
                 {
                     <img class="cg-user-menu-avatar"
@@ -99,7 +99,7 @@
                 </AuthorizeView>
             </div>
             <div class="cg-menu-divider"></div>
-            <div class="cg-menu-list">
+            <div class="cg-menu-list" role="menu" aria-label="账号操作">
                 <form class="cg-menu-form" method="post" action="@AuthRequestService.BuildLogoutUrl(CurrentReturnUrl)">
                     <button class="cg-menu-item cg-menu-item--danger" role="menuitem" type="submit">
                         <span class="cg-menu-item__icon" aria-hidden="true">

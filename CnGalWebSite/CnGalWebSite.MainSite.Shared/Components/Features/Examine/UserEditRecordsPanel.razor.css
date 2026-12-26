@@ -7,3 +7,9 @@
     align-items: center;
     gap: var(--cg-spacing-1);
 }
+
+.edit-record-status-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+}
