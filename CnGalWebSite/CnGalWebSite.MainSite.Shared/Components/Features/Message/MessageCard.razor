@@ -18,7 +18,7 @@
         <div class="message-card__meta">
             @if (Href is { } href)
             {
-                @* 未读时由 OpenAsync 在保存后跳转，避免增强导航抢先卸载当前页。 *@
+                @* 等待已读请求结束再跳转，保存失败时仍可打开链接。 *@
                 <a class="message-card__title message-card__link" href="@href"
                    data-enhance-nav="@(Model.IsReaded ? null : "false")"
                    @onclick="OpenAsync" @onclick:preventDefault="@(!Model.IsReaded)"
@@ -79,7 +79,7 @@
             catch (JSException) { newTab = false; }
         }
         await MarkReadAsync();
-        if (!newTab && Model.IsReaded)
+        if (!newTab)
         {
             Navigation.NavigateTo(href);
         }
