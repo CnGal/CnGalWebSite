@@ -10,18 +10,20 @@
         </TriggerContent>
         <ChildContent>
             <div class="cg-menu-list" role="menu" aria-label="创建内容">
-                @foreach (var item in CreateContentItems.All)
-                {
-                    <a class="cg-menu-item" role="menuitem" href="@item.Href">
-                        <span class="cg-menu-item__icon" aria-hidden="true">
-                            <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
-                        </span>
-                        <div class="cg-menu-item__content">
-                            <span class="cg-menu-item__text">@item.Title</span>
-                            <span class="cg-menu-item__desc">@item.Description</span>
-                        </div>
-                    </a>
-                }
+                <AuthorizeView Context="viewer">
+                    @foreach (var item in CreateContentItems.VisibleTo(viewer.User))
+                    {
+                        <a class="cg-menu-item" role="menuitem" href="@item.Href">
+                            <span class="cg-menu-item__icon" aria-hidden="true">
+                                <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
+                            </span>
+                            <div class="cg-menu-item__content">
+                                <span class="cg-menu-item__text">@item.Title</span>
+                                <span class="cg-menu-item__desc">@item.Description</span>
+                            </div>
+                        </a>
+                    }
+                </AuthorizeView>
             </div>
         </ChildContent>
     </CgPopupMenu>

@@ -1,0 +1,40 @@
+@using CnGalWebSite.DataModel.ViewModel.Home
+<CgFormGroup Label="上线时间" HelpText="@(Published ? null : "留空立即上线")">
+    <CgInput Type="datetime-local" @bind-Value="Publish" AriaLabel="上线时间" Disabled="Published" />
+</CgFormGroup>
+<CgGrid Columns="2" MinWidth="14rem">
+    <CgFormGroup Label="特别置顶开始">
+        <CgInput Type="datetime-local" @bind-Value="Start" AriaLabel="特别置顶开始" />
+    </CgFormGroup>
+    <CgFormGroup Label="特别置顶结束">
+        <CgInput Type="datetime-local" @bind-Value="End" AriaLabel="特别置顶结束" />
+    </CgFormGroup>
+</CgGrid>
+<div class="tools">
+    @if (BannerTime.Beijing(ReleaseAt) is DateTime date && date.Date.AddDays(7) > BannerTime.Beijing(DateTime.UtcNow))
+    {
+        <CgButton Variant="soft" Size="sm" OnClick="ReleaseWeek">填入发售首周</CgButton>
+    }
+    @if (Start.HasValue || End.HasValue)
+    {
+        <CgButton Variant="ghost" Size="sm" OnClick="Clear">清除特别置顶</CgButton>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BannerSchedule Schedule { get; set; } = default!;
+    [Parameter] public DateTime? ReleaseAt { get; set; }
+    [Parameter] public bool Published { get; set; }
+
+    private DateTime? Publish { get => BannerTime.Beijing(Schedule.PublishAt); set => Schedule.PublishAt = BannerTime.Utc(value); }
+    private DateTime? Start { get => BannerTime.Beijing(Schedule.PinStartAt); set => Schedule.PinStartAt = BannerTime.Utc(value); }
+    private DateTime? End { get => BannerTime.Beijing(Schedule.PinEndAt); set => Schedule.PinEndAt = BannerTime.Utc(value); }
+
+    private void Clear() => Start = End = null;
+    private void ReleaseWeek()
+    {
+        var release = BannerTime.Beijing(ReleaseAt)!.Value.Date;
+        Start = Publish > release ? Publish : release;
+        End = release.AddDays(7);
+    }
+}

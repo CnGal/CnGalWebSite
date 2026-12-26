@@ -6,5 +6,6 @@ public enum ImageAspectType
     _1_1 = 1,
     _16_9 = 2,
     _9_16 = 3,
-    _4_1A2 = 4
+    _4_1A2 = 4,
+    HomeBanner = 5
 }

@@ -41,3 +41,18 @@ dd {
 a {
     color: var(--cg-color-link);
 }
+
+.record-meta__release {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--cg-spacing-3);
+}
+
+.record-meta__release time {
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}

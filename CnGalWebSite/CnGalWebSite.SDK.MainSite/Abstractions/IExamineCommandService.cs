@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Home;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.SDK.MainSite.Models;
@@ -6,6 +7,8 @@ namespace CnGalWebSite.SDK.MainSite.Abstractions;
 
 public interface IExamineCommandService
 {
+    Task<SdkResult<bool>> SubmitHomeBannerAsync(HomeBannerEditModel draft, CancellationToken token = default);
+
     /// <summary>
     /// 通过或驳回审核。
     /// </summary>

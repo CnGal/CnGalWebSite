@@ -632,6 +632,51 @@ public class ExaminePresentationTests
     public void LegacyLinksAndExplicitModeAreCompatible(string? mode, long? currentId, bool compare)
         => Assert.That(RecordPresentation.IsCompareMode(mode, currentId), Is.EqualTo(compare));
 
+    [TestCase(true), TestCase(false)]
+    public async Task HomeBannerReviewUsesStandardComparisonAndUnchangedActions(bool admin)
+    {
+        using var services = Services();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+        var model = Review(7, null, admin, 0);
+        model.Operation = Operation.SubmitHomeBanner;
+        model.Type = ExaminedNormalListModelType.HomeBanner;
+        model.Banner = new()
+        {
+            Draft = new() { GameEntryId = 42 },
+            RecentSubmissions = ["#66615 · 2026-12-26 · 茸雪 · #workshop", "#66610 · 2026-12-20 · 夏日回响 · #workshop"],
+            Game = new()
+            {
+                Releases = [
+                    new() { Name = "正式版", Date = new DateTime(2016, 8, 10, 16, 0, 0, DateTimeKind.Utc) },
+                    new() { Name = "试玩版 · 官网", Link = "https://example.org/demo" }
+                ]
+            }
+        };
+        model.BeforeModel = new() { Pictures = [new() { Note = "首页横幅", Url = "https://image.cngal.org/old.png" }] };
+        model.AfterModel = new()
+        {
+            Pictures = [new() { Note = "首页横幅", Url = "https://image.cngal.org/new.png" }],
+            Outlinks = [new() { DisplayName = "跳转目标", Link = "https://example.org/buy" }]
+        };
+        var html = await renderer.Dispatcher.InvokeAsync(async () => WebUtility.HtmlDecode(
+            (await renderer.RenderComponentAsync<ExamineDetailPanel>(ParameterView.FromDictionary(new Dictionary<string, object?> { ["Model"] = model }))).ToHtmlString()));
+        Assert.That(html, Does.Contain("new.png").And.Contain("old.png").And.Contain("https://example.org/buy"));
+        Assert.That(html, Does.Contain("变更摘要").And.Contain("原始数据").And.Contain("data-diff-bar"));
+        Assert.That(html.Contains("发行记录"), Is.EqualTo(admin));
+        Assert.That(html.Contains("同组投稿"), Is.EqualTo(admin));
+        foreach (var submission in model.Banner.RecentSubmissions)
+            Assert.That(html.Contains(submission), Is.EqualTo(admin));
+        if (admin)
+        {
+            var start = html.IndexOf("发行记录", StringComparison.Ordinal);
+            var metadata = html[start..html.IndexOf("</dl>", start, StringComparison.Ordinal)];
+            Assert.That(metadata, Does.Not.Contain("<details").And.Contain("正式版").And.Contain("2016-08-11")
+                .And.Contain("试玩版 · 官网").And.Contain("https://example.org/demo"));
+        }
+        Assert.That(html, Does.Not.Contain("特别置顶开始").And.Not.Contain("datetime-local"));
+        Assert.That(html.Contains("aria-label=\"审核操作\""), Is.EqualTo(admin));
+    }
+
     public static IEnumerable<TestCaseData> ReviewStates =>
         from bool? passed in new bool?[] { null, true, false }
         from admin in new[] { false, true }

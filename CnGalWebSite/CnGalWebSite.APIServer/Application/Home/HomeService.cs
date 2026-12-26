@@ -390,8 +390,28 @@ namespace CnGalWebSite.APIServer.Application.Home
 
         }
 
-        public async Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync()
-            => await GetCarouselsViewAsync(CarouselType.Home);
+        public async Task<List<PublishedBanner>> ListPublishedBannersAsync()
+        {
+            var now = DateTime.UtcNow;
+            var effective = _carouselRepository.GetAll().AsNoTracking()
+                .Where(c => c.Type == CarouselType.Home && (c.PublishAt == null || c.PublishAt <= now));
+            // Include disabled successors in this lookup so retiring one never restores its predecessor.
+            var rows = await effective.Where(c => c.GameEntryId == null ||
+                    !effective.Any(next => next.GameEntryId == c.GameEntryId && next.PublishAt != null &&
+                        (c.PublishAt == null || next.PublishAt > c.PublishAt)))
+                .ToListAsync();
+            var ids = rows.Where(c => c.GameEntryId.HasValue).Select(c => c.GameEntryId.Value).Distinct().ToArray();
+            var games = await _entryRepository.GetAll().AsNoTracking()
+                .Where(g => ids.Contains(g.Id) && !g.IsHidden && g.Type == EntryType.Game && g.Name != null && g.Name != "")
+                .ToDictionaryAsync(g => g.Id, g => string.IsNullOrWhiteSpace(g.DisplayName) ? g.Name : g.DisplayName);
+            return HomeBannerSelection.Rank(rows, now, games, image => _appHelper.GetImagePath(image, ""));
+        }
+
+        public async Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync(bool selectedOnly = false)
+        {
+            var ranked = await ListPublishedBannersAsync();
+            return selectedOnly ? HomeBannerSelection.Draw(ranked, Random.Shared) : ranked.Cast<CarouselViewModel>().ToList();
+        }
 
         public async Task<List<CarouselViewModel>> GetActivityCarouselsViewAsync()
             => await GetCarouselsViewAsync(CarouselType.Activity);

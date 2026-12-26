@@ -15,6 +15,10 @@ namespace CnGalWebSite.SDK.MainSite.Abstractions;
 /// </summary>
 public interface IExamineQueryService
 {
+    Task<SdkResult<List<BannerGame>>> SearchBannerGamesAsync(string query, CancellationToken token = default);
+    Task<SdkResult<BannerGame>> GetBannerGameAsync(int id, CancellationToken token = default);
+    Task<SdkResult<PublishedBanners>> ListPublishedBannersAsync(int page, CancellationToken token = default);
+
     /// <summary>当前用户是否可访问审核列表。</summary>
     Task<SdkResult<bool>> GetExamineAccessAsync(CancellationToken cancellationToken = default);
 
@@ -23,7 +27,7 @@ public interface IExamineQueryService
     /// </summary>
     Task<SdkResult<QueryResultModel<ExamineOverviewModel, ExamineSortField>>> GetExaminesAsync(
         QueryParameterModel<ExamineSortField> parameter,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, bool bannersOnly = false);
 
     /// <summary>
     /// 分页查询用户审阅记录列表。

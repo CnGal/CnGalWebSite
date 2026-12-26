@@ -46,7 +46,8 @@ namespace CnGalWebSite.APIServer.Application.Home
         /// 获取轮播图
         /// </summary>
         /// <returns></returns>
-        Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync();
+        Task<List<PublishedBanner>> ListPublishedBannersAsync();
+        Task<List<CarouselViewModel>> GetHomeCarouselsViewAsync(bool selectedOnly = false);
         Task<List<CarouselViewModel>> GetActivityCarouselsViewAsync();
         /// <summary>
         /// 获取动态

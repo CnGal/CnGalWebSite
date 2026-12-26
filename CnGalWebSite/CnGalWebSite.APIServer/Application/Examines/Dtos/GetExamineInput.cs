@@ -5,6 +5,7 @@ namespace CnGalWebSite.APIServer.ExamineX
 {
     public class GetExamineInput : PagedSortedAndFilterInput<ExamineSortField>
     {
+        public bool IncludeOwnBanners { get; set; }
         public bool IsVisual { get; set; }
 
         public string UserId { get; set; }

@@ -1,3 +1,4 @@
+using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.DataModel.Sorting;
 using CnGalWebSite.Core.Models;
 using CnGalWebSite.APIServer.Application.Helper;
@@ -57,6 +58,7 @@ namespace CnGalWebSite.APIServer.Controllers
             .Add(FriendLinkSortField.Name, s => s.Name);
 
 
+        private readonly EditRecordUnitOfWork _unitOfWork;
         private readonly ISearchHelper _searchHelper;
         private readonly IRepository<Entry, int> _entryRepository;
         private readonly IRepository<Article, long> _articleRepository;
@@ -78,10 +80,11 @@ namespace CnGalWebSite.APIServer.Controllers
         private readonly IAiContentService _aiContentService;
         private readonly IRepository<FriendLink, int> _friendLinkRepository;
 
-        public HomeAPIController(ISearchHelper searchHelper, IAppHelper appHelper, IRepository<Article, long> articleRepository, IHostApplicationLifetime applicationLifetime, ILogger<HomeAPIController> logger, IRepository<StoreInfo, long> storeInfoRepository,
+        public HomeAPIController(EditRecordUnitOfWork unitOfWork, ISearchHelper searchHelper, IAppHelper appHelper, IRepository<Article, long> articleRepository, IHostApplicationLifetime applicationLifetime, ILogger<HomeAPIController> logger, IRepository<StoreInfo, long> storeInfoRepository,
         IRepository<Entry, int> entryRepository, IHomeService homeService, IExamineService examineService, IRepository<Examine, long> examineRepository, IStoreInfoService storeInfoService, IRepository<Tag, int> tagRepository, IRepository<Recommend, long> recommendRepository,
         IRepository<Comment, long> commentRepository, IRepository<Carousel, int> carouselRepository, IQueryService queryService, IRepository<FriendLink, int> friendLinkRepository, IUserService userService, IMemoryCache memoryCache, IAiContentService aiContentService)
         {
+            _unitOfWork = unitOfWork;
             _searchHelper = searchHelper;
             _entryRepository = entryRepository;
             _homeService = homeService;
@@ -212,17 +215,30 @@ namespace CnGalWebSite.APIServer.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public async Task<ActionResult<List<CarouselViewModel>>> GetHomeCarouselsViewAsync()
+        public async Task<ActionResult<List<CarouselViewModel>>> GetHomeCarouselsViewAsync(bool selectedOnly = false)
         {
             try
             {
-                return await _homeService.GetHomeCarouselsViewAsync();
+                return await _homeService.GetHomeCarouselsViewAsync(selectedOnly);
             }
             catch
             {
                 //轮播图获取失败 记录日志但不重启
                 return NotFound();
             }
+        }
+
+        [AllowAnonymous, HttpGet("/api/banners/ListPublished")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<PublishedBanners> ListPublished(int page = 1)
+        {
+            var ranked = await _homeService.ListPublishedBannersAsync();
+            var offset = (Math.Clamp(page, 1, Math.Max(1, (ranked.Count + 19) / 20)) - 1) * 20;
+            return new PublishedBanners
+            {
+                Items = ranked.Skip(offset).Take(20).ToList(),
+                Total = ranked.Count, Pinned = ranked.Count(c => c.IsPinned)
+            };
         }
 
         /// <summary>
@@ -802,6 +818,11 @@ namespace CnGalWebSite.APIServer.Controllers
                 {
                     Id = s.Id,
                     Priority = s.Priority,
+                    GameEntryId = s.GameEntryId,
+                    PublishAt = s.PublishAt,
+                    PinStartAt = s.PinStartAt,
+                    PinEndAt = s.PinEndAt,
+                    SourceExamineId = s.SourceExamineId,
                     Type = s.Type,
                     Image = s.Image,
                     Link = s.Link,
@@ -826,6 +847,11 @@ namespace CnGalWebSite.APIServer.Controllers
             {
                 Id = item.Id,
                 Priority = item.Priority,
+                GameEntryId = item.GameEntryId,
+                PublishAt = item.PublishAt,
+                PinStartAt = item.PinStartAt,
+                PinEndAt = item.PinEndAt,
+                SourceExamineId = item.SourceExamineId,
                 Type = item.Type,
                 Image = item.Image,
                 Link = item.Link,
@@ -839,39 +865,63 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> EditCarouselAsync(CarouselEditModel model)
         {
-            Carousel item = null;
-            if (model.Id == 0)
+            return await _unitOfWork.RunAsync(async () =>
             {
-                item = await _carouselRepository.InsertAsync(new Carousel
-                {
-                    Id = model.Id,
-                    Priority = model.Priority,
-                    Type = model.Type,
-                    Image = model.Image,
-                    Link = model.Link,
-                    Note = model.Note
-                });
-                model.Id = item.Id;
-                _carouselRepository.Clear();
+                if (model.GameEntryId.HasValue) await _unitOfWork.LockAsync<Entry>(model.GameEntryId.Value);
+                await _unitOfWork.LockCarouselScheduleAsync();
+                return await SaveCarouselAsync(model);
+            }, r => r.Successful, retryOnDeadlock: true);
+        }
+
+        private async Task<Result> SaveCarouselAsync(CarouselEditModel model)
+        {
+            var now = DateTime.UtcNow;
+            var item = model.Id == 0 ? new Carousel()
+                : await _carouselRepository.GetAll().FirstOrDefaultAsync(c => c.Id == model.Id);
+            if (item == null) return new Result { Error = "项目不存在" };
+            if (item.PublishAt.HasValue && model.Type != CarouselType.Home)
+                return new Result { Error = "已排期的首页横幅不能更改类型。" };
+            if (item.GameEntryId.HasValue && item.PublishAt <= now && model.GameEntryId != item.GameEntryId)
+                return new Result { Error = "横幅上线后不能更换游戏。" };
+            if (item.SourceExamineId.HasValue && (model.Type != CarouselType.Home ||
+                item.GameEntryId != model.GameEntryId || item.SourceExamineId != model.SourceExamineId))
+                return new Result { Error = "已审核横幅不能更改类型、关联游戏或审核记录。" };
+            if (model.Type == CarouselType.Home)
+            {
+                if (model.Priority >= 0 && model.GameEntryId is int game && !await _entryRepository.GetAll()
+                    .AnyAsync(g => g.Id == game && !g.IsHidden && g.Type == EntryType.Game))
+                    return new Result { Error = "请选择公开的游戏词条。" };
+                if (item.PublishAt <= now && item.PublishAt != model.PublishAt)
+                    return new Result { Error = "横幅已上线，不能修改上线时间。" };
+                if (item.PublishAt != model.PublishAt && model.PublishAt < now)
+                    return new Result { Error = "预约时间须晚于当前时间。" };
+                var publishAt = model.PublishAt ?? (item.Id == 0 || item.PublishAt.HasValue ? now : (DateTime?)null);
+                var schedule = new BannerSchedule { PinStartAt = model.PinStartAt, PinEndAt = model.PinEndAt };
+                var others = await _carouselRepository.GetAll().AsNoTracking()
+                    .Where(c => c.Type == CarouselType.Home && c.Id != model.Id).ToListAsync();
+                if (model.GameEntryId.HasValue && publishAt == null &&
+                    others.Any(c => c.GameEntryId == model.GameEntryId && c.PublishAt == null))
+                    return new Result { Error = "该游戏已关联历史横幅。" };
+                if (HomeBannerSelection.ValidateSchedule(schedule, publishAt, others, model.GameEntryId, now, model.Priority >= 0) is string conflict)
+                    return new Result { Error = conflict };
+                item.GameEntryId = model.GameEntryId;
+                item.PublishAt = publishAt;
+                item.PinStartAt = model.PinStartAt;
+                item.PinEndAt = model.PinEndAt;
+            }
+            else
+            {
+                item.GameEntryId = null;
+                item.PublishAt = item.PinStartAt = item.PinEndAt = null;
             }
 
-            item = await _carouselRepository.GetAll().FirstOrDefaultAsync(s => s.Id == model.Id);
-
-
-            if (item == null)
-            {
-                return new Result { Successful = false, Error = "项目不存在" };
-            }
-
-            item.Id = model.Id;
             item.Priority = model.Priority;
             item.Type = model.Type;
             item.Image = model.Image;
             item.Link = model.Link;
             item.Note = model.Note;
-
-            await _carouselRepository.UpdateAsync(item);
-
+            if (item.Id == 0) await _carouselRepository.InsertAsync(item);
+            else await _carouselRepository.UpdateAsync(item);
             return new Result { Successful = true };
         }
 
@@ -879,9 +929,16 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> EditCarouselPriorityAsync(EditEntryPriorityViewModel model)
         {
-            await _carouselRepository.GetAll().Where(s => model.Ids.Contains(s.Id)).ExecuteUpdateAsync(s => s.SetProperty(s => s.Priority, b => b.Priority + model.PlusPriority));
-
-            return new Result { Successful = true };
+            return await _unitOfWork.RunAsync(async () =>
+            {
+                await _unitOfWork.LockCarouselScheduleAsync();
+                var selected = await _carouselRepository.GetAll().Where(c => model.Ids.Contains(c.Id)).ToListAsync();
+                if (selected.Any(c => c.Type == CarouselType.Home && c.Priority < 0 &&
+                    c.Priority + model.PlusPriority >= 0 && c.PinEndAt > DateTime.UtcNow))
+                    return new Result { Error = "该横幅有置顶排期，请在编辑页重新上线。" };
+                foreach (var row in selected) row.Priority += model.PlusPriority;
+                return new Result { Successful = true };
+            }, r => r.Successful, retryOnDeadlock: true);
         }
 
         [Authorize(Roles = "Admin")]

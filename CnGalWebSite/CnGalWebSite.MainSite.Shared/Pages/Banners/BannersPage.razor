@@ -1,0 +1,112 @@
+@page "/banners"
+@using CnGalWebSite.DataModel.ViewModel.Home
+@using CnGalWebSite.MainSite.Shared.Components.Features.Admin
+@inject IExamineQueryService Queries
+@inject IMainSiteAuthRequestService Auth
+@implements IDisposable
+
+<CgPageMeta Title="首页横幅" />
+<div class="banners">
+    <CgPageHeader Title="首页横幅" Icon="mdiViewCarouselOutline">
+        <Actions>
+            <AuthorizeView>
+                <Authorized>
+                    <CgButton Href="/usercenter?tab=editrecords" Variant="ghost">我的编辑记录</CgButton>
+                    <CgButton Href="/banners/apply" Icon="mdiPlus">申请首页横幅</CgButton>
+                </Authorized>
+                <NotAuthorized>
+                    <CgButton Href="@Auth.BuildLoginUrl("/banners/apply")" Icon="mdiPlus">登录后申请</CgButton>
+                </NotAuthorized>
+            </AuthorizeView>
+        </Actions>
+    </CgPageHeader>
+
+    <CgCard Padding="lg">
+        <CgGrid Columns="2" MinWidth="22rem">
+            <section>
+                <h2><CgMdiIcon Name="mdiHomeOutline" Size="1.25em" aria-hidden="true" />会在哪里展示？</h2>
+                <p>官网首页顶部。每轮展示 3 张置顶横幅，再从随机池抽取最多 3 张。</p>
+            </section>
+            <section>
+                <h2><CgMdiIcon Name="mdiGiftOutline" Size="1.25em" aria-hidden="true" />如何收费？</h2>
+                <p>从 2015 年开始限时免费提供中，限到什么时候还不知道。</p>
+            </section>
+            <section>
+                <h2><CgMdiIcon Name="mdiGamepadVariantOutline" Size="1.25em" aria-hidden="true" />哪些作品可以申请？</h2>
+                <p>资料站已收录，且有公开可玩的版本。试玩版、抢先体验版和正式版都可以。</p>
+            </section>
+            <section>
+                <h2><CgMdiIcon Name="mdiPinOutline" Size="1.25em" aria-hidden="true" />什么是置顶横幅？</h2>
+                <p>新横幅默认置顶，旧横幅依次进入随机池。发售首周和站内活动优先置顶。</p>
+            </section>
+        </CgGrid>
+    </CgCard>
+
+    <section id="published" aria-labelledby="published-title">
+        <h2 id="published-title">已上线横幅</h2>
+        @if (_data is { } stats)
+        {
+            <div class="banners__summary">
+                <AdminStatCard Label="上线总数" Value="@stats.Total.ToString()" Icon="mdiImageMultipleOutline" />
+                <AdminStatCard Label="置顶" Value="@stats.Pinned.ToString()" Icon="mdiPinOutline" Color="var(--cg-color-success)" />
+                <AdminStatCard Label="随机池" Value="@stats.Pool.ToString()" Icon="mdiDiceMultipleOutline" Color="var(--cg-color-warning)" />
+                <AdminStatCard Label="随机池单张入选概率" Value="@(stats.Probability?.ToString("0.##%") ?? "—")"
+                               Icon="mdiPercentOutline" Color="var(--cg-color-secondary)" />
+            </div>
+        }
+        @if (_error != null)
+        {
+            <CgErrorState Compact Title="名单加载失败" Message="@_error" HeadingLevel="3" ShowHomeLink="false" />
+        }
+        else if (_data is { Total: 0 })
+        {
+            <CgEmptyState Icon="mdiViewCarouselOutline" Title="暂无已上线横幅" />
+        }
+        else if (_data is { } data)
+        {
+            <CgGrid Columns="2" MinWidth="24rem">
+                @foreach (var row in data.Items)
+                {
+                    <CgCard @key="row.Id" Padding="none" Href="@UrlSafety.GetSafeHref(row.Link)" target="_blank" rel="noopener noreferrer">
+                        <img src="@UrlSafety.GetSafeHref(row.Image)" alt="@row.Note" loading="lazy" decoding="async" />
+                        <div class="banners__caption">
+                            <strong>@(string.IsNullOrWhiteSpace(row.GameName) ? $"横幅 #{row.Id}" : row.GameName)</strong>
+                            <CgBadge Variant="@(row.IsSpecial ? "primary" : row.IsPinned ? "success" : "neutral")">
+                                @(row.IsSpecial ? "特别置顶" : row.IsPinned ? "置顶" : "随机池")
+                            </CgBadge>
+                        </div>
+                    </CgCard>
+                }
+            </CgGrid>
+            @if (data.Total > PageSize)
+            {
+                <CgPagination CurrentPage="_page" TotalPages="@Pages(data.Total)" HrefTemplate="/banners?page={0}#published" />
+            }
+        }
+        else { <CgProgressRing /> }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "page")] public int? Page { get; set; }
+    private const int PageSize = 20;
+    private static int Pages(int total) => Math.Max(1, (total + PageSize - 1) / PageSize);
+    private int _page;
+    private PublishedBanners? _data;
+    private string? _error;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Dispose();
+        _cts = new();
+        var token = _cts.Token;
+        var result = await Queries.ListPublishedBannersAsync(Math.Max(1, Page ?? 1), token);
+        if (token.IsCancellationRequested) return;
+        _data = result.Data;
+        _error = result.Error?.Message;
+        _page = Math.Clamp(Page ?? 1, 1, Pages(_data?.Total ?? 0));
+    }
+
+    public void Dispose() { _cts?.Cancel(); _cts?.Dispose(); }
+}

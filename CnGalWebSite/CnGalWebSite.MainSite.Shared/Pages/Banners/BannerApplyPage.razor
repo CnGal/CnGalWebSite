@@ -1,0 +1,107 @@
+@page "/banners/apply"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@attribute [Authorize]
+@using CnGalWebSite.MainSite.Shared.Components.Features.Home
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+@using CnGalWebSite.SDK.MainSite.Models.Files
+@inject IExamineQueryService Queries
+@inject IExamineCommandService Commands
+@inject ICurrentUserAccessor UserAccessor
+@inject NavigationManager Navigation
+@inject ICgToastService Toast
+@implements IAsyncDisposable
+
+<CgPageMeta Title="申请首页横幅" />
+
+@if (_sessions?.HasCurrent != true || Session.Loading)
+{
+    <CgEditPageState />
+}
+else if (Session.LoadError != null)
+{
+    <CgEditPageState ErrorMessage="@Session.LoadError" ReEditId="ReEditId" />
+}
+else
+{
+    <article @key="Session" data-cg-edit-root aria-label="申请首页横幅">
+        <CgEditLayout Submission="Session.Submission">
+            <Sidebar>
+                <CgEditSidebar Items="NavItems" IsCreate="@(ReEditId == null)" Recovery="Session.Recovery"
+                               HeaderIcon="mdiViewCarouselOutline" Hint="申请首页横幅"
+                               IsSubmitting="Session.Submitting"
+                               OnSubmit="Session.SubmitAsync" OnCancel="Session.Cancel" />
+            </Sidebar>
+            <ChildContent>
+                <section id="section-game">
+                    <h2><CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />关联游戏</h2>
+                    <p>游戏须有公开可玩的版本。
+                        <a href="/banners" target="_blank" rel="noopener">投稿规则与上线名单</a>
+                    </p>
+                    <CgFormGroup Label="游戏词条" For="banner-game" Required>
+                        <CgAutoComplete Id="banner-game" Value="@Session.SelectedGame" ValueChanged="Session.SelectAsync"
+                                        SearchAsync="Session.SearchAsync" RestrictToItems Disabled="Session.Submitting"
+                                        Placeholder="游戏名或词条 ID" />
+                        @if (Session.Game is { } game)
+                        {
+                            <ul class="banner-game-preview" aria-label="关联词条预览">
+                                <HomeGameCard Horizontal Url="@($"/entries/index/{game.Id}")" Target="_blank"
+                                              Image="@game.Cover" Name="@game.Name" BriefIntroduction="@game.BriefIntroduction" />
+                            </ul>
+                        }
+                    </CgFormGroup>
+                    <CgFormGroup Label="可玩版本链接" For="banner-evidence" HelpText="词条缺少链接时填写，仅供审核。">
+                        <CgInput Id="banner-evidence" @bind-Value="Session.Draft.EvidenceUrl" Disabled="Session.Submitting"
+                                 Placeholder="https://" LeadingIcon="mdiLinkVariant" />
+                    </CgFormGroup>
+                </section>
+
+                <section id="section-banner">
+                    <h2><CgMdiIcon Name="mdiViewCarouselOutline" aria-hidden="true" />首页横幅</h2>
+                    <CgFormGroup Label="横幅图片" Required HelpText="建议尺寸 2048 × 400 px">
+                        <CgImageUpload @bind-Value="Session.Draft.Image" Text="上传横幅" ShowCropper
+                                       Disabled="Session.Submitting" Type="ImageAspectType.HomeBanner" />
+                    </CgFormGroup>
+                    <CgFormGroup Label="图片说明" For="banner-alt" Required HelpText="最多 160 字">
+                        <CgInput Id="banner-alt" @bind-Value="Session.Draft.AltText" Disabled="Session.Submitting" Placeholder="作品名及宣传内容" />
+                    </CgFormGroup>
+                    <CgFormGroup Label="跳转链接" For="banner-link" HelpText="默认跳转至游戏词条">
+                        <CgInput Id="banner-link" @bind-Value="Session.Draft.ExternalUrl" Disabled="Session.Submitting"
+                                 Placeholder="https://" LeadingIcon="mdiLinkVariant" />
+                    </CgFormGroup>
+                </section>
+
+                <section id="section-publish">
+                    <h2><CgMdiIcon Name="mdiCalendarClockOutline" aria-hidden="true" />上线安排</h2>
+                    <p>新图上线后将替换该游戏的旧图。</p>
+                    <CgFormGroup Label="上线时间" For="banner-publish" HelpText="留空或预约时间已过，审核通过后立即上线。">
+                        <CgInput Id="banner-publish" Type="datetime-local" @bind-Value="Session.PublishTime" Disabled="Session.Submitting" />
+                    </CgFormGroup>
+                </section>
+            </ChildContent>
+        </CgEditLayout>
+    </article>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "reEditId")] public long? ReEditId { get; set; }
+
+    private static readonly CgEditNavItem[] NavItems = [
+        new("section-game", "关联游戏", "mdiGamepadVariantOutline"),
+        new("section-banner", "首页横幅", "mdiViewCarouselOutline"),
+        new("section-publish", "上线安排", "mdiCalendarClockOutline")
+    ];
+    private EditSessionHost<BannerEditSession>? _sessions;
+    private BannerEditSession Session => _sessions!.Current;
+    private long _routeVersion;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _sessions ??= new(() => InvokeAsync(StateHasChanged));
+        var version = ++_routeVersion;
+        var userId = await UserAccessor.GetCurrentUserIdAsync() ?? throw new InvalidOperationException("请重新登录后编辑。");
+        if (version != _routeVersion) return;
+        await _sessions.SetAsync($"{userId}:{ReEditId}", () => new BannerEditSession(ReEditId, userId, Queries, Commands, Navigation, Toast));
+    }
+
+    public ValueTask DisposeAsync() => _sessions?.DisposeAsync() ?? ValueTask.CompletedTask;
+}

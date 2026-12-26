@@ -2,11 +2,13 @@
 @using CnGalWebSite.DataModel.ViewModel.Space
 
 <div class="pending-preview-groups">
-    @foreach (var group in Items.GroupBy(item => item.DisplayMode).OrderBy(group => group.Key))
+    @foreach (var group in Items.GroupBy(item => (item.DisplayMode, IsBanner: item.Type == ExaminedNormalListModelType.HomeBanner))
+                                .OrderBy(group => group.Key.DisplayMode))
     {
-        var isText = group.Key == UserPendingDataDisplayMode.Text;
-        var isThumbnail = group.Key == UserPendingDataDisplayMode.Thum;
-        <div class="pending-preview-grid @(isText ? "pending-preview-grid--text" : "")">
+        var isText = group.Key.DisplayMode == UserPendingDataDisplayMode.Text;
+        var isThumbnail = group.Key.DisplayMode == UserPendingDataDisplayMode.Thum;
+        var gridClass = group.Key.IsBanner ? "pending-preview-grid--banner" : isText ? "pending-preview-grid--text" : "";
+        <div class="pending-preview-grid @gridClass">
             @foreach (var item in group)
             {
                 var url = GetObjectUrl(item);
@@ -68,6 +70,8 @@
 
     private static string? GetObjectUrl(UserPendingDataModel item)
     {
+        if (item.Type == ExaminedNormalListModelType.HomeBanner && long.TryParse(item.Id, out var bannerId))
+            return $"/examine?Id={bannerId}";
         if (item.Type is not (ExaminedNormalListModelType.Comment or ExaminedNormalListModelType.PlayedGame))
             return long.TryParse(item.Id, out var id) ? RecordPresentation.ObjectUrl(item.Type, id) : null;
 

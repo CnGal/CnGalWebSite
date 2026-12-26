@@ -17,6 +17,61 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteSdkRegressionTests
 {
+    [Test]
+    public async Task HomeRefreshReplacesOnlyHotRecommendationWarnings()
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        var status = HttpStatusCode.ServiceUnavailable;
+        using var client = CreateClient((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/GetTableView"))
+                return Task.FromResult(Json(HttpStatusCode.BadGateway, "{}"));
+            if (path.EndsWith("/GetHomeCarouselsView") || path.EndsWith("/ListHotRecommends"))
+                return Task.FromResult(Json(status, "[]"));
+            return Task.FromResult(Json(HttpStatusCode.OK, "[]"));
+        });
+        var home = new HomeQueryService(client, new(storage, new User()), NullLogger<HomeQueryService>.Instance);
+        string[] failures = ["HOME_TABLE_FAILED", "HOME_CAROUSELS_FAILED", "HOME_HOT_RECOMMENDS_FAILED"];
+        var initial = (await home.GetHomeSummaryAsync()).Data!;
+        Assert.That(initial.Warnings.Select(w => w.Code), Is.EquivalentTo(failures));
+
+        status = HttpStatusCode.BadRequest;
+        var failed = (await home.GetHomeSummaryAsync()).Data!;
+        Assert.That(failed.Warnings.Select(w => w.Code), Is.EquivalentTo(failures));
+        Assert.That(failed.Warnings.Single(w => w.Code == "HOME_HOT_RECOMMENDS_FAILED").StatusCode, Is.EqualTo(400));
+        Assert.That(failed.Warnings.Single(w => w.Code == "HOME_CAROUSELS_FAILED").StatusCode, Is.EqualTo(503));
+
+        status = HttpStatusCode.OK;
+        var recovered = (await home.GetHomeSummaryAsync()).Data!;
+        Assert.That(recovered.Warnings.Select(w => w.Code),
+            Is.EquivalentTo(new[] { "HOME_TABLE_FAILED", "HOME_CAROUSELS_FAILED" }));
+    }
+
+    [Test]
+    public async Task HomeBannersAreCachedWithTheRestOfHome()
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        int tables = 0, banners = 0;
+        using var client = CreateClient((request, _) =>
+        {
+            var path = request.RequestUri!.PathAndQuery;
+            if (path.Contains("GetTableView"))
+            {
+                Interlocked.Increment(ref tables);
+                return Task.FromResult(Json(HttpStatusCode.OK, "{}"));
+            }
+            if (path.EndsWith("GetHomeCarouselsView"))
+                return Task.FromResult(Json(HttpStatusCode.OK, $$"""[{"image":"https://image.cngal.org/{{Interlocked.Increment(ref banners)}}.png","link":"/entries/index/42"}]"""));
+            return Task.FromResult(Json(HttpStatusCode.OK, "[]"));
+        });
+        var home = new HomeQueryService(client, new(storage, new User()), NullLogger<HomeQueryService>.Instance);
+        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
+        Assert.That((await home.GetHomeSummaryAsync()).Data?.Carousels.Single().Image, Does.EndWith("/1.png"));
+        Assert.That(banners, Is.EqualTo(1));
+        Assert.That(tables, Is.EqualTo(1));
+    }
+
     [TestCase(2, 50, 2, 50)]
     [TestCase(0, 100, 1, 50)]
     public async Task UserEditRecordsReportEffectivePaging(int requestedPage, int requestedSize, int effectivePage, int effectiveSize)

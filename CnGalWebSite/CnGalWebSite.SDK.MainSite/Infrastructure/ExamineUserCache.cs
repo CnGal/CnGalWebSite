@@ -27,7 +27,7 @@ public sealed class ExamineUserCache(ILogger<ExamineUserCache> logger) : IDispos
         string requestKey,
         Func<CancellationToken, Task<SdkResult<T>>> load,
         CancellationToken cancellationToken,
-        DataGeneration? generation)
+        DataGeneration? generation, Func<T, bool>? shouldCache = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (apiBase is null || scope is null || string.IsNullOrWhiteSpace(scope.UserId)
@@ -60,7 +60,7 @@ public sealed class ExamineUserCache(ILogger<ExamineUserCache> logger) : IDispos
 
         var result = await load(cancellationToken);
         if (result.Success && result.Data is not null && !cancellationToken.IsCancellationRequested
-            && !bucket.Token.IsCancellationRequested)
+            && !bucket.Token.IsCancellationRequested && (shouldCache == null || shouldCache(result.Data)))
         {
             TryWrite(key, bucket.Token, scope.IdentityChanged, generation, result.Data);
         }

@@ -1,3 +1,4 @@
+using CnGalWebSite.DataModel.ViewModel.Home;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Admin;
 using CnGalWebSite.DataModel.ViewModel.EditRecords;
@@ -68,6 +69,25 @@ public sealed class ExamineCommandService(
                 userCache.Invalidate(HttpClient.BaseAddress, userId);
                 userCache.InvalidateReviewQueue(HttpClient.BaseAddress);
             }
+        }
+    }
+
+    public async Task<SdkResult<bool>> SubmitHomeBannerAsync(HomeBannerEditModel draft, CancellationToken token = default)
+    {
+        var userId = await currentUserAccessor.GetCurrentUserIdAsync(token);
+        if (string.IsNullOrWhiteSpace(userId)) return SdkResult<bool>.Fail("BANNER_AUTH", "请登录后投稿。");
+        try
+        {
+            var result = await PostAsJsonAsync<HomeBannerEditModel, Result>("api/examines/SubmitHomeBanner", draft, token);
+            return result?.Successful == true ? SdkResult<bool>.Ok(true)
+                : SdkResult<bool>.Fail("BANNER_SUBMIT", result?.Error ?? "投稿失败");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+        catch (Exception ex) { return SdkFailure.FromException<bool>(ex, "BANNER_SUBMIT", "提交横幅时发生异常"); }
+        finally
+        {
+            userCache.Invalidate(HttpClient.BaseAddress, userId);
+            userCache.InvalidateReviewQueue(HttpClient.BaseAddress);
         }
     }
 

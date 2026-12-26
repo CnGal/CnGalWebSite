@@ -14,6 +14,10 @@
     gap: var(--cg-spacing-4);
 }
 
+.pending-preview-grid--banner {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
+
 .pending-preview-grid--text {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
@@ -63,8 +67,16 @@
     transition: transform 0.35s ease;
 }
 
-.pending-preview-card--clickable:hover .pending-preview-card__image {
+:where(.pending-preview-grid:not(.pending-preview-grid--banner)) .pending-preview-card--clickable:hover .pending-preview-card__image {
     transform: scale(1.04);
+}
+
+.pending-preview-grid--banner .pending-preview-card__media {
+    aspect-ratio: 2048 / 400;
+}
+
+.pending-preview-grid--banner .pending-preview-card__image {
+    object-fit: contain;
 }
 
 /* ── 圆形头像模式（Thum） ── */

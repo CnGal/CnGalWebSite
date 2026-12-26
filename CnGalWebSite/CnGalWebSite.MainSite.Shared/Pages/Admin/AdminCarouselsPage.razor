@@ -4,6 +4,7 @@
 @layout AdminLayout
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IAdminQueryService QueryService
+@inject IExamineQueryService ExamineQueries
 @inject IAdminCommandService CommandService
 @inject ICgToastService ToastService
 @inject IFileCommandService FileCommandService
@@ -16,7 +17,7 @@
 
 <CgPageMeta Title="轮播图管理" />
 
-<div class="admin-list-page">
+<div class="admin-list-page admin-carousels">
     <h1 class="admin-page-title">
         <CgMdiIcon Name="mdiViewCarouselOutline" aria-hidden="true" />
         轮播图管理
@@ -32,29 +33,119 @@
             <CgButton Variant="soft" Size="sm" Icon="mdiPlus" OnClick="OnCreateAsync">添加轮播图</CgButton>
         </ToolbarContent>
         <ChildContent>
-            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="ID" SortField="CarouselSortField.Id" Value="item => item.Id" Width="100px" />
-        <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="展示图" Width="160px">
-            <ChildContent Context="context">
-                <img src="@context.Image" alt="轮播图" class="admin-thumb--wide" />
-            </ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="类型" Width="120px">
-            <ChildContent Context="context">
-                <span class="admin-badge @GetTypeColor(context.Type)">@context.Type.GetDisplayName()</span>
-            </ChildContent>
-        </CgDataTableColumn>
-        <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="外部链接" SortField="CarouselSortField.Link" Value="item => item.Link" />
-        <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="备注" SortField="CarouselSortField.Note" Value="item => item.Note" />
-        <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="权重" SortField="CarouselSortField.Priority" Value="item => item.Priority" Sortable="true" Width="100px" />
-        <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="操作" Width="140px">
-            <ChildContent Context="context">
-                <div class="admin-actions">
-                    <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => OnEditPriorityAsync(context, 1)" />
-                    <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => OnEditPriorityAsync(context, -1)" />
-                    <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(context)" />
-                </div>
-            </ChildContent>
-        </CgDataTableColumn>
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="ID" SortField="CarouselSortField.Id" Value="item => item.Id" Width="4.25rem" />
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="预览" Width="clamp(9.5rem, 32cqw - 10rem, 16rem)">
+                <ChildContent Context="row">
+                    @if (GetCarouselUrl(row.Image) is string image)
+                    {
+                        <a class="carousel-preview" href="@image" target="_blank" rel="noopener noreferrer" title="查看原图">
+                            <img src="@image" loading="lazy" alt="@($"查看轮播图 #{row.Id} 原图")" />
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="carousel-muted">暂无预览</span>
+                    }
+                </ChildContent>
+            </CgDataTableColumn>
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="类型" SortField="CarouselSortField.Type" Value="item => item.Type" Width="7rem">
+                <ChildContent Context="row">
+                    <span class="admin-badge @GetTypeColor(row.Type)">@row.Type.GetDisplayName()</span>
+                </ChildContent>
+            </CgDataTableColumn>
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="备注" SortField="CarouselSortField.Note" Value="item => item.Note">
+                <ChildContent Context="row">
+                    @if (!string.IsNullOrWhiteSpace(row.Note))
+                    {
+                        <span class="admin-cell-text carousel-note" title="@row.Note">@row.Note</span>
+                    }
+                    @if (row.Type == CarouselType.Home && (row.GameEntryId.HasValue || row.SourceExamineId.HasValue))
+                    {
+                        <div class="admin-inline-actions carousel-meta">
+                            @if (row.GameEntryId is int gameId)
+                            {
+                                <a class="admin-cell-name" href="@($"/entries/index/{gameId}")" target="_blank" rel="noopener noreferrer">游戏 #@gameId</a>
+                            }
+                            @if (row.SourceExamineId is long examineId)
+                            {
+                                <a class="admin-cell-name" href="@($"/examine?Id={examineId}")" target="_blank" rel="noopener noreferrer">审核记录</a>
+                            }
+                        </div>
+                    }
+                    else if (string.IsNullOrWhiteSpace(row.Note))
+                    {
+                        <span class="carousel-muted">—</span>
+                    }
+                </ChildContent>
+            </CgDataTableColumn>
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="跳转链接" SortField="CarouselSortField.Link" Value="item => item.Link">
+                <ChildContent Context="row">
+                    @if (GetCarouselUrl(row.Link) is string href)
+                    {
+                        <a class="admin-cell-name carousel-link" href="@href" title="@href" target="_blank" rel="noopener noreferrer">
+                            @if (!href.StartsWith('/') && Uri.TryCreate(href, UriKind.Absolute, out var url))
+                            {
+                                <span>@url.Authority</span>
+                                <span class="carousel-muted">@url.PathAndQuery@url.Fragment</span>
+                            }
+                            else
+                            {
+                                <span>@href</span>
+                            }
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="admin-cell-text" title="@row.Link">@(string.IsNullOrWhiteSpace(row.Link) ? "—" : row.Link)</span>
+                    }
+                </ChildContent>
+            </CgDataTableColumn>
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="排期" Width="9.75rem">
+                <ChildContent Context="row">
+                    @if (row.Type != CarouselType.Home)
+                    {
+                        <span class="carousel-muted">—</span>
+                    }
+                    else if (row.Priority < 0)
+                    {
+                        <span class="admin-badge admin-badge--hidden">已下架</span>
+                    }
+                    else
+                    {
+                        var now = DateTime.UtcNow;
+                        <div class="carousel-schedule">
+                            @if (row.PublishAt?.ToUniversalTime() > now)
+                            {
+                                <span class="admin-badge admin-badge--info">待上线</span>
+                            }
+                            @if (BannerTime.Beijing(row.PublishAt) is DateTime publishAt)
+                            {
+                                <span>@publishAt.ToString("yyyy-MM-dd HH:mm")</span>
+                            }
+                            @if (row.PinStartAt is DateTime start && row.PinEndAt is DateTime end && end.ToUniversalTime() > now)
+                            {
+                                <span class="carousel-pin" title="@($"置顶时段 {BannerTime.Beijing(start):yyyy-MM-dd HH:mm} 至 {BannerTime.Beijing(end):yyyy-MM-dd HH:mm}")">
+                                    @(start.ToUniversalTime() > now ? $"置顶开始 {BannerTime.Beijing(start):MM-dd HH:mm}" : $"置顶结束 {BannerTime.Beijing(end):MM-dd HH:mm}")
+                                </span>
+                            }
+                            else if (!row.PublishAt.HasValue)
+                            {
+                                <span class="carousel-muted">—</span>
+                            }
+                        </div>
+                    }
+                </ChildContent>
+            </CgDataTableColumn>
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="权重" SortField="CarouselSortField.Priority" Value="item => item.Priority" Width="5rem" />
+            <CgDataTableColumn TItem="CarouselOverviewModel" TSort="CarouselSortField" Title="操作" Width="var(--carousel-actions-width)">
+                <ChildContent Context="row">
+                    <div class="admin-actions">
+                        <CgIconButton Icon="mdiArrowUpBold" Variant="ghost" AriaLabel="增加权重" Title="增加权重" OnClick="() => OnEditPriorityAsync(row, 1)" />
+                        <CgIconButton Icon="mdiArrowDownBold" Variant="ghost" AriaLabel="降低权重" Title="降低权重" OnClick="() => OnEditPriorityAsync(row, -1)" />
+                        <CgIconButton Icon="mdiPencilOutline" Variant="primary" AriaLabel="编辑" Title="编辑" OnClick="() => OnEditAsync(row)" />
+                    </div>
+                </ChildContent>
+            </CgDataTableColumn>
         </ChildContent>
     </CgDataTable>
 </div>
@@ -73,15 +164,23 @@
                     <CgEnumSelect TEnum="CarouselType" @bind-Value="_editModel.Type" />
                 </CgFormGroup>
 
-                <CgFormGroup Label="外部链接">
-                    <CgInput @bind-Value="_editModel.Link" Placeholder="跳转链接" />
+                <CgFormGroup Label="跳转链接">
+                    <CgInput @bind-Value="_editModel.Link" />
                 </CgFormGroup>
 
                 <CgFormGroup Label="备注">
-                    <CgInput @bind-Value="_editModel.Note" Placeholder="图片说明信息" />
+                    <CgInput @bind-Value="_editModel.Note" />
                 </CgFormGroup>
 
-                <CgFormGroup Label="权重">
+                @if (_editModel.Type == CarouselType.Home)
+                {
+                    <CgFormGroup Label="游戏词条 ID" HelpText="@(_editModel.SourceExamineId.HasValue || _lockGame ? null : "站内活动可留空")">
+                        <CgInput @bind-Value="_editModel.GameEntryId" @bind-Value:after="RefreshReleaseAsync"
+                                 Disabled="@(_editModel.SourceExamineId.HasValue || _lockGame)" />
+                    </CgFormGroup>
+                    <BannerScheduleFields Schedule="_schedule" ReleaseAt="_releaseAt" Published="@(_editModel.PublishAt?.ToUniversalTime() <= DateTime.UtcNow)" />
+                }
+                <CgFormGroup Label="权重" HelpText="@(_editModel.Type == CarouselType.Home ? "负数表示下架。仅历史横幅按权重排序。" : null)">
                     <CgInput @bind-Value="_editModel.Priority" />
                 </CgFormGroup>
             }
@@ -106,6 +205,10 @@
     private CgDataTable<CarouselOverviewModel, CarouselSortField>? _table;
     private bool _showEditModal;
     private bool _isNew;
+    private DateTime? _releaseAt;
+    private int _editVersion;
+    private bool _lockGame;
+    private BannerSchedule _schedule = new();
     private CarouselEditModel? _editModel;
     private CancellationTokenSource? _cts = new();
 
@@ -154,7 +257,11 @@
     private async Task OnCreateAsync()
     {
         _isNew = true;
+        ++_editVersion;
+        _lockGame = false;
+        _releaseAt = null;
         _editModel = new CarouselEditModel();
+        _schedule = new();
         _showEditModal = true;
         await Task.CompletedTask;
     }
@@ -162,6 +269,8 @@
     private async Task OnEditAsync(CarouselOverviewModel model)
     {
         _isNew = false;
+        var version = ++_editVersion;
+        _releaseAt = null;
         _editModel = null;
         _showEditModal = true;
         StateHasChanged();
@@ -169,9 +278,16 @@
         try
         {
             var result = await QueryService.GetCarouselEditAsync(model.Id, _cts!.Token);
+            if (version != _editVersion || !_showEditModal) return;
             if (result.Success && result.Data != null)
             {
                 _editModel = result.Data;
+                _lockGame = _editModel.GameEntryId.HasValue && _editModel.PublishAt?.ToUniversalTime() <= DateTime.UtcNow;
+                _schedule = new BannerSchedule
+                {
+                    PublishAt = _editModel.PublishAt, PinStartAt = _editModel.PinStartAt, PinEndAt = _editModel.PinEndAt
+                };
+                await RefreshReleaseAsync();
                 StateHasChanged();
             }
             else
@@ -186,9 +302,22 @@
         }
     }
 
+    private async Task RefreshReleaseAsync()
+    {
+        _releaseAt = null;
+        if (_editModel?.GameEntryId is not int gameId || gameId <= 0) return;
+        var version = _editVersion;
+        var game = await ExamineQueries.GetBannerGameAsync(gameId, _cts!.Token);
+        if (version == _editVersion && _showEditModal && _editModel?.GameEntryId == gameId)
+            _releaseAt = game.Data?.ReleaseAt;
+    }
+
     private async Task SaveAsync()
     {
         if (_editModel == null) return;
+        _editModel.PublishAt = _schedule.PublishAt;
+        _editModel.PinStartAt = _schedule.PinStartAt;
+        _editModel.PinEndAt = _schedule.PinEndAt;
 
         try
         {
@@ -210,13 +339,23 @@
         catch (OperationCanceledException) { }
     }
 
-    private string GetTypeColor(CarouselType type)
+    // 兼容历史轮播图中的协议相对地址和缺少首斜杠的站内路径。
+    private static string? GetCarouselUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var url = value.Trim();
+        if (url.StartsWith("//", StringComparison.Ordinal)) url = "https:" + url;
+        if (!url.StartsWith('/') && !Uri.TryCreate(url, UriKind.Absolute, out _)) url = "/" + url;
+        return UrlSafety.GetSafeHref(url);
+    }
+
+    private static string GetTypeColor(CarouselType type)
     {
         return type switch
         {
             CarouselType.Activity => "admin-badge--visible",
             CarouselType.AdvertisingPC => "admin-badge--warning",
-            CarouselType.AdvertisingApp => "admin-badge--hidden",
+            CarouselType.AdvertisingApp => "admin-badge--info",
             _ => "admin-badge--neutral"
         };
     }

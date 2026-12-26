@@ -54,7 +54,9 @@ namespace CnGalWebSite.DataModel.ViewModel.Admin
         [Display(Name = "视频")]
         Video,
         [Display(Name = "收藏夹")]
-        FavoriteFolder
+        FavoriteFolder,
+        [Display(Name = "首页横幅")]
+        HomeBanner
     }
 
     public enum ExaminedNormalListPassType

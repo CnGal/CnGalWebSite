@@ -65,7 +65,8 @@
         _source = Model;
         _sourceComparison = Comparison;
         _loading = _failed = false;
-        IsSubmissionOnly = Model.Operation is Operation.PubulishComment or Operation.RequestUserCertification;
+        IsSubmissionOnly = Model.Operation is Operation.PubulishComment or Operation.RequestUserCertification
+            || (Model.Operation == Operation.SubmitHomeBanner && Model.IsPassed.HasValue);
         if (Model.IsPassed == true && !IsSubmissionOnly && RecordPresentation.SupportsHistory(Model.Type))
         {
             if (Comparison?.CurrentId != Model.Id) return LoadHistoryAsync();

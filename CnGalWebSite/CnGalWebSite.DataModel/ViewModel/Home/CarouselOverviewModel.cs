@@ -20,6 +20,11 @@ namespace CnGalWebSite.DataModel.ViewModel.Home
         public string Note { get; set; }
 
         public int Priority { get; set; }
+        public int? GameEntryId { get; set; }
+        public long? SourceExamineId { get; set; }
+        public System.DateTime? PublishAt { get; set; }
+        public System.DateTime? PinStartAt { get; set; }
+        public System.DateTime? PinEndAt { get; set; }
     }
 
     public class CarouselEditModel: CarouselOverviewModel

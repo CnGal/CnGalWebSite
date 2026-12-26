@@ -1,5 +1,6 @@
 <li class="home-game-card @(Horizontal ? "home-game-card--horizontal" : string.Empty)">
-    <a href="@Url" class="home-game-card-link @(IsAiGenerated ? "ai-content-mask" : string.Empty)">
+    <a href="@Url" target="@Target" rel="@(Target == "_blank" ? "noopener noreferrer" : null)"
+       class="home-game-card-link @(IsAiGenerated ? "ai-content-mask" : string.Empty)">
         <figure class="home-game-card-image-wrapper">
             <img class="home-game-card-image" src="@Image" alt="@Name" loading="lazy" decoding="async" />
             @if (IsAiGenerated)
@@ -38,6 +39,7 @@
 
 @code {
     [Parameter] public string Url { get; set; } = "";
+    [Parameter] public string? Target { get; set; }
     [Parameter] public string Image { get; set; } = "";
     [Parameter] public string Name { get; set; } = "";
     [Parameter] public string? BriefIntroduction { get; set; }

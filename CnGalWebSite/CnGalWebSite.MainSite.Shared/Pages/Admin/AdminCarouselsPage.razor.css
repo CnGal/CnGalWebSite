@@ -1,0 +1,102 @@
+.admin-carousels {
+    --carousel-actions-width: 8.25rem;
+    container-type: inline-size;
+}
+
+/* 固定预览和操作区域，备注与跳转链接平分余宽。窄屏沿用表格的滚动容器。 */
+.admin-carousels ::deep .cg-datatable__table {
+    table-layout: fixed;
+    min-width: 60rem;
+}
+
+.carousel-preview {
+    display: block;
+    border-radius: var(--cg-radius-sm);
+    cursor: zoom-in;
+}
+
+.carousel-preview img {
+    display: block;
+    width: 100%;
+    height: clamp(2.5rem, 4cqw, 3.5rem);
+    object-fit: contain;
+    border-radius: inherit;
+    background: var(--cg-color-surface-subtle);
+}
+
+.admin-carousels .carousel-note {
+    color: var(--cg-color-text);
+    font-weight: var(--cg-font-weight-medium);
+}
+
+.carousel-link {
+    font-size: var(--cg-font-size-xs);
+}
+
+.carousel-link span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.carousel-muted,
+.carousel-meta,
+.carousel-pin {
+    font-size: var(--cg-font-size-xs);
+    color: var(--cg-color-text-muted);
+}
+
+.admin-carousels .carousel-meta {
+    row-gap: var(--cg-spacing-1);
+}
+
+.admin-cell-text + .carousel-meta {
+    margin-top: var(--cg-spacing-1);
+}
+
+.carousel-schedule {
+    display: grid;
+    justify-items: start;
+    gap: var(--cg-spacing-1);
+    white-space: nowrap;
+}
+
+.carousel-pin {
+    color: var(--cg-color-warning-text);
+}
+
+@media (pointer: coarse) {
+    .admin-carousels {
+        --carousel-actions-width: 9.5rem;
+    }
+}
+
+@container (max-width: 68rem) {
+    .admin-carousels ::deep .cg-datatable__sort-btn {
+        padding-inline: var(--cg-spacing-1);
+    }
+
+    .admin-carousels ::deep .cg-datatable__table tbody td,
+    .admin-carousels ::deep .cg-datatable__th:not(.cg-datatable__th--sortable) {
+        padding-inline: var(--cg-spacing-2);
+    }
+}
+
+/* 横向滚动查看排期或调整权重时，保留对应的轮播图 ID。 */
+@container (max-width: 60rem) {
+    .admin-carousels ::deep .cg-datatable__scroll {
+        scroll-padding-inline-start: 4.25rem;
+    }
+
+    .admin-carousels ::deep .cg-datatable__table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        border-right: 1px solid var(--cg-color-border-subtle);
+    }
+
+    .admin-carousels ::deep .cg-datatable__table td:first-child {
+        background: inherit;
+    }
+}

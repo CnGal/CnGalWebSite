@@ -23,7 +23,7 @@ public static class RecordPresentation
 
     public static string? ObjectUrl(ExaminedNormalListModelType type, long id, string? userId = null, int? playedGameEntryId = null) => type switch
     {
-        ExaminedNormalListModelType.Entry => id > 0 ? "/entries/index/" + id : null,
+        ExaminedNormalListModelType.Entry or ExaminedNormalListModelType.HomeBanner => id > 0 ? "/entries/index/" + id : null,
         ExaminedNormalListModelType.PlayedGame => playedGameEntryId > 0 ? "/entries/index/" + playedGameEntryId : null,
         ExaminedNormalListModelType.Article => id > 0 ? "/articles/index/" + id : null,
         ExaminedNormalListModelType.Tag => id > 0 ? "/tags/index/" + id : null,
@@ -40,6 +40,7 @@ public static class RecordPresentation
     {
         if (passed != false || string.IsNullOrWhiteSpace(currentUser) || currentUser != author || recordId <= 0) return null;
         if (operation is Operation.EditUserMain or Operation.UserMainPage) return $"/space/edit?reEditId={recordId}";
+        if (operation == Operation.SubmitHomeBanner) return $"/banners/apply?reEditId={recordId}";
         if (operation == Operation.EditPlayedGameMain) return "#game-record";
         if (objectId <= 0) return null;
         var domain = operation == Operation.EditFavoriteFolderMain ? "favoritefolders" :
