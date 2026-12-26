@@ -182,7 +182,6 @@
                             <CgMdiIcon Name="mdiShieldCrownOutline" aria-hidden="true" />
                             <span>管理后台</span>
                         </a>
-                        <span class="admin-topbar__section">@CurrentSectionLabel</span>
                     </div>
 
                     <div class="admin-topbar__right">
@@ -226,44 +225,6 @@
 
 @code {
     private string CurrentReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
-
-    private string CurrentSectionLabel
-    {
-        get
-        {
-            var path = new Uri(NavigationManager.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant();
-            return path switch
-            {
-                "/admin" or "/admin/index" => "管理概览",
-                "/admin/tools" => "系统工具",
-                "/admin/data" => "数据概览",
-                "/admin/listentries" => "词条管理",
-                "/admin/listarticles" => "文章管理",
-                "/admin/listvideos" => "视频管理",
-                "/admin/listtags" => "标签管理",
-                "/admin/listcomments" => "评论管理",
-                "/admin/listlotteries" => "抽奖管理",
-                "/admin/listperipheries" => "周边管理",
-                "/admin/listvotes" => "投票管理",
-                "/admin/listusers" => "用户管理",
-                "/admin/listcircuits" => "线路管理",
-                "/admin/listmessages" => "消息管理",
-                "/admin/listfavoritefolders" => "收藏夹管理",
-                "/admin/listbackuparchives" => "数据备份",
-                "/admin/liststoreinfo" => "商店信息",
-                "/admin/listrecommends" => "推荐管理",
-                "/admin/listalmanacs" => "年鉴管理",
-                "/admin/listnews" => "动态管理",
-                "/admin/manageexpo" => "展会管理",
-                "/admin/listcommodities" => "小卖铺管理",
-                "/admin/listfiles" => "上传记录",
-                "/admin/listtimedtasks" => "定时任务",
-                "/admin/listcarousels" => "轮播图管理",
-                "/admin/listfriendlinks" => "友情链接",
-                _ => "管理后台"
-            };
-        }
-    }
 
     private bool IsPathActive(params string[] paths)
     {
