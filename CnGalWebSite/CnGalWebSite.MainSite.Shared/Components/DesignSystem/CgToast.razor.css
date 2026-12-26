@@ -14,11 +14,16 @@
     overflow: visible;
     background: transparent;
     color: inherit;
-    display: flex;
     flex-direction: column-reverse;
     gap: var(--cg-spacing-3);
     z-index: var(--cg-z-overlay);
     pointer-events: none;
+    contain: layout style;
+}
+
+.cg-toast-container:popover-open,
+.cg-toast-container[data-toast-open] {
+    display: flex;
 }
 
 .cg-toast__retry {
@@ -55,6 +60,7 @@
     font-family: var(--cg-font-family);
     color: var(--cg-color-text);
     pointer-events: auto;
+    will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -157,15 +163,15 @@
     border-color: color-mix(in oklab, var(--cg-color-error) 28%, var(--cg-color-border-subtle));
 }
 
-/* ── Slide-in animation (from bottom with slight scale) ── */
+/* ── Slide-in animation (GPU-composited translate3d, avoids viewport repaint flicker) ── */
 @keyframes cg-toast-slide-in {
     from {
         opacity: 0;
-        transform: translateY(0.875rem) scale(0.96);
+        transform: translate3d(0, 0.75rem, 0);
     }
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate3d(0, 0, 0);
     }
 }
 
@@ -173,11 +179,11 @@
 @keyframes cg-toast-slide-out {
     from {
         opacity: 1;
-        transform: translateX(0);
+        transform: translate3d(0, 0, 0);
     }
     to {
         opacity: 0;
-        transform: translateX(100%);
+        transform: translate3d(100%, 0, 0);
     }
 }
 

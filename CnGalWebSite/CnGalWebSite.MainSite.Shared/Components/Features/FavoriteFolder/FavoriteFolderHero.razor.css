@@ -151,9 +151,16 @@
 /* ── 操作按钮 —— 对齐 .entry-edit-btn ── */
 .cg-ff-hero-actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-top: 0.4rem;
+}
+
+.cg-ff-hero-actions ::deep .cg-btn--sm {
+    min-height: 36px;
+    padding: 0.4rem 0.95rem;
+    font-size: 0.8125rem;
 }
 
 .cg-ff-edit-btn {
@@ -161,20 +168,20 @@
     align-items: center;
     gap: 0.4rem;
     min-height: 36px;
-    padding: 0.45rem 1rem;
+    padding: 0.4rem 1.05rem;
     border-radius: var(--cg-radius-full);
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     text-decoration: none;
     transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-primary-solid);
+    border: 1px solid transparent;
     background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
 }
 
 .cg-ff-edit-btn:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
+    background: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    color: var(--cg-color-on-primary);
 }
 
 .cg-ff-edit-btn:focus-visible {

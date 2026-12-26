@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════ */
 .entry-score-overview {
     padding: var(--cg-spacing-4) 0;
+    scroll-margin-top: calc(var(--cg-header-height) + var(--cg-spacing-4));
 }
 
 .entry-score-header {

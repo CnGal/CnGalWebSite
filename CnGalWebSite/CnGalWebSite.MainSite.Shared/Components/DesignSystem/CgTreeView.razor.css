@@ -1,25 +1,29 @@
-﻿/* ── CgTreeView ── */
+﻿/* ── CgTreeView — 克制清爽的现代树形选择列表 ── */
 
 .cg-tree,
 .cg-tree__children {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .cg-tree__children {
     position: relative;
+    margin-top: 2px;
 }
 
 /* ── 单行 ── */
 .cg-tree__row {
     display: flex;
     align-items: center;
-    gap: var(--cg-spacing-1);
+    gap: var(--cg-spacing-2);
     min-height: 2.125rem;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    padding-right: var(--cg-spacing-2);
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-right: var(--cg-spacing-3);
     border-radius: var(--cg-radius-md);
     cursor: default;
     transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
@@ -30,14 +34,19 @@
     background: var(--cg-color-hover-overlay);
 }
 
+/* 选中态：克制的浅色胶囊高亮 + 清晰勾选框与主色文本，行间留 2px 呼吸感不粘连 */
 .cg-tree__row--selected {
-    background: var(--cg-color-primary-subtle);
-    color: var(--cg-color-primary);
+    background: color-mix(in oklab, var(--cg-color-primary) 7%, transparent);
+    color: var(--cg-color-text);
+}
+
+.cg-tree__row--selected:hover {
+    background: color-mix(in oklab, var(--cg-color-primary) 12%, transparent);
 }
 
 .cg-tree__row--selected .cg-tree__text {
     color: var(--cg-color-primary);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
 }
 
 /* ── 展开/折叠 ── */

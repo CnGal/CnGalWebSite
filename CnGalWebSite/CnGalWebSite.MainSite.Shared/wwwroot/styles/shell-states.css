@@ -74,14 +74,9 @@ html[data-ai-menu="open"] .floating-action-toolbar__panel--ai {
     pointer-events: auto;
 }
 
-/* ── 三态主题切换图标动态显示（浅色 / 暗黑 / 跟随系统） ── */
-.cg-theme-toggle__icon--system {
+/* ── 三态主题切换图标动态显示（浅色 / 暗黑 / 跟随系统；确保选择器权重高于 Blazor 隔离样式） ── */
+html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .cg-theme-toggle__icon--system {
     display: inline-flex;
-}
-
-html[data-theme-pref="light"] .cg-theme-toggle__icon--system,
-html[data-theme-pref="dark"] .cg-theme-toggle__icon--system {
-    display: none;
 }
 
 html[data-theme-pref="light"] .cg-theme-toggle__icon--light {

@@ -211,11 +211,34 @@
 .cg-image-upload__upload-btn--ghost {
     background: transparent;
     color: var(--cg-color-text-secondary);
+    padding-inline: 0.9rem;
 }
 
 .cg-image-upload__upload-btn--ghost:hover {
     background: var(--cg-color-hover-overlay);
     color: var(--cg-color-text);
+}
+
+.cg-image-upload__upload-btn--sm {
+    min-height: var(--cg-control-height-sm);
+    padding: 0.3rem 0.9rem;
+    font-size: var(--cg-font-size-xs);
+    gap: 0.35rem;
+}
+
+.cg-image-upload__upload-btn--sm.cg-image-upload__upload-btn--ghost {
+    padding-inline: 0.7rem;
+}
+
+.cg-image-upload__upload-btn--sm ::deep .cg-mdi-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+@media (pointer: coarse) {
+    .cg-image-upload__upload-btn--sm {
+        min-height: 2.25rem;
+    }
 }
 
 .cg-image-upload__upload-btn--disabled {

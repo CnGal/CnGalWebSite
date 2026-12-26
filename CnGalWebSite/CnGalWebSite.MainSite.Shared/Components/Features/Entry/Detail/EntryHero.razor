@@ -1,6 +1,7 @@
 ﻿@using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 @inject IMainSiteAuthRequestService AuthRequestService
+@inject NavigationManager NavigationManager
 
 <header class="entry-hero @(IsSquareCover ? "entry-hero--square" : "entry-hero--wide")">
     <div class="entry-hero-side">
@@ -59,11 +60,11 @@
                 <div class="entry-hero-actions">
                     <AuthorizeView>
                         <Authorized>
-                            <EntryFavoriteButton ObjectId="EntryId" />
                             <a class="entry-edit-btn" href="/entries/edit/@EntryId">
                                 <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                                 <span>编辑词条</span>
                             </a>
+                            <EntryFavoriteButton ObjectId="EntryId" />
                         </Authorized>
                         <NotAuthorized>
                             <a class="entry-edit-btn entry-edit-btn--login" href="@AuthRequestService.BuildLoginUrl($"/entries/edit/{EntryId}")">
@@ -74,7 +75,11 @@
                     </AuthorizeView>
                     @if (IsGame)
                     {
-                        <a class="entry-quick-link" href="#entry-score">
+                        <a class="entry-quick-link"
+                           href="@($"{CurrentPathAndQuery}#entry-score")"
+                           data-enhance-nav="false"
+                           data-cg-action="scroll-to-target"
+                           data-cg-scroll-target="entry-score">
                             <CgMdiIcon Name="mdiStarOutline" aria-hidden="true" />
                             <span>游玩评分</span>
                         </a>
@@ -105,4 +110,6 @@
     [Parameter] public IReadOnlyList<StaffNameModel> Publishers { get; set; } = [];
     // 渲染辅助函数，非事件回调
     [Parameter] public Func<int, string>? BuildEntryUrl { get; set; } = id => $"/entries/index/{id}";
+
+    private string CurrentPathAndQuery => new Uri(NavigationManager.Uri).PathAndQuery;
 }

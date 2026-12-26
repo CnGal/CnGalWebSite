@@ -76,6 +76,7 @@ export async function copyText(text) {
             return true;
         }
     } catch { }
+    const previousFocus = document.activeElement;
     const field = Object.assign(document.createElement('textarea'), { value: text });
     field.setAttribute('readonly', '');
     field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0;pointer-events:none';
@@ -85,6 +86,7 @@ export async function copyText(text) {
         return document.execCommand('copy');
     } finally {
         field.remove();
+        previousFocus?.focus?.({ preventScroll: true });
     }
 }
 
@@ -448,6 +450,17 @@ export function install(blazor) {
                 if (!main) break;
                 event.preventDefault();
                 main.focus();
+                break;
+            }
+            case 'scroll-to-target': {
+                if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) break;
+                const id = target.dataset.cgScrollTarget;
+                const el = id ? document.getElementById(id) : null;
+                if (!el) break;
+                event.preventDefault();
+                const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+                el.scrollIntoView({ behavior, block: 'start' });
+                try { history.replaceState(null, '', `#${id}`); } catch { }
                 break;
             }
             case 'drawer-open': drawer(true, target); break;

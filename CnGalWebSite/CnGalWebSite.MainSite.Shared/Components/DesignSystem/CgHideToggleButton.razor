@@ -3,8 +3,12 @@
 @inject IAdminCommandService AdminCommandService
 @inject ICgToastService ToastService
 
-<button class="cg-hide-toggle-btn" @onclick="HandleToggle" disabled="@_isToggling"
-        title="@(_isHidden ? "公开显示" : "隐藏")" type="button">
+<button class="cg-hide-toggle-btn @(_isHidden ? "cg-hide-toggle-btn--hidden" : "")"
+        @onclick="HandleToggle"
+        disabled="@_isToggling"
+        title="@(_isHidden ? "已隐藏，点击公开显示" : "隐藏此内容")"
+        aria-pressed="@_isHidden.ToString().ToLowerInvariant()"
+        type="button">
     @if (_isToggling)
     {
         <CgProgressRing Size="sm" />
@@ -71,11 +75,11 @@
             if (r.Success)
             {
                 _isHidden = hide;
-                ToastService.Show(hide ? $"已隐藏{typeName}" : $"已公开显示{typeName}", "success");
+                ToastService.Show(hide ? $"已隐藏{typeName}" : $"已公开显示{typeName}", variant: "success");
             }
             else
             {
-                ToastService.Show(r.Error?.Message ?? "操作失败", "error");
+                ToastService.Show(r.Error?.Message ?? "操作失败", variant: "error");
             }
         }
         catch (OperationCanceledException) { }

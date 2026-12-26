@@ -14,38 +14,109 @@
 else if (_loaded)
 {
     var monthRoleCount = _items.Count(r => r.BirthdayMonth == _displayDate.Month);
+    var isCurrentMonth = _displayDate.Year == _today.Year && _displayDate.Month == _today.Month;
+    var todayRoles = isCurrentMonth
+        ? _items.Where(r => r.BirthdayMonth == _today.Month && r.BirthdayDay == _today.Day).ToList()
+        : [];
 
     <article class="birthday-cal">
+        @* ── 现代化一体化日历顶栏（标题 + 统计 + 月份切换） ── *@
         <header class="birthday-cal-header">
-            <div class="birthday-cal-header-text">
-                <h1 class="birthday-cal-title">
-                    <CgMdiIcon Name="mdiCakeVariantOutline" aria-hidden="true" />
-                    角色生日日历
-                </h1>
-                <p class="birthday-cal-subtitle">按月份查看所有角色的生日</p>
-                <div class="birthday-cal-header-meta">
-                    <span class="birthday-cal-meta-pill">@_displayDate.Year 年 @_displayDate.Month 月</span>
-                    <span class="birthday-cal-meta-pill birthday-cal-meta-pill--muted">本月 @monthRoleCount 位角色生日</span>
+            <div class="birthday-cal-header-main">
+                <div class="birthday-cal-header-text">
+                    <div class="birthday-cal-title-row">
+                        <h1 class="birthday-cal-title">
+                            <CgMdiIcon Name="mdiCakeVariantOutline" aria-hidden="true" />
+                            角色生日日历
+                        </h1>
+                        <span class="birthday-cal-count-pill">本月 @monthRoleCount 位角色</span>
+                    </div>
+                    <p class="birthday-cal-subtitle">按月份浏览与记录中文 Galgame 角色生日</p>
                 </div>
+
+                <nav class="birthday-cal-nav" aria-label="月份切换">
+                    <div class="birthday-cal-stepper">
+                        <a href="@GetMonthUrl(_displayDate.AddMonths(-1))" class="birthday-cal-nav-btn" aria-label="上个月" title="上个月">
+                            <CgMdiIcon Name="mdiChevronLeft" aria-hidden="true" />
+                        </a>
+                        <span class="birthday-cal-nav-label">
+                            @_displayDate.Year 年 @_displayDate.Month 月
+                        </span>
+                        <a href="@GetMonthUrl(_displayDate.AddMonths(1))" class="birthday-cal-nav-btn" aria-label="下个月" title="下个月">
+                            <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
+                        </a>
+                    </div>
+                    @if (!isCurrentMonth)
+                    {
+                        <CgButton Variant="soft" Size="sm" Icon="mdiCalendarTodayOutline" Href="/birthday">回到本月</CgButton>
+                    }
+                </nav>
             </div>
+
+            @* ── 1-12 月快速跳转胶囊条 ── *@
+            <nav class="birthday-cal-months" aria-label="按月份快速跳转">
+                @for (var m = 1; m <= 12; m++)
+                {
+                    var monthNum = m;
+                    var isActiveMonth = monthNum == _displayDate.Month;
+                    var isTodayMonth = _displayDate.Year == _today.Year && monthNum == _today.Month;
+                    <a href="@($"/birthday?Year={_displayDate.Year}&Month={monthNum}")"
+                       class="birthday-cal-month-pill @(isActiveMonth ? "birthday-cal-month-pill--active" : "") @(isTodayMonth && !isActiveMonth ? "birthday-cal-month-pill--current" : "")"
+                       aria-current="@(isActiveMonth ? "page" : null)">
+                        @(monthNum)月
+                    </a>
+                }
+            </nav>
         </header>
 
-        @* ── Month Navigation ── *@
-        <nav class="birthday-cal-nav" aria-label="月份切换">
-            <a href="@GetMonthUrl(_displayDate.AddMonths(-1))" class="birthday-cal-nav-btn" aria-label="上个月" title="上个月">
-                <CgMdiIcon Name="mdiChevronLeft" aria-hidden="true" />
-            </a>
-            <span class="birthday-cal-nav-label">
-                @_displayDate.Year 年 @_displayDate.Month 月
-            </span>
-            <a href="@GetMonthUrl(_displayDate.AddMonths(1))" class="birthday-cal-nav-btn" aria-label="下个月" title="下个月">
-                <CgMdiIcon Name="mdiChevronRight" aria-hidden="true" />
-            </a>
-            @if (_displayDate.Year != _today.Year || _displayDate.Month != _today.Month)
-            {
-                <CgButton Variant="soft" Size="sm" Icon="mdiCalendarTodayOutline" Href="/birthday">回到本月</CgButton>
-            }
-        </nav>
+        @* ── 今日过生日（置顶高亮展示，无需滚过整张月历） ── *@
+        @if (todayRoles.Count > 0)
+        {
+            <section class="birthday-cal-today-section" aria-label="今日过生日的角色">
+                <div class="birthday-cal-today-header">
+                    <h2 class="birthday-cal-today-title">
+                        <CgMdiIcon Name="mdiPartyPopper" aria-hidden="true" />
+                        今日过生日
+                    </h2>
+                    <span class="birthday-cal-today-date">@_today.Month 月 @_today.Day 日 · @todayRoles.Count 位</span>
+                </div>
+                <ul class="birthday-cal-today-list">
+                    @foreach (var role in todayRoles)
+                    {
+                        <li>
+                            <a href="/entries/index/@role.Id" class="birthday-cal-today-card">
+                                @if (!string.IsNullOrWhiteSpace(role.Image))
+                                {
+                                    <div class="birthday-cal-today-avatar">
+                                        <img src="@role.Image" alt="@role.Name" loading="lazy" decoding="async" />
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="birthday-cal-today-avatar birthday-cal-today-avatar--fallback">
+                                        <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true" />
+                                    </div>
+                                }
+                                <div class="birthday-cal-today-info">
+                                    <strong>@role.Name</strong>
+                                    @if (!string.IsNullOrWhiteSpace(role.GameName))
+                                    {
+                                        <span class="birthday-cal-today-game">
+                                            <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
+                                            @role.GameName
+                                        </span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(role.BriefIntroduction))
+                                    {
+                                        <p>@role.BriefIntroduction</p>
+                                    }
+                                </div>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
 
         @* ── Mobile Agenda List (< 640px, zero horizontal scroll) ── *@
         @{
@@ -53,7 +124,7 @@ else if (_loaded)
                 .Select(day => new
                 {
                     Day = day,
-                    IsToday = _displayDate.Year == _today.Year && _displayDate.Month == _today.Month && day == _today.Day,
+                    IsToday = isCurrentMonth && day == _today.Day,
                     Roles = _items.Where(r => r.BirthdayMonth == _displayDate.Month && r.BirthdayDay == day).ToList()
                 })
                 .Where(d => d.Roles.Count > 0)
@@ -94,13 +165,13 @@ else if (_loaded)
         <div class="birthday-cal-grid-shell">
             <div class="birthday-cal-grid" role="grid" aria-label="@(_displayDate.Year)年@(_displayDate.Month)月 角色生日日历">
                 @* Weekday headers *@
-                <div class="birthday-cal-weekday" role="columnheader">日</div>
-                <div class="birthday-cal-weekday" role="columnheader">一</div>
-                <div class="birthday-cal-weekday" role="columnheader">二</div>
-                <div class="birthday-cal-weekday" role="columnheader">三</div>
-                <div class="birthday-cal-weekday" role="columnheader">四</div>
-                <div class="birthday-cal-weekday" role="columnheader">五</div>
-                <div class="birthday-cal-weekday" role="columnheader">六</div>
+                <div class="birthday-cal-weekday birthday-cal-weekday--weekend" role="columnheader">周日</div>
+                <div class="birthday-cal-weekday" role="columnheader">周一</div>
+                <div class="birthday-cal-weekday" role="columnheader">周二</div>
+                <div class="birthday-cal-weekday" role="columnheader">周三</div>
+                <div class="birthday-cal-weekday" role="columnheader">周四</div>
+                <div class="birthday-cal-weekday" role="columnheader">周五</div>
+                <div class="birthday-cal-weekday birthday-cal-weekday--weekend" role="columnheader">周六</div>
 
                 @* Empty cells before first day *@
                 @for (var i = 0; i < _firstDayOffset; i++)
@@ -112,13 +183,19 @@ else if (_loaded)
                 @for (var day = 1; day <= _daysInMonth; day++)
                 {
                     var currentDay = day;
-                    var isToday = _displayDate.Year == _today.Year && _displayDate.Month == _today.Month && currentDay == _today.Day;
+                    var isToday = isCurrentMonth && currentDay == _today.Day;
                     var rolesForDay = _items.Where(r => r.BirthdayMonth == _displayDate.Month && r.BirthdayDay == currentDay).ToList();
                     var hasRoles = rolesForDay.Count > 0;
 
                     <div class="birthday-cal-cell @(isToday ? "birthday-cal-cell--today" : "") @(hasRoles ? "birthday-cal-cell--has-roles" : "")" role="gridcell">
-                        <div class="birthday-cal-day-num @(isToday ? "birthday-cal-day-num--today" : "")">
-                            @currentDay
+                        <div class="birthday-cal-cell-head">
+                            <span class="birthday-cal-day-num @(isToday ? "birthday-cal-day-num--today" : "")">
+                                @currentDay
+                            </span>
+                            @if (rolesForDay.Count > 1)
+                            {
+                                <span class="birthday-cal-cell-count">@rolesForDay.Count</span>
+                            }
                         </div>
                         @if (hasRoles)
                         {
@@ -143,56 +220,6 @@ else if (_loaded)
                 }
             </div>
         </div>
-
-        @* ── Today's birthdays summary ── *@
-        @if (_displayDate.Year == _today.Year && _displayDate.Month == _today.Month)
-        {
-            var todayRoles = _items.Where(r => r.BirthdayMonth == _today.Month && r.BirthdayDay == _today.Day).ToList();
-            @if (todayRoles.Count > 0)
-            {
-                <section class="birthday-cal-today-section" aria-label="今日过生日的角色">
-                    <h2 class="birthday-cal-today-title">
-                        <CgMdiIcon Name="mdiPartyPopper" />
-                        今日过生日
-                    </h2>
-                    <ul class="birthday-cal-today-list">
-                        @foreach (var role in todayRoles)
-                        {
-                            <li>
-                                <a href="/entries/index/@role.Id" class="birthday-cal-today-card">
-                                    @if (!string.IsNullOrWhiteSpace(role.Image))
-                                    {
-                                        <div class="birthday-cal-today-avatar">
-                                            <img src="@role.Image" alt="@role.Name" loading="lazy" decoding="async" />
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <div class="birthday-cal-today-avatar birthday-cal-today-avatar--fallback">
-                                            <CgMdiIcon Name="mdiAccountOutline" aria-hidden="true" />
-                                        </div>
-                                    }
-                                    <div class="birthday-cal-today-info">
-                                        <strong>@role.Name</strong>
-                                        @if (!string.IsNullOrWhiteSpace(role.GameName))
-                                        {
-                                            <span class="birthday-cal-today-game">
-                                                <CgMdiIcon Name="mdiGamepadVariantOutline" aria-hidden="true" />
-                                                @role.GameName
-                                            </span>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(role.BriefIntroduction))
-                                        {
-                                            <p>@role.BriefIntroduction</p>
-                                        }
-                                    </div>
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
-        }
     </article>
 }
 else

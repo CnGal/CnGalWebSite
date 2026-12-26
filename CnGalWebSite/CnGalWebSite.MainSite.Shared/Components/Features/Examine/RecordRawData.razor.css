@@ -20,18 +20,26 @@
     border-bottom: 1px solid var(--cg-color-border);
 }
 .raw-view__tools ::deep .cg-btn {
-    min-height: 44px;
-    gap: var(--cg-spacing-2);
+    min-height: 36px;
+    padding: 0.35rem 0.9rem;
+    font-size: var(--cg-font-size-xs);
+    gap: var(--cg-spacing-1);
+    border-radius: var(--cg-btn-radius);
 }
 .raw-view__tools ::deep .cg-btn[aria-pressed="true"] {
     color: var(--cg-color-primary);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 28%, var(--cg-color-border));
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, var(--cg-color-surface));
+    border-color: transparent;
+    background: var(--cg-color-primary-subtle);
 }
 .raw-view__tools ::deep .cg-btn[aria-pressed="true"]:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 15%, var(--cg-color-surface));
+    background: var(--cg-color-primary-container-hover);
 }
-.raw-view__tools ::deep .cg-mdi-icon { width: 18px; height: 18px; }
+.raw-view__tools ::deep .cg-mdi-icon { width: 16px; height: 16px; }
+@media (pointer: coarse) {
+    .raw-view__tools ::deep .cg-btn {
+        min-height: 44px;
+    }
+}
 .raw-view ::deep [hidden] { display: none; }
 .raw-token--key { color: color-mix(in oklab, var(--cg-color-primary) 75%, var(--cg-color-text)); font-weight: var(--cg-font-weight-semibold); }
 .raw-token--string { color: color-mix(in oklab, var(--cg-color-success) 64%, var(--cg-color-text)); }

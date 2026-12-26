@@ -32,10 +32,9 @@
         @if (LotteryId > 0)
         {
             <div class="lottery-hero-actions">
-                <CgShareButton Variant="outline" Size="sm" />
                 <AuthorizeView Roles="Admin">
                     <Authorized>
-                        <a class="lottery-hero-edit-btn" href="/lotteries/editlottery/@LotteryId">
+                        <a class="lottery-hero-edit-btn lottery-hero-edit-btn--primary" href="/lotteries/editlottery/@LotteryId">
                             <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                             <span>编辑抽奖</span>
                         </a>
@@ -50,6 +49,11 @@
                                 <span>开奖</span>
                             </a>
                         }
+                    </Authorized>
+                </AuthorizeView>
+                <CgShareButton Variant="outline" Size="sm" />
+                <AuthorizeView Roles="Admin">
+                    <Authorized>
                         <CgHideToggleButton IsHidden="IsHidden" Id="LotteryId" Type="Lottery" />
                     </Authorized>
                 </AuthorizeView>

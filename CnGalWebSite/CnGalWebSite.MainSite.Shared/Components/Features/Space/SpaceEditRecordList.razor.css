@@ -10,9 +10,8 @@
     padding: var(--cg-spacing-2) var(--cg-spacing-3);
     margin-bottom: var(--cg-spacing-3);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .cg-edit-record-filters {
@@ -30,9 +29,9 @@
 .cg-edit-record-filter-btn {
     flex: 1 0 auto;
     min-height: 32px;
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem 0.85rem;
     border: none;
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-radius-full);
     background: transparent;
     color: var(--cg-color-text-secondary);
     font-family: var(--cg-font-family);

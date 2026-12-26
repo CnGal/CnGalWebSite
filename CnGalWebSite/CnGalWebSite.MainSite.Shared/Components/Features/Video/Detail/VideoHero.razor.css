@@ -69,73 +69,85 @@
 
 .video-hero-actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--cg-spacing-2);
     margin-top: var(--cg-spacing-1);
 }
 
+.video-hero-actions ::deep .cg-btn--sm {
+    min-height: 36px;
+    padding: 0.4rem 0.95rem;
+    font-size: 0.8125rem;
+}
+
 .video-action-btn-primary {
     display: inline-flex;
     align-items: center;
-    gap: var(--cg-spacing-2);
-    min-height: 40px;
-    padding: 0 var(--cg-spacing-5);
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.4rem 1.05rem;
     border-radius: var(--cg-radius-full);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-bold);
+    font-size: 0.8125rem;
+    font-weight: var(--cg-font-weight-medium);
     text-decoration: none;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), transform var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-primary-solid);
+    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast);
+    border: 1px solid transparent;
     background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
 }
 
 .video-action-btn-primary:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
-    transform: translateY(-1px);
-    box-shadow: var(--cg-shadow-sm);
+    background: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    color: var(--cg-color-on-primary);
+}
+
+.video-action-btn-primary ::deep .cg-mdi-icon,
+.video-edit-btn ::deep .cg-mdi-icon {
+    width: 16px;
+    height: 16px;
 }
 
 .video-action-btn-primary:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
 
 .video-edit-btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--cg-spacing-2);
-    min-height: 40px;
-    padding: 0 var(--cg-spacing-5);
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.4rem 0.95rem;
     border-radius: var(--cg-radius-full);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-size: 0.8125rem;
+    font-weight: var(--cg-font-weight-medium);
     text-decoration: none;
     transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
-    background: var(--cg-color-surface);
+    background: transparent;
     color: var(--cg-color-text);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-control-border);
 }
 
 .video-edit-btn:hover {
     background: var(--cg-color-hover-overlay);
-    border-color: var(--cg-color-primary);
+    border-color: var(--cg-control-border-hover);
 }
 
 .video-edit-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
 
 .video-edit-btn--login {
-    background: transparent;
+    background: var(--cg-color-primary-subtle);
     color: var(--cg-color-primary);
-    border-color: var(--cg-color-primary);
+    border-color: transparent;
 }
 
 .video-edit-btn--login:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
 }
 
 @media (min-width: 768px) {

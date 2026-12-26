@@ -46,6 +46,8 @@
         --cg-color-primary-solid-hover: #1d4ed8;
         --cg-color-on-primary: #ffffff;
         --cg-color-primary-subtle: color-mix(in oklab, var(--cg-color-primary) 11%, var(--cg-color-surface));
+        --cg-color-primary-container: var(--cg-color-primary-subtle);
+        --cg-color-on-primary-container: var(--cg-color-primary);
         --cg-color-primary-container-hover: color-mix(in oklab, var(--cg-color-primary) 17%, var(--cg-color-surface));
         --cg-color-primary-border: color-mix(in oklab, var(--cg-color-primary) 28%, var(--cg-color-border));
         --cg-color-link: var(--cg-color-primary);
@@ -225,6 +227,7 @@
         --cg-color-brand-zhihu: #1f1f1f;
         --cg-color-brand-weibo: #e6162d;
         --cg-color-brand-purple: #7c3aed;
+        --cg-color-brand-purple-solid: #7c3aed;
         --cg-color-brand-teal: #0d9488;
 
         /* ── 分类标签色 ── */
@@ -308,6 +311,8 @@
         --cg-color-primary-solid-hover: #3370f2;
         --cg-color-on-primary: #ffffff;
         --cg-color-primary-subtle: color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-surface));
+        --cg-color-primary-container: var(--cg-color-primary-subtle);
+        --cg-color-on-primary-container: var(--cg-color-primary);
         --cg-color-primary-container-hover: color-mix(in oklab, var(--cg-color-primary) 23%, var(--cg-color-surface));
 
         --cg-color-secondary: #f472b6;

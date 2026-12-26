@@ -10,6 +10,9 @@
     pointer-events: none;
     z-index: -1;
     overflow: hidden;
+    contain: strict;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 .cg-atmosphere-bg {

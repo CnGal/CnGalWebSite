@@ -23,11 +23,11 @@
                     <div class="article-hero-actions">
                         <AuthorizeView>
                             <Authorized>
-                                <CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail.EntryFavoriteButton ObjectId="ArticleId" ObjectType="CnGalWebSite.DataModel.Model.FavoriteObjectType.Article" />
                                 <a class="article-edit-btn" href="/articles/edit/@ArticleId">
                                     <CgMdiIcon Name="mdiPencilOutline" aria-hidden="true" />
                                     <span>编辑文章</span>
                                 </a>
+                                <CnGalWebSite.MainSite.Shared.Components.Features.Entry.Detail.EntryFavoriteButton ObjectId="ArticleId" ObjectType="CnGalWebSite.DataModel.Model.FavoriteObjectType.Article" />
                             </Authorized>
                             <NotAuthorized>
                                 <a class="article-edit-btn article-edit-btn--login" href="@AuthRequestService.BuildLoginUrl($"/articles/edit/{ArticleId}")">

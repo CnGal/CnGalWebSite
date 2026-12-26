@@ -1,48 +1,51 @@
 ﻿/* ══════════════════════════════════════════
-   Entry Favorite Button — mobile-first
+   Entry Favorite Button — M3 Outlined → Filled Tonal
    ══════════════════════════════════════════ */
 .entry-favorite-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     min-height: 36px;
-    padding: 0.45rem 1rem;
+    padding: 0.4rem 0.95rem;
     border-radius: var(--cg-radius-full);
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-family: inherit;
     text-decoration: none;
     cursor: pointer;
     transition: border-color var(--cg-transition-fast), color var(--cg-transition-fast), background-color var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-border);
+    border: 1px solid var(--cg-control-border);
     background: transparent;
-    color: var(--cg-color-text-secondary);
+    color: var(--cg-color-text);
+    white-space: nowrap;
 }
 
 .entry-favorite-btn:hover:not(:disabled) {
-    border-color: var(--cg-color-secondary);
-    color: var(--cg-color-secondary);
-    background: color-mix(in oklab, var(--cg-color-secondary) 8%, transparent);
+    border-color: var(--cg-control-border-hover);
+    background: var(--cg-color-hover-overlay);
 }
 
 .entry-favorite-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
 
 .entry-favorite-btn:disabled {
-    opacity: 0.7;
+    opacity: 0.6;
     cursor: not-allowed;
 }
 
-/* Active (favorited) state */
+/* Active (favorited) state — cohesive M3 Filled Tonal Primary */
 .entry-favorite-btn--active {
-    border-color: var(--cg-color-secondary);
-    color: var(--cg-color-secondary);
-    background: color-mix(in oklab, var(--cg-color-secondary) 10%, transparent);
+    border-color: transparent;
+    color: var(--cg-color-primary);
+    background: var(--cg-color-primary-subtle);
 }
 
 .entry-favorite-btn--active:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--cg-color-secondary) 16%, transparent);
+    border-color: transparent;
+    color: var(--cg-color-primary-hover);
+    background: var(--cg-color-primary-container-hover);
 }
 
 /* Icon sizing */

@@ -1,28 +1,27 @@
 @rendermode InteractiveServer
+@implements IDisposable
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JS
 @inject ICgToastService ToastService
 
 @if (IconOnly)
 {
-    <CgIconButton Icon="mdiShareVariantOutline"
+    <CgIconButton Icon="@(_justCopied ? "mdiCheck" : "mdiShareVariantOutline")"
                   Variant="@Variant"
                   Size="@Size"
-                  AriaLabel="@Label"
-                  Title="@Label"
+                  AriaLabel="@(_justCopied ? "已复制链接" : Label)"
+                  Title="@(_justCopied ? "已复制链接" : Label)"
                   Class="@Class"
-                  Async
                   OnClick="CopyShareLinkAsync" />
 }
 else
 {
     <CgButton Variant="@Variant"
               Size="@Size"
-              Icon="mdiShareVariantOutline"
+              Icon="@(_justCopied ? "mdiCheck" : "mdiShareVariantOutline")"
               Class="@Class"
-              Async
               OnClick="CopyShareLinkAsync">
-        @Label
+        @(_justCopied ? "已复制" : Label)
     </CgButton>
 }
 
@@ -34,8 +33,14 @@ else
     [Parameter] public bool IconOnly { get; set; }
     [Parameter] public string? Class { get; set; }
 
+    private bool _copying;
+    private bool _justCopied;
+    private CancellationTokenSource? _resetCts;
+
     private async Task CopyShareLinkAsync()
     {
+        if (_copying) return;
+        _copying = true;
         var targetUrl = string.IsNullOrWhiteSpace(Url) ? NavigationManager.Uri : Url;
         try
         {
@@ -44,7 +49,9 @@ else
             var ok = await module.InvokeAsync<bool>("copyText", targetUrl);
             if (ok)
             {
+                _justCopied = true;
                 ToastService.Show("链接已复制", "可直接粘贴分享给好友", "success");
+                _ = ResetCopiedBadgeAsync();
             }
             else
             {
@@ -56,5 +63,30 @@ else
         {
             ToastService.Show("复制失败", "请手动复制浏览器地址栏链接", "warning");
         }
+        finally
+        {
+            _copying = false;
+        }
+    }
+
+    private async Task ResetCopiedBadgeAsync()
+    {
+        _resetCts?.Cancel();
+        _resetCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _resetCts = cts;
+        try
+        {
+            await Task.Delay(1800, cts.Token);
+            _justCopied = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose()
+    {
+        _resetCts?.Cancel();
+        _resetCts?.Dispose();
     }
 }

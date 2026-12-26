@@ -55,46 +55,58 @@
 /* ── 编辑按钮 ── */
 .article-hero-actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--cg-spacing-2);
     margin-top: var(--cg-spacing-1);
 }
 
+.article-hero-actions ::deep .cg-btn--sm {
+    min-height: 36px;
+    padding: 0.4rem 0.95rem;
+    font-size: 0.8125rem;
+}
+
 .article-edit-btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--cg-spacing-2);
-    min-height: 40px;
-    padding: 0 var(--cg-spacing-5);
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.4rem 1.05rem;
     border-radius: var(--cg-radius-full);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-semibold);
+    font-size: 0.8125rem;
+    font-weight: var(--cg-font-weight-medium);
     text-decoration: none;
     transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-primary-solid);
+    border: 1px solid transparent;
     background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
 }
 
 .article-edit-btn:hover {
-    background: var(--cg-color-primary-solid-hover);
-    border-color: var(--cg-color-primary-solid-hover);
+    background: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    color: var(--cg-color-on-primary);
+}
+
+.article-edit-btn ::deep .cg-mdi-icon {
+    width: 16px;
+    height: 16px;
 }
 
 .article-edit-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
 
 .article-edit-btn--login {
-    background: transparent;
+    background: var(--cg-color-primary-subtle);
     color: var(--cg-color-primary);
-    border-color: var(--cg-color-primary);
+    border-color: transparent;
 }
 
 .article-edit-btn--login:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
-    border-color: var(--cg-color-primary);
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
 }
 
 @media (min-width: 768px) {

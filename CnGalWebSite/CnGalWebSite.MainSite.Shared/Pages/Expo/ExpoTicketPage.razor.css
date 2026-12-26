@@ -251,9 +251,9 @@
     align-items: center;
     justify-content: center;
     gap: var(--cg-spacing-2);
-    min-block-size: 44px;
+    min-block-size: 40px;
     padding: 0 var(--cg-spacing-5);
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-radius-full);
     background: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
     font-size: var(--cg-font-size-sm);

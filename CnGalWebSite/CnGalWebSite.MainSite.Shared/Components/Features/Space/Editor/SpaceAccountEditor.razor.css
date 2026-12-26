@@ -108,20 +108,22 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cg-spacing-1);
-    padding: var(--cg-spacing-2) var(--cg-spacing-3);
-    border-radius: var(--cg-radius-md);
+    min-height: var(--cg-control-height-sm);
+    padding: 0.3rem 0.9rem;
+    border-radius: var(--cg-radius-full);
     font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-semibold);
+    font-weight: var(--cg-font-weight-medium);
     color: var(--cg-color-primary);
     text-decoration: none;
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 28%, var(--cg-color-border));
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast);
+    background: var(--cg-color-primary-subtle);
+    border: 1px solid transparent;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
     white-space: nowrap;
 }
 
 .space-account-link-btn:hover {
-    background: color-mix(in oklab, var(--cg-color-primary) 8%, transparent);
-    border-color: var(--cg-color-primary);
+    background: var(--cg-color-primary-container-hover);
+    color: var(--cg-color-primary-hover);
 }
 
 .space-account-link-btn:focus-visible {

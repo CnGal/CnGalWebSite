@@ -1,7 +1,7 @@
-﻿/* ━━ Birthday Calendar Page (mobile-first) ━━ */
+﻿/* ━━ Birthday Calendar Page — M3 × Apple Calendar Flat Design (mobile-first) ━━ */
 
 .birthday-cal {
-    width: min(100%, 1120px);
+    width: min(100%, 1180px);
     margin: 0 auto;
     padding: var(--cg-spacing-4) 0 calc(var(--cg-section-gap) + var(--cg-spacing-8));
     display: flex;
@@ -9,42 +9,64 @@
     gap: var(--cg-spacing-5);
 }
 
-/* ── Header ── */
+/* ── 一体化顶栏（标题 + 步进器 + 1-12 月快捷跳转条） ── */
 
 .birthday-cal-header {
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 16%, var(--cg-color-border));
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-4);
+    padding: var(--cg-spacing-5);
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-xl);
-    background:
-        radial-gradient(circle at 12% 12%, color-mix(in oklab, var(--cg-color-primary) 12%, transparent), transparent 42%),
-        radial-gradient(circle at 86% 24%, color-mix(in oklab, var(--cg-color-secondary) 10%, transparent), transparent 44%),
-        var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
+    background: var(--cg-color-surface);
+}
+
+.birthday-cal-header-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-4);
 }
 
 .birthday-cal-header-text {
     display: flex;
     flex-direction: column;
+    gap: var(--cg-spacing-1);
+}
+
+.birthday-cal-title-row {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--cg-spacing-2);
-    padding: var(--cg-spacing-5);
-    text-align: center;
+    gap: var(--cg-spacing-3);
 }
 
 .birthday-cal-title {
     margin: 0;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: var(--cg-spacing-2);
     font-size: var(--cg-font-size-xl);
     font-weight: var(--cg-font-weight-bold);
     color: var(--cg-color-text);
+    letter-spacing: -0.01em;
 }
 
 ::deep .birthday-cal-title .cg-mdi-icon {
-    width: 1.625rem;
-    height: 1.625rem;
+    width: 1.5rem;
+    height: 1.5rem;
     color: var(--cg-color-primary);
+}
+
+.birthday-cal-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-primary-subtle);
+    color: var(--cg-color-primary);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
 }
 
 .birthday-cal-subtitle {
@@ -53,70 +75,45 @@
     font-size: var(--cg-font-size-sm);
 }
 
-.birthday-cal-header-meta {
+/* ── Month Navigation Toolbar ── */
+
+.birthday-cal-nav {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    align-items: center;
     gap: var(--cg-spacing-2);
 }
 
-.birthday-cal-meta-pill {
+.birthday-cal-stepper {
     display: inline-flex;
     align-items: center;
-    min-height: 2rem;
-    padding: 0 var(--cg-spacing-3);
+    gap: var(--cg-spacing-1);
+    padding: 3px;
+    border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-full);
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 18%, transparent);
-    background: color-mix(in oklab, var(--cg-color-primary) 10%, transparent);
-    color: var(--cg-color-primary);
-    font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-semibold);
-}
-
-.birthday-cal-meta-pill--muted {
-    border-color: color-mix(in oklab, var(--cg-color-border) 86%, transparent);
-    background: color-mix(in oklab, var(--cg-color-bg) 76%, var(--cg-color-surface));
-    color: var(--cg-color-text-muted);
-}
-
-/* ── Month Navigation ── */
-
-.birthday-cal-nav {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-    width: min(100%, 440px);
-    margin: 0 auto;
-    padding: var(--cg-spacing-2);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-full);
-    background-color: var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
+    background: var(--cg-surface-container-low);
 }
 
 .birthday-cal-nav-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 34px;
+    height: 34px;
     border-radius: var(--cg-radius-full);
-    border: 1px solid var(--cg-color-border);
-    background-color: color-mix(in oklab, var(--cg-color-bg) 62%, var(--cg-color-surface));
-    color: var(--cg-color-text);
+    color: var(--cg-color-text-muted);
     text-decoration: none;
-    transition: background-color var(--cg-transition-fast), border-color var(--cg-transition-fast), color var(--cg-transition-fast), box-shadow var(--cg-transition-fast);
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
 }
 
 .birthday-cal-nav-btn:hover {
-    color: var(--cg-color-primary);
-    border-color: color-mix(in oklab, var(--cg-color-primary) 42%, var(--cg-color-border));
-    background-color: color-mix(in oklab, var(--cg-color-primary) 11%, transparent);
+    color: var(--cg-color-text);
+    background: var(--cg-color-hover-overlay);
+    text-decoration: none;
 }
 
 .birthday-cal-nav-btn:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
     outline-offset: 2px;
 }
 
@@ -126,10 +123,225 @@
 }
 
 .birthday-cal-nav-label {
+    min-width: 7.5rem;
+    padding: 0 var(--cg-spacing-2);
     text-align: center;
-    font-size: var(--cg-font-size-md);
+    font-size: var(--cg-font-size-sm);
     font-weight: var(--cg-font-weight-semibold);
     color: var(--cg-color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── 1-12 月快捷切换胶囊条 ── */
+
+.birthday-cal-months {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    overflow-x: auto;
+    padding-top: var(--cg-spacing-3);
+    border-top: 1px solid var(--cg-color-border-subtle);
+    scrollbar-width: none;
+}
+
+.birthday-cal-months::-webkit-scrollbar {
+    display: none;
+}
+
+.birthday-cal-month-pill {
+    flex: 1 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3rem;
+    min-height: 32px;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--cg-radius-full);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    color: var(--cg-color-text-muted);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--cg-transition-fast), color var(--cg-transition-fast);
+}
+
+.birthday-cal-month-pill:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-text);
+    text-decoration: none;
+}
+
+.birthday-cal-month-pill:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+}
+
+.birthday-cal-month-pill--current {
+    color: var(--cg-color-primary);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+.birthday-cal-month-pill--active {
+    background: var(--cg-color-primary-solid);
+    color: var(--cg-color-on-primary);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+.birthday-cal-month-pill--active:hover {
+    background: color-mix(in oklab, var(--cg-color-on-primary) 9%, var(--cg-color-primary-solid));
+    color: var(--cg-color-on-primary);
+}
+
+/* ── Today Section（置顶高亮，纯平现代卡片） ── */
+
+.birthday-cal-today-section {
+    border: 1px solid var(--cg-color-primary-border);
+    border-radius: var(--cg-radius-xl);
+    background: var(--cg-color-surface);
+    padding: var(--cg-spacing-5);
+}
+
+.birthday-cal-today-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+    margin-bottom: var(--cg-spacing-4);
+}
+
+.birthday-cal-today-title {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-base);
+    font-weight: var(--cg-font-weight-semibold);
+}
+
+::deep .birthday-cal-today-title .cg-mdi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--cg-color-primary);
+}
+
+.birthday-cal-today-date {
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+    color: var(--cg-color-primary);
+    background: var(--cg-color-primary-subtle);
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--cg-radius-full);
+    font-variant-numeric: tabular-nums;
+}
+
+.birthday-cal-today-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--cg-spacing-3);
+}
+
+.birthday-cal-today-card {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-3);
+    min-height: 44px;
+    padding: var(--cg-spacing-3);
+    border-radius: var(--cg-radius-lg);
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-surface-container-low);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+}
+
+.birthday-cal-today-card:hover {
+    border-color: var(--cg-color-primary-border);
+    background: var(--cg-color-primary-subtle);
+    text-decoration: none;
+}
+
+.birthday-cal-today-card:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+}
+
+.birthday-cal-today-avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--cg-radius-full);
+    overflow: hidden;
+    flex-shrink: 0;
+    background-color: var(--cg-surface-container-high);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.birthday-cal-today-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.birthday-cal-today-avatar--fallback {
+    color: var(--cg-color-text-muted);
+}
+
+::deep .birthday-cal-today-avatar--fallback .cg-mdi-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+.birthday-cal-today-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.birthday-cal-today-info strong {
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-text);
+    transition: color var(--cg-transition-fast);
+}
+
+.birthday-cal-today-card:hover .birthday-cal-today-info strong {
+    color: var(--cg-color-primary);
+}
+
+.birthday-cal-today-game {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-medium);
+}
+
+::deep .birthday-cal-today-game .cg-mdi-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+    color: var(--cg-color-primary);
+}
+
+.birthday-cal-today-info p {
+    margin: 2px 0 0;
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.45;
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 /* ── Mobile Agenda List (< 640px) ── */
@@ -144,22 +356,21 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--cg-spacing-3);
+    gap: var(--cg-spacing-2);
 }
 
 .birthday-cal-agenda-day {
     display: flex;
     flex-direction: column;
     gap: var(--cg-spacing-2);
-    padding: var(--cg-spacing-3);
+    padding: var(--cg-spacing-3) var(--cg-spacing-4);
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border-subtle);
     border-radius: var(--cg-radius-lg);
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .birthday-cal-agenda-day--today {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 45%, var(--cg-color-border));
+    border-color: var(--cg-color-primary-border);
     background: color-mix(in oklab, var(--cg-color-primary) 5%, var(--cg-color-surface));
 }
 
@@ -190,7 +401,7 @@
     text-align: center;
     background: var(--cg-color-surface);
     border: 1px dashed var(--cg-color-border);
-    border-radius: var(--cg-radius-lg);
+    border-radius: var(--cg-radius-xl);
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-sm);
 }
@@ -199,43 +410,45 @@
 
 .birthday-cal-grid-shell {
     display: none;
-    border-radius: var(--cg-radius-lg);
-    overflow-x: auto;
-    background: transparent;
+    border-radius: var(--cg-radius-xl);
+    overflow: hidden;
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface);
 }
 
 .birthday-cal-grid {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    border: 1px solid var(--cg-color-border-subtle);
-    border-radius: var(--cg-radius-lg);
-    overflow: hidden;
-    background-color: var(--cg-color-surface);
 }
 
 .birthday-cal-weekday {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 2.25rem;
+    min-height: 2.5rem;
     padding: var(--cg-spacing-2);
-    border-bottom: 1px solid var(--cg-color-border);
-    background: color-mix(in oklab, var(--cg-color-bg) 64%, var(--cg-color-surface));
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-surface-container-low);
     color: var(--cg-color-text-muted);
     font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-semibold);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
+}
+
+.birthday-cal-weekday--weekend {
+    color: var(--cg-color-text-subtle);
 }
 
 .birthday-cal-cell {
-    min-height: 5rem;
+    min-height: 5.5rem;
     padding: var(--cg-spacing-2);
-    border-right: 1px solid color-mix(in oklab, var(--cg-color-border) 58%, transparent);
-    border-bottom: 1px solid color-mix(in oklab, var(--cg-color-border) 58%, transparent);
+    border-right: 1px solid var(--cg-color-border-subtle);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
     display: flex;
     flex-direction: column;
-    gap: var(--cg-spacing-1);
+    gap: var(--cg-spacing-2);
+    background: var(--cg-color-surface);
     transition: background-color var(--cg-transition-fast);
 }
 
@@ -244,258 +457,70 @@
 }
 
 .birthday-cal-cell--empty {
-    background-color: color-mix(in oklab, var(--cg-color-bg) 78%, var(--cg-color-surface));
+    background: var(--cg-surface-container-low);
 }
 
 .birthday-cal-cell--today {
-    background-color: color-mix(in oklab, var(--cg-color-primary) 6%, var(--cg-color-surface));
+    background: color-mix(in oklab, var(--cg-color-primary) 5%, var(--cg-color-surface));
 }
 
-.birthday-cal-cell--has-roles:not(.birthday-cal-cell--today) {
-    background-color: color-mix(in oklab, var(--cg-color-secondary) 4%, var(--cg-color-surface));
+.birthday-cal-cell-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cg-spacing-1);
 }
 
 .birthday-cal-day-num {
-    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
     color: var(--cg-color-text-muted);
-    font-size: var(--cg-font-size-sm);
-    font-weight: var(--cg-font-weight-medium);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
     line-height: 1;
-    padding: 0.125rem 0.25rem;
+}
+
+.birthday-cal-cell--has-roles .birthday-cal-day-num:not(.birthday-cal-day-num--today) {
+    color: var(--cg-color-text);
 }
 
 .birthday-cal-day-num--today {
     width: 1.625rem;
     height: 1.625rem;
     border-radius: var(--cg-radius-full);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     background-color: var(--cg-color-primary-solid);
     color: var(--cg-color-on-primary);
-    font-size: var(--cg-font-size-xs);
     font-weight: var(--cg-font-weight-bold);
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--cg-color-primary) 22%, transparent);
+}
+
+.birthday-cal-cell-count {
+    font-size: 0.7rem;
+    font-weight: var(--cg-font-weight-medium);
+    color: var(--cg-color-text-subtle);
+    font-variant-numeric: tabular-nums;
 }
 
 .birthday-cal-day-roles {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
-    gap: var(--cg-spacing-1);
+    gap: 0.3rem;
     min-height: 0;
     flex: 1;
 }
 
-/* 提升移动端 chip 可点击性 */
 ::deep .birthday-cal-day-roles .birthday-role-chip {
     min-height: 1.85rem;
-}
-
-/* ── Today Section ── */
-
-.birthday-cal-today-section {
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-xl);
-    background: linear-gradient(
-        140deg,
-        color-mix(in oklab, var(--cg-color-primary) 4%, var(--cg-color-surface)),
-        var(--cg-color-surface) 45%
-    );
-    padding: var(--cg-spacing-5);
-}
-
-.birthday-cal-today-title {
-    margin: 0 0 var(--cg-spacing-4);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--cg-spacing-2);
-    color: var(--cg-color-text);
-    font-size: var(--cg-font-size-lg);
-    font-weight: var(--cg-font-weight-bold);
-}
-
-::deep .birthday-cal-today-title .cg-mdi-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    color: var(--cg-color-primary);
-}
-
-.birthday-cal-today-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--cg-spacing-3);
-}
-
-.birthday-cal-today-card {
-    display: flex;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-    min-height: 44px;
-    padding: var(--cg-spacing-3) var(--cg-spacing-4);
-    border-radius: var(--cg-radius-lg);
-    border: 1px solid color-mix(in oklab, var(--cg-color-border) 85%, transparent);
-    background-color: color-mix(in oklab, var(--cg-color-bg) 68%, var(--cg-color-surface));
-    color: inherit;
-    text-decoration: none;
-    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
-}
-
-.birthday-cal-today-card:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 38%, var(--cg-color-border));
-    box-shadow: var(--cg-shadow-sm);
-    transform: translateY(-1px);
-}
-
-.birthday-cal-today-card:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
-}
-
-.birthday-cal-today-avatar {
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--cg-radius-full);
-    overflow: hidden;
-    flex-shrink: 0;
-    background-color: var(--cg-color-border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.birthday-cal-today-avatar img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-}
-
-.birthday-cal-today-avatar--fallback {
-    color: var(--cg-color-text-muted);
-}
-
-::deep .birthday-cal-today-avatar--fallback .cg-mdi-icon {
-    width: 1.35rem;
-    height: 1.35rem;
-}
-
-.birthday-cal-today-info {
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: var(--cg-spacing-1);
-}
-
-.birthday-cal-today-info strong {
-    font-size: var(--cg-font-size-md);
-    font-weight: var(--cg-font-weight-semibold);
-    color: var(--cg-color-text);
-    transition: color var(--cg-transition-fast);
-}
-
-.birthday-cal-today-card:hover .birthday-cal-today-info strong {
-    color: var(--cg-color-primary);
-}
-
-.birthday-cal-today-game {
-    width: fit-content;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.125rem;
-    padding: 0.125rem var(--cg-spacing-2);
-    border-radius: var(--cg-radius-sm);
-    background-color: color-mix(in oklab, var(--cg-color-primary) 11%, transparent);
-    color: var(--cg-color-primary);
-    font-size: var(--cg-font-size-xs);
-    font-weight: var(--cg-font-weight-medium);
-}
-
-::deep .birthday-cal-today-game .cg-mdi-icon {
-    width: 0.8rem;
-    height: 0.8rem;
-}
-
-.birthday-cal-today-info p {
-    margin: 0;
-    color: var(--cg-color-text-muted);
-    font-size: var(--cg-font-size-sm);
-    line-height: 1.4;
-    display: -webkit-box;
-    line-clamp: 2;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-/* ── Error state ── */
-
-.birthday-cal-error {
-    width: min(100%, 640px);
-    margin: calc(var(--cg-section-gap) + var(--cg-spacing-5)) auto;
-    padding: var(--cg-spacing-6) var(--cg-page-gutter);
-    border: 1px solid color-mix(in oklab, var(--cg-color-error) 20%, var(--cg-color-border));
-    border-radius: var(--cg-radius-xl);
-    background: var(--cg-color-surface);
-    box-shadow: var(--cg-shadow-sm);
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--cg-spacing-3);
-}
-
-.birthday-cal-error-icon {
-    color: var(--cg-color-error);
-}
-
-::deep .birthday-cal-error-icon .cg-mdi-icon {
-    width: 2.5rem;
-    height: 2.5rem;
-}
-
-.birthday-cal-error h1 {
-    margin: 0;
-    color: var(--cg-color-text);
-    font-size: var(--cg-font-size-xl);
-}
-
-.birthday-cal-error p {
-    margin: 0;
-    color: var(--cg-color-text-muted);
-}
-
-.birthday-cal-error a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 var(--cg-spacing-4);
-    border-radius: var(--cg-radius-full);
-    border: 1px solid color-mix(in oklab, var(--cg-color-primary) 30%, var(--cg-color-border));
-    background-color: color-mix(in oklab, var(--cg-color-primary) 9%, transparent);
-    color: var(--cg-color-primary);
-    font-weight: var(--cg-font-weight-semibold);
-    text-decoration: none;
-}
-
-.birthday-cal-error a:hover {
-    border-color: var(--cg-color-primary);
-    text-decoration: none;
-}
-
-.birthday-cal-error a:focus-visible {
-    outline: 2px solid var(--cg-color-primary);
-    outline-offset: 2px;
 }
 
 /* ── Loading skeleton ── */
 
 .birthday-cal-loading {
-    width: min(100%, 1120px);
+    width: min(100%, 1180px);
     margin: var(--cg-section-gap) auto;
     padding: 0;
     display: flex;
@@ -507,11 +532,13 @@
 
 @media (min-width: 640px) {
     .birthday-cal {
-        gap: var(--cg-spacing-6);
+        gap: var(--cg-spacing-5);
     }
 
-    .birthday-cal-header-text {
-        padding: var(--cg-spacing-6);
+    .birthday-cal-header-main {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
     }
 
     .birthday-cal-title {
@@ -527,7 +554,7 @@
     }
 
     .birthday-cal-cell {
-        min-height: 5.75rem;
+        min-height: 6.25rem;
         padding: var(--cg-spacing-2) var(--cg-spacing-3);
     }
 }
@@ -537,22 +564,12 @@
         padding-top: var(--cg-spacing-6);
     }
 
-    .birthday-cal-nav {
-        grid-template-columns: 48px minmax(0, 1fr) 48px;
-    }
-
-    .birthday-cal-nav-btn {
-        width: 48px;
-        height: 48px;
-    }
-
-    .birthday-cal-weekday {
-        min-height: 2.5rem;
-        font-size: var(--cg-font-size-sm);
+    .birthday-cal-header {
+        padding: var(--cg-spacing-5) var(--cg-spacing-6);
     }
 
     .birthday-cal-cell {
-        min-height: 6.5rem;
+        min-height: 7rem;
     }
 
     .birthday-cal-today-list {
@@ -566,10 +583,17 @@
     }
 
     .birthday-cal-cell {
-        min-height: 7.25rem;
+        min-height: 7.75rem;
     }
 
     .birthday-cal-today-list {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (pointer: coarse) {
+    .birthday-cal-nav-btn {
+        width: 40px;
+        height: 40px;
     }
 }

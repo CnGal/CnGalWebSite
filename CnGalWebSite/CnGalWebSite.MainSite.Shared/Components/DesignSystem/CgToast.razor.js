@@ -5,9 +5,14 @@ export function create(root) {
     let disposed = false;
     let layerOpen = false;
     const closeLayer = () => {
+        root.removeAttribute('data-toast-open');
         if (!layerOpen) return;
         layerOpen = false;
-        try { root.hidePopover(); } catch { }
+        try {
+            if (typeof root.hidePopover === 'function' && root.matches(':popover-open')) {
+                root.hidePopover();
+            }
+        } catch { }
     };
     const clearItemTimer = state => {
         if (!state || state.timer == null) return;
@@ -55,9 +60,19 @@ export function create(root) {
         schedule(element, state);
     };
     const promoteLayer = () => {
-        if (typeof root.showPopover !== 'function' || !root.isConnected) return;
+        if (!root.isConnected) return;
+        root.setAttribute('data-toast-open', '');
+        if (typeof root.showPopover !== 'function') return;
         try {
-            closeLayer();
+            const alreadyOpen = root.matches(':popover-open');
+            const hasOpenDialog = Boolean(document.querySelector('dialog[open]'));
+            if (alreadyOpen && !hasOpenDialog) {
+                layerOpen = true;
+                return;
+            }
+            if (alreadyOpen) {
+                root.hidePopover();
+            }
             root.showPopover();
             layerOpen = true;
         } catch (error) {
@@ -128,8 +143,8 @@ export function create(root) {
             const details = element.querySelector('.cg-toast__detail');
             details.textContent = detail ?? '';
             details.hidden = !detail;
-            promoteLayer();
             root.append(element);
+            promoteLayer();
             const baseDuration = Number.isFinite(duration) && duration >= 0 ? duration : 3000;
             // 错误与警告给用户多 1.5s 阅读缓冲
             const timeout = (variant === 'error' || variant === 'warning') ? Math.max(baseDuration, 4500) : baseDuration;

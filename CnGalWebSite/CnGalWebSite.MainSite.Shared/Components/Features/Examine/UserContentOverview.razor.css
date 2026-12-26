@@ -9,25 +9,26 @@
 .user-content-section {
     margin-bottom: var(--cg-spacing-6);
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-lg);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-xl);
     padding: var(--cg-spacing-5);
+    overflow: hidden;
 }
 
-/* 内部已包含独立卡片网格的区块，去掉外层卡片避免两层卡片嵌套，仅将标题栏作为独立卡片条 */
+/* 内部已包含独立卡片网格的区块，去掉外层卡片避免两层卡片嵌套，仅保留清爽标题条 */
 .user-content-section--flat {
     background: transparent;
     border: none;
     border-radius: 0;
     padding: 0;
+    overflow: visible;
 }
 
 .user-content-section--flat > .user-content-section__header {
     background: var(--cg-color-surface);
-    border: 1px solid var(--cg-color-border);
-    border-radius: var(--cg-radius-lg);
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-xl);
     padding: var(--cg-spacing-3) var(--cg-spacing-5);
-    box-shadow: var(--cg-shadow-sm);
 }
 
 .user-content-section__header {
@@ -80,14 +81,16 @@
     color: var(--cg-color-primary);
 }
 
-/* ── 卡片 ── */
+/* ── 列表行（直边细线分隔 + 全宽通栏悬浮，消除圆角双层卡片观感） ── */
 .user-content-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--cg-spacing-3) var(--cg-spacing-4);
-    border-radius: var(--cg-radius-md);
-    transition: background var(--cg-transition-fast);
+    gap: var(--cg-spacing-3);
+    margin-inline: calc(var(--cg-spacing-5) * -1);
+    padding: var(--cg-spacing-3) var(--cg-spacing-5);
+    border-radius: 0;
+    transition: background-color var(--cg-transition-fast);
 }
 
 .user-content-card:hover {
@@ -95,7 +98,7 @@
 }
 
 .user-content-card + .user-content-card {
-    border-top: 1px solid var(--cg-color-border);
+    border-top: 1px solid var(--cg-color-border-subtle);
 }
 
 .user-content-card__info {
@@ -185,17 +188,16 @@
     align-items: center;
     text-decoration: none;
     color: var(--cg-color-text);
-    border-radius: var(--cg-radius-md);
+    border-radius: var(--cg-radius-lg);
     overflow: hidden;
-    transition: border-color var(--cg-transition-fast), box-shadow var(--cg-transition-fast), transform var(--cg-transition-fast);
-    border: 1px solid var(--cg-color-border);
-    background: var(--cg-color-surface);
+    transition: border-color var(--cg-transition-fast), background-color var(--cg-transition-fast);
+    border: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-surface-container-low);
 }
 
 .user-content-entry-card:hover {
-    border-color: color-mix(in oklab, var(--cg-color-primary) 35%, var(--cg-color-border));
-    box-shadow: var(--cg-shadow-card-hover);
-    transform: translateY(-2px);
+    border-color: var(--cg-color-primary-border);
+    background: var(--cg-color-surface);
 }
 
 .user-content-entry-card:focus-visible {

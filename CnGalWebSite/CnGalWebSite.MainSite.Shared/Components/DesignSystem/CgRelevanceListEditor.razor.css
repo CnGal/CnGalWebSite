@@ -130,7 +130,7 @@
     border: none;
     background: transparent;
     box-shadow: none;
-    padding: var(--cg-spacing-1) 1.75rem var(--cg-spacing-1) 0;
+    padding: var(--cg-spacing-1) 0;
     min-height: 32px;
     font-size: var(--cg-font-size-sm);
 }
@@ -140,12 +140,9 @@
     box-shadow: none;
 }
 
-.cg-relevance-editor__item ::deep .cg-autocomplete__suffix {
-    display: none;
-}
-
+.cg-relevance-editor__item ::deep .cg-autocomplete__suffix,
 .cg-relevance-editor__item ::deep .cg-autocomplete__clear {
-    right: 0;
+    display: none;
 }
 
 /* ── 删除按钮 ── */
