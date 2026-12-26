@@ -102,9 +102,6 @@ public sealed class SpaceQueryService(
             Replies = replies,
             Passed = passed,
             Rejected = rejected,
-            HasUnreadReplies = replies.Any(m => !m.IsReaded),
-            HasUnreadPassed = passed.Any(m => !m.IsReaded),
-            HasUnreadRejected = rejected.Any(m => !m.IsReaded),
         };
 
         cancellationToken.ThrowIfCancellationRequested();

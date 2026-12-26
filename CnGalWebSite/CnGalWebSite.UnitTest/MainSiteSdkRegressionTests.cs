@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel.Lotteries;
@@ -17,6 +18,41 @@ namespace CnGalWebSite.UnitTest;
 [TestFixture]
 public class MainSiteSdkRegressionTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SingleMessageReadUsesUserEndpointAndOnlyTheSelectedId(bool success)
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var client = CreateClient(async (request, token) =>
+        {
+            Assert.That(request.Method, Is.EqualTo(HttpMethod.Post));
+            Assert.That(request.RequestUri!.AbsolutePath, Is.EqualTo("/api/space/UserEditMessageIsReaded"));
+            var body = await request.Content!.ReadFromJsonAsync<CnGalWebSite.DataModel.ViewModel.Space.EditMessageIsReadedModel>(token);
+            Assert.That(body!.Ids, Is.EqualTo(new long[] { 42 }));
+            Assert.That(body.IsReaded, Is.True);
+            return Json(HttpStatusCode.OK, success ? """{"successful":true}""" : """{"successful":false,"error":"保存失败"}""");
+        });
+        var command = new SpaceCommandService(client, new(storage, new User()), NullLogger<SpaceCommandService>.Instance);
+        var result = await command.ReadMessageAsync(42);
+        Assert.That(result.Success, Is.EqualTo(success));
+        if (!success) Assert.That(result.Error?.Message, Is.EqualTo("保存失败"));
+    }
+
+    [Test]
+    public async Task MarkingApprovalReadUpdatesAllAndPassedButNotOtherMessages()
+    {
+        using var storage = new MemoryCache(new MemoryCacheOptions());
+        using var client = CreateClient((_, _) => Task.FromResult(Json(HttpStatusCode.OK,
+            """[{"id":42,"type":0,"isReaded":false},{"id":43,"type":1,"isReaded":false}]""")));
+        var query = new SpaceQueryService(client, new(storage, new User()), NullLogger<SpaceQueryService>.Instance);
+        var messages = (await query.GetUserMessagesAsync()).Data!;
+        Assert.That(messages.HasUnreadPassed, Is.True);
+        messages.Passed.Single().IsReaded = true;
+        Assert.That(messages.HasUnreadPassed, Is.False);
+        Assert.That(messages.HasUnreadRejected, Is.True);
+        Assert.That(messages.All.Where(m => !m.IsReaded).Select(m => m.Id), Is.EqualTo(new long[] { 43 }));
+    }
+
     [Test]
     public async Task HomeRefreshReplacesOnlyHotRecommendationWarnings()
     {

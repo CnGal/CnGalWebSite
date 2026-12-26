@@ -1,0 +1,18 @@
+@implements IDisposable
+@inject MessageUnreadState UnreadState
+
+@if (Count > 0)
+{
+    <span class="cg-user-badge @(Inline ? "cg-user-badge--inline" : null)"
+          aria-label="@($"{Count} 条未读消息")">@(Count > 99 ? "99+" : Count.ToString())</span>
+}
+
+@code {
+    [Parameter] public long InitialCount { get; set; }
+    [Parameter] public bool Inline { get; set; }
+    private long Count => UnreadState.Count ?? InitialCount;
+
+    protected override void OnInitialized() => UnreadState.Changed += StateHasChanged;
+
+    public void Dispose() => UnreadState.Changed -= StateHasChanged;
+}

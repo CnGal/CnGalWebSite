@@ -48,10 +48,7 @@
         <a href="/space/messages" aria-current="@GetNavAriaCurrent("/space/messages")" data-cg-action="drawer-close">
             <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
             <span class="cg-drawer-user__link-text">消息中心</span>
-            @if (_unreadCount > 0)
-            {
-                <span class="cg-drawer-user__badge" aria-label="@($"{_unreadCount} 条未读")">@FormatBadge(_unreadCount)</span>
-            }
+            <UnreadMessageBadge InitialCount="@_unreadCount" Inline @rendermode="InteractiveServer" />
         </a>
         <a href="/usercenter" aria-current="@GetNavAriaCurrent("/usercenter")" data-cg-action="drawer-close">
             <CgMdiIcon Name="mdiViewDashboardOutline" aria-hidden="true" />
@@ -162,6 +159,4 @@
             ? "page"
             : null;
     }
-
-    private static string FormatBadge(long count) => count > 99 ? "99+" : count.ToString();
 }

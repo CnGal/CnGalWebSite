@@ -139,6 +139,17 @@
     transition: color var(--cg-transition-fast);
 }
 
+.message-card__read {
+    border: 0;
+    padding: 0;
+    background: none;
+    text-align: start;
+}
+
+.message-card--unread .message-card__body {
+    cursor: pointer;
+}
+
 .message-card__link:hover {
     text-decoration: none;
 }

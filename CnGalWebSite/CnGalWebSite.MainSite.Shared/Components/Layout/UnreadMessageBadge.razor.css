@@ -1,0 +1,27 @@
+.cg-user-badge {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: var(--cg-font-weight-bold);
+    line-height: 1;
+    color: var(--cg-color-on-primary);
+    background: var(--cg-color-error-solid);
+    border-radius: var(--cg-radius-full);
+    border: 2px solid var(--cg-color-surface);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.cg-user-badge--inline {
+    position: static;
+    border: none;
+    padding: 0 6px;
+    flex-shrink: 0;
+}

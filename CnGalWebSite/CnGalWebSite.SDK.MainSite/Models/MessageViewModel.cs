@@ -30,17 +30,17 @@ public sealed class MessageListViewModel
     /// <summary>
     /// 是否有未读的"回复我的"消息。
     /// </summary>
-    public bool HasUnreadReplies { get; init; }
+    public bool HasUnreadReplies => Replies.Any(m => !m.IsReaded);
 
     /// <summary>
     /// 是否有未读的"审核通过"消息。
     /// </summary>
-    public bool HasUnreadPassed { get; init; }
+    public bool HasUnreadPassed => Passed.Any(m => !m.IsReaded);
 
     /// <summary>
     /// 是否有未读的"审核驳回"消息。
     /// </summary>
-    public bool HasUnreadRejected { get; init; }
+    public bool HasUnreadRejected => Rejected.Any(m => !m.IsReaded);
 }
 
 /// <summary>
@@ -62,7 +62,7 @@ public sealed class MessageItemViewModel
 
     public DateTime PostTime { get; init; }
 
-    public bool IsReaded { get; init; }
+    public bool IsReaded { get; set; }
 
     public MessageType Type { get; init; }
 

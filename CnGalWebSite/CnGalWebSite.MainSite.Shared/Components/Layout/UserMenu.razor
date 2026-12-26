@@ -25,10 +25,7 @@
                 {
                     <CgMdiIcon Name="mdiAccountCircleOutline" aria-hidden="true" />
                 }
-                @if (_unreadCount > 0)
-                {
-                    <span class="cg-user-badge" aria-label="@($"{_unreadCount} 条未读消息")">@FormatBadge(_unreadCount)</span>
-                }
+                <UnreadMessageBadge InitialCount="@_unreadCount" />
             </button>
         </TriggerContent>
         <ChildContent>
@@ -70,10 +67,7 @@
                         <CgMdiIcon Name="mdiBellOutline" aria-hidden="true" />
                     </span>
                     <span class="cg-menu-item__text">消息中心</span>
-                    @if (_unreadCount > 0)
-                    {
-                        <span class="cg-user-badge cg-user-badge--inline" aria-label="@($"{_unreadCount} 条未读")">@FormatBadge(_unreadCount)</span>
-                    }
+                    <UnreadMessageBadge InitialCount="@_unreadCount" Inline />
                 </a>
                 <a class="cg-menu-item" role="menuitem" href="/usercenter">
                     <span class="cg-menu-item__icon" aria-hidden="true">
@@ -164,6 +158,4 @@
     }
 
     public void Dispose() { _disposed = true; ++_requestVersion; _request?.Cancel(); }
-
-    private static string FormatBadge(long count) => count > 99 ? "99+" : count.ToString();
 }
