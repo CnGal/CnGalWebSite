@@ -103,9 +103,7 @@ app.Use(async (context, next) =>
             var page = context.RequestServices.GetRequiredService<PageResponseState>();
             if (page.FailureStatusCode is { } status && context.Response.StatusCode == 200)
                 context.Response.StatusCode = status;
-            context.Response.Headers.CacheControl = PublicHtmlCachePolicy.CanShare(context)
-                ? "public, s-maxage=300, max-age=0, must-revalidate"
-                : "private, no-store";
+            context.Response.Headers.CacheControl = PublicHtmlCachePolicy.GetCacheControl(context);
             context.Response.Headers.Remove("Pragma");
         }
         return Task.CompletedTask;

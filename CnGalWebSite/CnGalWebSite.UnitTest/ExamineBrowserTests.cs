@@ -69,7 +69,7 @@ public class ExamineBrowserTests
             var cookies = (await _context.CookiesAsync()).ToDictionary(c => c.Name, c => c.Value);
             Assert.That(cookies["cg-ai-guide"], Is.EqualTo("dismissed"));
             Assert.That(cookies.GetValueOrDefault("cg-ai-content"), Is.EqualTo(mode == "mask" ? null : $"v1:{mode}"));
-            Assert.That(response.Headers["cache-control"], Does.Contain(mode == "mask" ? "s-maxage=300" : "private, no-store"));
+            Assert.That(response.Headers["cache-control"], Does.Contain(mode == "mask" ? "s-maxage=1800" : "private, no-store"));
         }
     }
 
