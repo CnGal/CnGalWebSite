@@ -7,7 +7,7 @@
             {
                 <a href="@item.Url" class="home-mobile-button-item" aria-label="@item.Name" data-cg-track-slot="button" @onclick="@(() => OnClick(item))" @onclick:preventDefault="@(item.Url == null)">
                     <div class="home-mobile-button-icon home-mobile-button-icon--@item.Tone">
-                        <CgMdiIcon Name="@item.Icon" aria-hidden="true" />
+                        @RenderFeatureIcon(item.IconKey)
                     </div>
                     <div class="home-mobile-button-name">@item.Name</div>
                 </a>
@@ -15,18 +15,15 @@
         </div>
 
         <div class="home-mobile-community-buttons">
-            <a href="http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=xDiiz0aB6eQcfYQnflSsKgOstQYewx0H&authKey=lHTWqnaM07S7E28d97f5T7ZfbmI7qCW5B8MVxooKMz84GPs28O6vZ13W%2FZ8N4CIl&noverify=0&group_code=948774838" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--qq" aria-label="QQ群" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiQqchat" aria-hidden="true" />
-            </a>
-            <a href="https://weibo.com/cngalorg" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--weibo" aria-label="微博" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiSinaWeibo" aria-hidden="true" />
-            </a>
-            <a href="https://space.bilibili.com/145239325" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--bilibili" aria-label="Bilibili" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiTelevisionClassic" aria-hidden="true" />
-            </a>
-            <a href="https://www.xiaoheihe.cn/app/user/profile/30519991" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--xiaoheihe" aria-label="小黑盒" data-cg-track-slot="button-community">
-                <CgMdiIcon Name="mdiCubeOutline" aria-hidden="true" />
-            </a>
+            @foreach (var community in _communities)
+            {
+                <a href="@community.Url" target="_blank" rel="noopener noreferrer" class="home-mobile-community-btn home-mobile-community-btn--@community.Brand" aria-label="@community.AriaLabel" data-cg-track-slot="button-community">
+                    <span class="home-mobile-community-badge">
+                        <CgMdiIcon Name="@community.Icon" aria-hidden="true" />
+                    </span>
+                    <span class="home-mobile-community-name">@community.Name</span>
+                </a>
+            }
         </div>
     </div>
 </CgMiniModeContainer>
@@ -34,17 +31,78 @@
 @code {
     private readonly List<ButtonItem> _items =
     [
-        new("mdiSteam", "分享库存", "/sharegames", "blue"),
-        new("mdiGamepadVariantOutline", "免费游戏", "/free", "emerald"),
-        new("mdiSaleOutline", "折扣中", "/discount", "amber"),
-        new("mdiNewspaperVariantOutline", "每周速报", "/weeklynews", "purple"),
-        new("mdiSproutOutline", "国G世代", "/sedai", "teal"),
-        new("mdiCalendarClockOutline", "时间线", "/times", "orange"),
-        new("mdiTicketConfirmationOutline", "抽奖", "/lotteries", "pink"),
-        new("mdiChartPieOutline", "数据汇总", "/data", "indigo"),
-        new("mdiMicrophoneOutline", "CV专题页", "/cv", "rose"),
-        new("mdiInformationOutline", "关于我们", "/articles/index/767", "slate"),
+        new("share", "分享库存", "/sharegames", "primary"),
+        new("free", "免费游戏", "/free", "emerald"),
+        new("discount", "折扣中", "/discount", "secondary"),
+        new("weekly", "每周速报", "/weeklynews", "primary"),
+        new("sedai", "国G世代", "/sedai", "emerald"),
+        new("times", "时间线", "/times", "amber"),
+        new("lottery", "抽奖", "/lotteries", "secondary"),
+        new("data", "数据汇总", "/data", "primary"),
+        new("cv", "CV专题页", "/cv", "secondary"),
+        new("about", "关于我们", "/articles/index/767", "neutral"),
     ];
+
+    private readonly List<CommunityItem> _communities =
+    [
+        new("qq", "mdiQqchat", "QQ群", "QQ群", "http://qm.qq.com/cgi-bin/qm/qr?_wv=1027&k=xDiiz0aB6eQcfYQnflSsKgOstQYewx0H&authKey=lHTWqnaM07S7E28d97f5T7ZfbmI7qCW5B8MVxooKMz84GPs28O6vZ13W%2FZ8N4CIl&noverify=0&group_code=948774838"),
+        new("weibo", "mdiSinaWeibo", "微博", "微博", "https://weibo.com/cngalorg"),
+        new("bilibili", "mdiTelevisionClassic", "B站", "Bilibili", "https://space.bilibili.com/145239325"),
+        new("xiaoheihe", "mdiCubeOutline", "小黑盒", "小黑盒", "https://www.xiaoheihe.cn/app/user/profile/30519991"),
+    ];
+
+    private RenderFragment RenderFeatureIcon(string iconKey) => iconKey switch
+    {
+        "share" => @<CgMdiIcon Name="mdiSteam" Class="home-mobile-button-glyph" aria-hidden="true" />,
+        "free" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M7 6h10a6 6 0 1 1 0 12c-1.8 0-3.4-.8-4.5-2h-1c-1.1 1.2-2.7 2-4.5 2A6 6 0 1 1 7 6Z" fill="currentColor" />
+            <path d="M7.5 10v4M5.5 12h4" stroke="var(--_badge-cut)" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="15.5" cy="10.8" r="1.15" fill="var(--_badge-cut)" />
+            <circle cx="17.8" cy="13" r="1.15" fill="var(--_badge-cut)" />
+        </svg>,
+        "discount" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M12 2.2l2.4 1.9 3.1-.3 1.1 2.9 2.7 1.6-.6 3 1.5 2.7-2.2 2.2.1 3.1-3 .9-1.7 2.6-3-.8-2.8 1.3-2-2.4-3.1-.1-.7-3-2.5-1.9.9-3L1.5 10l2.4-2 .2-3.1 3-.7L9 1.7l3 .5Z" fill="currentColor" />
+            <path d="M9.2 14.8l5.6-5.6" stroke="var(--_badge-cut)" stroke-width="2" stroke-linecap="round" />
+            <circle cx="9.2" cy="9.2" r="1.35" fill="var(--_badge-cut)" />
+            <circle cx="14.8" cy="14.8" r="1.35" fill="var(--_badge-cut)" />
+        </svg>,
+        "weekly" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" />
+            <rect x="6" y="7.5" width="5.5" height="5.5" rx="1.2" fill="var(--_badge-cut)" />
+            <path d="M13.8 8.5H18M13.8 12H18M6.5 16H17.5" stroke="var(--_badge-cut)" stroke-width="1.8" stroke-linecap="round" />
+        </svg>,
+        "sedai" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M12 19.5V11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M12 12.2C12 7.2 8.2 4 3.5 4.2c.2 5 3.4 8 8.5 8Z" fill="currentColor" opacity="0.72" />
+            <path d="M12 13.8C12 8.4 15.8 5 20.8 5.2c-.3 5.2-3.5 8.6-8.8 8.6Z" fill="currentColor" />
+            <path d="M7.5 20h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>,
+        "times" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <rect x="3" y="4.5" width="16" height="15" rx="3" fill="currentColor" />
+            <path d="M7.5 2.5v3M14.5 2.5v3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M6.5 9.5h9" stroke="var(--_badge-cut)" stroke-width="1.7" stroke-linecap="round" />
+            <circle cx="17" cy="16.5" r="4.8" fill="var(--_badge-cut)" />
+            <circle cx="17" cy="16.5" r="3.6" fill="currentColor" />
+            <path d="M17 14.8v1.9l1.3.8" stroke="var(--_badge-cut)" stroke-width="1.5" stroke-linecap="round" />
+        </svg>,
+        "lottery" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M4.5 5.5h15A2.5 2.5 0 0 1 22 8v1.8a2.2 2.2 0 0 0 0 4.4V16a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16v-1.8a2.2 2.2 0 0 0 0-4.4V8a2.5 2.5 0 0 1 2.5-2.5Z" fill="currentColor" />
+            <path d="M12 8.4l.95 1.95 2.15.3-1.55 1.5.37 2.15L12 13.3l-1.92 1 .37-2.15-1.55-1.5 2.15-.3L12 8.4Z" fill="var(--_badge-cut)" />
+        </svg>,
+        "data" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <path d="M11 3.2A8.8 8.8 0 1 0 19.8 13H11V3.2Z" fill="currentColor" />
+            <path d="M13 2.5V11h8.5A8.5 8.5 0 0 0 13 2.5Z" fill="currentColor" opacity="0.56" />
+        </svg>,
+        "cv" => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <rect x="8.5" y="2.5" width="7" height="11" rx="3.5" fill="currentColor" />
+            <path d="M5.5 10.8a6.5 6.5 0 0 0 13 0M12 17.5v3.5M8.5 21h7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+        </svg>,
+        _ => @<svg class="home-mobile-button-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9.2" fill="currentColor" />
+            <circle cx="12" cy="8.2" r="1.3" fill="var(--_badge-cut)" />
+            <path d="M12 11.4v5" stroke="var(--_badge-cut)" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+    };
 
     private void OnClick(ButtonItem item)
     {
@@ -54,5 +112,6 @@
         }
     }
 
-    private sealed record ButtonItem(string Icon, string Name, string? Url, string Tone);
+    private sealed record ButtonItem(string IconKey, string Name, string? Url, string Tone);
+    private sealed record CommunityItem(string Brand, string Icon, string Name, string AriaLabel, string Url);
 }
