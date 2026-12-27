@@ -330,9 +330,20 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
     {
         try
         {
+            long? parentGameId = typeof(TEntity) == typeof(Entry) && !EditingWithGame
+                ? await GameRoleReviews.ParentGameEntryIdAsync(work.Db, id)
+                : null;
             return await work.RunAsync(async () =>
             {
-                await work.LockAsync<TEntity>(id);
+                if (parentGameId is long gameId && gameId != id)
+                {
+                    foreach (var lockId in new[] { id, gameId }.Order())
+                        await work.LockAsync<TEntity>(lockId);
+                }
+                else
+                {
+                    await work.LockAsync<TEntity>(id);
+                }
                 var access = await AuthorizeAsync(id, user, false, resume);
                 if (access?.Creating == true && layout == EditLayout.Entry && access.States.Pending(layout.Main) == null)
                 {
@@ -378,9 +389,8 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
                 await work.Db.Examines.AnyAsync(e => e.PrepositionExamineId == pending.Id &&
                     e.Operation == Operation.EstablishMain && e.EntryId != input.Id && e.IsPassed == null))
                 return Fail("GAME_REQUIRED", "已有新角色等待此游戏审核，不能更改游戏类型。");
-            if (main.Type != EntryType.Role && pending.PrepositionExamineId != null &&
-                !await GameRoleReviews.ValidParentAsync(work.Db, pending, true))
-                return Fail("ROLE_REQUIRED", "随新游戏创建的角色在游戏过审前不能更改词条类型。");
+            if (main.Type != EntryType.Role && pending.PrepositionExamineId != null)
+                return Fail("ROLE_REQUIRED", "随新游戏创建的角色在创建完成前不能更改词条类型。");
         }
         var query = EditQuery(input.Id, op).AsSplitQuery();
         var original = await query.AsTracking().SingleAsync();

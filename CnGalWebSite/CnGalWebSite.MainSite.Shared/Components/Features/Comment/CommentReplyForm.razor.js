@@ -54,3 +54,9 @@ export function attach(root) {
         }
     });
 }
+
+export function focusTextarea(root) {
+    const textarea = root?.querySelector('textarea.cg-textarea');
+    if (!textarea || textarea.disabled) return;
+    textarea.focus();
+}

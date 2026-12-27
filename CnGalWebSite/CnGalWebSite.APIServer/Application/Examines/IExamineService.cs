@@ -54,6 +54,7 @@ namespace CnGalWebSite.APIServer.ExamineX
         /// <param name="model">词条</param>
         /// <param name="user">管理员用户</param>
         /// <param name="note">备注</param>
+        /// <param name="updateIntegral">是否立即刷新用户积分</param>
         /// <returns></returns>
         Task<Entry> AddNewEntryExaminesAsync(Entry model, ApplicationUser user, string note, bool updateIntegral = true);
 

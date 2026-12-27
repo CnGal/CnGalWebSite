@@ -54,6 +54,7 @@ public sealed class GameRoleDrafts
     public GameRoleDraft? Open { get; set; }
     public string? GroupRevision { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public bool HasDraft { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsLoading { get; internal set; }
     [System.Text.Json.Serialization.JsonIgnore] public Operation? InvalidPart { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public string? Error { get; set; }
 }
@@ -63,6 +64,7 @@ public sealed partial class EntryEditSession
     public GameRoleDrafts Roles { get; private set; } = new();
     private string? _savedRoles;
     private GameRoleDrafts _originalRoles = new();
+    private int _pendingRoleLoads;
     private string RoleKey => Draft.Key + "_GameRoles";
 
     internal async Task InitializeRolesAsync()
@@ -83,6 +85,7 @@ public sealed partial class EntryEditSession
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Draft.PreserveStoredDraft();
+            Roles.HasDraft = true;
             ToastService.Show("无法读取角色草稿，已暂停自动保存", ex.Message, "warning");
         }
         if (saved != null && saved.GroupRevision == initial.GroupRevision &&
@@ -100,6 +103,7 @@ public sealed partial class EntryEditSession
         }
 
         _savedRoles = JsonSerializer.Serialize(Roles);
+        Draft.HasUnsavedRelated = () => JsonSerializer.Serialize(Roles) != _savedRoles;
         Draft.SaveRelated = SaveRolesAsync;
         Draft.ClearRelated = async () =>
         {
@@ -125,11 +129,24 @@ public sealed partial class EntryEditSession
         Roles.Error = null;
         Roles.InvalidPart = null;
         if (item != null) { Roles.Open = GameRoleDraft.Clone(item); return; }
-        var result = id.HasValue ? await EntryCommandService.GetEntryEditAsync(id.Value, Draft.Token)
-            : await EntryCommandService.GetEntryCreateTemplateAsync(EntryType.Role, Draft.Token);
-        if (!result.Success || result.Data == null)
-            throw new InvalidOperationException(result.Error?.Message ?? "角色资料读取失败。");
-        Roles.Open = GameRoleDraft.From(result.Data, name);
+        _pendingRoleLoads++;
+        Roles.IsLoading = true;
+        Draft.NotifyChanged();
+        try
+        {
+            var result = id.HasValue ? await EntryCommandService.GetEntryEditAsync(id.Value, Draft.Token)
+                : await EntryCommandService.GetEntryCreateTemplateAsync(EntryType.Role, Draft.Token);
+            if (!result.Success || result.Data == null)
+                throw new InvalidOperationException(result.Error?.Message ?? "角色资料读取失败。");
+            if (Model?.Data.Main.Type != EntryType.Game) return;
+            Roles.Open = GameRoleDraft.From(result.Data, name);
+        }
+        finally
+        {
+            _pendingRoleLoads--;
+            Roles.IsLoading = _pendingRoleLoads > 0;
+            Draft.NotifyChanged();
+        }
     }
 
     public async Task ResetRolePartAsync()

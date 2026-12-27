@@ -22,6 +22,7 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     internal Func<SectionDraft?>? CaptureSections { get; set; }
     internal Func<TDraft>? ResetSections { get; set; }
     internal Func<CancellationToken, Task>? SaveRelated { get; set; }
+    internal Func<bool>? HasUnsavedRelated { get; set; }
     internal Func<Task>? ClearRelated { get; set; }
     internal void PreserveStoredDraft() => _readable = false;
 
@@ -203,7 +204,7 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
             if (_readable && SaveRelated != null) await SaveRelated(token);
             var data = getData();
             var snapshot = Snapshot(data);
-            if (data is null || snapshot == _lastSavedSnapshot) return true;
+            if (data is null || (snapshot == _lastSavedSnapshot && (_readable || HasUnsavedRelated?.Invoke() != true))) return true;
             if (!_readable)
             {
                 toast.Show("草稿不可读，未保存新的输入", "请先复制需要保留的内容。", "warning");
@@ -222,7 +223,7 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
 
     private static string? Snapshot(TDraft? data) => data is null ? null : JsonSerializer.Serialize(data);
     private static TDraft Clone(TDraft data) => JsonSerializer.Deserialize<TDraft>(JsonSerializer.Serialize(data))!;
-    private void NotifyChanged() { if (!_disposed) Changed?.Invoke(); }
+    internal void NotifyChanged() { if (!_disposed) Changed?.Invoke(); }
 
     public ValueTask DisposeAsync() => new(_disposal ??= DisposeCoreAsync());
 

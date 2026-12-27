@@ -49,7 +49,7 @@ else if (Session.Model != null)
             </Sidebar>
             <ChildContent>
                 <CgEditSection Part="Operation.EstablishMain" @key="Session.Model.Data.Main">
-                    <EntryMainEditor PreventTypeChange="@(Session.Roles.Items.Count > 0 || Session.Roles.Open != null)" Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
+                    <EntryMainEditor PreventTypeChange="@(Session.Roles.Items.Count > 0 || Session.Roles.Open != null || Session.Roles.IsLoading)" Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
                 </CgEditSection>
                 <CgEditSection Part="Operation.EstablishAddInfor" @key="Session.Model.Data.AddInfor">
                     <EntryAddInforEditor @ref="_addInforEditorRef" Model="Session.Model.Data.AddInfor" MetaOptions="Session.Model.MetaOptions" />

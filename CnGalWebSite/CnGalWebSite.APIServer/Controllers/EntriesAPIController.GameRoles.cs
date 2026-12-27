@@ -244,6 +244,10 @@ public partial class EntriesAPIController
         var links = gameData.Relevances?.Roles;
         if (links == null || links.Any(r => string.IsNullOrWhiteSpace(r?.DisplayName)))
             return Failure("请检查角色关联名称。", Operation.EstablishRelevances);
+        var roleNames = db.Entries.AsNoTracking()
+            .Where(e => e.Type == EntryType.Role && !e.IsHidden && e.Name != null)
+            .Select(e => e.Name);
+        await Application.Entries.EntryEditNames.PrepareReferencesAsync(roleNames, links);
         var linkedNames = links.Select(r => r.DisplayName).ToList();
         if (linkedNames.Count > 0)
         {

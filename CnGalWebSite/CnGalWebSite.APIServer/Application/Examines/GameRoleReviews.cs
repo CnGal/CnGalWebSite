@@ -62,4 +62,29 @@ internal static class GameRoleReviews
             e.Operation != Operation.EstablishMain && EditLayout.Entry.Sections.Any(s => s.Operation == e.Operation)));
         return children;
     }
+
+    public static async Task<long?> ParentGameEntryIdAsync(AppDbContext db, long entryId)
+    {
+        var parentId = await db.Examines.AsNoTracking()
+            .Where(e => e.EntryId == entryId && e.Operation == Operation.EstablishMain && e.PrepositionExamineId != null)
+            .OrderByDescending(e => e.Id)
+            .Select(e => e.PrepositionExamineId)
+            .FirstOrDefaultAsync();
+        if (parentId is not long id) return null;
+        return await db.Examines.AsNoTracking()
+            .Where(e => e.Id == id && e.EntryId != null && e.EntryId != entryId)
+            .Select(e => (long?)e.EntryId)
+            .SingleOrDefaultAsync();
+    }
+
+    public static async Task<List<int>> CascadeEntryIdsAsync(AppDbContext db, long examineId, int rootEntryId)
+    {
+        var ids = await db.Examines.AsNoTracking()
+            .Where(e => e.PrepositionExamineId == examineId && e.IsPassed == null &&
+                e.Operation == Operation.EstablishMain && e.EntryId != null && e.EntryId != rootEntryId)
+            .Select(e => e.EntryId!.Value)
+            .ToListAsync();
+        ids.Add(rootEntryId);
+        return ids.Distinct().Order().ToList();
+    }
 }

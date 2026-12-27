@@ -779,9 +779,21 @@ namespace CnGalWebSite.APIServer.Controllers
         public async Task<ActionResult<Result>> RevokeExamine(RevokeExamineModel model)
         {
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
+            var rootId = checked((int)model.Id);
+            List<int> lockEntryIds = [rootId];
+            if (model.ExamineType == Operation.EstablishMain)
+            {
+                var pendingId = await _work.Db.Examines.AsNoTracking()
+                    .Where(s => s.EntryId == rootId && s.ApplicationUserId == user.Id &&
+                        s.Operation == model.ExamineType && s.IsPassed == null)
+                    .Select(s => (long?)s.Id)
+                    .FirstOrDefaultAsync();
+                if (pendingId is long examineId)
+                    lockEntryIds = await GameRoleReviews.CascadeEntryIdsAsync(_work.Db, examineId, rootId);
+            }
             return await _work.RunAsync(async () =>
             {
-                await _work.LockAsync<Entry>(model.Id);
+                foreach (var id in lockEntryIds) await _work.LockAsync<Entry>(id);
                 var examine = await _work.Db.Examines.FirstOrDefaultAsync(s => s.EntryId == model.Id &&
                     s.ApplicationUserId == user.Id && s.Operation == model.ExamineType && s.IsPassed == null);
                 if (examine == null) return new Result { Error = "找不到目标审核记录" };

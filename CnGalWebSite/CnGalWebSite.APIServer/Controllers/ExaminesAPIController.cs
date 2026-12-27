@@ -231,9 +231,19 @@ namespace CnGalWebSite.APIServer.Controllers
             if (target == null) return NotFound();
             if (target.Operation == Operation.SubmitHomeBanner)
                 return await ReviewBannerAsync(model);
+            var lockEntryIds = !model.IsPassed && target.EntryId is int entryId && target.Operation == Operation.EstablishMain
+                ? await GameRoleReviews.CascadeEntryIdsAsync(_unitOfWork.Db, target.Id, entryId)
+                : null;
             var result = await _unitOfWork.RunAsync(async () =>
             {
-                await _unitOfWork.LockTargetAsync(target);
+                if (lockEntryIds != null)
+                {
+                    foreach (var id in lockEntryIds) await _unitOfWork.LockAsync<Entry>(id);
+                }
+                else
+                {
+                    await _unitOfWork.LockTargetAsync(target);
+                }
                 return await ProcCoreAsync(model);
             }, result => result.Value?.Successful == true, retryOnDeadlock: true);
             if (result.Value?.Successful == true && model.IsPassed)
