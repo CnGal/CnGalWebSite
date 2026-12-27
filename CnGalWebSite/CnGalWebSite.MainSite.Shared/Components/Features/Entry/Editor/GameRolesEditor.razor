@@ -6,90 +6,191 @@
 @inject IToolboxCommandService Toolbox
 @inject ICgToastService Toast
 
+@{
+    var rows = Rows.ToList();
+    var count = rows.Count;
+    var activeRole = Drafts.Open ?? _renderedRole;
+}
+
 <section class="entry-editor-section game-roles" id="section-game-roles">
-    <div class="role-heading">
-        <h2><CgMdiIcon Name="mdiAccountStarOutline" Class="entry-section-icon" />登场角色 <small>@Count</small></h2>
-        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" Disabled="@(Locked || _busy)" OnClick="NewRole">新建角色</CgButton>
-    </div>
+    <h2>
+        <CgMdiIcon Name="mdiAccountStarOutline" Class="entry-section-icon" aria-hidden="true" />
+        <span>登场角色</span>
+        <span class="game-roles__count cg-tabular-nums">@count 项</span>
+        @if (Locked && !Session.IsSubmitting)
+        {
+            <span class="game-roles__lock-badge">
+                <CgMdiIcon Name="mdiLockOutline" aria-hidden="true" />
+                <span>关联只读</span>
+            </span>
+        }
+    </h2>
     <p>角色资料随游戏一起提交。移除关联会保留站内的角色词条。</p>
+
     @if (Locked)
     {
-        <CgAlert Variant="info">游戏关联信息暂时只读。</CgAlert>
+        <CgAlert Variant="info" Icon="mdiLockOutline">游戏关联信息暂时只读，暂不可新增或移除角色关联，仍可编辑已列出的角色。</CgAlert>
     }
     else
     {
-        <div class="role-picker">
-            <CgAutoComplete @bind-Value="_selected" Items="Model.MetaOptions.EntryRoleItems" RestrictToItems
-                            Placeholder="搜索已有角色的唯一名称" />
-            <CgButton Variant="soft" Disabled="@(_busy || string.IsNullOrWhiteSpace(_selected))" OnClick="Link">关联已有角色</CgButton>
+        <div class="game-roles__toolbar">
+            <div class="game-roles__picker">
+                <CgAutoComplete @bind-Value="_selected"
+                                Items="Model.MetaOptions.EntryRoleItems"
+                                RestrictToItems
+                                Placeholder="搜索已有角色的唯一名称" />
+                <CgButton Variant="secondary"
+                          Icon="mdiLinkPlus"
+                          Disabled="@(_busy || string.IsNullOrWhiteSpace(_selected))"
+                          OnClick="Link">
+                    关联已有角色
+                </CgButton>
+            </div>
+            <CgButton Variant="soft"
+                      Icon="mdiPlus"
+                      Loading="@(_busyAction == BusyAction.NewRole)"
+                      Disabled="@(Locked || _busy)"
+                      OnClick="NewRole">
+                新建角色
+            </CgButton>
         </div>
     }
-    @foreach (var row in Rows)
+
+    @if (count == 0)
     {
-        var draft = row.Draft;
-        var summary = Model.Form?.RoleSummaries?.Find(s => s.Name == row.Name);
-        var name = draft?.Data.Main.DisplayName ?? summary?.DisplayName ?? row.Name;
-        var portrait = draft == null ? summary?.Thumbnail : draft.Data.Main.Thumbnail;
-        var voice = draft == null ? summary?.CV : draft.Data.AddInfor.CV;
-        <div class="role-row" @key="row.Key">
-            @if (!string.IsNullOrWhiteSpace(portrait))
+        <CgEmptyState Compact
+                      Icon="mdiAccountStarOutline"
+                      Title="暂无登场角色"
+                      Description="可在上方搜索关联站内已有角色，或创建新角色随游戏一并提交。" />
+    }
+    else
+    {
+        <ul class="game-roles__list" role="list">
+            @foreach (var row in rows)
             {
-                <img class="portrait" src="@portrait" alt="" />
+                var draft = row.Draft;
+                var summary = Model.Form?.RoleSummaries?.Find(s => s.Name == row.Name);
+                var name = draft?.Data.Main.DisplayName is { Length: > 0 } displayName
+                    ? displayName
+                    : summary?.DisplayName is { Length: > 0 } summaryDisplayName
+                        ? summaryDisplayName
+                        : row.Name;
+                var portrait = draft == null ? summary?.Thumbnail : draft.Data.Main.Thumbnail;
+                var voice = draft == null ? summary?.CV : draft.Data.AddInfor.CV;
+                var (statusLabel, statusVariant, statusDot) = GetStatus(draft);
+                var hasLockedParts = draft?.Form?.Sections.Any(s => s.State == EditState.Locked) == true;
+
+                <li class="role-row" @key="row.Key">
+                    <div class="role-row__body">
+                        <CgAvatar Src="@portrait" Name="@name" Size="lg" />
+                        <div class="role-summary">
+                            <strong class="role-summary__name">@name</strong>
+                            @if (voice is { Length: > 0 } cv)
+                            {
+                                <p class="role-summary__meta">CV：@cv</p>
+                            }
+                            else
+                            {
+                                <p class="role-summary__meta role-summary__meta--empty">未填写 CV</p>
+                            }
+                        </div>
+                    </div>
+                    <div class="role-row__footer">
+                        <div class="role-row__badges">
+                            <CgBadge Variant="@statusVariant" Size="sm" Dot="@statusDot">@statusLabel</CgBadge>
+                            @if (hasLockedParts)
+                            {
+                                <CgBadge Variant="warning" Size="sm" Icon="mdiLockOutline">部分只读</CgBadge>
+                            }
+                        </div>
+                        <div class="role-row__actions">
+                            <CgButton Size="sm"
+                                      Variant="ghost"
+                                      Icon="mdiPencilOutline"
+                                      aria-label="@($"编辑 {name}")"
+                                      Loading="@(_busyAction == BusyAction.Edit && Equals(_editingRowKey, row.Key))"
+                                      Disabled="@_busy"
+                                      OnClick="() => Edit(row)">
+                                编辑
+                            </CgButton>
+                            @if (draft?.Form?.GroupRevision == null)
+                            {
+                                <CgButton Size="sm"
+                                          Variant="ghost-danger"
+                                          Icon="mdiLinkOff"
+                                          aria-label="@($"移除 {name}")"
+                                          Disabled="@(Locked || _busy)"
+                                          OnClick="() => Remove(row)">
+                                    移除
+                                </CgButton>
+                            }
+                        </div>
+                    </div>
+                </li>
             }
-            else
-            {
-                <span class="portrait"><CgMdiIcon Name="mdiAccountStarOutline" /></span>
-            }
-            <div class="role-summary">
-                <strong>@name</strong>
-                @if (voice is { Length: > 0 } cv)
-                {
-                    <small>CV：@cv</small>
-                }
-                <small>@(draft == null ? "已关联" : draft.Data.Id == 0 ? "新建 · 未提交" :
-                    draft.Form?.Recovery != null ? "驳回重编" : draft.Modified ? "已修改" :
-                    draft.Form?.GroupRevision != null ? "等待游戏审核" : "已关联")</small>
-            </div>
-            <CgButton Size="sm" Variant="ghost" Disabled="@_busy" OnClick="() => Edit(row)">编辑</CgButton>
-            @if (draft?.Form?.GroupRevision == null)
-            {
-                <CgButton Size="sm" Variant="ghost" Disabled="@(Locked || _busy)" OnClick="() => Remove(row)">移除</CgButton>
-            }
-        </div>
+        </ul>
     }
 </section>
 
-<CgModal IsOpen="@(_removing != null)" Title="移除角色" OnClose="CancelRemove">
-    <ChildContent>移除「@_removing?.Name」会同时丢弃本页对该角色尚未提交的修改。确定移除吗？</ChildContent>
-    <Footer>
-        <CgButton Variant="ghost" OnClick="CancelRemove">取消</CgButton>
-        <CgButton Variant="danger" OnClick="ConfirmRemove">确认移除</CgButton>
-    </Footer>
-</CgModal>
-@if (Drafts.Open is { } current)
-{
-    <CgModal IsOpen="true" Size="xl" Title="@(current.Data.Id == 0 ? "新建角色" : "编辑角色")"
-             CloseOnBackdropClick="false" OnClose="Cancel">
-        <ChildContent>
+<CgConfirmDialog IsOpen="@(_removing != null)"
+                 IsOpenChanged="OnRemoveDialogOpenChanged"
+                 Title="移除角色"
+                 Message="@($"移除「{_removing?.Name}」会同时丢弃本页对该角色尚未提交的修改。确定移除吗？")"
+                 ConfirmText="确认移除"
+                 Variant="danger"
+                 OnConfirm="ConfirmRemove"
+                 OnCancel="CancelRemove" />
+
+<CgModal IsOpen="@(Drafts.Open != null)"
+         Size="xl"
+         Title="@(activeRole is { } role && (role.Data.Id != 0 || Drafts.Items.Any(i => i.Key == role.Key)) ? "编辑角色" : "新建角色")"
+         CloseOnBackdropClick="false"
+         OnClose="Cancel">
+    <ChildContent>
+        @if (activeRole is { } current)
+        {
             @if (Drafts.Error != null)
             {
-                <div class="role-error" role="alert">
-                    @Drafts.Error
-                    @if (current.Form?.Mode == EditMode.Existing && Drafts.InvalidPart != null)
-                    {
-                        <CgButton Size="sm" Variant="soft" Disabled="@_busy" OnClick="() => Run(Session.ResetRolePartAsync)">丢弃此分区修改并加载最新版本</CgButton>
-                    }
+                <div class="game-roles__error-bar">
+                    <CgAlert Variant="error">
+                        <div class="game-roles__error-content">
+                            <span>@Drafts.Error</span>
+                            @if (current.Form?.Mode == EditMode.Existing && Drafts.InvalidPart != null)
+                            {
+                                <CgButton Size="sm"
+                                          Variant="soft-danger"
+                                          Icon="mdiRestore"
+                                          Loading="@(_busyAction == BusyAction.ResetPart)"
+                                          Disabled="@_busy"
+                                          OnClick="ResetPart">
+                                    丢弃此分区修改并加载最新版本
+                                </CgButton>
+                            }
+                        </div>
+                    </CgAlert>
                 </div>
             }
             <GameRoleForm @key="current" Draft="current" Game="Model" InvalidPart="Drafts.InvalidPart" />
-        </ChildContent>
-        <Footer>
-            <CgButton Variant="ghost" Disabled="@_busy" OnClick="Cancel">取消</CgButton>
-            <CgButton Variant="soft" Disabled="@(_busy || Locked)" OnClick="() => Finish(true)">完成并继续添加</CgButton>
-            <CgButton Variant="primary" Disabled="@_busy" OnClick="() => Finish(false)">完成</CgButton>
-        </Footer>
-    </CgModal>
-}
+        }
+    </ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" Disabled="@_busy" OnClick="Cancel">取消</CgButton>
+        <CgButton Variant="soft"
+                  Icon="mdiPlus"
+                  Loading="@(_busyAction == BusyAction.FinishAndNext)"
+                  Disabled="@(_busy || Locked)"
+                  OnClick="() => Finish(true)">
+            完成并继续添加
+        </CgButton>
+        <CgButton Variant="primary"
+                  Icon="mdiCheck"
+                  Loading="@(_busyAction == BusyAction.Finish)"
+                  Disabled="@_busy"
+                  OnClick="() => Finish(false)">
+            完成
+        </CgButton>
+    </Footer>
+</CgModal>
 
 @code {
     [Parameter, EditorRequired] public EntryEditSession Session { get; set; } = default!;
@@ -98,17 +199,51 @@
     private List<RelevancesModel> Links => Model.Data.Relevances.Roles;
     private bool Locked => Session.IsSubmitting || Session.Sections?.Locked(Operation.EstablishRelevances) == true;
     private bool _busy;
+    private BusyAction _busyAction;
+    private object? _editingRowKey;
     private string? _selected;
     private Row? _removing;
+    private GameRoleDraft? _renderedRole;
+
+    private enum BusyAction
+    {
+        None,
+        NewRole,
+        Edit,
+        Finish,
+        FinishAndNext,
+        ResetPart,
+        Cancel,
+        Remove
+    }
+
     private sealed record Row(string Name, RelevancesModel? Link, GameRoleDraft? Draft)
     {
         public object Key => (object?)Link ?? Draft!.Key;
     }
+
+    protected override void OnParametersSet()
+    {
+        if (Drafts.Open != null)
+        {
+            _renderedRole = Drafts.Open;
+        }
+    }
+
     private IEnumerable<Row> Rows => Links.Select(link => new Row(link.DisplayName, link,
         Drafts.Items.Find(d => d.LinkedName == link.DisplayName))).Concat(Drafts.Items
         .Where(d => d.LinkedName == null || !Links.Any(l => l.DisplayName == d.LinkedName))
         .Select(d => new Row(d.Data.Main.Name, null, d)));
-    private int Count => Rows.Count();
+
+    private static (string Label, string Variant, bool Dot) GetStatus(GameRoleDraft? draft)
+    {
+        if (draft == null) return ("已关联", "neutral", false);
+        if (draft.Data.Id == 0) return ("新建 · 未提交", "primary", true);
+        if (draft.Form?.Recovery != null) return ("驳回重编", "error", true);
+        if (draft.Modified) return ("已修改", "warning", true);
+        if (draft.Form?.GroupRevision != null) return ("等待游戏审核", "info", true);
+        return ("已关联", "neutral", false);
+    }
 
     private void Link()
     {
@@ -119,40 +254,77 @@
         _selected = null;
     }
 
-    private Task NewRole() => Run(() => Session.OpenRoleAsync(null));
-    private Task Edit(Row row) => Run(async () =>
+    private Task NewRole() => Run(BusyAction.NewRole, async () =>
     {
-        if (row.Draft != null) { await Session.OpenRoleAsync(row.Draft); return; }
+        await Session.OpenRoleAsync(null);
+        _renderedRole = Drafts.Open;
+    });
+
+    private Task Edit(Row row) => Run(BusyAction.Edit, async () =>
+    {
+        _editingRowKey = row.Key;
+        if (row.Draft != null)
+        {
+            await Session.OpenRoleAsync(row.Draft);
+            _renderedRole = Drafts.Open;
+            return;
+        }
         if (Model.Form?.RoleSummaries?.Find(s => s.Name == row.Name) is { } role)
         {
             await Session.OpenRoleAsync(null, role.Id, role.Name);
+            _renderedRole = Drafts.Open;
             return;
         }
         var resolved = await Toolbox.GetEntryIdAsync(row.Name, Session.Draft.Token);
         if (!resolved.Success || resolved.Data <= 0) throw new InvalidOperationException("未找到角色，请检查关联名称。");
         await Session.OpenRoleAsync(null, resolved.Data, row.Name);
+        _renderedRole = Drafts.Open;
     });
 
-    private async Task Run(Func<Task> action)
+    private Task ResetPart() => Run(BusyAction.ResetPart, async () =>
+    {
+        await Session.ResetRolePartAsync();
+        if (Drafts.Open != null) _renderedRole = Drafts.Open;
+    });
+
+    private async Task Run(BusyAction action, Func<Task> work)
     {
         if (_busy || Session.IsSubmitting) return;
         _busy = true;
-        try { await action(); }
+        _busyAction = action;
+        try { await work(); }
         catch (OperationCanceledException) when (Session.Draft.IsDisposed) { }
         catch (Exception ex) { Toast.Show("角色编辑未完成", ex.Message, "error"); }
-        finally { _busy = false; }
+        finally
+        {
+            _busy = false;
+            _busyAction = BusyAction.None;
+            _editingRowKey = null;
+        }
     }
 
-    private Task Finish(bool next) => Run(() => Session.FinishRoleAsync(next));
-    private Task Cancel() => Run(async () =>
+    private Task Finish(bool next) => Run(next ? BusyAction.FinishAndNext : BusyAction.Finish, async () =>
+    {
+        await Session.FinishRoleAsync(next);
+        if (Drafts.Open != null) _renderedRole = Drafts.Open;
+    });
+
+    private Task Cancel() => Run(BusyAction.Cancel, async () =>
     {
         Drafts.Open = null;
         Drafts.Error = null;
         await Session.Draft.SaveNowAsync();
     });
+
     private void Remove(Row row) => _removing = row;
     private void CancelRemove() => _removing = null;
-    private Task ConfirmRemove() => Run(async () =>
+
+    private void OnRemoveDialogOpenChanged(bool open)
+    {
+        if (!open) _removing = null;
+    }
+
+    private Task ConfirmRemove() => Run(BusyAction.Remove, async () =>
     {
         if (Locked) return;
         if (_removing?.Link != null) Links.Remove(_removing.Link);

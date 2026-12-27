@@ -5,6 +5,15 @@
 @using CnGalWebSite.SDK.MainSite.Models.EntryEdit
 @using CnGalWebSite.SDK.MainSite.Models.Files
 
+@{
+    var mainLocked = Draft.Locked(Operation.EstablishMain);
+    var addInfoLocked = Draft.Locked(Operation.EstablishAddInfor);
+    var basicInfoCount = Data.AddInfor.Informations.Count(i => !string.IsNullOrWhiteSpace(i.Value));
+    var hasStyleSettings = !string.IsNullOrWhiteSpace(Main.BackgroundPicture)
+        || !string.IsNullOrWhiteSpace(Main.SmallBackgroundPicture)
+        || Main.Template != EntryStyleTemplate.None;
+}
+
 <CascadingValue TValue="IEditSections" Value="@((IEditSections)null!)">
 <CascadingValue Name="EntrySectionPrefix" Value="@("role-")">
 <div class="role-form">
@@ -14,10 +23,12 @@
     }
     @if (Draft.Form?.Sections.Any(s => s.State == EditState.Locked) == true)
     {
-        <CgAlert Variant="info">其他用户正在编辑的分区暂时只读，本次不会提交这些分区。</CgAlert>
+        <CgAlert Variant="info" Icon="mdiLockOutline">其他用户正在编辑的分区暂时只读，本次不会提交这些分区。</CgAlert>
     }
-    <fieldset disabled="@Draft.Locked(Operation.EstablishMain)">
-        <CgGrid MinWidth="140px">
+
+    <fieldset class="role-form__fieldset" disabled="@mainLocked" data-readonly="@(mainLocked ? "true" : null)">
+        <legend class="visually-hidden">角色主要信息</legend>
+        <CgGrid MinWidth="160px">
             <CgFormGroup Label="头像">
                 <CgImageUpload @bind-Value="Main.Thumbnail" Text="上传头像" ShowCropper Type="ImageAspectType._1_1" />
             </CgFormGroup>
@@ -25,62 +36,155 @@
                 <CgImageUpload @bind-Value="Main.MainPicture" Text="上传立绘" ShowCropper Type="ImageAspectType.None" />
             </CgFormGroup>
         </CgGrid>
-        <CgGrid>
-            <CgFormGroup Label="唯一名称"><CgInput TValue="string" Value="Main.Name" ValueChanged="Rename" /></CgFormGroup>
-            <CgFormGroup Label="显示名称"><CgInput @bind-Value="Main.DisplayName" Disabled="_sync" /></CgFormGroup>
-        </CgGrid>
-        <CgCheckbox Value="_sync" ValueChanged="Sync" Variant="switch" Label="显示名称与唯一名称保持一致" />
-        <CgFormGroup Label="别称"><CgInput @bind-Value="Main.AnotherName" Placeholder="多个别称可用逗号分隔" /></CgFormGroup>
-        <CgFormGroup Label="简介"><CgTextarea @bind-Value="Main.BriefIntroduction" Rows="3" Placeholder="角色简介" /></CgFormGroup>
+
+        <div class="role-form__name-group">
+            <CgGrid>
+                <CgFormGroup Label="唯一名称" Required="true">
+                    <CgInput TValue="string" Value="Main.Name" ValueChanged="Rename" Placeholder="角色唯一名称" />
+                </CgFormGroup>
+                <CgFormGroup Label="显示名称">
+                    <CgInput @bind-Value="Main.DisplayName" Disabled="_sync" Placeholder="对外展示的角色名称" />
+                </CgFormGroup>
+            </CgGrid>
+            <CgCheckbox Value="_sync" ValueChanged="Sync" Variant="switch" Label="显示名称与唯一名称保持一致" />
+        </div>
+
+        <CgFormGroup Label="别称">
+            <CgInput @bind-Value="Main.AnotherName" Placeholder="多个别称可用逗号分隔" />
+        </CgFormGroup>
+        <CgFormGroup Label="简介">
+            <CgTextarea @bind-Value="Main.BriefIntroduction" Rows="3" Placeholder="角色简介" />
+        </CgFormGroup>
     </fieldset>
-    <fieldset disabled="@Draft.Locked(Operation.EstablishAddInfor)">
-        <CgFormGroup Label="声优（CV）"><CgInput @bind-Value="Data.AddInfor.CV" Placeholder="多个声优可用顿号分隔" /></CgFormGroup>
-        <details open="@(InvalidPart == Operation.EstablishAddInfor)">
-            <summary>基本资料</summary>
-            <EntryInformationsEditor Informations="Data.AddInfor.Informations" />
+
+    <fieldset class="role-form__fieldset" disabled="@addInfoLocked" data-readonly="@(addInfoLocked ? "true" : null)">
+        <legend class="visually-hidden">声优与基本资料</legend>
+        <CgFormGroup Label="声优（CV）">
+            <CgInput @bind-Value="Data.AddInfor.CV" Placeholder="多个声优可用顿号分隔" />
+        </CgFormGroup>
+        <details class="role-form__accordion"
+                 open="@(InvalidPart == Operation.EstablishAddInfor)"
+                 data-invalid="@(InvalidPart == Operation.EstablishAddInfor ? "true" : null)">
+            <summary class="role-form__summary">
+                <CgMdiIcon Name="mdiChevronDown" Class="role-form__chevron" aria-hidden="true" />
+                <CgMdiIcon Name="mdiFormatListBulleted" Class="role-form__summary-icon" aria-hidden="true" />
+                <span class="role-form__summary-title">基本资料</span>
+                <span class="role-form__summary-badges">
+                    @if (basicInfoCount > 0)
+                    {
+                        <CgBadge Variant="neutral" Size="sm" Class="cg-tabular-nums">已填 @basicInfoCount 项</CgBadge>
+                    }
+                    @if (addInfoLocked)
+                    {
+                        <CgBadge Variant="warning" Size="sm" Icon="mdiLockOutline">只读</CgBadge>
+                    }
+                    @if (InvalidPart == Operation.EstablishAddInfor)
+                    {
+                        <CgBadge Variant="error" Size="sm" Icon="mdiAlertCircleOutline">需修正</CgBadge>
+                    }
+                </span>
+            </summary>
+            <div class="role-form__accordion-body role-form__basic-info">
+                <EntryInformationsEditor Informations="Data.AddInfor.Informations" />
+            </div>
         </details>
     </fieldset>
-    <details>
-        <summary>背景图与样式</summary>
-        <fieldset disabled="@Draft.Locked(Operation.EstablishMain)">
-            <CgGrid>
-                <CgImageUpload @bind-Value="Main.BackgroundPicture" Text="上传背景图" Type="ImageAspectType.None" />
-                <CgImageUpload @bind-Value="Main.SmallBackgroundPicture" Text="上传小背景图" Type="ImageAspectType.None" />
-            </CgGrid>
-            <CgFormGroup Label="样式模板"><CgEnumSelect TEnum="EntryStyleTemplate" @bind-Value="Main.Template" /></CgFormGroup>
-        </fieldset>
+
+    <details class="role-form__accordion">
+        <summary class="role-form__summary">
+            <CgMdiIcon Name="mdiChevronDown" Class="role-form__chevron" aria-hidden="true" />
+            <CgMdiIcon Name="mdiPaletteOutline" Class="role-form__summary-icon" aria-hidden="true" />
+            <span class="role-form__summary-title">背景图与样式</span>
+            <span class="role-form__summary-badges">
+                @if (hasStyleSettings)
+                {
+                    <CgBadge Variant="neutral" Size="sm">已设置</CgBadge>
+                }
+                @if (mainLocked)
+                {
+                    <CgBadge Variant="warning" Size="sm" Icon="mdiLockOutline">只读</CgBadge>
+                }
+            </span>
+        </summary>
+        <div class="role-form__accordion-body">
+            <fieldset class="role-form__fieldset" disabled="@mainLocked" data-readonly="@(mainLocked ? "true" : null)">
+                <legend class="visually-hidden">背景图与样式</legend>
+                <CgGrid MinWidth="160px">
+                    <CgFormGroup Label="背景图">
+                        <CgImageUpload @bind-Value="Main.BackgroundPicture" Text="上传背景图" Type="ImageAspectType.None" />
+                    </CgFormGroup>
+                    <CgFormGroup Label="小背景图">
+                        <CgImageUpload @bind-Value="Main.SmallBackgroundPicture" Text="上传小背景图" Type="ImageAspectType.None" />
+                    </CgFormGroup>
+                </CgGrid>
+                <CgFormGroup Label="样式模板">
+                    <CgEnumSelect TEnum="EntryStyleTemplate" @bind-Value="Main.Template" />
+                </CgFormGroup>
+            </fieldset>
+        </div>
     </details>
+
     @foreach (var part in More)
     {
         var op = part.Operation;
-        <details open="@(InvalidPart == op)">
-            <summary>@part.Label @(Draft.Locked(op) ? " · 只读" : "")</summary>
-            <fieldset disabled="@Draft.Locked(op)">
-                @switch (op)
-                {
-                    case Operation.EstablishImages:
-                        <EntryImagesEditor Model="Data.Images" />
-                        break;
-                    case Operation.EstablishMainPage:
-                        <EntryMainPageEditor Model="Data.MainPage" />
-                        break;
-                    case Operation.EstablishRelevances:
-                        <EntryRelevancesEditor Model="Data.Relevances" MetaOptions="Game.MetaOptions" />
-                        break;
-                    case Operation.EstablishTags:
-                        <EntryTagsEditor Model="Data.Tags" EntryType="EntryType.Role" ExistingTags="Draft.Form?.Data.Tags" TagTree="Game.MetaOptions.TagTreeItems" />
-                        break;
-                    case Operation.EstablishAudio:
-                        <EntryAudioEditor Model="Data.Audio" />
-                        break;
-                    case Operation.EstablishWebsite:
-                        <EntryWebsiteEditor Model="Data.Website" />
-                        break;
-                }
-            </fieldset>
+        var partLocked = Draft.Locked(op);
+        var partInvalid = InvalidPart == op;
+        var partMeta = GetPartSummaryMeta(op);
+
+        <details class="role-form__accordion"
+                 open="@partInvalid"
+                 data-invalid="@(partInvalid ? "true" : null)">
+            <summary class="role-form__summary">
+                <CgMdiIcon Name="mdiChevronDown" Class="role-form__chevron" aria-hidden="true" />
+                <CgMdiIcon Name="@GetPartIcon(op)" Class="role-form__summary-icon" aria-hidden="true" />
+                <span class="role-form__summary-title">@part.Label</span>
+                <span class="role-form__summary-badges">
+                    @if (partMeta != null)
+                    {
+                        <CgBadge Variant="neutral" Size="sm" Class="cg-tabular-nums">@partMeta</CgBadge>
+                    }
+                    @if (partLocked)
+                    {
+                        <CgBadge Variant="warning" Size="sm" Icon="mdiLockOutline">只读</CgBadge>
+                    }
+                    @if (partInvalid)
+                    {
+                        <CgBadge Variant="error" Size="sm" Icon="mdiAlertCircleOutline">需修正</CgBadge>
+                    }
+                </span>
+            </summary>
+            <div class="role-form__accordion-body">
+                <fieldset class="role-form__fieldset" disabled="@partLocked" data-readonly="@(partLocked ? "true" : null)">
+                    <legend class="visually-hidden">@part.Label</legend>
+                    @switch (op)
+                    {
+                        case Operation.EstablishImages:
+                            <EntryImagesEditor Model="Data.Images" />
+                            break;
+                        case Operation.EstablishMainPage:
+                            <EntryMainPageEditor Model="Data.MainPage" Disabled="@partLocked" />
+                            break;
+                        case Operation.EstablishRelevances:
+                            <EntryRelevancesEditor Model="Data.Relevances" MetaOptions="Game.MetaOptions" />
+                            break;
+                        case Operation.EstablishTags:
+                            <EntryTagsEditor Model="Data.Tags" EntryType="EntryType.Role" ExistingTags="Draft.Form?.Data.Tags" TagTree="Game.MetaOptions.TagTreeItems" />
+                            break;
+                        case Operation.EstablishAudio:
+                            <EntryAudioEditor Model="Data.Audio" />
+                            break;
+                        case Operation.EstablishWebsite:
+                            <EntryWebsiteEditor Model="Data.Website" />
+                            break;
+                    }
+                </fieldset>
+            </div>
         </details>
     }
-    <CgFormGroup Label="编辑说明"><CgInput @bind-Value="Data.Note" Placeholder="说明角色资料的来源或修改原因" /></CgFormGroup>
+
+    <CgFormGroup Label="编辑说明">
+        <CgInput @bind-Value="Data.Note" Placeholder="说明角色资料的来源或修改原因" />
+    </CgFormGroup>
 </div>
 </CascadingValue>
 </CascadingValue>
@@ -98,15 +202,60 @@
             .Where(name => !string.IsNullOrWhiteSpace(name) && name != Game.Form?.Data.Main.Name && name != Game.Data.Main.Name)
             .Distinct().ToArray() ?? [];
     private bool _sync;
+
     protected override void OnInitialized() => _sync = string.Equals(Main.Name, Main.DisplayName, StringComparison.Ordinal);
+
     private void Rename(string? value)
     {
         Main.Name = value ?? "";
         if (_sync) Main.DisplayName = Main.Name;
     }
+
     private void Sync(bool sync)
     {
         _sync = sync;
         if (sync) Main.DisplayName = Main.Name;
     }
+
+    private static string GetPartIcon(Operation op) => op switch
+    {
+        Operation.EstablishImages => "mdiImageOutline",
+        Operation.EstablishMainPage => "mdiBookOpenVariant",
+        Operation.EstablishRelevances => "mdiHub",
+        Operation.EstablishTags => "mdiTagOutline",
+        Operation.EstablishAudio => "mdiMusicNoteOutline",
+        Operation.EstablishWebsite => "mdiEarth",
+        _ => "mdiFileDocumentOutline"
+    };
+
+    private string? GetPartSummaryMeta(Operation op) => op switch
+    {
+        Operation.EstablishImages => Data.Images.Images is { Count: > 0 } imgs ? $"{imgs.Count} 张" : null,
+        Operation.EstablishMainPage => !string.IsNullOrWhiteSpace(Data.MainPage.Context) ? "已填写" : null,
+        Operation.EstablishRelevances => CountRelevances() is > 0 and var n ? $"{n} 项" : null,
+        Operation.EstablishTags => Data.Tags.Tags is { Count: > 0 } tags ? $"{tags.Count} 个" : null,
+        Operation.EstablishAudio => Data.Audio.Audio is { Count: > 0 } audio ? $"{audio.Count} 首" : null,
+        Operation.EstablishWebsite => HasWebsiteContent() ? "已设置" : null,
+        _ => null
+    };
+
+    private int CountRelevances() =>
+        Data.Relevances.Roles.Count +
+        Data.Relevances.staffs.Count +
+        Data.Relevances.Groups.Count +
+        Data.Relevances.Games.Count +
+        Data.Relevances.news.Count +
+        Data.Relevances.articles.Count +
+        Data.Relevances.videos.Count +
+        Data.Relevances.others.Count;
+
+    private bool HasWebsiteContent() =>
+        !string.IsNullOrWhiteSpace(Data.Website.Logo) ||
+        !string.IsNullOrWhiteSpace(Data.Website.SubTitle) ||
+        !string.IsNullOrWhiteSpace(Data.Website.Impressions) ||
+        !string.IsNullOrWhiteSpace(Data.Website.Color) ||
+        Data.Website.Images.Count > 0 ||
+        !string.IsNullOrWhiteSpace(Data.Website.Html) ||
+        !string.IsNullOrWhiteSpace(Data.Website.FirstPage) ||
+        !string.IsNullOrWhiteSpace(Data.Website.Introduction);
 }

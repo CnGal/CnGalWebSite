@@ -1,27 +1,201 @@
-.role-heading,.role-picker,.role-row {
+/* ── GameRolesEditor — 游戏登场角色管理区 ── */
+
+.game-roles__count {
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    color: var(--cg-color-primary);
+    background: var(--cg-color-primary-subtle);
+    padding: 0.125rem var(--cg-spacing-2);
+    border-radius: var(--cg-radius-full);
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.game-roles__lock-badge {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    padding: 0.1875rem var(--cg-spacing-3);
+    border-radius: var(--cg-radius-full);
+    background: var(--cg-color-warning-bg);
+    border: 1px solid var(--cg-color-warning-border);
+    color: var(--cg-color-warning-text);
+    font-size: var(--cg-font-size-xs);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.game-roles__lock-badge ::deep .cg-mdi-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+}
+
+/* ── 操作栏：搜索关联 + 新建角色 ── */
+.game-roles__toolbar {
     display: flex;
     align-items: center;
     gap: var(--cg-spacing-3);
+    flex-wrap: wrap;
+    margin-bottom: var(--cg-spacing-4);
 }
-.role-heading { justify-content: space-between; flex-wrap: wrap; }
-.role-heading h2 { margin: 0; }
-.role-heading small,.role-summary small { color: var(--cg-color-text-secondary); font-size: var(--cg-font-size-sm); font-weight: normal; }
-.role-picker { margin: 1rem 0; flex-wrap: wrap; }
-.role-picker ::deep .cg-autocomplete { flex: 1 1 12rem; min-width: 0; }
-.role-row { padding: .75rem 0; border-top: 1px solid var(--cg-color-border); }
-.portrait {
+
+.game-roles__picker {
+    flex: 1 1 20rem;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    flex-wrap: wrap;
+}
+
+.game-roles__picker ::deep .cg-autocomplete {
+    flex: 1 1 13rem;
+    min-width: 0;
+}
+
+/* ── 角色卡片网格（自适应多列，避免宽屏中部留白） ── */
+.game-roles__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: grid;
-    place-items: center;
-    width: 2.8rem;
-    height: 2.8rem;
-    border-radius: 50%;
-    object-fit: cover;
-    background: var(--cg-color-bg);
-    color: var(--cg-color-primary);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+    gap: var(--cg-spacing-3);
 }
-.role-summary { flex: 1; min-width: 0; overflow-wrap: anywhere; display: grid; gap: .15rem; }
-.role-error { position: sticky; top: 0; z-index: 2; background: var(--cg-color-surface); color: var(--cg-color-error); padding: .75rem; }
-@media(max-width: 480px) {
-    .role-row { gap: .25rem; }
-    .portrait { width: 2rem; height: 2rem; }
+
+.role-row {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--cg-spacing-3);
+    padding: var(--cg-spacing-4);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
+    min-width: 0;
+    transition:
+        background-color var(--cg-transition-fast),
+        border-color var(--cg-transition-fast);
+}
+
+.role-row:hover {
+    background: var(--cg-color-surface-hover);
+    border-color: var(--cg-color-border);
+}
+
+.role-row__body {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-3);
+    min-width: 0;
+}
+
+.role-summary {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-1);
+}
+
+.role-summary__name {
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-md);
+    font-weight: var(--cg-font-weight-semibold);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.role-summary__meta {
+    margin: 0;
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-xs);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.role-summary__meta--empty {
+    color: var(--cg-color-text-subtle);
+}
+
+.role-row__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+    padding-top: var(--cg-spacing-3);
+    border-top: 1px solid var(--cg-color-border-subtle);
+}
+
+.role-row__badges {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-1);
+    min-width: 0;
+}
+
+.role-row__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cg-spacing-1);
+    margin-inline-start: auto;
+    flex-shrink: 0;
+}
+
+/* ── 角色编辑弹窗内吸顶错误提示 ── */
+.game-roles__error-bar {
+    position: sticky;
+    top: calc(-1 * var(--cg-spacing-5));
+    z-index: 2;
+    margin: calc(-1 * var(--cg-spacing-5)) calc(-1 * var(--cg-spacing-6)) var(--cg-spacing-4);
+    padding: var(--cg-spacing-4) var(--cg-spacing-6) var(--cg-spacing-3);
+    background: var(--cg-color-surface-elevated);
+    border-bottom: 1px solid var(--cg-color-border-subtle);
+    --cg-alert-margin-bottom: 0;
+}
+
+.game-roles__error-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+}
+
+/* ── 移动端适配（标准 sm 断点） ── */
+@media (max-width: 639px) {
+    .game-roles__toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--cg-spacing-2);
+    }
+
+    .game-roles__picker {
+        flex: none;
+        width: 100%;
+    }
+
+    .game-roles__picker ::deep .cg-autocomplete {
+        flex: 1 1 100%;
+    }
+
+    .game-roles__picker ::deep .cg-btn,
+    .game-roles__toolbar > ::deep .cg-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .role-row {
+        padding: var(--cg-spacing-3);
+    }
+
+    .game-roles__error-bar {
+        margin-inline: calc(-1 * var(--cg-spacing-4));
+        padding-inline: var(--cg-spacing-4);
+    }
 }

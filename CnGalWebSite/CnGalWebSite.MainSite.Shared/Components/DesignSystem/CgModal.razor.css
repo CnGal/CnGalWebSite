@@ -4,6 +4,7 @@
     width: min(600px, calc(100vw - var(--cg-spacing-6)));
     max-height: calc(100dvh - var(--cg-spacing-8));
     padding: 0;
+    overflow: hidden;
     color: var(--cg-color-text);
     border-radius: var(--cg-radius-xl);
     background: var(--cg-color-surface-elevated);
@@ -154,8 +155,11 @@
 
 .cg-modal-content {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cg-scrollbar-thumb) var(--cg-scrollbar-track);
     padding: var(--cg-spacing-5) var(--cg-spacing-6);
     color: var(--cg-color-text);
     font-size: var(--cg-font-size-md);

@@ -150,6 +150,7 @@
     max-height: none;
     margin: 0;
     padding: 0;
+    overflow: hidden;
     border: 0;
     border-right: 1px solid var(--cg-color-border);
     background: var(--cg-color-surface);
