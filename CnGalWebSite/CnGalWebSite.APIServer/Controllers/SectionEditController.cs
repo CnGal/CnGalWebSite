@@ -334,13 +334,13 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             {
                 await work.LockAsync<TEntity>(id);
                 var access = await AuthorizeAsync(id, user, false, resume);
-                if (access?.Creating == true && layout == EditLayout.Entry)
+                if (access?.Creating == true && layout == EditLayout.Entry && access.States.Pending(layout.Main) == null)
                 {
-                    var creation = access.States.Pending(layout.Main) ?? await History(id)
+                    var creation = await History(id)
                         .Where(e => e.Operation == layout.Main).OrderByDescending(e => e.Id).FirstOrDefaultAsync();
                     if (creation?.PrepositionExamineId != null && !await GameRoleReviews.ValidParentAsync(work.Db, creation, true)
                         && !EditingWithGame)
-                        return Fail("GAME_PENDING", "请在所属游戏的编辑页一并修改角色。");
+                        return Fail("GAME_PENDING", "所属游戏创建申请已驳回，请在所属游戏的驳回重编页一并重新提交角色。");
                 }
                 return access == null ? Fail("EDIT_FORBIDDEN", "对象不可用或没有编辑权限。") : await action(access);
             }, r => r.Successful);
@@ -372,11 +372,16 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
         var op = part.Operation;
         if (access.States[op] == EditState.Locked) return Locked();
         var pending = access.States.Pending(op);
-        if (access.Creating && op == Operation.EstablishMain && input is EditMainViewModel main &&
-            main.Type != EntryType.Game && pending != null &&
-            await work.Db.Examines.AnyAsync(e => e.PrepositionExamineId == pending.Id &&
-                e.Operation == Operation.EstablishMain && e.EntryId != input.Id && e.IsPassed == null))
-            return Fail("GAME_REQUIRED", "已有新角色等待此游戏审核，不能更改游戏类型。");
+        if (access.Creating && op == Operation.EstablishMain && input is EditMainViewModel main && pending != null)
+        {
+            if (main.Type != EntryType.Game &&
+                await work.Db.Examines.AnyAsync(e => e.PrepositionExamineId == pending.Id &&
+                    e.Operation == Operation.EstablishMain && e.EntryId != input.Id && e.IsPassed == null))
+                return Fail("GAME_REQUIRED", "已有新角色等待此游戏审核，不能更改游戏类型。");
+            if (main.Type != EntryType.Role && pending.PrepositionExamineId != null &&
+                !await GameRoleReviews.ValidParentAsync(work.Db, pending, true))
+                return Fail("ROLE_REQUIRED", "随新游戏创建的角色在游戏过审前不能更改词条类型。");
+        }
         var query = EditQuery(input.Id, op).AsSplitQuery();
         var original = await query.AsTracking().SingleAsync();
         var current = original;
@@ -431,6 +436,10 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             return PendingUnchanged();
         if (input.Validate() is { Successful: false } invalid) return invalid;
         var applied = await records.CheckUserExaminePermission(original, user);
+        if (applied && access.Creating && layout == EditLayout.Entry &&
+            access.States.Pending(layout.Main) is { PrepositionExamineId: not null } pendingMain &&
+            !await GameRoleReviews.ValidParentAsync(work.Db, pendingMain, true))
+            return Fail("GAME_PENDING", "请先通过所属游戏的主要信息审核，再直接发布该角色。");
         if (applied && access.Creating && layout == EditLayout.Entry && op != layout.Main &&
             original is Entry { Name: null })
             return Fail("MAIN_REQUIRED", "请先通过主要信息审核，再直接发布其他分区。");

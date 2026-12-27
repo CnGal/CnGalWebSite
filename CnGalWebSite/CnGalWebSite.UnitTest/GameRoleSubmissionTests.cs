@@ -264,4 +264,86 @@ public partial class SectionEditTests
         await Review(result.RoleIds[1], true);
         Assert.That(await db.Entries.AnyAsync(e => e.Id == result.RoleIds[1] && e.Name == "Bob"), Is.True);
     }
+
+    [Test]
+    public async Task GameRoleStandalonePendingEditPreservesParentLinkAndDependency()
+    {
+        db.Add(new ApplicationUser { Id = new AutomationUsersOptions().ExamineAdminId, UserName = "Automation" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var api = services.Get<EntriesAPIController>();
+        var created = (await api.SubmitGameWithRolesAsync(new()
+            { Game = NewEntry("Novel", EntryType.Game), Roles = [NewEntry("Alice")] })).Value!;
+        Assert.That(created.Successful, Is.True, created.Error);
+        var roleId = created.RoleIds.Single();
+
+        // 1. 独立编辑待审角色：修改头像、新增关联外链与相册，同时不应出现空白游戏关联项
+        var form = (await api.GetEditFormAsync(roleId)).Value!;
+        Assert.That(form.Data.Relevances.Games, Is.Empty);
+        form.Data.Main.Thumbnail = "https://image.cngal.org/avatar.png";
+        form.Data.Relevances.others.Add(new() { DisplayName = "官网", Link = "https://example.com" });
+        form.Data.Images.Images.Add(new() { Image = "https://image.cngal.org/cg.png", Note = "立绘" });
+        var resume = new ResumeCreationRequest
+        {
+            GroupRevision = form.GroupRevision,
+            Revisions = form.Sections.ToDictionary(s => s.Operation, s => s.Revision),
+            Parts = new()
+            {
+                EstablishMain = form.Data.Main,
+                EstablishAddInfor = form.Data.AddInfor,
+                EstablishMainPage = form.Data.MainPage,
+                EstablishImages = form.Data.Images,
+                EstablishRelevances = form.Data.Relevances,
+                EstablishTags = form.Data.Tags,
+                EstablishAudio = form.Data.Audio,
+                EstablishWebsite = form.Data.Website
+            }
+        };
+        var saved = (await api.ResumeCreationAsync(roleId, resume)).Value!;
+        Assert.That(saved.Successful, Is.True, saved.Error);
+        Assert.That(saved.Outcomes[Operation.EstablishMain], Is.EqualTo("Pending"));
+        Assert.That(saved.Outcomes[Operation.EstablishRelevances], Is.EqualTo("Pending"));
+        Assert.That(saved.Outcomes[Operation.EstablishImages], Is.EqualTo("Pending"));
+        Assert.That(saved.Outcomes[Operation.EstablishAudio], Is.EqualTo("Unchanged"));
+
+        var gameMain = await db.Examines.AsNoTracking().SingleAsync(e =>
+            e.EntryId == created.GameId && e.Operation == Operation.EstablishMain && e.IsPassed == null);
+        var roleMain = await db.Examines.AsNoTracking().SingleAsync(e =>
+            e.EntryId == roleId && e.Operation == Operation.EstablishMain && e.IsPassed == null);
+        var roleRel = await db.Examines.AsNoTracking().SingleAsync(e =>
+            e.EntryId == roleId && e.Operation == Operation.EstablishRelevances && e.IsPassed == null);
+        var roleImg = await db.Examines.AsNoTracking().SingleAsync(e =>
+            e.EntryId == roleId && e.Operation == Operation.EstablishImages && e.IsPassed == null);
+        Assert.That(roleMain.PrepositionExamineId, Is.EqualTo(gameMain.Id));
+        Assert.That(roleRel.PrepositionExamineId, Is.EqualTo(roleMain.Id));
+        Assert.That(roleImg.PrepositionExamineId, Is.EqualTo(roleMain.Id));
+
+        // 2. 游戏过审前禁止把随游戏创建的角色改类型
+        var reloaded = (await api.GetEditFormAsync(roleId)).Value!;
+        Assert.That(reloaded.Data.Main.Thumbnail, Is.EqualTo("https://image.cngal.org/avatar.png"));
+        reloaded.Data.Main.Type = EntryType.Staff;
+        var badType = (await api.ResumeCreationAsync(roleId, new()
+        {
+            GroupRevision = reloaded.GroupRevision,
+            Revisions = { [Operation.EstablishMain] = reloaded.Sections.Single(s => s.Operation == Operation.EstablishMain).Revision },
+            Parts = new() { EstablishMain = reloaded.Data.Main }
+        })).Value!;
+        Assert.That(badType.Successful, Is.False);
+        Assert.That(badType.Code, Is.EqualTo("ROLE_REQUIRED"));
+
+        // 3. 依次通过游戏与角色审核后，头像、外链与所属游戏双向关联全部完整生效
+        var reviewer = RecordReviewRegressionTests.ApprovalServices(db, user).Get<ExaminesAPIController>();
+        foreach (var id in new[] { gameMain.Id, roleMain.Id, roleRel.Id, roleImg.Id })
+        {
+            db.ChangeTracker.Clear();
+            var outcome = (await reviewer.ProcAsync(new() { Id = id, IsPassed = true, Comments = "ok" })).Value!;
+            Assert.That(outcome.Successful, Is.True, outcome.Error);
+        }
+        db.ChangeTracker.Clear();
+        var published = await db.Entries.AsNoTracking().Include(e => e.Outlinks).SingleAsync(e => e.Id == roleId);
+        Assert.That(published.Thumbnail, Is.EqualTo("https://image.cngal.org/avatar.png"));
+        Assert.That(published.Outlinks.Single().Name, Is.EqualTo("官网"));
+        Assert.That(await db.EntryRelations.AnyAsync(r => r.FromEntry == roleId && r.ToEntry == created.GameId), Is.True);
+        Assert.That(await db.EntryRelations.AnyAsync(r => r.FromEntry == created.GameId && r.ToEntry == roleId), Is.True);
+    }
 }

@@ -302,6 +302,7 @@
 
     private bool IsRecovered(CgEditNavItem item)
     {
+        if (item.Recovered) return true;
         if (Sections == null || item.Part is not { } part) return false;
         return Sections.Recovered(part) || (item.Secondary is { } other && Sections.Recovered(other));
     }

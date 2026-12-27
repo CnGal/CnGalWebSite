@@ -39,6 +39,7 @@ else if (Session.Model != null)
                 <EntryEditorSidebar IsCreate="Session.IsCreate"
                                     IsSubmitting="Session.IsSubmitting"
                                     HasDraftRecovered="Session.HasDraftRecovered"
+                                    RolesRecovered="@Session.Roles.Items.Any(role => role.Form?.Recovery != null)"
                                     EntryType="Session.Model.Data.Main.Type"
                                     Model="Session.Model.Data"
                                     OnModelChanged="OnSteamImportCompleted"

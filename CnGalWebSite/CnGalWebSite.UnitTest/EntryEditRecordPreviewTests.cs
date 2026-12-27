@@ -9,6 +9,7 @@ using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.DataModel.Model;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Entries;
+using CnGalWebSite.DataModel.ViewModel.Editing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
@@ -145,6 +146,83 @@ public class EntryEditRecordPreviewTests
         var result = await fixture.GetDetailAsync(entry.Id);
         Assert.That(result.Value?.UniqueName, Is.EqualTo("Pending name"));
         Assert.That(await fixture.Db.Entries.Where(value => value.Id == entry.Id).Select(value => value.Name).SingleAsync(), Is.Null);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task GamePreviewShowsOnlySubmittersExistingAndNewCharacters(bool newGame)
+    {
+        await using var fixture = await Fixture.CreateAsync(useRealAppHelper: true);
+        var db = fixture.Db;
+        var existing = new Entry { Name = "Existing", DisplayName = "Original", Type = EntryType.Role };
+        var other = new Entry { Name = "Unrelated", Type = EntryType.Game };
+        db.AddRange(existing, other, new EntryInformationType { Name = "QQ群" },
+            new ApplicationUser { Id = "other", UserName = "Other" });
+        if (!newGame)
+            db.Add(new EntryRelation { FromEntryNavigation = await db.Entries.FindAsync(fixture.EntryId),
+                ToEntryNavigation = existing });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var actor = await db.Users.AsNoTracking().SingleAsync(u => u.Id == "member");
+        var api = SectionEditTests.Services(db, actor).Get<EntriesAPIController>();
+        var game = new GameEntryChange { Data = new() { Main = { Name = "NewGame", DisplayName = "NewGame" } } };
+        if (newGame) game.Data.Relevances.Roles.Add(new() { DisplayName = "Existing" });
+        else game.Data = (await api.GetEditFormAsync(fixture.EntryId)).Value!.Data;
+        var profile = (await api.GetEditFormAsync(existing.Id)).Value!;
+        profile.Data.Main.DisplayName = "Pending";
+        profile.Data.Main.BriefIntroduction = "Updated";
+        profile.Data.AddInfor.CV = "New voice";
+        var request = new GameRoleSubmission
+        {
+            Game = game,
+            Roles = [
+                new() { Data = profile.Data, Revisions = profile.Sections
+                    .Where(s => s.Operation is Operation.EstablishMain or Operation.EstablishAddInfor)
+                    .ToDictionary(s => s.Operation, s => s.Revision) },
+                new() { Data = new() { Main = { Type = EntryType.Role, Name = "Alice", DisplayName = "Alice" },
+                    AddInfor = { CV = "Voice" } } }
+            ]
+        };
+        var saved = (await api.SubmitGameWithRolesAsync(request)).Value!;
+        Assert.That(saved.Successful, Is.True, saved.Error);
+        db.ChangeTracker.Clear();
+        fixture.SignIn("member", "Member");
+        var preview = (await fixture.GetDetailAsync(saved.GameId)).Value!;
+        Assert.That(preview.Roles.Select(r => r.Name), Is.EquivalentTo(new[] { "Pending", "Alice" }));
+        Assert.That(preview.Roles.Single(r => r.Id == existing.Id).BriefIntroduction, Is.EqualTo("Updated"));
+        Assert.That(preview.Roles.Single(r => r.Id == existing.Id).CV, Is.EqualTo("New voice"));
+        Assert.That(preview.Roles.Single(r => r.Name == "Alice").CV, Is.EqualTo("Voice"));
+        Assert.That((await fixture.GetDetailAsync(other.Id)).Value!.Roles, Is.Empty);
+        Assert.That(await db.Entries.AsNoTracking().Where(e => e.Id == existing.Id).Select(e => e.DisplayName).SingleAsync(),
+            Is.EqualTo("Original"));
+        db.Examines.Add(new Examine { ApplicationUserId = "other", EntryId = existing.Id,
+            Operation = Operation.EstablishMain, Context = """{"Items":[{"Key":"DisplayName","Value":"Private"}]}""" });
+        await db.SaveChangesAsync();
+        var locked = (await fixture.GetDetailAsync(saved.GameId)).Value!.Roles.Single(r => r.Id == existing.Id);
+        Assert.That(locked.Name, Is.EqualTo("Original"));
+        Assert.That(locked.CV, Is.EqualTo("New voice"));
+
+        var alice = saved.RoleIds[1];
+        var roleDetail = (await fixture.GetDetailAsync(alice)).Value!;
+        var relatedGame = roleDetail.EntryRelevances.Single(r => r.Id == saved.GameId);
+        Assert.That(relatedGame.Type, Is.EqualTo(EntryType.Game));
+        Assert.That(relatedGame.Name, Is.EqualTo(newGame ? "NewGame" : "Visible"));
+        if (newGame)
+            Assert.That(await db.Entries.AsNoTracking().Where(e => e.Id == saved.GameId).Select(e => e.Name).SingleAsync(), Is.Null);
+
+        await db.Examines.Where(e => e.EntryId == alice && e.Operation == Operation.EstablishRelevances)
+            .ExecuteUpdateAsync(update => update.SetProperty(e => e.IsPassed, false));
+        Assert.That((await fixture.GetDetailAsync(saved.GameId)).Value!.Roles.Select(r => r.Id),
+            Is.EquivalentTo(new[] { existing.Id }));
+
+        fixture.SignIn("other", "Member");
+        var published = await fixture.GetDetailAsync(saved.GameId);
+        if (newGame) Assert.That(published.Result, Is.TypeOf<NotFoundResult>());
+        else
+        {
+            var official = published.Value!.Roles.Single();
+            Assert.That(official.Name, Is.EqualTo("Original"));
+        }
     }
 
     private sealed class Fixture(SqliteConnection connection, AppDbContext db, SqlCounter commands) : IAsyncDisposable

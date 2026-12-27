@@ -1,4 +1,5 @@
 ﻿.comment-reply-form {
+    display: block;
     padding: var(--cg-spacing-3);
     background: var(--cg-color-surface);
     border: 1px solid var(--cg-color-border-subtle);
@@ -10,6 +11,71 @@
     border-color: transparent;
     padding: 0;
     margin-top: var(--cg-spacing-3);
+}
+
+/* ── 顶部前置图片预览条 ── */
+.comment-reply-form__previews {
+    list-style: none;
+    margin: 0 0 var(--cg-spacing-3);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-2);
+}
+
+.comment-reply-form__preview-item {
+    position: relative;
+    width: 5.25rem;
+    height: 5.25rem;
+    border-radius: var(--cg-radius-md);
+    overflow: hidden;
+    background: var(--cg-color-surface-subtle);
+    border: 1px solid var(--cg-color-border-subtle);
+    flex-shrink: 0;
+}
+
+.comment-reply-form__preview-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.comment-reply-form__preview-remove {
+    position: absolute;
+    top: var(--cg-spacing-1);
+    right: var(--cg-spacing-1);
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--cg-radius-full);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cg-color-scrim);
+    color: var(--cg-color-on-dark);
+    cursor: pointer;
+    transition: background-color var(--cg-transition-fast), opacity var(--cg-transition-fast);
+}
+
+.comment-reply-form__preview-remove:hover:not(:disabled) {
+    background: var(--cg-color-error-solid);
+}
+
+.comment-reply-form__preview-remove:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: 2px;
+}
+
+.comment-reply-form__preview-remove:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.comment-reply-form__preview-remove ::deep .cg-mdi-icon {
+    width: 0.9rem;
+    height: 0.9rem;
 }
 
 .comment-reply-form__actions {
@@ -40,5 +106,12 @@
 
     .comment-reply-form--child {
         padding: 0;
+    }
+}
+
+@media (pointer: coarse) {
+    .comment-reply-form__preview-remove {
+        width: 2rem;
+        height: 2rem;
     }
 }

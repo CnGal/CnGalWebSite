@@ -33,6 +33,9 @@ def edit_form(query):
     data["main"].update(name="正式稿" if "main" in locks else "待审稿", displayName="游戏")
     data["images"]["images"] = [{"image": MEDIA, "note": "正式相册"}]
     data["mainPage"]["context"] = "正式正文"
+    if record_id == 1007:
+        result.update(mode="ResumeCreation", groupRevision="game-1007",
+                      linkedRoles=[dict(id=43, mainRecordId=1008, rejected=True)])
     if record_id == 1006:
         data["tags"]["tags"] = [{"displayName": "短发"}]
     result["data"] = data
@@ -42,6 +45,8 @@ def edit_form(query):
             "targets": ["EstablishMain"], "parts": {} if "main" in locks else {
                 "establishMain": {"id": 42, "name": "驳回稿", "displayName": "游戏"}}
         }
+    if record_id == 1007:
+        result["recovery"]["mainRecordId"] = record_id
     return result
 
 
@@ -314,6 +319,9 @@ class Handler(BaseHTTPRequestHandler):
             for part in EDIT_PARTS:
                 data[part].update(id=43, type=1)
             data["main"].update(name="共享角色", displayName="共享角色")
+            if "reeditid=1008" in self.path.lower():
+                form.update(mode="ResumeCreation", groupRevision="role-1008", recovery=dict(
+                    recordId=1008, mainRecordId=1008, targets=["EstablishMain"], parts=dict(establishMain=data["main"])))
             form["relatedGames"] = [{"id": 44, "name": "旧作"}]
             return self.send(form)
         if path == "/api/entries/geteditform/42":

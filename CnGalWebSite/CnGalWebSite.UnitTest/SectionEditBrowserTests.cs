@@ -63,6 +63,32 @@ public class SectionEditBrowserTests
     }
 
     [Test]
+    public async Task GameRoleRecoveryBadgeAndStableButtons()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 1440, 900);
+        var nav = page.Locator("cg-edit-nav a[href='#section-game-roles']");
+        await page.GotoAsync(Url + "?reEditId=1003");
+        await Expect(nav).ToHaveTextAsync("登场角色");
+        await page.GotoAsync(Url + "?reEditId=1007");
+        await Expect(nav.Locator(".cg-edit-nav-item__badge--recovered")).ToContainTextAsync("重编");
+        var roles = page.Locator("#section-game-roles");
+        await Expect(roles).ToContainTextAsync("驳回重编");
+        await roles.EvaluateAsync("""
+            section => {
+                window.changedButtons = [];
+                const watch = new MutationObserver(records => window.changedButtons.push(...records.map(r => r.attributeName)));
+                for (const button of section.querySelectorAll('button'))
+                    watch.observe(button, {attributeFilter: ['disabled', 'aria-busy'], childList: true});
+            }
+            """);
+        await roles.GetByRole(AriaRole.Button, new() { Name = "编辑 共享角色" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "编辑角色" })).ToBeVisibleAsync();
+        Assert.That(await page.EvaluateAsync<int>("window.changedButtons.length"), Is.Zero);
+    }
+
+    [Test]
     public async Task GameRoleExistingProfileFromBrowser()
     {
         using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new("http://127.0.0.1:5361") };

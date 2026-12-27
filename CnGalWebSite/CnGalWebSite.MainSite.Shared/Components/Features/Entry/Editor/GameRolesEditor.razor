@@ -41,15 +41,14 @@
                                 Placeholder="搜索已有角色的唯一名称" />
                 <CgButton Variant="secondary"
                           Icon="mdiLinkPlus"
-                          Disabled="@(_busy || string.IsNullOrWhiteSpace(_selected))"
+                          Disabled="@string.IsNullOrWhiteSpace(_selected)"
                           OnClick="Link">
                     关联已有角色
                 </CgButton>
             </div>
             <CgButton Variant="soft"
                       Icon="mdiPlus"
-                      Loading="@(_busyAction == BusyAction.NewRole)"
-                      Disabled="@(Locked || _busy)"
+                      Loading="@(_showProgress && _busyAction == BusyAction.NewRole)"
                       OnClick="NewRole">
                 新建角色
             </CgButton>
@@ -108,8 +107,8 @@
                                       Variant="ghost"
                                       Icon="mdiPencilOutline"
                                       aria-label="@($"编辑 {name}")"
-                                      Loading="@(_busyAction == BusyAction.Edit && Equals(_editingRowKey, row.Key))"
-                                      Disabled="@_busy"
+                                      Loading="@(_showProgress && _busyAction == BusyAction.Edit && Equals(_editingRowKey, row.Key))"
+                                      Disabled="@Session.IsSubmitting"
                                       OnClick="() => Edit(row)">
                                 编辑
                             </CgButton>
@@ -119,7 +118,7 @@
                                           Variant="ghost-danger"
                                           Icon="mdiLinkOff"
                                           aria-label="@($"移除 {name}")"
-                                          Disabled="@(Locked || _busy)"
+                                          Disabled="@Locked"
                                           OnClick="() => Remove(row)">
                                     移除
                                 </CgButton>
@@ -199,6 +198,7 @@
     private List<RelevancesModel> Links => Model.Data.Relevances.Roles;
     private bool Locked => Session.IsSubmitting || Session.Sections?.Locked(Operation.EstablishRelevances) == true;
     private bool _busy;
+    private bool _showProgress;
     private BusyAction _busyAction;
     private object? _editingRowKey;
     private string? _selected;
@@ -247,7 +247,7 @@
 
     private void Link()
     {
-        if (string.IsNullOrWhiteSpace(_selected) || Locked) return;
+        if (_busy || string.IsNullOrWhiteSpace(_selected) || Locked) return;
         if (Rows.Any(row => row.Name == _selected || row.Draft?.Data.Main.Name == _selected))
             Toast.Show("已有这个角色", "请直接编辑对应的角色。", "info");
         else Links.Add(new() { DisplayName = _selected });
@@ -292,11 +292,23 @@
         if (_busy || Session.IsSubmitting) return;
         _busy = true;
         _busyAction = action;
-        try { await work(); }
+        try
+        {
+            var task = work();
+            // 打开弹窗时只对耗时的请求显示进度，背景按钮保持原样。
+            if (action is BusyAction.Edit or BusyAction.NewRole && !task.IsCompleted &&
+                await Task.WhenAny(task, Task.Delay(300)) != task && !Session.Draft.IsDisposed)
+            {
+                _showProgress = true;
+                StateHasChanged();
+            }
+            await task;
+        }
         catch (OperationCanceledException) when (Session.Draft.IsDisposed) { }
         catch (Exception ex) { Toast.Show("角色编辑未完成", ex.Message, "error"); }
         finally
         {
+            _showProgress = false;
             _busy = false;
             _busyAction = BusyAction.None;
             _editingRowKey = null;
@@ -316,7 +328,10 @@
         await Session.Draft.SaveNowAsync();
     });
 
-    private void Remove(Row row) => _removing = row;
+    private void Remove(Row row)
+    {
+        if (!_busy && !Locked) _removing = row;
+    }
     private void CancelRemove() => _removing = null;
 
     private void OnRemoveDialogOpenChanged(bool open)

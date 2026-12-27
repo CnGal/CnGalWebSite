@@ -173,8 +173,10 @@ namespace CnGalWebSite.APIServer.Controllers
             //读取审核信息
             var states = user == null ? null :
                 await SectionQuery.ReadAsync(_examineRepository.GetAll(), EditLayout.Entry, entry.Id, user.Id);
+            HashSet<int> originalLinks = null;
             if (states != null)
             {
+                originalLinks = entry.EntryRelationFromEntryNavigation.Select(r => r.ToEntryNavigation.Id).ToHashSet();
                 foreach (var section in EditLayout.Entry.Sections)
                     if (states[section.Operation] == EditState.Preview)
                         await _entryService.UpdateEntryDataAsync(entry, states.Pending(section.Operation));
@@ -186,7 +188,12 @@ namespace CnGalWebSite.APIServer.Controllers
                 return NotFound();
             }
 
-            //建立视图模型
+            // 只在投稿人自己的详情预览中回放关联角色与所属游戏，历史版本和公开内容保持原样。
+            if (states != null)
+            {
+                if (entry.Type == EntryType.Game) await PreviewGameRolesAsync(entry, originalLinks, user.Id);
+                else if (entry.Type == EntryType.Role) await PreviewRoleGamesAsync(entry, user.Id);
+            }
             var model = await _entryService.GetEntryIndexViewModelAsync(entry, renderMarkdown);
 
             if (aiMode != AiContentMode.None)
@@ -314,7 +321,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 Operation.EstablishAddInfor => await _entryService.GetEditAddInforViewModel(entry),
                 Operation.EstablishMainPage => _entryService.GetEditMainPageViewModel(entry),
                 Operation.EstablishImages => _entryService.GetEditImagesViewModel(entry),
-                Operation.EstablishRelevances => _entryService.GetEditRelevancesViewModel(entry),
+                Operation.EstablishRelevances => ProjectRelevances(entry),
                 Operation.EstablishTags => _entryService.GetEditTagsViewModel(entry),
                 Operation.EstablishAudio => _entryService.GetEditAudioViewModel(entry),
                 Operation.EstablishWebsite => _entryService.GetEditWebsitViewModel(entry),
@@ -422,7 +429,8 @@ namespace CnGalWebSite.APIServer.Controllers
             var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
             var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
             var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
-            if (_parentGame != null && entries.All(e => e.Id != _parentGame.Id)) entries.Add(_parentGame);
+            var parentGame = _parentGame ?? await ResolvePendingParentGameAsync(newEntry);
+            if (parentGame != null && entries.All(e => e.Id != parentGame.Id)) entries.Add(parentGame);
             _entryService.SetDataFromEditRelevancesViewModel(newEntry, model, entries, articles,videos);
             return null;
         }

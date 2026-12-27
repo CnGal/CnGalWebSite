@@ -33,16 +33,16 @@
                               AriaLabel="词条类型" />
         </CgFormGroup>
         <CgGrid MinWidth="150px">
-            <CgFormGroup Label="主图">
+            <CgFormGroup Label="@(IsCharacterOrStaff ? "立绘" : "主图")">
                 <CgImageUpload @bind-Value="Model.MainPicture"
-                               Text="上传主图"
+                               Text="@(IsCharacterOrStaff ? "上传立绘" : "上传主图")"
                                ShowCropper
                                Type="@(Model.Type is EntryType.Game or EntryType.ProductionGroup ? ImageAspectType._16_9 : ImageAspectType.None)"
                               />
             </CgFormGroup>
-            <CgFormGroup Label="@(Model.Type == EntryType.Staff ? "头像" : "缩略图")">
+            <CgFormGroup Label="@(IsCharacterOrStaff ? "头像" : "缩略图")">
                 <CgImageUpload @bind-Value="Model.Thumbnail"
-                               Text="@(Model.Type == EntryType.Staff ? "上传头像" : "上传缩略图")"
+                               Text="@(IsCharacterOrStaff ? "上传头像" : "上传缩略图")"
                                ShowCropper
                                Type="ImageAspectType._1_1"
                               />
@@ -102,6 +102,7 @@
     [Parameter] public bool PreventTypeChange { get; set; }
     private bool TypeLocked => PreventTypeChange || Sections?.Locked(Operation.EstablishAddInfor) == true ||
         Sections?.Locked(Operation.EstablishRelevances) == true;
+    private bool IsCharacterOrStaff => Model?.Type is EntryType.Role or EntryType.Staff;
     private string TypeLockReason => PreventTypeChange
         ? "有角色随游戏提交，暂时不能切换词条类型。"
         : "请在附加信息和关联信息分区解锁后再切换类型。";

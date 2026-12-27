@@ -1,21 +1,50 @@
 @* 评论回复/发表表单（交互子组件，用于 CommentInteractive 内部） *@
 
 @using CnGalWebSite.DataModel.Model
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
 
 @inject ICgToastService ToastService
-@inject IFileCommandService FileCommandService
+@inject IJSRuntime JS
 
-<div class="comment-reply-form @(IsChild ? "comment-reply-form--child" : "")">
+<cg-owned @ref="_root" class="comment-reply-form @(IsChild ? "comment-reply-form--child" : "")">
     @if (UseMarkdown)
     {
-        <CgMarkdownEditor @ref="_markdownEditor" Value="@_text" ValueChanged="OnTextChanged" Placeholder="@EffectivePlaceholder" />
+        <CgMarkdownEditor @ref="_markdownEditor" Value="@_markdownText" ValueChanged="OnMarkdownTextChanged" Placeholder="@EffectivePlaceholder" />
     }
     else
     {
-        <CgTextarea Value="@_text"
-                    ValueChanged="OnTextChanged"
+        @if (_leadingImages.Count > 0)
+        {
+            <ul class="comment-reply-form__previews" role="list" aria-label="已添加的图片">
+                @for (var i = 0; i < _leadingImages.Count; i++)
+                {
+                    var index = i;
+                    var image = _leadingImages[index];
+                    <li class="comment-reply-form__preview-item" @key="@($"{index}:{image.Url}")">
+                        <img class="comment-reply-form__preview-img"
+                             src="@image.Url"
+                             alt="@(string.IsNullOrWhiteSpace(image.Alt) ? $"评论图片 {index + 1}" : image.Alt)"
+                             loading="lazy"
+                             decoding="async" />
+                        <button type="button"
+                                class="comment-reply-form__preview-remove"
+                                aria-label="@($"删除第 {index + 1} 张图片")"
+                                title="删除图片"
+                                disabled="@_isSubmitting"
+                                @onclick="() => RemoveLeadingImage(index)">
+                            <CgMdiIcon Name="mdiClose" aria-hidden="true" />
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+
+        <CgTextarea Value="@_bodyText"
+                    ValueChanged="OnBodyTextChanged"
                     Rows="3"
-                    Placeholder="@EffectivePlaceholder" />
+                    Disabled="_isSubmitting"
+                    Placeholder="@PlainPlaceholder" />
     }
 
     <div class="comment-reply-form__actions">
@@ -23,12 +52,15 @@
             <CgImageUpload Text="上传图片"
                            Variant="ghost"
                            Size="sm"
+                           Multiple="true"
                            ShowPreview="false"
+                           Disabled="_isSubmitting"
                            OnImageUploaded="OnImageUploaded" />
 
             <CgButton Variant="ghost"
                       Size="sm"
                       Icon="@(UseMarkdown ? "mdiFormatText" : "mdiLanguageMarkdownOutline")"
+                      Disabled="_isSubmitting"
                       OnClick="OnToggleEditor">
                 @(UseMarkdown ? "切换纯文本" : "切换 Markdown")
             </CgButton>
@@ -39,6 +71,7 @@
             {
                 <CgButton Variant="ghost"
                           Size="sm"
+                          Disabled="_isSubmitting"
                           OnClick="OnCancelAsync">
                     取消
                 </CgButton>
@@ -53,7 +86,7 @@
             </CgButton>
         </div>
     </div>
-</div>
+</cg-owned>
 
 @code {
     [Parameter]
@@ -75,6 +108,8 @@
         ? "请在留言板中友善发言，理性讨论"
         : $"回复 {ReplyToName}...";
 
+    private string PlainPlaceholder => $"{EffectivePlaceholder}（支持粘贴图片）";
+
     [Parameter]
     public EventCallback OnSubmitted { get; set; }
 
@@ -84,20 +119,71 @@
     [Parameter]
     public ICommentCommandService CommentCommandService { get; set; } = default!;
 
-    private string _text = "";
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _controller;
+    private bool _disposed;
+
+    private readonly List<CommentImageItem> _leadingImages = [];
+    private string _bodyText = "";
+    private string _markdownText = "";
     private bool _isSubmitting;
     private CgMarkdownEditor? _markdownEditor;
     private bool UseMarkdown { get; set; }
 
-    private void OnTextChanged(string? value)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _text = value ?? "";
+        if (!firstRender || _disposed) return;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>(
+                "import", "./_content/CnGalWebSite.MainSite.Shared/Components/Features/Comment/CommentReplyForm.razor.js");
+            if (_disposed) { await _module.DisposeAsync(); _module = null; return; }
+            _controller = await _module.InvokeAsync<IJSObjectReference>("attach", _root);
+            if (_disposed) { await _controller.InvokeVoidAsync("dispose"); await _controller.DisposeAsync(); _controller = null; }
+        }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+        catch (JSException ex) { Console.Error.WriteLine($"CommentReplyForm paste attach: {ex.Message}"); }
+    }
+
+    private void OnBodyTextChanged(string? value)
+    {
+        var text = value ?? "";
+        var (images, body) = CommentLeadingImages.Split(text);
+        if (images.Count > 0)
+        {
+            _leadingImages.AddRange(images);
+            _bodyText = body;
+        }
+        else
+        {
+            _bodyText = text;
+        }
+    }
+
+    private void OnMarkdownTextChanged(string? value)
+    {
+        _markdownText = value ?? "";
+    }
+
+    private void RemoveLeadingImage(int index)
+    {
+        if (index >= 0 && index < _leadingImages.Count)
+        {
+            _leadingImages.RemoveAt(index);
+        }
     }
 
     private async Task OnSubmitAsync(MouseEventArgs _)
     {
         if (UseMarkdown && _markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
-        if (string.IsNullOrWhiteSpace(_text))
+
+        var content = UseMarkdown
+            ? _markdownText
+            : CommentLeadingImages.Compose(_leadingImages, _bodyText);
+
+        if (string.IsNullOrWhiteSpace(content))
         {
             ToastService.Show("你还什么都没说呢，不能发表空的评论哦", null, "error");
             return;
@@ -108,11 +194,13 @@
 
         try
         {
-            var result = await CommentCommandService.PublishCommentAsync(Type, ObjectId, _text);
+            var result = await CommentCommandService.PublishCommentAsync(Type, ObjectId, content);
 
             if (result.Success)
             {
-                _text = "";
+                _leadingImages.Clear();
+                _bodyText = "";
+                _markdownText = "";
                 ToastService.Show("发表评论成功，审核通过前仅自己可见", null, "success");
                 await OnSubmitted.InvokeAsync();
             }
@@ -129,18 +217,56 @@
 
     private async Task OnToggleEditor()
     {
-        if (UseMarkdown && _markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
-        UseMarkdown = !UseMarkdown;
+        if (UseMarkdown)
+        {
+            if (_markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
+            var (images, body) = CommentLeadingImages.Split(_markdownText);
+            _leadingImages.Clear();
+            _leadingImages.AddRange(images);
+            _bodyText = body;
+            UseMarkdown = false;
+        }
+        else
+        {
+            _markdownText = CommentLeadingImages.Compose(_leadingImages, _bodyText);
+            UseMarkdown = true;
+        }
     }
 
     private async Task OnImageUploaded(string path)
     {
-        if (UseMarkdown && _markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
-        _text += $"![]({path})";
+        if (string.IsNullOrWhiteSpace(path)) return;
+        if (UseMarkdown)
+        {
+            if (_markdownEditor is not null && !await _markdownEditor.TryFlushAsync()) return;
+            _markdownText += $"![]({path})";
+            return;
+        }
+
+        _leadingImages.Add(new CommentImageItem("", path));
     }
 
     private async Task OnCancelAsync(MouseEventArgs _)
     {
         await OnCancel.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        try
+        {
+            if (_controller is not null)
+            {
+                await _controller.InvokeVoidAsync("dispose");
+                await _controller.DisposeAsync();
+            }
+            if (_module is not null)
+            {
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 }

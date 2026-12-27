@@ -1,5 +1,7 @@
 using CnGalWebSite.APIServer.Application.Examines;
 using CnGalWebSite.DataModel.Model;
+using CnGalWebSite.DataModel.ExamineModel.Entries;
+using Newtonsoft.Json;
 using CnGalWebSite.DataModel.ViewModel;
 using CnGalWebSite.DataModel.ViewModel.Editing;
 using CnGalWebSite.DataModel.Helper;
@@ -14,6 +16,150 @@ public partial class EntriesAPIController
     // Only populated for a verified child of this particular game creation.
     private Entry _parentGame;
     protected override bool EditingWithGame => _parentGame != null;
+
+    private EditRelevancesViewModel ProjectRelevances(Entry entry)
+    {
+        var model = _entryService.GetEditRelevancesViewModel(entry);
+        // 随待审新游戏创建的角色其关联目标尚无正式名称，避免独立编辑页出现空白关联项；保存时由服务端按前置审核保留关联。
+        model.Games.RemoveAll(g => string.IsNullOrWhiteSpace(g.DisplayName));
+        return model;
+    }
+
+    private async Task<Entry> ResolvePendingParentGameAsync(Entry entry)
+    {
+        if (entry.Id <= 0 || !string.IsNullOrWhiteSpace(entry.Name)) return null;
+        var db = _work.Db;
+        var main = await db.Examines.AsNoTracking()
+            .Where(e => e.EntryId == entry.Id && e.Operation == Operation.EstablishMain && e.IsPassed == null)
+            .OrderByDescending(e => e.Id).FirstOrDefaultAsync();
+        if (main?.PrepositionExamineId is not long parentId || !await GameRoleReviews.ValidParentAsync(db, main, false))
+            return null;
+        var game = await db.Examines.AsNoTracking()
+            .Where(e => e.Id == parentId && e.IsPassed == null && e.EntryId != null)
+            .Select(e => new { Id = e.EntryId.Value, e.Entry.Name })
+            .SingleOrDefaultAsync();
+        // 仅在所属游戏仍待审（尚未写入正式名称）时按 ID 保留关联；游戏过审后允许自由增删。
+        return game != null && string.IsNullOrWhiteSpace(game.Name)
+            ? new Entry { Id = game.Id, Type = EntryType.Game }
+            : null;
+    }
+
+    // 新角色的关联审核从角色指向游戏，通过后才生成反向关联。按 ID 合并两个方向。
+    private async Task PreviewGameRolesAsync(Entry game, HashSet<int> originalLinks, string userId)
+    {
+        var db = _work.Db;
+        using var scope = new RecordReadScope(db);
+        var links = game.EntryRelationFromEntryNavigation;
+        var linked = links.Where(r => r.ToEntryNavigation is { Type: EntryType.Role, IsHidden: false })
+            .Select(r => r.ToEntryNavigation.Id).ToHashSet();
+        var added = linked.Except(originalLinks).ToHashSet();
+        var pending = db.Examines.AsNoTracking().Where(e => e.IsPassed == null && e.EntryId != null);
+        // 与单词条预览一致。只取本人当前可预览的最新分区，不读取其他投稿人的内容。
+        var mine = pending.Where(e => e.ApplicationUserId == userId && e.EntryId != game.Id &&
+            !e.Entry.IsHidden && !pending.Any(other => other.EntryId == e.EntryId &&
+                other.Operation == e.Operation && other.ApplicationUserId != userId));
+        var relations = await mine.Where(e => e.Operation == Operation.EstablishRelevances &&
+                (e.Entry.Type == EntryType.Role || e.Entry.Name == null))
+            .OrderByDescending(e => e.ApplyTime).ThenByDescending(e => e.Id).ToListAsync();
+        var gameId = game.Id.ToString();
+        var reverseLinks = new Dictionary<int, Examine>();
+        foreach (var record in relations.DistinctBy(e => e.EntryId))
+        {
+            var id = record.EntryId.Value;
+            if (originalLinks.Contains(id) || linked.Contains(id) || !SectionQuery.SingleTarget(record)) continue;
+            try
+            {
+                var changes = JsonConvert.DeserializeObject<EntryRelevances>(record.Context ?? "");
+                if (changes?.Relevances?.Any(r => r is { Type: RelevancesType.Entry, IsDelete: false } &&
+                    r.DisplayName == gameId) == true)
+                {
+                    reverseLinks.Add(id, record);
+                    added.Add(id);
+                }
+            }
+            catch (JsonException)
+            {
+                _logger.LogWarning("无法读取角色关联审核 {ReviewId}，已跳过预览。", record.Id);
+            }
+        }
+
+        if (linked.Count == 0 && added.Count == 0) return;
+        // 待审游戏关联只带有基础词条，批量补齐新加入角色的声优、资料和音频。
+        if (added.Count > 0)
+        {
+            var roles = await db.Entries.AsNoTracking().AsSplitQuery()
+                .Where(e => added.Contains(e.Id) && !e.IsHidden && (e.Type == EntryType.Role || e.Name == null))
+                .Include(e => e.EntryStaffFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
+                .Include(e => e.Information).Include(e => e.Audio).OrderBy(e => e.Id).ToListAsync();
+            foreach (var role in roles)
+            {
+                var existing = links.FirstOrDefault(r => r.ToEntry == role.Id);
+                if (existing != null) existing.ToEntryNavigation = role;
+                else links.Add(new EntryRelation { FromEntry = game.Id, FromEntryNavigation = game,
+                    ToEntry = role.Id, ToEntryNavigation = role });
+                linked.Add(role.Id);
+            }
+        }
+        var edits = await mine.Where(e => linked.Contains(e.EntryId.Value) &&
+                (e.Operation == Operation.EstablishMain || e.Operation == Operation.EstablishAddInfor ||
+                 e.Operation == Operation.EstablishAudio))
+            .OrderByDescending(e => e.ApplyTime).ThenByDescending(e => e.Id).ToListAsync();
+        var changesByRole = edits.Where(SectionQuery.SingleTarget).DistinctBy(e => (e.EntryId, e.Operation))
+            .ToLookup(e => e.EntryId.Value);
+        foreach (var link in links.Where(r => linked.Contains(r.ToEntryNavigation.Id)).ToList())
+        {
+            var role = link.ToEntryNavigation;
+            var changes = changesByRole[role.Id];
+            if (string.IsNullOrWhiteSpace(role.Name))
+            {
+                var main = changes.FirstOrDefault(e => e.Operation == Operation.EstablishMain);
+                if (!GameRoleReviews.IsCreation(main, EntryType.Role) ||
+                    !reverseLinks.TryGetValue(role.Id, out var relation) || relation.PrepositionExamineId != main.Id)
+                {
+                    links.Remove(link);
+                    continue;
+                }
+            }
+            foreach (var edit in changes.OrderBy(e => e.Operation))
+                await _entryService.UpdateEntryDataAsync(role, edit);
+        }
+    }
+
+    // 新建角色指向尚未过审的新游戏时，回放投稿人自己的待审游戏主要信息，避免角色详情页出现无名关联卡片。
+    private async Task PreviewRoleGamesAsync(Entry role, string userId)
+    {
+        var db = _work.Db;
+        using var scope = new RecordReadScope(db);
+        var links = role.EntryRelationFromEntryNavigation;
+        var targets = links.Where(r => r.ToEntryNavigation is { IsHidden: false } target &&
+            (target.Type == EntryType.Game || string.IsNullOrWhiteSpace(target.Name))).ToList();
+        if (targets.Count == 0) return;
+
+        var ids = targets.Select(r => r.ToEntryNavigation.Id).Distinct().ToHashSet();
+        var pending = db.Examines.AsNoTracking().Where(e => e.IsPassed == null && e.EntryId != null);
+        var edits = await pending.Where(e => e.ApplicationUserId == userId && ids.Contains(e.EntryId.Value) &&
+                e.Operation == Operation.EstablishMain && !e.Entry.IsHidden &&
+                !pending.Any(other => other.EntryId == e.EntryId &&
+                    other.Operation == e.Operation && other.ApplicationUserId != userId))
+            .OrderByDescending(e => e.ApplyTime).ThenByDescending(e => e.Id).ToListAsync();
+        var mains = edits.Where(SectionQuery.SingleTarget).DistinctBy(e => e.EntryId)
+            .ToDictionary(e => e.EntryId.Value);
+
+        foreach (var link in targets)
+        {
+            var game = link.ToEntryNavigation;
+            var hadName = !string.IsNullOrWhiteSpace(game.Name);
+            if (mains.TryGetValue(game.Id, out var main) &&
+                (hadName || GameRoleReviews.IsCreation(main, EntryType.Game)))
+            {
+                await _entryService.UpdateEntryDataAsync(game, main);
+            }
+            else if (!hadName)
+            {
+                links.Remove(link);
+            }
+        }
+    }
 
     protected override async Task PopulateRelatedAsync(EditFormResponse<EstablishEntryViewModel> response, Examine root)
     {

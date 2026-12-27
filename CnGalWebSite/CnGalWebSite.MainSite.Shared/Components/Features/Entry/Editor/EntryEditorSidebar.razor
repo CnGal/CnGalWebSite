@@ -1,7 +1,7 @@
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 
-<CgEditSidebar Class="entry-edit-sidebar" Items="@(EntryType == EntryType.Game ? GameNav : _navItems)"
+<CgEditSidebar Class="entry-edit-sidebar" Items="@(EntryType == EntryType.Game ? (RolesRecovered ? RecoveredGameNav : GameNav) : _navItems)"
                IsSubmitting="IsSubmitting" HasDraftRecovered="HasDraftRecovered"
                HeaderIcon="mdiPencilOutline"
                OnSubmit="OnSubmit" OnCancel="OnCancel" OnDiscardDraft="OnDiscardDraft" IsCreate="IsCreate"
@@ -14,6 +14,9 @@
 @code {
     [Parameter]
     public bool IsCreate { get; set; }
+
+    [Parameter]
+    public bool RolesRecovered { get; set; }
 
     [Parameter]
     public bool IsSubmitting { get; set; }
@@ -55,4 +58,6 @@
     [
         .. _navItems[..4], new("section-game-roles", "登场角色", "mdiAccountStarOutline"), .. _navItems[4..]
     ];
+    private static readonly CgEditNavItem[] RecoveredGameNav = GameNav.Select(item =>
+        item.Id == "section-game-roles" ? item with { Recovered = true } : item).ToArray();
 }
