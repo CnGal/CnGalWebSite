@@ -1,6 +1,6 @@
 ﻿.cg-modal-panel {
     --cg-modal-closed-transform: none;
-    position: relative;
+    position: fixed;
     width: min(600px, calc(100vw - var(--cg-spacing-6)));
     max-height: calc(100dvh - var(--cg-spacing-8));
     padding: 0;
