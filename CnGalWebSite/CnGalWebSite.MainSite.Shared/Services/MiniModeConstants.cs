@@ -1,3 +1,5 @@
+using CnGalWebSite.SDK.MainSite;
+
 namespace CnGalWebSite.MainSite.Shared.Services;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace CnGalWebSite.MainSite.Shared.Services;
 /// </summary>
 public static class MiniModeConstants
 {
-    public const string CookieName = "cg-mini-mode";
+    public const string CookieName = MainSiteCookieNames.Ssr.MiniMode;
     public const string CookieValue = "true";
     public const string LegacyStorageKey = "IsMiniMode";
     public const string QueryParameterName = "ref";

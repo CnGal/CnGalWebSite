@@ -51,7 +51,7 @@ public static class ServiceCollectionExtensions
         })
         .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
         {
-            options.Cookie.Name = "__Host-cngal-main-site";
+            options.Cookie.Name = MainSiteCookieNames.Authentication;
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.ExpireTimeSpan = persistentLoginDuration;
             options.SlidingExpiration = true;

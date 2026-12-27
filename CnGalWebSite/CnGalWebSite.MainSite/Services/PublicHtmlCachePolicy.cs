@@ -1,4 +1,5 @@
 using CnGalWebSite.MainSite.Shared.Services;
+using CnGalWebSite.SDK.MainSite;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,18 +25,25 @@ internal static class PublicHtmlCachePolicy
 
     private static bool CanShare(HttpContext context)
     {
-        // The theme, AI guide dismissal, ESA security and Clarity analytics cookies do not change the rendered HTML.
-        // MiniMode changes the SSR output and must never enter a shared cache.
         return context.RequestServices.GetRequiredService<PageResponseState>().Ready == true
             && HttpMethods.IsGet(context.Request.Method)
             && context.Response.StatusCode == 200
             && context.User.Identity?.IsAuthenticated != true
             && !context.Request.Headers.ContainsKey("Authorization")
             && !context.Response.Headers.ContainsKey("Set-Cookie")
-            && !context.Request.Cookies.ContainsKey(MiniModeConstants.CookieName)
             && !context.Request.Query.ContainsKey(MiniModeConstants.QueryParameterName)
-            && context.Request.Cookies.Keys.All(key =>
-                key is "cg-ai-guide" or "acw_tc" or "cdn_sec_tc" or "_clck" or "_clsk"
-                || string.Equals(key, ThemeConstants.CookieName, StringComparison.OrdinalIgnoreCase));
+            && context.Request.Cookies.Keys.All(IsShareableCookie);
+    }
+
+    private static bool IsShareableCookie(string key)
+    {
+        // Never let a future allowlist addition override the ESA personalization boundary.
+        if (MainSiteCookieNames.RequiresPrivateResponse(key))
+            return false;
+
+        return key is MainSiteCookieNames.Ui.AiGuide
+            or MainSiteCookieNames.External.AcwTc or MainSiteCookieNames.External.CdnSecTc
+            or MainSiteCookieNames.External.ClarityUser or MainSiteCookieNames.External.ClaritySession
+            || string.Equals(key, MainSiteCookieNames.Ui.Theme, StringComparison.OrdinalIgnoreCase);
     }
 }

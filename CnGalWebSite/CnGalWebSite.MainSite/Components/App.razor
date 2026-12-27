@@ -1,26 +1,33 @@
 ﻿@using CnGalWebSite.MainSite.Shared.Components.DesignSystem
+@using CnGalWebSite.SDK.MainSite
+@using CnGalWebSite.MainSite.Shared.Services
 
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN"
+      data-cookie-theme="@MainSiteCookieNames.Ui.Theme"
+      data-cookie-ai-guide="@MainSiteCookieNames.Ui.AiGuide"
+      data-cookie-ai-content="@MainSiteCookieNames.Ssr.AiContent"
+      data-cookie-mini-mode="@MainSiteCookieNames.Ssr.MiniMode">
 
 <head>
     <meta charset="utf-8"/>
     <meta name="color-scheme" content="light dark"/>
     <script>
         (() => {
-            const match = document.cookie.match(/(?:^|;\s*)cg-theme=([^;]*)/);
-            let theme = match?.[1];
+            const prefix = document.documentElement.dataset.cookieTheme + '=';
+            let theme = document.cookie.split(';').map(item => item.trim())
+                .find(item => item.startsWith(prefix))?.slice(prefix.length);
             if (theme !== 'dark' && theme !== 'light') {
-                try { theme = localStorage.getItem('cg-theme'); } catch { }
+                try { theme = localStorage.getItem('@ThemeConstants.LegacyStorageKey'); } catch { }
                 if (theme === 'dark' || theme === 'light') {
-                    document.cookie = 'cg-theme=' + theme + '; path=/; max-age=31536000; samesite=lax';
-                    try { localStorage.removeItem('cg-theme'); } catch { }
+                    document.cookie = prefix + theme + '; path=/; max-age=31536000; samesite=lax';
+                    try { localStorage.removeItem('@ThemeConstants.LegacyStorageKey'); } catch { }
                 }
             }
             document.documentElement.dataset.themePref = theme === 'dark' || theme === 'light' ? theme : 'system';
             document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
                 ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            try { localStorage.removeItem('cg-theme'); } catch { }
+            try { localStorage.removeItem('@ThemeConstants.LegacyStorageKey'); } catch { }
         })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
