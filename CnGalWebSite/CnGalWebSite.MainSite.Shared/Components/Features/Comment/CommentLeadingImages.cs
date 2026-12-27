@@ -1,9 +1,29 @@
 namespace CnGalWebSite.MainSite.Shared.Components.Features.Comment;
 
-public sealed record CommentImageItem(string Alt, string Url);
+public sealed record CommentImageItem(string Alt, string Url)
+{
+    public string PreviewUrl => CommentLeadingImages.UnescapeUrl(Url);
+}
 
 public static class CommentLeadingImages
 {
+    internal static string UnescapeUrl(string url)
+    {
+        if (!url.Contains('\\')) return url;
+        var sb = new System.Text.StringBuilder(url.Length);
+        for (var i = 0; i < url.Length; i++)
+        {
+            if (url[i] == '\\' && i + 1 < url.Length && url[i + 1] is '(' or ')' or '\\')
+            {
+                sb.Append(url[++i]);
+            }
+            else
+            {
+                sb.Append(url[i]);
+            }
+        }
+        return sb.ToString();
+    }
     private static bool TryReadLeadingImage(string markdown, int start, out CommentImageItem item, out int nextIndex)
     {
         item = default!;

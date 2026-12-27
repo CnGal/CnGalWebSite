@@ -23,7 +23,7 @@
                     var image = _leadingImages[index];
                     <li class="comment-reply-form__preview-item" @key="@($"{index}:{image.Url}")">
                         <img class="comment-reply-form__preview-img"
-                             src="@image.Url"
+                             src="@image.PreviewUrl"
                              alt="@(string.IsNullOrWhiteSpace(image.Alt) ? $"评论图片 {index + 1}" : image.Alt)"
                              loading="lazy"
                              decoding="async" />

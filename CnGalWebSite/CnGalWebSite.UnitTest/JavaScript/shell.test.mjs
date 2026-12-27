@@ -139,7 +139,7 @@ test('enhanced navigation never opens a reused status node as a layout popover',
 test('preserveShellAttributes keeps client theme and shell state during enhanced navigation', async t => {
     const globals = {
         matchMedia: () => ({ matches: false, addEventListener() {} }),
-        document: { cookie: '' },
+        document: { cookie: '', documentElement: { dataset: {} } },
         location: { protocol: 'http:' }
     };
     for (const [key, value] of Object.entries(globals)) {

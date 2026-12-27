@@ -1282,6 +1282,18 @@ public class MainSiteEditorStateTests
             Assert.That(unbalancedImages, Is.Empty);
             Assert.That(unbalancedBody, Is.EqualTo("![](https://example.org/a(b.png)\nhello"));
         });
+
+        var (escapedImages, escapedBody) = CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentLeadingImages.Split(
+            @"![](https://example.org/a\(b\).png)" + "\nhi");
+        Assert.Multiple(() =>
+        {
+            Assert.That(escapedImages.Count, Is.EqualTo(1));
+            Assert.That(escapedImages[0].Url, Is.EqualTo(@"https://example.org/a\(b\).png"));
+            Assert.That(escapedImages[0].PreviewUrl, Is.EqualTo("https://example.org/a(b).png"));
+            Assert.That(escapedBody, Is.EqualTo("hi"));
+            Assert.That(CnGalWebSite.MainSite.Shared.Components.Features.Comment.CommentLeadingImages.Compose(escapedImages, escapedBody),
+                Is.EqualTo(@"![](https://example.org/a\(b\).png)" + "\n\nhi"));
+        });
     }
 
     public sealed class AutoCompleteHost : ComponentBase
