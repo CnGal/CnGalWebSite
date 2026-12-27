@@ -1,4 +1,5 @@
 using CnGalWebSite.DataModel.Model;
+using CnGalWebSite.SDK.MainSite;
 using Microsoft.AspNetCore.Http;
 
 namespace CnGalWebSite.MainSite.Shared.Services;
@@ -11,7 +12,7 @@ public interface IAiContentPreferenceService
 
 public sealed class AiContentPreferenceService(IHttpContextAccessor httpContextAccessor) : IAiContentPreferenceService
 {
-    public const string CookieName = "cg-ai-content";
+    public const string CookieName = MainSiteCookieNames.Ssr.AiContent;
     public const AiContentMode DefaultMode = AiContentMode.Mask;
     private readonly string? _value = httpContextAccessor.HttpContext?.Request.Cookies[CookieName];
     public bool HasChoice => TryParse(_value, out _);

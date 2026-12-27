@@ -1,5 +1,13 @@
 ﻿import { createDialog, hasVisibleStatus, installStatusTopLayer } from '/_content/CnGalWebSite.MainSite.Shared/scripts/dialog.js';
 
+// Older cached HTML may load this module before it has the data-cookie-* attributes.
+const {
+    cookieTheme = 'cg-theme',
+    cookieAiGuide = 'cg-ai-guide',
+    cookieAiContent = 'cg-ai-content',
+    cookieMiniMode = 'cg-mini-mode'
+} = document.documentElement.dataset;
+
 const cookie = name => document.cookie.split(';').map(item => item.trim()).find(item => item.startsWith(`${name}=`))?.slice(name.length + 1);
 
 function setMeta(attribute, name, content) {
@@ -38,7 +46,7 @@ const clearCookie = name => { document.cookie = `${name}=; path=/; max-age=0; sa
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 
 function applyTheme() {
-    const raw = cookie('cg-theme');
+    const raw = cookie(cookieTheme);
     const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
     const resolved = pref === 'system' ? (systemTheme.matches ? 'dark' : 'light') : pref;
     document.documentElement.dataset.theme = resolved;
@@ -56,14 +64,14 @@ function applyTheme() {
 }
 
 function cycleTheme() {
-    const raw = cookie('cg-theme');
+    const raw = cookie(cookieTheme);
     const pref = ['dark', 'light'].includes(raw) ? raw : 'system';
     if (pref === 'system') {
-        setCookie('cg-theme', 'light');
+        setCookie(cookieTheme, 'light');
     } else if (pref === 'light') {
-        setCookie('cg-theme', 'dark');
+        setCookie(cookieTheme, 'dark');
     } else {
-        clearCookie('cg-theme');
+        clearCookie(cookieTheme);
     }
     applyTheme();
 }
@@ -91,10 +99,10 @@ export async function copyText(text) {
     }
 }
 
-export function getMiniMode() { return cookie('cg-mini-mode') === 'true'; }
+export function getMiniMode() { return cookie(cookieMiniMode) === 'true'; }
 export function setMiniMode(value) {
-    if (value) setCookie('cg-mini-mode', 'true');
-    else document.cookie = 'cg-mini-mode=; path=/; max-age=0; samesite=lax';
+    if (value) setCookie(cookieMiniMode, 'true');
+    else clearCookie(cookieMiniMode);
 }
 export function scrollToTop() {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -238,11 +246,11 @@ export function install(blazor) {
     const validAiCookieValues = ['v1:hide', 'v1:mask', 'v1:none', 'v1:only'];
 
     function hasValidAiPreference() {
-        return validAiCookieValues.includes(cookie('cg-ai-content'));
+        return validAiCookieValues.includes(cookie(cookieAiContent));
     }
 
     function currentAiMode() {
-        const value = cookie('cg-ai-content');
+        const value = cookie(cookieAiContent);
         return validAiCookieValues.includes(value) ? value.slice(3) : 'mask';
     }
 
@@ -262,13 +270,13 @@ export function install(blazor) {
     }
 
     function syncAiGuideBubble() {
-        const show = !hasValidAiPreference() && cookie('cg-ai-guide') !== 'dismissed';
+        const show = !hasValidAiPreference() && cookie(cookieAiGuide) !== 'dismissed';
         document.documentElement.dataset.aiGuide = show ? 'show' : 'hidden';
     }
 
     function dismissAiGuideBubble() {
-        if (cookie('cg-ai-guide') !== 'dismissed') {
-            setCookie('cg-ai-guide', 'dismissed');
+        if (cookie(cookieAiGuide) !== 'dismissed') {
+            setCookie(cookieAiGuide, 'dismissed');
         }
         syncAiGuideBubble();
     }
@@ -283,16 +291,16 @@ export function install(blazor) {
 
     function saveAiPreference(mode) {
         if (mode === 'mask') {
-            clearCookie('cg-ai-content');
+            clearCookie(cookieAiContent);
         } else {
-            setCookie('cg-ai-content', 'v1:' + mode);
+            setCookie(cookieAiContent, 'v1:' + mode);
         }
-        setCookie('cg-ai-guide', 'dismissed');
+        setCookie(cookieAiGuide, 'dismissed');
     }
 
     function ensureAiPreference() {
         // 旧版会保存默认模式，清除后仍保持引导已关闭。
-        if (cookie('cg-ai-content') === 'v1:mask') {
+        if (cookie(cookieAiContent) === 'v1:mask') {
             saveAiPreference('mask');
         }
         applyAiMode();

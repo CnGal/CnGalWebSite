@@ -55,6 +55,10 @@ public class ExamineBrowserTests
         await _context.AddCookiesAsync([new() { Name = "cg-ai-content", Value = "v1:mask", Url = Site }]);
         await _page.GotoAsync(Site + "/entries/index/42");
         var root = _page.Locator("html");
+        await Expect(root).ToHaveAttributeAsync("data-cookie-theme", "cg-theme");
+        await Expect(root).ToHaveAttributeAsync("data-cookie-mini-mode", "cg-mini-mode");
+        await Expect(root).ToHaveAttributeAsync("data-cookie-ai-content", "cg-ai-content");
+        await Expect(root).ToHaveAttributeAsync("data-cookie-ai-guide", "cg-ai-guide");
         await Expect(root).ToHaveAttributeAsync("data-ai-guide", "hidden");
         Assert.That((await _context.CookiesAsync()).Any(c => c.Name == "cg-ai-content"), Is.False);
 

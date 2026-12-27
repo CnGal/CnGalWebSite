@@ -314,9 +314,26 @@
 - SDK 公共数据缓存只保存确认匿名、身份代次未变化的数据；`PublicDataCache.BeginQueryAsync` 每次查询捕获身份与失效代次。
 - 写请求通过 `CommandServiceBase` 推进对应 API 来源的失效代次；旧代次结果不得回填。
 - 缓存失效只影响缓存命中和回填，不把并发读取的正常快照或原始错误改为页面失败，也不因此重发请求；身份代次变化仍必须拒绝旧身份结果。
-- 源站通过 `PublicHtmlCachePolicy` 判断 HTML 是否可共享，默认 `private, no-store`。页面必须通过 `PageResponseState` 标记成功，请求为 GET，响应为 200，用户未认证，无 `Authorization` / `Set-Cookie`，且不含 MiniMode 查询参数。请求允许携带主题 Cookie `cg-theme`、引导提示 Cookie `cg-ai-guide`、ESA 安全 Cookie `acw_tc`、`cdn_sec_tc` 和 Microsoft Clarity 统计 Cookie `_clck`、`_clsk`，携带其他任何 Cookie 均禁止共享缓存。
+- 源站通过 `PublicHtmlCachePolicy` 判断 HTML 是否可共享，默认 `private, no-store`。页面必须通过 `PageResponseState` 标记成功，请求为 GET，响应为 200，用户未认证，无 `Authorization` / `Set-Cookie`，且不含 MiniMode 查询参数。请求允许携带主题 Cookie `cg-theme`、引导提示 Cookie `cg-ai-guide`、ESA 安全 Cookie `acw_tc`、`cdn_sec_tc` 和 Microsoft Clarity 统计 Cookie `_clck`、`_clsk`。源站对其他 Cookie 返回私有响应。若 ESA 已命中游客缓存，请求不会到达源站，因此还需执行下面的边缘隔离约定。
 - AI 作品默认使用「遮挡」模式，切回默认时清除 `cg-ai-content`，通过 `cg-ai-guide` 单独记录引导关闭状态。其他展示模式仍使用 `cg-ai-content`，影响服务端渲染。
 - 因此新增/改造静态公共页面时必须调用 `PageResponseState.Succeeded()` / `Failed(...)`；未上报结果的页面不会被共享缓存。
+
+### 7.5 主站 Cookie 命名与边缘隔离（MUST）
+
+统一在 `CnGalWebSite.SDK.MainSite/MainSiteCookieNames.cs` 声明名称。名称使用小写 ASCII 和短横线，既有认证与第三方名称保持原样。
+
+| 类别 | 注册位置 | 开发约定 |
+| --- | --- | --- |
+| 身份认证 | `Authentication` | 保留 `__Host-cngal-main-site` 及全部分片，不在前端读取凭据。 |
+| 影响服务端 HTML 的偏好 | `Ssr` | 新常量使用 `SsrPrefix + "language"` 这样的写法。保留 `cg-ai-content` 和 `cg-mini-mode` 两个历史名称。 |
+| 纯前端偏好 | `Ui` | 新名称使用 `cg-ui-` 前缀。保留 `cg-theme` 和 `cg-ai-guide`。 |
+| 安全与统计 | `External` | 按服务商名称登记。禁止用于选择首屏内容。 |
+
+- 只要偏好改变首屏正文、布局、元数据或服务端数据查询，就用 `cg-ssr-`。不能让已放行的 UI Cookie 改为影响 SSR。需要时改用新的 SSR 名称，并在上线前处理旧值。
+- `App.razor` 只通过 `data-cookie-*` 传递前端所需的公开名称，不输出用户 Cookie 值。`site-shell.js` 为旧版缓存 HTML 保留原名称回退。不要把浏览器存储键或事件名当作 Cookie 名称一起改动。
+- 登记 UI 或第三方名称不等于加入共享白名单。确认 HTML 与匿名响应一致后，才能在 `PublicHtmlCachePolicy` 显式放行。认证、SSR 前缀及历史个性化名称优先拒绝共享。
+- ESA 在查缓存前按请求头忽略大小写匹配登录名称、历史名称和 `cg-ssr-`，另行绕过 Authorization 和 ref。任意未知名称仍可能命中已有游客缓存。新增身份机制或更改前缀时，先验证边缘绕过，再发布源站。
+- 验收时先用无 Cookie 请求预热相同 URL，再分别测试新偏好、大小写变体、混合统计 Cookie 和匿名请求。个性化请求应返回 `private, no-store` 且不命中，随后游客仍应命中原缓存。不得使用真实登录凭据做回归样例。
 
 ---
 
@@ -338,5 +355,6 @@
 - 是否新增硬编码样式值而未进入 Tokens？
 - 是否覆盖了失败态与日志关键信息？
 - 若改动涉及图标：是否仅使用 `CgMdiIcon`，并在图标引用变更后执行了 `python mdi_extract.py`？
+- 新 Cookie 是否在 `MainSiteCookieNames` 分类登记，并补充 `PublicHtmlCachePolicyTests` 及必要的浏览器测试？
 - 静态公共页是否正确使用 `PageResponseState`，并符合 `PublicHtmlCachePolicy`？
 - 若改动浏览器模块：是否遵守 `mount(root, { signal })` 生命周期、取消与失败重试契约？
