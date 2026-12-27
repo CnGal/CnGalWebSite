@@ -1,0 +1,27 @@
+.role-heading,.role-picker,.role-row {
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-3);
+}
+.role-heading { justify-content: space-between; flex-wrap: wrap; }
+.role-heading h2 { margin: 0; }
+.role-heading small,.role-summary small { color: var(--cg-color-text-secondary); font-size: var(--cg-font-size-sm); font-weight: normal; }
+.role-picker { margin: 1rem 0; flex-wrap: wrap; }
+.role-picker ::deep .cg-autocomplete { flex: 1 1 12rem; min-width: 0; }
+.role-row { padding: .75rem 0; border-top: 1px solid var(--cg-color-border); }
+.portrait {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--cg-color-bg);
+    color: var(--cg-color-primary);
+}
+.role-summary { flex: 1; min-width: 0; overflow-wrap: anywhere; display: grid; gap: .15rem; }
+.role-error { position: sticky; top: 0; z-index: 2; background: var(--cg-color-surface); color: var(--cg-color-error); padding: .75rem; }
+@media(max-width: 480px) {
+    .role-row { gap: .25rem; }
+    .portrait { width: 2rem; height: 2rem; }
+}

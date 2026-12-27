@@ -1,0 +1,112 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+@using CnGalWebSite.DataModel.ViewModel.Editing
+@using CnGalWebSite.DataModel.Model
+@using CnGalWebSite.DataModel.ViewModel
+@using CnGalWebSite.SDK.MainSite.Models.EntryEdit
+@using CnGalWebSite.SDK.MainSite.Models.Files
+
+<CascadingValue TValue="IEditSections" Value="@((IEditSections)null!)">
+<CascadingValue Name="EntrySectionPrefix" Value="@("role-")">
+<div class="role-form">
+    @if (OtherGames.Length > 0)
+    {
+        <CgAlert Variant="warning">该角色还登场于 @string.Join("、", OtherGames)。修改角色资料也会影响这些作品的展示。</CgAlert>
+    }
+    @if (Draft.Form?.Sections.Any(s => s.State == EditState.Locked) == true)
+    {
+        <CgAlert Variant="info">其他用户正在编辑的分区暂时只读，本次不会提交这些分区。</CgAlert>
+    }
+    <fieldset disabled="@Draft.Locked(Operation.EstablishMain)">
+        <CgGrid MinWidth="140px">
+            <CgFormGroup Label="头像">
+                <CgImageUpload @bind-Value="Main.Thumbnail" Text="上传头像" ShowCropper Type="ImageAspectType._1_1" />
+            </CgFormGroup>
+            <CgFormGroup Label="立绘">
+                <CgImageUpload @bind-Value="Main.MainPicture" Text="上传立绘" ShowCropper Type="ImageAspectType.None" />
+            </CgFormGroup>
+        </CgGrid>
+        <CgGrid>
+            <CgFormGroup Label="唯一名称"><CgInput TValue="string" Value="Main.Name" ValueChanged="Rename" /></CgFormGroup>
+            <CgFormGroup Label="显示名称"><CgInput @bind-Value="Main.DisplayName" Disabled="_sync" /></CgFormGroup>
+        </CgGrid>
+        <CgCheckbox Value="_sync" ValueChanged="Sync" Variant="switch" Label="显示名称与唯一名称保持一致" />
+        <CgFormGroup Label="别称"><CgInput @bind-Value="Main.AnotherName" Placeholder="多个别称可用逗号分隔" /></CgFormGroup>
+        <CgFormGroup Label="简介"><CgTextarea @bind-Value="Main.BriefIntroduction" Rows="3" Placeholder="角色简介" /></CgFormGroup>
+    </fieldset>
+    <fieldset disabled="@Draft.Locked(Operation.EstablishAddInfor)">
+        <CgFormGroup Label="声优（CV）"><CgInput @bind-Value="Data.AddInfor.CV" Placeholder="多个声优可用顿号分隔" /></CgFormGroup>
+        <details open="@(InvalidPart == Operation.EstablishAddInfor)">
+            <summary>基本资料</summary>
+            <EntryInformationsEditor Informations="Data.AddInfor.Informations" />
+        </details>
+    </fieldset>
+    <details>
+        <summary>背景图与样式</summary>
+        <fieldset disabled="@Draft.Locked(Operation.EstablishMain)">
+            <CgGrid>
+                <CgImageUpload @bind-Value="Main.BackgroundPicture" Text="上传背景图" Type="ImageAspectType.None" />
+                <CgImageUpload @bind-Value="Main.SmallBackgroundPicture" Text="上传小背景图" Type="ImageAspectType.None" />
+            </CgGrid>
+            <CgFormGroup Label="样式模板"><CgEnumSelect TEnum="EntryStyleTemplate" @bind-Value="Main.Template" /></CgFormGroup>
+        </fieldset>
+    </details>
+    @foreach (var part in More)
+    {
+        var op = part.Operation;
+        <details open="@(InvalidPart == op)">
+            <summary>@part.Label @(Draft.Locked(op) ? " · 只读" : "")</summary>
+            <fieldset disabled="@Draft.Locked(op)">
+                @switch (op)
+                {
+                    case Operation.EstablishImages:
+                        <EntryImagesEditor Model="Data.Images" />
+                        break;
+                    case Operation.EstablishMainPage:
+                        <EntryMainPageEditor Model="Data.MainPage" />
+                        break;
+                    case Operation.EstablishRelevances:
+                        <EntryRelevancesEditor Model="Data.Relevances" MetaOptions="Game.MetaOptions" />
+                        break;
+                    case Operation.EstablishTags:
+                        <EntryTagsEditor Model="Data.Tags" EntryType="EntryType.Role" ExistingTags="Draft.Form?.Data.Tags" TagTree="Game.MetaOptions.TagTreeItems" />
+                        break;
+                    case Operation.EstablishAudio:
+                        <EntryAudioEditor Model="Data.Audio" />
+                        break;
+                    case Operation.EstablishWebsite:
+                        <EntryWebsiteEditor Model="Data.Website" />
+                        break;
+                }
+            </fieldset>
+        </details>
+    }
+    <CgFormGroup Label="编辑说明"><CgInput @bind-Value="Data.Note" Placeholder="说明角色资料的来源或修改原因" /></CgFormGroup>
+</div>
+</CascadingValue>
+</CascadingValue>
+
+@code {
+    [Parameter, EditorRequired] public GameRoleDraft Draft { get; set; } = default!;
+    [Parameter, EditorRequired] public EntryEditViewModel Game { get; set; } = default!;
+    [Parameter] public Operation? InvalidPart { get; set; }
+    private EstablishEntryViewModel Data => Draft.Data;
+    private EditMainViewModel Main => Data.Main;
+    private static readonly EditSection[] More = EditLayout.Entry.Sections.Where(s => s.Operation is not
+        (Operation.EstablishMain or Operation.EstablishAddInfor)).ToArray();
+    private string[] OtherGames => Draft.Form?.RelatedGames?.Where(g => g.Id != Game.Data.Id).Select(g => g.Name).ToArray()
+        ?? Draft.Form?.Data.Relevances.Games.Select(g => g.DisplayName)
+            .Where(name => !string.IsNullOrWhiteSpace(name) && name != Game.Form?.Data.Main.Name && name != Game.Data.Main.Name)
+            .Distinct().ToArray() ?? [];
+    private bool _sync;
+    protected override void OnInitialized() => _sync = string.Equals(Main.Name, Main.DisplayName, StringComparison.Ordinal);
+    private void Rename(string? value)
+    {
+        Main.Name = value ?? "";
+        if (_sync) Main.DisplayName = Main.Name;
+    }
+    private void Sync(bool sync)
+    {
+        _sync = sync;
+        if (sync) Main.DisplayName = Main.Name;
+    }
+}

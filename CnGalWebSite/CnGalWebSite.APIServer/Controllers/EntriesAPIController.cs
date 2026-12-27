@@ -46,7 +46,7 @@ namespace CnGalWebSite.APIServer.Controllers
     [Authorize]
     [ApiController]
     [Route("api/entries/[action]")]
-    public class EntriesAPIController : SectionEditController<Entry, EstablishEntryViewModel>
+    public partial class EntriesAPIController : SectionEditController<Entry, EstablishEntryViewModel>
     {
         private static readonly SortMap<EntryInformationType, EntryInformationTypeSortField> ListEntryInformationTypesSorting =
             new SortMap<EntryInformationType, EntryInformationTypeSortField>(EntryInformationTypeSortField.Id, EntryInformationTypeSortField.Id)
@@ -97,6 +97,7 @@ namespace CnGalWebSite.APIServer.Controllers
             : base(work, appHelper, editRecordService, EditLayout.Entry)
         {
             
+            _work = work;
             _entryRepository = entryRepository;
             _tagRepository = tagRepository;
             _appHelper = appHelper;
@@ -421,6 +422,7 @@ namespace CnGalWebSite.APIServer.Controllers
             var entries = await _entryRepository.GetAll().Where(s => entryIds.Contains(s.Id)).ToListAsync();
             var articles = await _articleRepository.GetAll().Where(s => articleIds.Contains(s.Id)).ToListAsync();
             var videos = await _videoRepository.GetAll().Where(s => videoIds.Contains(s.Id)).ToListAsync();
+            if (_parentGame != null && entries.All(e => e.Id != _parentGame.Id)) entries.Add(_parentGame);
             _entryService.SetDataFromEditRelevancesViewModel(newEntry, model, entries, articles,videos);
             return null;
         }
@@ -579,7 +581,10 @@ namespace CnGalWebSite.APIServer.Controllers
             SavePartAsync(model, Operation.EstablishWebsite);
 
         [HttpPost]
-        public async Task<ActionResult<Result>> EstablishEntryAsync(EstablishEntryViewModel model)
+        public Task<ActionResult<Result>> EstablishEntryAsync(EstablishEntryViewModel model) =>
+            CreateEntryAsync(model, null);
+
+        private async Task<ActionResult<Result>> CreateEntryAsync(EstablishEntryViewModel model, Entry game, bool batch = false)
         {
             try
             {
@@ -702,6 +707,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 _entryService.SetDataFromEditImagesViewModel(newEntry, model.Images);
                 _entryService.SetDataFromEditMainPageViewModel(newEntry, model.MainPage);
                 _entryService.SetDataFromEditMainViewModel(newEntry, model.Main);
+                if (game != null && entries.All(e => e.Id != game.Id)) entries.Add(game);
                 _entryService.SetDataFromEditRelevancesViewModel(newEntry, model.Relevances, entries, articles, videos);
                 _entryService.SetDataFromEditAudioViewModel(newEntry, model.Audio);
                 _entryService.SetDataFromEditWebsiteViewModel(newEntry, model.Website);
@@ -710,7 +716,7 @@ namespace CnGalWebSite.APIServer.Controllers
                 //获取审核记录
                 try
                 {
-                    entry = await _examineService.AddNewEntryExaminesAsync(newEntry, user, model.Note);
+                    entry = await _examineService.AddNewEntryExaminesAsync(newEntry, user, model.Note, updateIntegral: !batch);
                 }
                 catch (Exception ex) when (ex is not ConfigurationException)
                 {
@@ -764,22 +770,18 @@ namespace CnGalWebSite.APIServer.Controllers
         [HttpPost]
         public async Task<ActionResult<Result>> RevokeExamine(RevokeExamineModel model)
         {
-            //获取当前用户ID
             var user = await _appHelper.GetAPICurrentUserAsync(HttpContext);
-            //查找审核
-            var examine = await _examineRepository.FirstOrDefaultAsync(s => s.EntryId == model.Id && s.ApplicationUserId == user.Id && s.Operation == model.ExamineType && s.IsPassed == null);
-            if (examine != null)
+            return await _work.RunAsync(async () =>
             {
-                await _examineRepository.DeleteAsync(examine);
-                //删除以此审核为前置审核的
-                await _examineRepository.DeleteAsync(s => s.PrepositionExamineId == examine.Id);
+                await _work.LockAsync<Entry>(model.Id);
+                var examine = await _work.Db.Examines.FirstOrDefaultAsync(s => s.EntryId == model.Id &&
+                    s.ApplicationUserId == user.Id && s.Operation == model.ExamineType && s.IsPassed == null);
+                if (examine == null) return new Result { Error = "找不到目标审核记录" };
+                var children = await GameRoleReviews.PendingChildrenAsync(_work.Db, examine);
+                _work.Db.Examines.RemoveRange(children);
+                _work.Db.Examines.Remove(examine);
                 return new Result { Successful = true };
-            }
-            else
-            {
-                return new Result { Successful = false, Error = "找不到目标审核记录" };
-            }
-
+            }, r => r.Successful);
         }
 
         /// <summary>

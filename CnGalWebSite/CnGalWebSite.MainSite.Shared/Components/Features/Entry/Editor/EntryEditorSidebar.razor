@@ -1,7 +1,7 @@
 @using CnGalWebSite.DataModel.Model
 @using CnGalWebSite.DataModel.ViewModel
 
-<CgEditSidebar Class="entry-edit-sidebar" Items="_navItems"
+<CgEditSidebar Class="entry-edit-sidebar" Items="@(EntryType == EntryType.Game ? GameNav : _navItems)"
                IsSubmitting="IsSubmitting" HasDraftRecovered="HasDraftRecovered"
                HeaderIcon="mdiPencilOutline"
                OnSubmit="OnSubmit" OnCancel="OnCancel" OnDiscardDraft="OnDiscardDraft" IsCreate="IsCreate"
@@ -51,5 +51,8 @@
         new("section-audio", "音频", "mdiMusicNoteOutline", Operation.EstablishAudio),
         new("section-website", "专题页设置", "mdiEarth", Operation.EstablishWebsite),
     ];
-
+    private static readonly CgEditNavItem[] GameNav =
+    [
+        .. _navItems[..4], new("section-game-roles", "登场角色", "mdiAccountStarOutline"), .. _navItems[4..]
+    ];
 }

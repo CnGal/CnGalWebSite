@@ -6,14 +6,17 @@
 @using CnGalWebSite.Extensions
 @inject ICgToastService ToastService
 
-<section class="entry-editor-section" id="section-relevances">
+<section class="entry-editor-section" id="@(SectionPrefix)section-relevances">
     <h2><CgMdiIcon Name="mdiHub" Class="entry-section-icon" aria-hidden="true"/>关联信息</h2>
     <p>词条关联、动态/文章/视频、外部平台链接与自定义链接。</p>
 
     @if (Model != null)
     {
         <CgFormSection Title="词条关联" Icon="mdiLinkVariant" Flat>
-            <EntryRelevanceListEditor Title="角色" Items="Model.Roles" AutoCompleteItems="MetaOptions.EntryRoleItems"/>
+            @if (!SeparateRoles)
+            {
+                <EntryRelevanceListEditor Title="角色" Items="Model.Roles" AutoCompleteItems="MetaOptions.EntryRoleItems"/>
+            }
             @if (Model.Type != EntryType.Game)
             {
                 <EntryRelevanceListEditor Title="STAFF" Items="Model.staffs" AutoCompleteItems="MetaOptions.EntryStaffItems"/>
@@ -108,6 +111,8 @@
 
 
 @code {
+    [CascadingParameter(Name = "EntrySectionPrefix")] public string? SectionPrefix { get; set; }
+    [Parameter] public bool SeparateRoles { get; set; }
     [Parameter] public EditRelevancesViewModel Model { get; set; } = default!;
 
     [Parameter] public EntryEditMetaOptions MetaOptions { get; set; } = default!;

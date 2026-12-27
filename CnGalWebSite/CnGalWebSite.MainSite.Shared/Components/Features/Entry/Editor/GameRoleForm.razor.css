@@ -1,0 +1,17 @@
+.role-form, .role-form fieldset {
+    display: grid;
+    gap: var(--cg-spacing-4);
+    min-width: 0;
+}
+.role-form fieldset { padding: 0; margin: 0; border: 0; }
+.role-form fieldset:disabled { opacity: .7; }
+.role-form details {
+    border: 1px solid var(--cg-color-border);
+    border-radius: var(--cg-radius-md);
+    padding: 0 1rem;
+    min-width: 0;
+}
+.role-form details[open] { padding-bottom: 1rem; }
+.role-form summary { cursor: pointer; font-weight: 600; padding: .85rem 0; }
+.role-form summary:hover { color: var(--cg-color-primary); }
+.role-form ::deep .entry-editor-section { padding: 0; box-shadow: none; border: none; }

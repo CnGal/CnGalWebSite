@@ -3536,14 +3536,16 @@ namespace CnGalWebSite.APIServer.Application.Examines
             var admin = await _userRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(s => s.Id == examineAdminId);
 
             //反向关联 词条
-            foreach (var item in examine.Relevances.Where(s => s.IsDelete == false && s.Type == RelevancesType.Entry))
+            foreach (var item in examine.Relevances.Where(s => s.Type == RelevancesType.Entry && (!s.IsDelete || entry.Type == EntryType.Game)))
             {
                 //查找关联词条
                 var temp = await _entryRepository.GetAll()
                     .Include(s => s.EntryRelationFromEntryNavigation).ThenInclude(s => s.ToEntryNavigation)
                     .FirstOrDefaultAsync(s => s.Id.ToString() == item.DisplayName);
-                if (temp != null && temp.EntryRelationFromEntryNavigation.Any(s => s.ToEntry == entry.Id) == false
-                    && (entry.Type == EntryType.Staff && temp.Type == EntryType.Game) == false)
+                // 游戏移除登场角色时，一并解除角色端的关联，保留角色资料及其与其他游戏的关系。
+                if (temp != null && (!item.IsDelete || temp.Type == EntryType.Role) &&
+                    temp.EntryRelationFromEntryNavigation.Any(s => s.ToEntry == entry.Id) == item.IsDelete &&
+                    !(entry.Type == EntryType.Staff && temp.Type == EntryType.Game))
                 {
                     //补全审核记录
                     //创建审核数据模型
@@ -3553,7 +3555,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     {
                         DisplayName = entry.Id.ToString(),
                         DisplayValue = entry.Name,
-                        IsDelete = false,
+                        IsDelete = item.IsDelete,
                         Type = RelevancesType.Entry,
                     });
                     var resulte = "";
@@ -3565,7 +3567,8 @@ namespace CnGalWebSite.APIServer.Application.Examines
                     }
 
                     await ApplyEditRecordToObject(temp, examinedModel, Operation.EstablishRelevances);
-                    await UniversalEditExaminedAsync(temp, admin, true, resulte, Operation.EstablishRelevances, "自动反向关联");
+                    await UniversalEditExaminedAsync(temp, admin, true, resulte, Operation.EstablishRelevances,
+                        item.IsDelete ? "自动解除角色关联" : "自动反向关联");
                 }
 
 
@@ -5277,7 +5280,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
 
         #region 创建新模型数据
 
-        public async Task<Entry> AddNewEntryExaminesAsync(Entry model, ApplicationUser user, string note)
+        public async Task<Entry> AddNewEntryExaminesAsync(Entry model, ApplicationUser user, string note, bool updateIntegral = true)
         {
             var examines = _entryService.ExaminesCompletion(new Entry(), model, isCreating: true);
 
@@ -5347,7 +5350,7 @@ namespace CnGalWebSite.APIServer.Application.Examines
             }
 
             //更新用户积分
-            await _userService.UpdateUserIntegral(user);
+            if (updateIntegral) await _userService.UpdateUserIntegral(user);
 
             return entry;
         }

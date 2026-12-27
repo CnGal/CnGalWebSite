@@ -21,6 +21,8 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     internal Func<EditDraftStore, string, CancellationToken, Task<bool>>? RestoreSections { get; set; }
     internal Func<SectionDraft?>? CaptureSections { get; set; }
     internal Func<TDraft>? ResetSections { get; set; }
+    internal Func<CancellationToken, Task>? SaveRelated { get; set; }
+    internal Func<Task>? ClearRelated { get; set; }
     internal void PreserveStoredDraft() => _readable = false;
 
     private ValueTask PersistSectionsAsync(SectionDraft? data, CancellationToken token) =>
@@ -29,11 +31,15 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     internal async Task SaveSectionsNowAsync()
     {
         Token.ThrowIfCancellationRequested();
-        if (CaptureSections == null) return;
-        // 刷新和提交前总要保留内存输入。浏览器存储异常不阻断在线操作，也不能覆盖未读出的原稿。
-        var data = CaptureSections();
+        // 刷新和提交前保留内存输入。浏览器存储异常不阻断在线操作，也不能覆盖未读出的原稿。
+        var data = CaptureSections?.Invoke();
         if (!_readable) return;
-        try { await PersistSectionsAsync(data, Token); }
+        try
+        {
+            if (CaptureSections != null) await PersistSectionsAsync(data, Token);
+            else if (SaveRelated != null && getData() is { } current) await _store.WriteAsync(Key, current, Token);
+            if (SaveRelated != null) await SaveRelated(Token);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             toast.Show("草稿保存失败，请勿关闭页面", ex.Message, "warning");
@@ -115,7 +121,11 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     {
         using var lease = await _saveLoop.EnterAsync(Token);
         if (OriginalData is null || getData() is null || _disposed || _submitted) return;
-        try { await _store.RemoveAsync(Key, Token); }
+        try
+        {
+            if (ClearRelated != null) await ClearRelated();
+            await _store.RemoveAsync(Key, Token);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             toast.Show("删除草稿失败", ex.Message, "warning");
@@ -154,11 +164,22 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     {
         _submitted = true;
         if (!_readable) return;
-        try { await _store.RemoveAsync(Key, Token); }
+        try
+        {
+            if (ClearRelated != null) await ClearRelated();
+            await _store.RemoveAsync(Key, Token);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             toast.Show("已提交，但未能清理本机草稿", ex.Message, "warning");
         }
+    }
+
+    internal async Task SaveNowAsync()
+    {
+        using var lease = await _saveLoop.EnterAsync(Token);
+        await SaveCoreAsync(Token);
+        NotifyChanged();
     }
 
     public Task SaveAndLeaveAsync(Action navigate) => _disposed ? Task.CompletedTask
@@ -179,6 +200,7 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
             await FlushInputs();
             token.ThrowIfCancellationRequested();
             Token.ThrowIfCancellationRequested();
+            if (_readable && SaveRelated != null) await SaveRelated(token);
             var data = getData();
             var snapshot = Snapshot(data);
             if (data is null || snapshot == _lastSavedSnapshot) return true;
@@ -207,7 +229,7 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
     private async Task DisposeCoreAsync()
     {
         // 路由切换时组件可能已从 DOM 移除。保存已同步到模型的输入，避免向新页面刷新旧编辑器。
-        var saveLast = _initialized && !IsLoading && !_submitted && _readable && CaptureSections != null;
+        var saveLast = _initialized && !IsLoading && !_submitted && _readable && (CaptureSections != null || SaveRelated != null);
         _disposed = true;
         await _lifetime.CancelAsync();
         try
@@ -220,8 +242,15 @@ public sealed class EditDraftController<TDraft>(string key, ILocalStorageService
         {
             try
             {
-                if (saveLast && !_submitted && getData() is { } data && Snapshot(data) != _lastSavedSnapshot)
-                    await PersistSectionsAsync(CaptureSections!(), CancellationToken.None);
+                if (saveLast && !_submitted && getData() is { } data)
+                {
+                    if (SaveRelated != null) await SaveRelated(CancellationToken.None);
+                    if (Snapshot(data) != _lastSavedSnapshot)
+                    {
+                        if (CaptureSections != null) await PersistSectionsAsync(CaptureSections(), CancellationToken.None);
+                        else await _store.WriteAsync(Key, data, CancellationToken.None);
+                    }
+                }
             }
             catch (Exception ex) { toast.Show("离页时未能保存本机草稿", ex.Message, "warning"); }
             _lifetime.Dispose();

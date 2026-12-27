@@ -303,6 +303,19 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path.lower()
         if path == "/__section_writes":
             return self.send(SECTION_WRITES)
+        if path == "/api/entries/getallentries/1":
+            return self.send(["共享角色"])
+        if path.startswith("/api/entries/getid/"):
+            return self.send(43)
+        if path == "/api/entries/geteditform/43":
+            form = edit_form({})
+            data = form["data"]
+            data.update(id=43, type=1, name="共享角色")
+            for part in EDIT_PARTS:
+                data[part].update(id=43, type=1)
+            data["main"].update(name="共享角色", displayName="共享角色")
+            form["relatedGames"] = [{"id": 44, "name": "旧作"}]
+            return self.send(form)
         if path == "/api/entries/geteditform/42":
             return self.send(edit_form({k.lower(): v[0] for k, v in parse_qs(urlparse(self.path).query).items()}))
         if path == "/api/tags/gettagstreeview":
@@ -437,6 +450,9 @@ class Handler(BaseHTTPRequestHandler):
             COUNTS.clear()
             SECTION_WRITES.clear()
             return self.send({"fixture": "cngal-examine-local"})
+        if path == "/api/entries/submitgamewithroles":
+            SECTION_WRITES.append(dict(path=path, body=data))
+            return self.send({"successful": True, "gameId": 42, "roleIds": [43, 44]})
         if path == "/api/entries/establishentry":
             SECTION_WRITES.append(dict(path=path, body=data))
             return self.send({"successful": True, "error": "42"})

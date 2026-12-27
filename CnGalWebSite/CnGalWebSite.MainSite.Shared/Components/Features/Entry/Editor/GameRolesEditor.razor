@@ -1,0 +1,163 @@
+@using CnGalWebSite.MainSite.Shared.Services.Editing
+@using CnGalWebSite.DataModel.Model
+@using CnGalWebSite.DataModel.ViewModel
+@using CnGalWebSite.DataModel.ViewModel.Editing
+@using CnGalWebSite.SDK.MainSite.Abstractions
+@inject IToolboxCommandService Toolbox
+@inject ICgToastService Toast
+
+<section class="entry-editor-section game-roles" id="section-game-roles">
+    <div class="role-heading">
+        <h2><CgMdiIcon Name="mdiAccountStarOutline" Class="entry-section-icon" />登场角色 <small>@Count</small></h2>
+        <CgButton Variant="soft" Size="sm" Icon="mdiPlus" Disabled="@(Locked || _busy)" OnClick="NewRole">新建角色</CgButton>
+    </div>
+    <p>角色资料随游戏一起提交。移除关联会保留站内的角色词条。</p>
+    @if (Locked)
+    {
+        <CgAlert Variant="info">游戏关联信息暂时只读。</CgAlert>
+    }
+    else
+    {
+        <div class="role-picker">
+            <CgAutoComplete @bind-Value="_selected" Items="Model.MetaOptions.EntryRoleItems" RestrictToItems
+                            Placeholder="搜索已有角色的唯一名称" />
+            <CgButton Variant="soft" Disabled="@(_busy || string.IsNullOrWhiteSpace(_selected))" OnClick="Link">关联已有角色</CgButton>
+        </div>
+    }
+    @foreach (var row in Rows)
+    {
+        var draft = row.Draft;
+        var summary = Model.Form?.RoleSummaries?.Find(s => s.Name == row.Name);
+        var name = draft?.Data.Main.DisplayName ?? summary?.DisplayName ?? row.Name;
+        var portrait = draft == null ? summary?.Thumbnail : draft.Data.Main.Thumbnail;
+        var voice = draft == null ? summary?.CV : draft.Data.AddInfor.CV;
+        <div class="role-row" @key="row.Key">
+            @if (!string.IsNullOrWhiteSpace(portrait))
+            {
+                <img class="portrait" src="@portrait" alt="" />
+            }
+            else
+            {
+                <span class="portrait"><CgMdiIcon Name="mdiAccountStarOutline" /></span>
+            }
+            <div class="role-summary">
+                <strong>@name</strong>
+                @if (voice is { Length: > 0 } cv)
+                {
+                    <small>CV：@cv</small>
+                }
+                <small>@(draft == null ? "已关联" : draft.Data.Id == 0 ? "新建 · 未提交" :
+                    draft.Form?.Recovery != null ? "驳回重编" : draft.Modified ? "已修改" :
+                    draft.Form?.GroupRevision != null ? "等待游戏审核" : "已关联")</small>
+            </div>
+            <CgButton Size="sm" Variant="ghost" Disabled="@_busy" OnClick="() => Edit(row)">编辑</CgButton>
+            @if (draft?.Form?.GroupRevision == null)
+            {
+                <CgButton Size="sm" Variant="ghost" Disabled="@(Locked || _busy)" OnClick="() => Remove(row)">移除</CgButton>
+            }
+        </div>
+    }
+</section>
+
+<CgModal IsOpen="@(_removing != null)" Title="移除角色" OnClose="CancelRemove">
+    <ChildContent>移除「@_removing?.Name」会同时丢弃本页对该角色尚未提交的修改。确定移除吗？</ChildContent>
+    <Footer>
+        <CgButton Variant="ghost" OnClick="CancelRemove">取消</CgButton>
+        <CgButton Variant="danger" OnClick="ConfirmRemove">确认移除</CgButton>
+    </Footer>
+</CgModal>
+@if (Drafts.Open is { } current)
+{
+    <CgModal IsOpen="true" Size="xl" Title="@(current.Data.Id == 0 ? "新建角色" : "编辑角色")"
+             CloseOnBackdropClick="false" OnClose="Cancel">
+        <ChildContent>
+            @if (Drafts.Error != null)
+            {
+                <div class="role-error" role="alert">
+                    @Drafts.Error
+                    @if (current.Form?.Mode == EditMode.Existing && Drafts.InvalidPart != null)
+                    {
+                        <CgButton Size="sm" Variant="soft" Disabled="@_busy" OnClick="() => Run(Session.ResetRolePartAsync)">丢弃此分区修改并加载最新版本</CgButton>
+                    }
+                </div>
+            }
+            <GameRoleForm @key="current" Draft="current" Game="Model" InvalidPart="Drafts.InvalidPart" />
+        </ChildContent>
+        <Footer>
+            <CgButton Variant="ghost" Disabled="@_busy" OnClick="Cancel">取消</CgButton>
+            <CgButton Variant="soft" Disabled="@(_busy || Locked)" OnClick="() => Finish(true)">完成并继续添加</CgButton>
+            <CgButton Variant="primary" Disabled="@_busy" OnClick="() => Finish(false)">完成</CgButton>
+        </Footer>
+    </CgModal>
+}
+
+@code {
+    [Parameter, EditorRequired] public EntryEditSession Session { get; set; } = default!;
+    private CnGalWebSite.SDK.MainSite.Models.EntryEdit.EntryEditViewModel Model => Session.Model!;
+    private GameRoleDrafts Drafts => Session.Roles;
+    private List<RelevancesModel> Links => Model.Data.Relevances.Roles;
+    private bool Locked => Session.IsSubmitting || Session.Sections?.Locked(Operation.EstablishRelevances) == true;
+    private bool _busy;
+    private string? _selected;
+    private Row? _removing;
+    private sealed record Row(string Name, RelevancesModel? Link, GameRoleDraft? Draft)
+    {
+        public object Key => (object?)Link ?? Draft!.Key;
+    }
+    private IEnumerable<Row> Rows => Links.Select(link => new Row(link.DisplayName, link,
+        Drafts.Items.Find(d => d.LinkedName == link.DisplayName))).Concat(Drafts.Items
+        .Where(d => d.LinkedName == null || !Links.Any(l => l.DisplayName == d.LinkedName))
+        .Select(d => new Row(d.Data.Main.Name, null, d)));
+    private int Count => Rows.Count();
+
+    private void Link()
+    {
+        if (string.IsNullOrWhiteSpace(_selected) || Locked) return;
+        if (Rows.Any(row => row.Name == _selected || row.Draft?.Data.Main.Name == _selected))
+            Toast.Show("已有这个角色", "请直接编辑对应的角色。", "info");
+        else Links.Add(new() { DisplayName = _selected });
+        _selected = null;
+    }
+
+    private Task NewRole() => Run(() => Session.OpenRoleAsync(null));
+    private Task Edit(Row row) => Run(async () =>
+    {
+        if (row.Draft != null) { await Session.OpenRoleAsync(row.Draft); return; }
+        if (Model.Form?.RoleSummaries?.Find(s => s.Name == row.Name) is { } role)
+        {
+            await Session.OpenRoleAsync(null, role.Id, role.Name);
+            return;
+        }
+        var resolved = await Toolbox.GetEntryIdAsync(row.Name, Session.Draft.Token);
+        if (!resolved.Success || resolved.Data <= 0) throw new InvalidOperationException("未找到角色，请检查关联名称。");
+        await Session.OpenRoleAsync(null, resolved.Data, row.Name);
+    });
+
+    private async Task Run(Func<Task> action)
+    {
+        if (_busy || Session.IsSubmitting) return;
+        _busy = true;
+        try { await action(); }
+        catch (OperationCanceledException) when (Session.Draft.IsDisposed) { }
+        catch (Exception ex) { Toast.Show("角色编辑未完成", ex.Message, "error"); }
+        finally { _busy = false; }
+    }
+
+    private Task Finish(bool next) => Run(() => Session.FinishRoleAsync(next));
+    private Task Cancel() => Run(async () =>
+    {
+        Drafts.Open = null;
+        Drafts.Error = null;
+        await Session.Draft.SaveNowAsync();
+    });
+    private void Remove(Row row) => _removing = row;
+    private void CancelRemove() => _removing = null;
+    private Task ConfirmRemove() => Run(async () =>
+    {
+        if (Locked) return;
+        if (_removing?.Link != null) Links.Remove(_removing.Link);
+        if (_removing?.Draft != null) Drafts.Items.Remove(_removing.Draft);
+        _removing = null;
+        await Session.Draft.SaveNowAsync();
+    });
+}

@@ -47,7 +47,7 @@ namespace CnGalWebSite.APIServer.Models
 
         public bool IsExamined { get; set; }
 
-        public int PrepositionExamineId { get; set; }
+        public long PrepositionExamineId { get; set; }
 
         public string Type { get; set; }
         [Display(Name = "额外积分")]

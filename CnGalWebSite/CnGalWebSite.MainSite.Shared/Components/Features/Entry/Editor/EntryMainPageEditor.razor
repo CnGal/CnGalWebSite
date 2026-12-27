@@ -2,7 +2,7 @@
 @using CnGalWebSite.DataModel.ViewModel
 @using CnGalWebSite.DataModel.ViewModel.Entries
 
-<section class="entry-editor-section" id="section-mainpage">
+<section class="entry-editor-section" id="@(SectionPrefix)section-mainpage">
     <h2><CgMdiIcon Name="mdiBookOpenVariant" Class="entry-section-icon" aria-hidden="true" />正文主页</h2>
     <p>使用 Markdown 编辑词条详情内容。</p>
 
@@ -17,6 +17,7 @@
 </section>
 
 @code {
+    [CascadingParameter(Name = "EntrySectionPrefix")] public string? SectionPrefix { get; set; }
     [CascadingParameter] private IEditSections? Sections { get; set; }
     [Parameter]
     public EditMainPageViewModel Model { get; set; } = default!;

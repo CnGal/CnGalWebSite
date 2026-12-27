@@ -11,7 +11,7 @@ using CnGalWebSite.DataModel.ViewModel.Tags;
 
 namespace CnGalWebSite.MainSite.Shared.Services.Editing;
 
-public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
+public sealed partial class EntryEditSession(IEntryCommandService EntryCommandService,
     ITagQueryService TagQueryService,
     NavigationManager NavigationManager,
     ILocalStorageService LocalStorage,
@@ -36,7 +36,7 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
 
     private string DraftKey => IsCreate ? "EntryDraft_Create" : $"EntryDraft_Edit_{Id}";
 
-    public bool HasDraftRecovered => Draft.HasDraftRecovered || Sections?.HasLocal == true;
+    public bool HasDraftRecovered => Draft.HasDraftRecovered || Sections?.HasLocal == true || Roles.HasDraft;
 
     private EditDraftController<EstablishEntryViewModel>? _draft;
     public EditDraftController<EstablishEntryViewModel> Draft => _draft ??= new(
@@ -86,6 +86,9 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
                 else if (IsCreate) Model.Data = await Draft.RestoreAsync(result.Data.Data);
                 else throw new InvalidOperationException("编辑服务版本不匹配。");
 
+                if (Model.Data.Main.Type == EntryType.Game)
+                    await InitializeRolesAsync();
+
                 var metaTask = EntryCommandService.GetEntryEditMetaOptionsAsync(Draft.Token);
                 var tagTreeTask = TagQueryService.GetTagTreeAsync(Draft.Token);
                 await Task.WhenAll(metaTask, tagTreeTask);
@@ -134,6 +137,13 @@ public sealed class EntryEditSession(IEntryCommandService EntryCommandService,
     {
         if (Model == null) return;
 
+        if (Roles.Items.Count != 0 || Roles.Open != null ||
+            Model.Data.Main.Type == EntryType.Game && !Model.Data.Relevances.Roles.Select(r => r.DisplayName)
+                .SequenceEqual(Model.Form?.Data.Relevances.Roles.Select(r => r.DisplayName) ?? []))
+        {
+            await SubmitWithRolesAsync();
+            return;
+        }
         if (Sections != null)
         {
             if (await Sections.SubmitAsync() is long submitted)

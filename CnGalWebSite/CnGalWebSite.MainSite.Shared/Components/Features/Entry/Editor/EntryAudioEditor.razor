@@ -5,7 +5,7 @@
 @inject ICgToastService ToastService
 @inject IFileCommandService FileCommandService
 
-<section class="entry-editor-section" id="section-audio">
+<section class="entry-editor-section" id="@(SectionPrefix)section-audio">
     <h2><CgMdiIcon Name="mdiMusicNoteOutline" Class="entry-section-icon" aria-hidden="true" />音频</h2>
     <p>管理词条的关联音频和音乐。</p>
 
@@ -120,6 +120,7 @@
 
 
 @code {
+    [CascadingParameter(Name = "EntrySectionPrefix")] public string? SectionPrefix { get; set; }
     [Parameter]
     public EditAudioViewModel Model { get; set; } = default!;
 

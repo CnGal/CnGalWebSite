@@ -11,7 +11,7 @@
         <span>主要信息</span>
         @if (TypeLocked && Sections?.Locked(Operation.EstablishMain) != true)
         {
-            <span class="entry-type-lock-badge" title="切换类型会重置附加信息或关联信息，请在这些分区解锁后再切换。">
+            <span class="entry-type-lock-badge" title="@(PreventTypeChange ? "有角色随游戏提交，暂时不能切换词条类型。" : "请在附加信息和关联信息分区解锁后再切换类型。")">
                 <CgMdiIcon Name="mdiLockOutline" aria-hidden="true"/>
                 <span>类型只读</span>
             </span>
@@ -99,7 +99,8 @@
 
 @code {
     [CascadingParameter] private IEditSections? Sections { get; set; }
-    private bool TypeLocked => Sections?.Locked(Operation.EstablishAddInfor) == true ||
+    [Parameter] public bool PreventTypeChange { get; set; }
+    private bool TypeLocked => PreventTypeChange || Sections?.Locked(Operation.EstablishAddInfor) == true ||
         Sections?.Locked(Operation.EstablishRelevances) == true;
     [Parameter] public EditMainViewModel Model { get; set; } = default!;
 

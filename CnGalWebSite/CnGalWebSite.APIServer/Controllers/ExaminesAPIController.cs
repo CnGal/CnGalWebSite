@@ -181,15 +181,8 @@ namespace CnGalWebSite.APIServer.Controllers
             //判断是否有前置审核
             if (examine.PrepositionExamineId != null)
             {
-                var temp = await _examineRepository.FirstOrDefaultAsync(s => s.Id == examine.PrepositionExamineId && s.IsPassed == null);
-                if (temp == null)
-                {
-                    model.PrepositionExamineId = -1;
-                }
-                else
-                {
-                    model.PrepositionExamineId = (int)examine.PrepositionExamineId;
-                }
+                model.PrepositionExamineId = await GameRoleReviews.CanProcessAsync(_unitOfWork.Db, examine)
+                    ? -1 : examine.PrepositionExamineId.Value;
             }
 
 
@@ -271,14 +264,8 @@ namespace CnGalWebSite.APIServer.Controllers
             }
 
             //判断是否有前置审核
-            if (examine.PrepositionExamineId != null)
-            {
-                var temp = await _examineRepository.FirstOrDefaultAsync(s => s.Id == examine.PrepositionExamineId && s.IsPassed == null);
-                if (temp != null)
-                {
-                    return new ExamineProcResultModel { Successful = false, Error = $"该审核有一个前置审核,请先对前置审核进行审核，ID{examine.PrepositionExamineId}" };
-                }
-            }
+            if (!await GameRoleReviews.CanProcessAsync(_unitOfWork.Db, examine))
+                return new ExamineProcResultModel { Successful = false, Error = $"前置审核尚未通过，ID{examine.PrepositionExamineId}" };
 
             //获取当前用户
             var currentUser = await _appHelper.GetAPICurrentUserAsync(HttpContext);
@@ -539,18 +526,12 @@ namespace CnGalWebSite.APIServer.Controllers
                 examine.PassedTime = DateTime.Now.ToCstTime();
                 examine.IsPassed = false;
                 examine = await _examineRepository.UpdateAsync(examine);
-                //修改以其为前置审核的审核状态
-                if (await _examineRepository.GetAll().AnyAsync(s => s.IsPassed == null && s.PrepositionExamineId == examine.Id))
+                foreach (var item in await GameRoleReviews.PendingChildrenAsync(_unitOfWork.Db, examine))
                 {
-                    var temp = _examineRepository.GetAll().Where(s => s.IsPassed == null && s.PrepositionExamineId == examine.Id);
-                    foreach (var item in temp)
-                    {
-                        item.IsPassed = false;
-                        item.Comments = "其前置审核被驳回";
-                        item.PassedTime = DateTime.Now.ToCstTime();
-                        item.PassedAdminName = currentUser.UserName;
-                        await _examineRepository.UpdateAsync(item);
-                    }
+                    item.IsPassed = false;
+                    item.Comments = "其前置审核被驳回";
+                    item.PassedTime = examine.PassedTime;
+                    item.PassedAdminName = currentUser.UserName;
                 }
             }
 
