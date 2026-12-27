@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createDialog } from '../../CnGalWebSite.MainSite.Shared/wwwroot/scripts/dialog.js';
+import { createDialog, hasVisibleStatus, installStatusTopLayer } from '../../CnGalWebSite.MainSite.Shared/wwwroot/scripts/dialog.js';
 
 class Dialog extends EventTarget {
     attributes = new Map();
@@ -85,4 +85,53 @@ test('text, control borders and filled button states retain contrast in both the
             }
         }
     }
+});
+
+test('enhanced navigation never opens a reused status node as a layout popover', t => {
+    const blazor = new EventTarget();
+    let notify;
+    let observed;
+    let visibleCount = 0;
+    let open = false;
+    const status = {
+        id: 'components-reconnect-modal',
+        display: 'none',
+        hasAttribute: name => name === 'popover',
+        matches: () => open,
+        showPopover: () => { open = true; },
+        hidePopover: () => { open = false; }
+    };
+    const globals = {
+        document: { getElementById: id => status.id === id ? status : null },
+        getComputedStyle: element => element,
+        MutationObserver: class {
+            constructor(callback) { notify = () => callback([{ target: status }]); }
+            observe(element) { observed = element; }
+            disconnect() { observed = null; }
+        }
+    };
+    for (const [key, value] of Object.entries(globals)) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, key);
+        t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+        globalThis[key] = value;
+    }
+    installStatusTopLayer(blazor, () => visibleCount++);
+    assert.equal(observed, status);
+    status.id = '';
+    status.display = 'flex';
+    notify();
+    assert.equal(open, false);
+    assert.equal(visibleCount, 0);
+    assert.equal(hasVisibleStatus(), false);
+    blazor.dispatchEvent(new Event('enhancedload'));
+    assert.equal(observed, null);
+
+    status.id = 'blazor-error-ui';
+    blazor.dispatchEvent(new Event('enhancedload'));
+    assert.equal(open, true);
+    assert.equal(visibleCount, 1);
+    assert.equal(hasVisibleStatus(), true);
+    status.display = 'none';
+    notify();
+    assert.equal(open, false);
 });

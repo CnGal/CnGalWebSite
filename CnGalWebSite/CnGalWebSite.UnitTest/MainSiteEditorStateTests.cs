@@ -606,18 +606,27 @@ public class MainSiteEditorStateTests
         });
     }
 
-    [Test]
-    public async Task ServerTablePrerendersPendingWithoutRunningTheQuery()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task OnlyOptedInTablesQueryAndRenderRowsDuringPrerender(bool prerender)
     {
         using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
         var calls = 0;
         var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
         {
+            ["Prerender"] = prerender,
+            ["ChildContent"] = (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<CgDataTableColumn<string, ExamineSortField>>(0);
+                builder.AddAttribute(1, "Title", "名称");
+                builder.AddAttribute(2, "Value", (Func<string, object?>)(item => item));
+                builder.CloseComponent();
+            }),
             ["OnServerQuery"] = (Func<CgDataTableRequest<ExamineSortField>, Task<CgDataTableResult<string>>>)(_ =>
             {
                 calls++;
-                return Task.FromResult(new CgDataTableResult<string>([], 0));
+                return Task.FromResult(new CgDataTableResult<string>(["示例游戏"], 1));
             }),
         });
         var html = await renderer.Dispatcher.InvokeAsync(async () =>
@@ -626,8 +635,12 @@ public class MainSiteEditorStateTests
             return System.Net.WebUtility.HtmlDecode(table.ToHtmlString());
         });
 
-        Assert.That(calls, Is.Zero);
-        Assert.That(html, Does.Contain("正在加载数据").And.Not.Contain("暂无数据").And.Not.Contain("共 0 条"));
+        Assert.That(calls, Is.EqualTo(prerender ? 1 : 0));
+        Assert.That(html, Does.Not.Contain("暂无数据").And.Not.Contain("共 0 条"));
+        if (prerender)
+            Assert.That(html, Does.Contain("示例游戏").And.Contain("共 1 条").And.Not.Contain("正在加载数据"));
+        else
+            Assert.That(html, Does.Contain("正在加载数据").And.Not.Contain("示例游戏"));
     }
 
     [TestCase(true)]

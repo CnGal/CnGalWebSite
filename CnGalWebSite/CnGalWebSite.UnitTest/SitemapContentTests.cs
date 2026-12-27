@@ -1,4 +1,5 @@
 ﻿using CnGalWebSite.APIServer.Application.BackUpArchives;
+using CnGalWebSite.APIServer.Application.News;
 using CnGalWebSite.APIServer.Infrastructure;
 using CnGalWebSite.APIServer.Models;
 using CnGalWebSite.DataModel.Model;
@@ -150,6 +151,9 @@ public class SitemapContentTests
     }
 
     [TestCase(ArticleType.News, "图文动态", "<p>图文动态</p><img src='a.png'>", "")]
+    [TestCase(ArticleType.News, "新作公布。\r\n\r\n欢迎试玩！", "<p>新作公布。欢迎试玩！</p><p><img src='a'></p>", "")]
+    [TestCase(ArticleType.News, "欢迎试玩", "<p>欢迎</p><p>试玩</p>", "")]
+    [TestCase(ArticleType.News, "新作 Game Jam", "<p>新作 GameJam</p>", "新作 Game Jam")]
     [TestCase(ArticleType.News, "A & B", "<p><strong>A</strong>&nbsp;&amp;<br>B</p>", "")]
     [TestCase(ArticleType.News, "A B", "<p>A</p><p>B</p>", "")]
     [TestCase(ArticleType.News, "AB", "<p>A</p><p>B</p>", "AB")]
@@ -164,5 +168,52 @@ public class SitemapContentTests
     public void OnlyDuplicateVisibleNewsIntroductionsAreSuppressed(ArticleType type, string intro, string? html, string expected)
     {
         Assert.That(ArticleIntroduction.ForDisplay(type, intro, html), Is.EqualTo(expected));
+    }
+
+    private const string HeyBox = "https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?link_id=example";
+
+    [Test]
+    public void HeyBoxImportKeepsBracketedTextAndDerivesTheSummaryFromTheWholeBody()
+    {
+        var text = new string('文', 180);
+        var (markdown, summary) = NewsService.GetHeyBoxContent(
+            $"<p>[公告]欢迎[cube_喜欢]</p><p>{text}后文</p><img src='https://example.org/a.png' />");
+        Assert.That(markdown, Does.Contain(text + "后文").And.Contain("https://example.org/a.png"));
+        Assert.That(summary, Does.Contain("[公告]欢迎").And.Contain(text + "后文")
+            .And.Not.Contain("cube").And.Not.Contain("https://"));
+    }
+
+    [Test]
+    public void HeyBoxExcerptRetainsLinksImagesAndTheUniquePlainTextBeforeImages()
+    {
+        const string first = "<p>今晚[cube_喜欢]请<a href='/a'>@玩家1</a><a href='/b'>@玩家2</a>注意查";
+        const string images = "</p>\n<p><img src='a'><br><img src='b'></p>";
+        const string intro = "今晚\n请@玩家1 @玩家2 注意查收！\r\n还有 <script> & 后文。";
+        var result = ArticleIntroduction.ForDisplay(ArticleType.News, intro, first + images, HeyBox);
+        Assert.That(result.Introduction, Is.Empty);
+        Assert.That(result.BodyHtml, Is.EqualTo(first + "收！<br>还有 &lt;script&gt; &amp; 后文。" + images));
+    }
+
+    [TestCase("正文[cube_喜欢]", "<p>正文[cube_喜欢]</p>", "")]
+    [TestCase("正文", "<p>正[cube_喜欢][cube_wota]文</p>", "")]
+    [TestCase("正文", "<p>正[限定版]文</p>", "正文")]
+    [TestCase("正文字数更多", "<img src='a'><p>正文</p>", "正文字数更多")]
+    [TestCase("正文字数更多", "<p>正文</p>", "正文字数更多")]
+    [TestCase("正文和后文", "<p>正文</p><p>和</p><img src='a'>", "正文和后文")]
+    [TestCase("不同的导语", "<p>正文</p><img src='a'>", "不同的导语")]
+    [TestCase("图片说明", "<p><img src='a'></p>", "图片说明")]
+    public void HeyBoxOnlyIgnoresKnownEmojiAndPreservesAmbiguousIntroductions(string intro, string body, string expected)
+    {
+        Assert.That(ArticleIntroduction.ForDisplay(ArticleType.News, intro, body, HeyBox), Is.EqualTo((expected, body)));
+    }
+
+    [TestCase(null)]
+    [TestCase("https://xiaoheihe.cn.example.com/")]
+    [TestCase("https://other.example/xiaoheihe.cn")]
+    public void OtherSourcesKeepLongerIntroductions(string? link)
+    {
+        const string html = "<p>开头</p><p><img src='a'></p>";
+        Assert.That(ArticleIntroduction.ForDisplay(ArticleType.News, "开头和后文", html, link),
+            Is.EqualTo(("开头和后文", html)));
     }
 }

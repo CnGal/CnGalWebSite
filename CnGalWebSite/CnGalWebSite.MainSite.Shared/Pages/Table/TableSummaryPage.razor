@@ -85,7 +85,7 @@
     }
 </section>
 
-<noscript>请启用 JavaScript 以查看和导出表格明细。</noscript>
+<noscript>请启用 JavaScript 以切换类别、翻页、排序和导出数据。</noscript>
 
 @* ── Tab 切换栏 + 内容面板 ── *@
 <CgTabs Variant="underline" Items="_tabs" DefaultActiveKey="@_activeTab" Id="table-tabs" AriaLabel="数据类别" ActiveKeyChanged="OnTabChanged">
@@ -96,6 +96,7 @@
     case "games":
         <CgDataTable TItem="BasicInforTableModel" TSort="BasicInforSortField"
                      Title="游戏列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryGamesAsync"
                      DefaultSortField="BasicInforSortField.RealId"
                      DefaultSortDesc="true"
@@ -134,6 +135,7 @@
     case "groups":
         <CgDataTable TItem="GroupInforTableModel" TSort="GroupInforSortField"
                      Title="制作组列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryGroupsAsync"
                      DefaultSortField="GroupInforSortField.RealId"
                      DefaultSortDesc="true"
@@ -167,6 +169,7 @@
     case "staffs":
         <CgDataTable TItem="StaffInforTableModel" TSort="StaffInforSortField"
                      Title="STAFF列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryStaffsAsync"
                      DefaultSortField="StaffInforSortField.RealId"
                      DefaultSortDesc="true"
@@ -187,6 +190,7 @@
     case "makers":
         <CgDataTable TItem="MakerInforTableModel" TSort="MakerInforSortField"
                      Title="制作人列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryMakersAsync"
                      DefaultSortField="MakerInforSortField.RealId"
                      DefaultSortDesc="true"
@@ -219,6 +223,7 @@
     case "roles":
         <CgDataTable TItem="RoleInforTableModel" TSort="RoleInforSortField"
                      Title="角色列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryRolesAsync"
                      DefaultSortField="RoleInforSortField.RealId"
                      DefaultSortDesc="true"
@@ -258,6 +263,7 @@
     case "prices":
         <CgDataTable TItem="StoreInfoViewModel" TSort="StoreTableSortField"
                      Title="游戏价格列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryStoreInfoAsync"
                      DefaultSortField="StoreTableSortField.Name"
                      DefaultSortDesc="false"
@@ -311,6 +317,7 @@
     case "scores":
         <CgDataTable TItem="GameScoreTableModel" TSort="GameScoreSortField"
                      Title="评分列表"
+                     Prerender="@(tabKey == _activeTab)"
                      OnServerQuery="QueryGameScoresAsync"
                      DefaultSortField="GameScoreSortField.AllTotalSocre"
                      DefaultSortDesc="true"

@@ -141,3 +141,42 @@ export function createDialog(dialog, { signal, requestClose, animateClose = fals
         get isOpen() { return dialog.open; }
     };
 }
+
+const statusIds = ['blazor-error-ui', 'components-reconnect-modal'];
+const isStatusVisible = element => element && getComputedStyle(element).display !== 'none';
+
+export function hasVisibleStatus() {
+    return statusIds.some(id => isStatusVisible(document.getElementById(id)));
+}
+
+export function installStatusTopLayer(blazor, onStatusVisible) {
+    const syncElement = element => {
+        // Enhanced navigation can reuse an observed div for the next page's layout.
+        if (!statusIds.includes(element.id) || document.getElementById(element.id) !== element) return;
+        const visible = isStatusVisible(element);
+        if (visible) onStatusVisible();
+        if (typeof element.showPopover !== 'function' || !element.hasAttribute('popover')) return;
+        try {
+            if (visible === element.matches(':popover-open')) return;
+            if (visible) element.showPopover();
+            else element.hidePopover();
+        } catch (error) {
+            console.warn(`[status-ui] ${element.id} top layer`, error);
+        }
+    };
+    const observer = new MutationObserver(records => {
+        const targets = new Set(records.map(record => record.target));
+        targets.forEach(syncElement);
+    });
+    const bind = () => {
+        observer.disconnect();
+        for (const id of statusIds) {
+            const element = document.getElementById(id);
+            if (!element) continue;
+            observer.observe(element, { attributes: true, attributeFilter: ['class', 'style'] });
+            syncElement(element);
+        }
+    };
+    blazor.addEventListener('enhancedload', bind);
+    bind();
+}
