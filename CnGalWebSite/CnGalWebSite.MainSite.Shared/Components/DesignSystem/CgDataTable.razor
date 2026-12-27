@@ -192,7 +192,7 @@
         _currentPage, _pageSize, _sortField, _sortDesc, _search);
 
     // ── 计算值 ──
-    private bool IsLoading => _loading || (OnServerQuery is not null && !_rendered);
+    private bool IsLoading => _loading || (OnServerQuery is not null && _queryVersion == 0);
     private List<TItem> _displayItems = new();
     private int _totalCount;
     private int _totalPages => _pageSize > 0 ? Math.Max(1, (int)Math.Ceiling((double)_totalCount / _pageSize)) : 1;
@@ -213,6 +213,10 @@
     /// </summary>
     [Parameter]
     public Func<CgDataTableRequest<TSort>, Task<CgDataTableResult<TItem>>>? OnServerQuery { get; set; }
+
+    /// <summary>静态预渲染时也查询第一页。仅公开表格按需启用。</summary>
+    [Parameter]
+    public bool Prerender { get; set; }
 
     /// <summary>可选的外部查询状态，用于 URL 恢复等场景。</summary>
     [Parameter]
@@ -326,6 +330,11 @@
                     return;
                 }
             }
+        }
+
+        if (Prerender && !RendererInfo.IsInteractive && OnServerQuery != null && _queryVersion == 0)
+        {
+            await LoadServerDataAsync();
         }
 
         // 客户端模式下，Items 变化时重新计算

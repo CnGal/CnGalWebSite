@@ -1,4 +1,4 @@
-﻿import { createDialog } from '/_content/CnGalWebSite.MainSite.Shared/scripts/dialog.js';
+﻿import { createDialog, hasVisibleStatus, installStatusTopLayer } from '/_content/CnGalWebSite.MainSite.Shared/scripts/dialog.js';
 
 const cookie = name => document.cookie.split(';').map(item => item.trim()).find(item => item.startsWith(`${name}=`))?.slice(name.length + 1);
 
@@ -142,46 +142,6 @@ function scrollActiveSelectOption(trigger) {
     if (bounds.top < top && bounds.bottom > bottom) return;
     if (bounds.top < top) menu.scrollTop += bounds.top - top;
     else if (bounds.bottom > bottom) menu.scrollTop += bounds.bottom - bottom;
-}
-
-const statusIds = ['blazor-error-ui', 'components-reconnect-modal'];
-const isStatusVisible = element => element && getComputedStyle(element).display !== 'none';
-
-function installStatusTopLayer(blazor, onStatusVisible) {
-    const observed = new WeakSet();
-    const syncElement = element => {
-        if (!element) return;
-        const visible = isStatusVisible(element);
-        if (visible) onStatusVisible();
-        if (typeof element.showPopover !== 'function') return;
-        if (!element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
-        let open = false;
-        try { open = element.matches(':popover-open'); } catch { }
-        if (visible === open) return;
-        try {
-            if (visible) element.showPopover();
-            else element.hidePopover();
-        } catch (error) {
-            console.warn(`[status-ui] ${element.id} top layer`, error);
-        }
-    };
-    const observer = new MutationObserver(records => {
-        const targets = new Set(records.map(record => record.target));
-        targets.forEach(syncElement);
-    });
-    const bind = () => {
-        for (const id of statusIds) {
-            const element = document.getElementById(id);
-            if (!element) continue;
-            if (!observed.has(element)) {
-                observed.add(element);
-                observer.observe(element, { attributes: true, attributeFilter: ['class', 'style'] });
-            }
-            syncElement(element);
-        }
-    };
-    blazor.addEventListener('enhancedload', bind);
-    bind();
 }
 
 function installCopyCommands() {
@@ -411,7 +371,7 @@ export function install(blazor) {
         const controller = ensureDrawerController();
         if (!controller) return;
         if (open) {
-            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
+            if (hasVisibleStatus()) return;
             controller.open(trigger);
             syncDrawerTriggerExpanded(controller.isOpen);
         } else if (controller.isOpen) {
@@ -426,7 +386,7 @@ export function install(blazor) {
         const controller = ensureAdminDrawerController();
         if (!controller) return;
         if (open) {
-            if (statusIds.some(id => isStatusVisible(document.getElementById(id)))) return;
+            if (hasVisibleStatus()) return;
             controller.open(trigger);
             syncAdminDrawerTriggerExpanded(controller.isOpen);
         } else if (controller.isOpen) {

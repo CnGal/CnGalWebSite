@@ -1025,14 +1025,15 @@ namespace CnGalWebSite.APIServer.Application.News
         public async Task<GameNews> ProcessingHeyBox(OriginalRSS originalRSS, List<string> entries, List<WeiboUserInfor> users)
         {
             var authorString = originalRSS.Author;
+            var (markdown, plainText) = GetHeyBoxContent(originalRSS.Description);
             var model = new GameNews
             {
                 Type = ArticleType.News,
                 RSS = originalRSS,
                 Title = GetHeyBoxTitle(originalRSS.Title, 30),
-                BriefIntroduction = GetHeyBoxBriefIntroduction(originalRSS.Description, 500),
+                BriefIntroduction = _appHelper.GetStringAbbreviation(plainText, 500),
                 Author = authorString,
-                MainPage = GetHeyBoxMainPage(originalRSS.Description),
+                MainPage = markdown,
                 Link = originalRSS.Link,
                 MainPicture = await GetHeyBoxMainImage(originalRSS.Description),
                 PublishTime = originalRSS.PublishTime,
@@ -1083,52 +1084,21 @@ namespace CnGalWebSite.APIServer.Application.News
                 return "未命名";
             }
 
-            // 清理标题中的特殊字符和表情
-            var cleanTitle = Regex.Replace(title, @"\[[\w_!]+\]", "");
-            cleanTitle = cleanTitle.Trim();
-
+            var cleanTitle = HeyBoxText.RemoveEmojiMarkers(title).Trim();
             return _appHelper.GetStringAbbreviation(cleanTitle, maxLength);
         }
 
-        public string GetHeyBoxBriefIntroduction(string description, int maxLength)
+        internal static (string Markdown, string PlainText) GetHeyBoxContent(string description)
         {
             if (string.IsNullOrWhiteSpace(description))
             {
-                return "";
+                return ("", "");
             }
 
-            // 转换为纯文本
-            var pipeline = CnGalWebSite.APIServer.Application.Helper.AppHelper.DefaultMarkdownPipeline;
-            var plainText = Markdown.ToPlainText(GetHeyBoxMainPage(description), pipeline);
-
-            // 清理表情符号
-            plainText = Regex.Replace(plainText, @"\[[\w_!]+\]", "");
-
-            //去除图片
-            do
-            {
-                var midStr = ToolHelper.MidStrEx(plainText, "[", "]");
-                plainText = plainText.Replace($"[{midStr}]", "");
-            } while (string.IsNullOrWhiteSpace(ToolHelper.MidStrEx(plainText, "[", "]")) == false);
-
-            return _appHelper.GetStringAbbreviation(plainText.Trim(), maxLength);
-        }
-
-        public string GetHeyBoxMainPage(string description)
-        {
-            if (string.IsNullOrWhiteSpace(description))
-            {
-                return "";
-            }
-
-            // 清理小黑盒特有的表情标记
-            var text = description;
-
-            // 将HTML转换为Markdown
-            var converter = new ReverseMarkdown.Converter();
-            var markdown = converter.Convert(text).Replace("\\[\\]", "[]");
-
-            return markdown;
+            // 从实际入库的 Markdown 提取纯文本，仅在生成摘要时清理表情。
+            var markdown = new ReverseMarkdown.Converter().Convert(description).Replace("\\[\\]", "[]");
+            var plainText = Markdown.ToPlainText(markdown, AppHelper.DefaultMarkdownPipeline);
+            return (markdown, HeyBoxText.RemoveEmojiMarkers(plainText).Trim());
         }
 
         public async Task<string> GetHeyBoxMainImage(string description)

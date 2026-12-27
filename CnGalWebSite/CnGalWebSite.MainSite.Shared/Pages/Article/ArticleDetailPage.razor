@@ -71,10 +71,10 @@ else if (_model is not null)
         }
 
         <div class="article-main-content">
-            @if (!string.IsNullOrWhiteSpace(_model.MainPage))
+            @if (!string.IsNullOrWhiteSpace(_bodyHtml))
             {
                 <div class="article-prose">
-                    <CgHtmlContent Content="@_model.MainPage" />
+                    <CgHtmlContent Content="@_bodyHtml" />
                 </div>
             }
         </div>
@@ -156,6 +156,7 @@ else
 
     private ArticleDetailViewModel? _model;
     private string _heroIntroduction = string.Empty;
+    private string _bodyHtml = string.Empty;
     private IReadOnlyList<ExaminedNormalListModel>? _editRecords;
     private string? _errorMessage;
     private CancellationTokenSource? _cts;
@@ -179,7 +180,8 @@ else
             {
                 PageResponse.Succeeded();
                 _model = page.Article;
-                _heroIntroduction = ArticleIntroduction.ForDisplay(_model.Type, _model.BriefIntroduction, _model.MainPage);
+                (_heroIntroduction, _bodyHtml) = ArticleIntroduction.ForDisplay(
+                    _model.Type, _model.BriefIntroduction, _model.MainPage, _model.OriginalLink);
                 _editRecords = page.EditRecords.Data;
                 _recordsError = page.EditRecords.Error?.Message;
             }
