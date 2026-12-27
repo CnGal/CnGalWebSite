@@ -1,6 +1,6 @@
 ﻿@using CnGalWebSite.DataModel.ViewModel
 
-<section class="entry-editor-section" id="section-images">
+<section class="entry-editor-section" id="@(SectionPrefix)section-images">
     <h2><CgMdiIcon Name="mdiImageOutline" Class="entry-section-icon" aria-hidden="true" />相册</h2>
     <p>编辑词条相册图片。</p>
 
@@ -15,5 +15,6 @@
 </section>
 
 @code {
+    [CascadingParameter(Name = "EntrySectionPrefix")] public string? SectionPrefix { get; set; }
     [Parameter] public EditImagesViewModel Model { get; set; } = default!;
 }

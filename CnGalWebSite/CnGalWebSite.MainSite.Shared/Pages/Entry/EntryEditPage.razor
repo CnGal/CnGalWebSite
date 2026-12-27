@@ -39,6 +39,7 @@ else if (Session.Model != null)
                 <EntryEditorSidebar IsCreate="Session.IsCreate"
                                     IsSubmitting="Session.IsSubmitting"
                                     HasDraftRecovered="Session.HasDraftRecovered"
+                                    RolesRecovered="@Session.Roles.Items.Any(role => role.Form?.Recovery != null)"
                                     EntryType="Session.Model.Data.Main.Type"
                                     Model="Session.Model.Data"
                                     OnModelChanged="OnSteamImportCompleted"
@@ -48,7 +49,7 @@ else if (Session.Model != null)
             </Sidebar>
             <ChildContent>
                 <CgEditSection Part="Operation.EstablishMain" @key="Session.Model.Data.Main">
-                    <EntryMainEditor Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
+                    <EntryMainEditor PreventTypeChange="@(Session.Roles.Items.Count > 0 || Session.Roles.Open != null || Session.Roles.IsLoading)" Model="Session.Model.Data.Main" TypeChanged="OnTypeChanged" />
                 </CgEditSection>
                 <CgEditSection Part="Operation.EstablishAddInfor" @key="Session.Model.Data.AddInfor">
                     <EntryAddInforEditor @ref="_addInforEditorRef" Model="Session.Model.Data.AddInfor" MetaOptions="Session.Model.MetaOptions" />
@@ -59,8 +60,12 @@ else if (Session.Model != null)
                 <CgEditSection Part="Operation.EstablishMainPage" @key="Session.Model.Data.MainPage">
                     <EntryMainPageEditor Model="Session.Model.Data.MainPage" />
                 </CgEditSection>
+                @if (Session.Model.Data.Main.Type == EntryType.Game)
+                {
+                    <GameRolesEditor Session="Session" />
+                }
                 <CgEditSection Part="Operation.EstablishRelevances" @key="Session.Model.Data.Relevances">
-                    <EntryRelevancesEditor Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
+                    <EntryRelevancesEditor SeparateRoles="@(Session.Model.Data.Main.Type == EntryType.Game)" Model="Session.Model.Data.Relevances" MetaOptions="Session.Model.MetaOptions" />
                 </CgEditSection>
                 <CgEditSection Part="Operation.EstablishTags" @key="Session.Model.Data.Tags">
                     <EntryTagsEditor Model="Session.Model.Data.Tags" EntryType="Session.Model.Data.Main.Type"
@@ -114,6 +119,7 @@ else if (Session.Model != null)
             Session.Model.Data.AddInfor.Type = newType;
             Session.Model.Data.Relevances.Type = newType;
 
+            if (newType == EntryType.Game) await Session.InitializeRolesAsync();
             if (_addInforEditorRef != null)
             {
                 await _addInforEditorRef.RefreshInformationsAsync(newType);

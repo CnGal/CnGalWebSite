@@ -101,6 +101,28 @@ public sealed class EntryCommandService(
         }
     }
 
+    public async Task<GameRoleResult> SubmitGameWithRolesAsync(GameRoleSubmission request, CancellationToken cancellationToken = default)
+    {
+        var userId = await currentUserAccessor.GetCurrentUserIdAsync(cancellationToken);
+        try
+        {
+            return await PostAsJsonAsync<GameRoleSubmission, GameRoleResult>(
+                "api/entries/SubmitGameWithRoles", request, cancellationToken)
+                ?? new(false, "未收到提交结果，请先核对待审核记录。");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "游戏与角色提交结果未知。");
+            return new(false, "未确认提交结果，草稿已保留。请先核对待审核记录，避免重复创建。");
+        }
+        finally
+        {
+            userCache.Invalidate(HttpClient.BaseAddress, userId);
+            userCache.InvalidateReviewQueue(HttpClient.BaseAddress);
+        }
+    }
+
     public async Task<SdkResult<long>> SubmitEditAsync(EntryEditRequest request, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

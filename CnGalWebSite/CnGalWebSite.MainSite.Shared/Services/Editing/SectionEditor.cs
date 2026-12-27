@@ -313,6 +313,15 @@ public sealed class SectionEditor<T>(EditLayout layout, EditFormResponse<T> form
         return allowed;
     }
 
+    // 联合提交不能沿用单分区部分成功的处理。提交前保留全部输入及其原始版本。
+    internal Dictionary<Operation, string> CollectChanges()
+    {
+        CaptureDraft();
+        if (_conflicts.Count != 0 || _local.Revisions.Keys.Any(Locked))
+            throw new InvalidOperationException("请先核对有冲突或被锁定的游戏分区。");
+        return _changed.Concat(_recovered).Distinct().ToDictionary(op => op, op => _states[op].Revision);
+    }
+
     public async Task<long?> SubmitAsync()
     {
         InvalidPart = null;

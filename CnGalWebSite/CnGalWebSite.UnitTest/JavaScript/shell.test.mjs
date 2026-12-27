@@ -135,3 +135,44 @@ test('enhanced navigation never opens a reused status node as a layout popover',
     notify();
     assert.equal(open, false);
 });
+
+test('preserveShellAttributes keeps client theme and shell state during enhanced navigation', async t => {
+    const globals = {
+        matchMedia: () => ({ matches: false, addEventListener() {} }),
+        document: { cookie: '', documentElement: { dataset: {} } },
+        location: { protocol: 'http:' }
+    };
+    for (const [key, value] of Object.entries(globals)) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, key);
+        t.after(() => original ? Object.defineProperty(globalThis, key, original) : delete globalThis[key]);
+        globalThis[key] = value;
+    }
+    const { preserveShellAttributes } = await import('../../CnGalWebSite.MainSite.Shared/wwwroot/scripts/site-shell.js');
+    const blazor = new EventTarget();
+    const attrs = new Map([
+        ['lang', 'zh-CN'],
+        ['data-theme', 'light'],
+        ['data-theme-pref', 'light'],
+        ['data-ai-mode', 'mask'],
+        ['data-extra', 'temp']
+    ]);
+    const root = {
+        removeAttribute: name => attrs.delete(name),
+        removeAttributeNode: attr => { attrs.delete(attr.name); return attr; }
+    };
+
+    preserveShellAttributes(root, blazor);
+    blazor.dispatchEvent(new Event('enhancednavigationstart'));
+    root.removeAttribute('data-theme');
+    root.removeAttributeNode({ name: 'data-theme-pref' });
+    root.removeAttribute('data-ai-mode');
+    root.removeAttribute('data-extra');
+    assert.equal(attrs.get('data-theme'), 'light');
+    assert.equal(attrs.get('data-theme-pref'), 'light');
+    assert.equal(attrs.get('data-ai-mode'), 'mask');
+    assert.equal(attrs.has('data-extra'), false);
+
+    blazor.dispatchEvent(new Event('enhancedload'));
+    root.removeAttribute('data-theme');
+    assert.equal(attrs.has('data-theme'), false);
+});

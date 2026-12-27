@@ -127,10 +127,14 @@ public abstract class EditCommandBase(HttpClient http, PublicDataCache cache, Ed
                 return await SendPartAsync(p);
             }));
         }
-        var errors = submission.Results.Where(r => !r.Successful)
-            .Select(r => $"{layout[r.Operation].Label} {r.Error ?? "未能确认提交结果，请刷新状态。"}").Distinct().ToArray();
-        return errors.Length == 0 ? SdkResult<long>.Ok(data.Id)
-            : SdkResult<long>.Fail(domainCode + "_EDIT_PARTIAL_FAILED", string.Join("。", errors));
+        var failed = submission.Results.Where(r => !r.Successful).ToArray();
+        if (failed.Length == 0) return SdkResult<long>.Ok(data.Id);
+        var errors = submission.Mode == EditMode.ResumeCreation &&
+            failed.Select(r => r.Error).Distinct().Count() == 1 && !string.IsNullOrWhiteSpace(failed[0].Error)
+            ? new[] { failed[0].Error! }
+            : failed.Select(r => $"{layout[r.Operation].Label} {(r.Error ?? "未能确认提交结果，请刷新状态。").TrimEnd('。')}").Distinct().ToArray();
+        return SdkResult<long>.Fail(domainCode + "_EDIT_PARTIAL_FAILED",
+            errors.Length == 1 ? errors[0] : string.Join("；", errors));
     }
 
     private static SdkResult<Result> WriteFailure(Exception ex, string fallback) =>

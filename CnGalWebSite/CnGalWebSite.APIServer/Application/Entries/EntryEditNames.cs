@@ -54,7 +54,7 @@ internal static class EntryEditNames
         return model.Validate();
     }
 
-    private static async Task PrepareReferencesAsync(IQueryable<string> names, params List<RelevancesModel>[] groups)
+    internal static async Task PrepareReferencesAsync(IQueryable<string> names, params List<RelevancesModel>[] groups)
     {
         var resolved = await FindPaddedNamesAsync(groups.SelectMany(g => g).Select(s => s.DisplayName), names);
         foreach (var group in groups)

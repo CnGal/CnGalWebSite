@@ -33,6 +33,9 @@ def edit_form(query):
     data["main"].update(name="正式稿" if "main" in locks else "待审稿", displayName="游戏")
     data["images"]["images"] = [{"image": MEDIA, "note": "正式相册"}]
     data["mainPage"]["context"] = "正式正文"
+    if record_id == 1007:
+        result.update(mode="ResumeCreation", groupRevision="game-1007",
+                      linkedRoles=[dict(id=43, mainRecordId=1008, rejected=True)])
     if record_id == 1006:
         data["tags"]["tags"] = [{"displayName": "短发"}]
     result["data"] = data
@@ -42,6 +45,8 @@ def edit_form(query):
             "targets": ["EstablishMain"], "parts": {} if "main" in locks else {
                 "establishMain": {"id": 42, "name": "驳回稿", "displayName": "游戏"}}
         }
+    if record_id == 1007:
+        result["recovery"]["mainRecordId"] = record_id
     return result
 
 
@@ -303,6 +308,22 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path.lower()
         if path == "/__section_writes":
             return self.send(SECTION_WRITES)
+        if path == "/api/entries/getallentries/1":
+            return self.send(["共享角色"])
+        if path.startswith("/api/entries/getid/"):
+            return self.send(43)
+        if path == "/api/entries/geteditform/43":
+            form = edit_form({})
+            data = form["data"]
+            data.update(id=43, type=1, name="共享角色")
+            for part in EDIT_PARTS:
+                data[part].update(id=43, type=1)
+            data["main"].update(name="共享角色", displayName="共享角色")
+            if "reeditid=1008" in self.path.lower():
+                form.update(mode="ResumeCreation", groupRevision="role-1008", recovery=dict(
+                    recordId=1008, mainRecordId=1008, targets=["EstablishMain"], parts=dict(establishMain=data["main"])))
+            form["relatedGames"] = [{"id": 44, "name": "旧作"}]
+            return self.send(form)
         if path == "/api/entries/geteditform/42":
             return self.send(edit_form({k.lower(): v[0] for k, v in parse_qs(urlparse(self.path).query).items()}))
         if path == "/api/tags/gettagstreeview":
@@ -437,6 +458,9 @@ class Handler(BaseHTTPRequestHandler):
             COUNTS.clear()
             SECTION_WRITES.clear()
             return self.send({"fixture": "cngal-examine-local"})
+        if path == "/api/entries/submitgamewithroles":
+            SECTION_WRITES.append(dict(path=path, body=data))
+            return self.send({"successful": True, "gameId": 42, "roleIds": [43, 44]})
         if path == "/api/entries/establishentry":
             SECTION_WRITES.append(dict(path=path, body=data))
             return self.send({"successful": True, "error": "42"})

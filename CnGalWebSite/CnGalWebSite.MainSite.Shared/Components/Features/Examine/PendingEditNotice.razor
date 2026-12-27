@@ -158,7 +158,8 @@
     {
         var targets = RevokesWholeArticle
             ? (_selectedOperations.Contains(Operation.None) ? new[] { Operation.None } : Array.Empty<Operation>())
-            : RemainingEdits.Where(_selectedOperations.Contains).ToArray();
+            // 撤销主分区会级联删除依赖它的子分区（如新建词条/视频/标签/周边），先撤销子分区再撤销主分区。
+            : RemainingEdits.Where(_selectedOperations.Contains).OrderBy(IsMainOperation).ToArray();
 
         if (_isRevoking || targets.Length == 0) return;
 
@@ -201,6 +202,10 @@
             _isRevoking = false;
         }
     }
+
+    private static bool IsMainOperation(Operation operation) => operation is
+        Operation.EstablishMain or Operation.EditArticleMain or Operation.EditVideoMain or
+        Operation.EditTagMain or Operation.EditPeripheryMain;
 
     private static string SectionName(Operation operation) => operation switch
     {

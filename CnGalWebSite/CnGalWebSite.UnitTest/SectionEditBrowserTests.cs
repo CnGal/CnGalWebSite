@@ -24,6 +24,105 @@ public class SectionEditBrowserTests
         return page;
     }
 
+    [TestCase(375)]
+    [TestCase(1280)]
+    public async Task GameRoleBatchFromBrowser(int width)
+    {
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new("http://127.0.0.1:5361") };
+        Assert.That(await http.GetStringAsync("/__fixture"), Does.Contain("cngal-examine-local"));
+        await http.PostAsJsonAsync("/__reset", new { });
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, width, 900);
+        await page.GotoAsync("http://127.0.0.1:5168/entries/create");
+        await page.Locator("#section-main input:not([type=file],[type=checkbox],[type=hidden])").First.FillAsync("新游戏");
+        await page.Locator("#section-game-roles").GetByText("新建角色").ClickAsync();
+        var modal = page.Locator("dialog[open]").Last;
+        var name = modal.Locator(".role-form input:not([type=file],[type=checkbox],[type=hidden])").First;
+        await name.FillAsync("甲");
+        await modal.GetByText("完成并继续添加").ClickAsync();
+        await Expect(name).ToHaveValueAsync("");
+        await name.FillAsync("甲");
+        await modal.GetByText("完成", new() { Exact = true }).ClickAsync();
+        await Expect(modal).ToContainTextAsync("该唯一名称已在角色列表中");
+        await name.FillAsync("乙");
+        await modal.GetByText("完成", new() { Exact = true }).ClickAsync();
+        await Expect(page.Locator(".role-row")).ToHaveCountAsync(2);
+        await page.Locator("cg-edit-nav").GetByRole(AriaRole.Button, new() { Name = "取消", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("http://127.0.0.1:5168/");
+        await page.GotoAsync("http://127.0.0.1:5168/entries/create");
+        await Expect(page.Locator(".role-row")).ToHaveCountAsync(2);
+        await page.Locator("cg-edit-nav").GetByRole(AriaRole.Button, new() { Name = "提交审核", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("**/entries/index/42");
+        var writes = await http.GetFromJsonAsync<JsonElement[]>("/__section_writes");
+        var write = writes!.Single();
+        Assert.That(write.GetProperty("path").GetString(), Is.EqualTo("/api/entries/submitgamewithroles"));
+        var roles = write.GetProperty("body").GetProperty("roles");
+        Assert.That(roles.GetArrayLength(), Is.EqualTo(2));
+        Assert.That(roles[1].GetProperty("data").GetProperty("main").GetProperty("name").GetString(), Is.EqualTo("乙"));
+    }
+
+    [Test]
+    public async Task GameRoleRecoveryBadgeAndStableButtons()
+    {
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 1440, 900);
+        var nav = page.Locator("cg-edit-nav a[href='#section-game-roles']");
+        await page.GotoAsync(Url + "?reEditId=1003");
+        await Expect(nav).ToHaveTextAsync("登场角色");
+        await page.GotoAsync(Url + "?reEditId=1007");
+        await Expect(nav.Locator(".cg-edit-nav-item__badge--recovered")).ToContainTextAsync("重编");
+        var roles = page.Locator("#section-game-roles");
+        await Expect(roles).ToContainTextAsync("驳回重编");
+        await roles.EvaluateAsync("""
+            section => {
+                window.changedButtons = [];
+                const watch = new MutationObserver(records => window.changedButtons.push(...records.map(r => r.attributeName)));
+                for (const button of section.querySelectorAll('button'))
+                    watch.observe(button, {attributeFilter: ['disabled', 'aria-busy'], childList: true});
+            }
+            """);
+        await roles.GetByRole(AriaRole.Button, new() { Name = "编辑 共享角色" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "编辑角色" })).ToBeVisibleAsync();
+        Assert.That(await page.EvaluateAsync<int>("window.changedButtons.length"), Is.Zero);
+    }
+
+    [Test]
+    public async Task GameRoleExistingProfileFromBrowser()
+    {
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = new("http://127.0.0.1:5361") };
+        Assert.That(await http.GetStringAsync("/__fixture"), Does.Contain("cngal-examine-local"));
+        await http.PostAsJsonAsync("/__reset", new { });
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
+        var page = await OpenPageAsync(browser, 375, 850);
+        await page.GotoAsync(Url);
+        var roles = page.Locator("#section-game-roles");
+        await roles.GetByRole(AriaRole.Combobox).ClickAsync();
+        await page.GetByRole(AriaRole.Option, new() { Name = "共享角色" }).ClickAsync();
+        await roles.GetByText("关联已有角色").ClickAsync();
+        await roles.GetByText("编辑", new() { Exact = true }).ClickAsync();
+        var modal = page.Locator("dialog[open]").Last;
+        await Expect(modal).ToContainTextAsync("旧作");
+        await modal.GetByPlaceholder("角色简介").FillAsync("共享资料修改");
+        await modal.GetByText("完成", new() { Exact = true }).ClickAsync();
+        await Expect(roles).ToContainTextAsync("已修改");
+        await roles.GetByText("编辑", new() { Exact = true }).ClickAsync();
+        await modal.GetByPlaceholder("角色简介").FillAsync("取消的修改");
+        await modal.GetByText("取消", new() { Exact = true }).ClickAsync();
+        await Expect(modal).ToHaveCountAsync(0);
+        await page.Locator("cg-edit-nav").GetByRole(AriaRole.Button, new() { Name = "提交审核", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync("**/entries/index/42");
+        var writes = await http.GetFromJsonAsync<JsonElement[]>("/__section_writes");
+        var body = writes!.Single().GetProperty("body");
+        Assert.That(body.GetProperty("game").GetProperty("revisions").EnumerateObject().Count(), Is.EqualTo(1));
+        var role = body.GetProperty("roles")[0];
+        Assert.That(role.GetProperty("data").GetProperty("id").GetInt32(), Is.EqualTo(43));
+        Assert.That(role.GetProperty("revisions").EnumerateObject().Count(), Is.EqualTo(1));
+        Assert.That(role.GetProperty("data").GetProperty("main").GetProperty("briefIntroduction").GetString(), Is.EqualTo("共享资料修改"));
+    }
+
     [Test]
     public async Task CreationNoteSurvivesDraftRecoveryAndIsSentWithTheEntry()
     {
@@ -244,8 +343,8 @@ public class SectionEditBrowserTests
             await page.GotoAsync(Url + "?reEditId=0&type=Game");
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "加载失败" })).ToBeVisibleAsync();
             await Expect(page.GetByRole(AriaRole.Button, new() { Name = "重试" })).ToBeEnabledAsync();
-            await Expect(page.GetByRole(AriaRole.Button, new() { Name = "查看原记录" })).ToHaveAttributeAsync("href", "/examine?Id=0");
-            await page.GetByRole(AriaRole.Button, new() { Name = "进入普通编辑" }).ClickAsync();
+            await Expect(page.GetByRole(AriaRole.Link, new() { Name = "查看原记录" })).ToHaveAttributeAsync("href", "/examine?Id=0");
+            await page.GetByRole(AriaRole.Link, new() { Name = "进入普通编辑" }).ClickAsync();
             await page.WaitForURLAsync(Url + "?type=Game");
             await Expect(title).ToHaveValueAsync("待审稿");
             await page.GotoAsync(Url + "?reEditId=1003");

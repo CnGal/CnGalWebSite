@@ -1,4 +1,4 @@
-﻿import { createDialog, hasVisibleStatus, installStatusTopLayer } from '/_content/CnGalWebSite.MainSite.Shared/scripts/dialog.js';
+﻿import { createDialog, hasVisibleStatus, installStatusTopLayer } from './dialog.js';
 
 // Older cached HTML may load this module before it has the data-cookie-* attributes.
 const {
@@ -44,6 +44,35 @@ export function updatePageMeta(title, description, image, structuredData) {
 const setCookie = (name, value) => { document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; };
 const clearCookie = name => { document.cookie = `${name}=; path=/; max-age=0; samesite=lax`; };
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+const shellRootAttributes = new Set([
+    'data-theme',
+    'data-theme-pref',
+    'data-ai-mode',
+    'data-ai-guide',
+    'data-ai-menu',
+    'data-scroll-top-visible'
+]);
+
+export function preserveShellAttributes(root, blazor) {
+    // 静态 SSR 输出的 <html> 不携带客户端状态属性以兼容共享缓存；
+    // 增强导航比对 DOM 时会移除这些属性并触发首帧重排，导致卡片在明暗主题间闪黑/闪白。
+    let preserving = false;
+    const removeAttribute = root.removeAttribute.bind(root);
+    const removeAttributeNode = root.removeAttributeNode?.bind(root);
+    root.removeAttribute = name => {
+        if (preserving && shellRootAttributes.has(name)) return;
+        return removeAttribute(name);
+    };
+    if (removeAttributeNode) {
+        root.removeAttributeNode = attr => {
+            if (preserving && attr && shellRootAttributes.has(attr.name)) return attr;
+            return removeAttributeNode(attr);
+        };
+    }
+    blazor.addEventListener('enhancednavigationstart', () => { preserving = true; });
+    blazor.addEventListener('enhancedload', () => { preserving = false; });
+    blazor.addEventListener('enhancednavigationend', () => { preserving = false; });
+}
 
 function applyTheme() {
     const raw = cookie(cookieTheme);
@@ -646,6 +675,7 @@ export function install(blazor) {
         document.documentElement.dataset.scrollTopVisible = window.scrollY >= 240 ? 'true' : 'false';
     };
     window.addEventListener('scroll', syncScrollTopVisibility, { passive: true });
+    preserveShellAttributes(document.documentElement, blazor);
     blazor.addEventListener('enhancedload', () => {
         applyTheme();
         ensureDrawerController();

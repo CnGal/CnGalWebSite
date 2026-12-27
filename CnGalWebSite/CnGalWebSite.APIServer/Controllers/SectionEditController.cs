@@ -19,6 +19,8 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
     IEditRecordService records, EditLayout layout) : ControllerBase
     where TEntity : class where TForm : BaseEditModel, new()
 {
+    protected virtual Task PopulateRelatedAsync(EditFormResponse<TForm> response, Examine root) => Task.CompletedTask;
+    protected virtual bool EditingWithGame => false;
     protected sealed record Target(string Name, string Creator);
     protected abstract Task<Target> FindTargetAsync(long id);
     protected abstract IQueryable<TEntity> EditQuery(long id, Operation? part);
@@ -44,9 +46,10 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
 
         var mains = History(id).Where(e => e.Operation == layout.Main);
         var first = await SectionQuery.Headers(mains.OrderBy(e => e.Id)).FirstOrDefaultAsync();
-        if (first == null || !SectionQuery.SingleTarget(first) || first.ApplicationUserId != user.Id || first.PrepositionExamineId != null ||
+        if (first == null || !SectionQuery.SingleTarget(first) || first.ApplicationUserId != user.Id || first.PrepositionExamineId != null &&
+            (layout != EditLayout.Entry || !await GameRoleReviews.ValidParentAsync(work.Db, first, false)) ||
             await History(id).AnyAsync(e => e.Id < first.Id || e.IsPassed == true) ||
-            pending?.PrepositionExamineId != null ||
+            pending?.PrepositionExamineId != null && (layout != EditLayout.Entry || !await GameRoleReviews.ValidParentAsync(work.Db, pending, false)) ||
             states.Duplicate || states.Own.Any(e => !SectionQuery.SingleTarget(e)) ||
             states.Own.Any(e => e.Operation != layout.Main && (pending == null || e.PrepositionExamineId != pending.Id)))
             return null;
@@ -57,14 +60,14 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
     private async Task<List<Examine>> RecoveryAsync(long id, string userId, Examine selected, bool creating)
     {
         var main = selected;
-        if (selected.PrepositionExamineId is long parent)
+        if (selected.Operation != layout.Main && selected.PrepositionExamineId is long parent)
         {
             main = await History(id).SingleOrDefaultAsync(e => e.Id == parent && e.ApplicationUserId == userId
-                && e.Operation == layout.Main && e.PrepositionExamineId == null);
+                && e.Operation == layout.Main);
             if (main == null || !SectionQuery.SingleTarget(main) || selected.Operation == layout.Main) return null;
-            if (!creating) return main.IsPassed == true ? [selected] : null;
+            if (!creating) return main.IsPassed == true && await GameRoleReviews.ValidParentAsync(work.Db, main, true) ? [selected] : null;
         }
-        if (main.IsPassed != false) return null;
+        if (main.IsPassed != false || !creating && main.PrepositionExamineId != null) return null;
         if (!creating)
         {
             if (selected.Operation == layout.Main &&
@@ -74,11 +77,18 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
                 return null;
             return [selected];
         }
-        if (main.Operation != layout.Main || main.PrepositionExamineId != null) return null;
+        if (main.Operation != layout.Main || main.PrepositionExamineId != null &&
+            (layout != EditLayout.Entry || !await GameRoleReviews.ValidParentAsync(work.Db, main, false))) return null;
         var children = work.Db.Examines.AsNoTracking().Where(e => e.PrepositionExamineId == main.Id);
         var group = await History(id).Where(e => e.PrepositionExamineId == main.Id && e.ApplicationUserId == userId
             && e.IsPassed == false).ToListAsync();
-        if (group.Count != await children.CountAsync()) return null;
+        var count = await children.CountAsync();
+        if (group.Count != count)
+        {
+            if (layout != EditLayout.Entry) return null;
+            var linked = await children.Where(e => e.EntryId != id).ToListAsync();
+            if (group.Count + linked.Count != count || linked.Any(e => e.IsPassed != false || !GameRoleReviews.IsChild(main, e))) return null;
+        }
         group.Insert(0, main);
         if (group.Any(e => !SectionQuery.SingleTarget(e) || !layout.Sections.Any(s => s.Operation == e.Operation)) ||
             group.Select(e => e.Operation).Distinct().Count() != group.Count) return null;
@@ -162,6 +172,7 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
                         layout[dependent].Set(form, await ProjectAsync(current, dependent));
             }
         }
+        await PopulateRelatedAsync(response, states.Pending(layout.Main) ?? group?.FirstOrDefault());
         return response;
     }
 
@@ -290,14 +301,58 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
         }, true);
     }
 
+    // Reuse per-section validation and optimistic concurrency inside the outer game transaction.
+    protected Task<Result> SaveBatchPartsAsync(ApplicationUser user, GameEntryChange change, EntryType type,
+        Action<Operation> submitting) =>
+        WriteAsync(change.Data.Id, user, async access =>
+        {
+            if (change.GroupRevision != access.GroupRevision || access.Creating != (change.GroupRevision != null))
+                return Changed();
+            if (!access.Creating && !await work.Db.Entries.AsNoTracking().AnyAsync(e => e.Id == change.Data.Id && e.Type == type))
+                return Changed();
+            if (access.Creating && access.States.Pending(layout.Main) == null && !change.Revisions.ContainsKey(layout.Main))
+                return Changed();
+            if (change.Revisions.Keys.Any(op => !layout.Sections.Any(part => part.Operation == op))) return Changed();
+            foreach (var part in layout.Sections.OrderBy(p => p.Operation == Operation.EstablishAddInfor))
+            {
+                if (!change.Revisions.TryGetValue(part.Operation, out var version)) continue;
+                submitting(part.Operation);
+                var value = part.Get(change.Data);
+                if (string.IsNullOrWhiteSpace(version) || value?.Id != change.Data.Id) return Changed();
+                value.Note = change.Data.Note;
+                var result = await SaveCoreAsync(user, access, part, value, version, type);
+                if (!result.Successful) return result;
+            }
+            return new Result { Successful = true };
+        }, change.GroupRevision != null);
+
     private async Task<Result> WriteAsync(long id, ApplicationUser user, Func<Access, Task<Result>> action, bool resume)
     {
         try
         {
+            long? parentGameId = typeof(TEntity) == typeof(Entry) && !EditingWithGame
+                ? await GameRoleReviews.ParentGameEntryIdAsync(work.Db, id)
+                : null;
             return await work.RunAsync(async () =>
             {
-                await work.LockAsync<TEntity>(id);
+                if (parentGameId is long gameId && gameId != id)
+                {
+                    foreach (var lockId in new[] { id, gameId }.Order())
+                        await work.LockAsync<TEntity>(lockId);
+                }
+                else
+                {
+                    await work.LockAsync<TEntity>(id);
+                }
                 var access = await AuthorizeAsync(id, user, false, resume);
+                if (access?.Creating == true && layout == EditLayout.Entry && access.States.Pending(layout.Main) == null)
+                {
+                    var creation = await History(id)
+                        .Where(e => e.Operation == layout.Main).OrderByDescending(e => e.Id).FirstOrDefaultAsync();
+                    if (creation?.PrepositionExamineId != null && !await GameRoleReviews.ValidParentAsync(work.Db, creation, true)
+                        && !EditingWithGame)
+                        return Fail("GAME_PENDING", "所属游戏创建申请已驳回，请在所属游戏的驳回重编页一并重新提交角色。");
+                }
                 return access == null ? Fail("EDIT_FORBIDDEN", "对象不可用或没有编辑权限。") : await action(access);
             }, r => r.Successful);
         }
@@ -328,6 +383,15 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
         var op = part.Operation;
         if (access.States[op] == EditState.Locked) return Locked();
         var pending = access.States.Pending(op);
+        if (access.Creating && op == Operation.EstablishMain && input is EditMainViewModel main && pending != null)
+        {
+            if (main.Type != EntryType.Game &&
+                await work.Db.Examines.AnyAsync(e => e.PrepositionExamineId == pending.Id &&
+                    e.Operation == Operation.EstablishMain && e.EntryId != input.Id && e.IsPassed == null))
+                return Fail("GAME_REQUIRED", "已有新角色等待此游戏审核，不能更改游戏类型。");
+            if (main.Type != EntryType.Role && pending.PrepositionExamineId != null)
+                return Fail("ROLE_REQUIRED", "随新游戏创建的角色在创建完成前不能更改词条类型。");
+        }
         var query = EditQuery(input.Id, op).AsSplitQuery();
         var original = await query.AsTracking().SingleAsync();
         var current = original;
@@ -382,6 +446,13 @@ public abstract class SectionEditController<TEntity, TForm>(EditRecordUnitOfWork
             return PendingUnchanged();
         if (input.Validate() is { Successful: false } invalid) return invalid;
         var applied = await records.CheckUserExaminePermission(original, user);
+        if (applied && access.Creating && layout == EditLayout.Entry &&
+            access.States.Pending(layout.Main) is { PrepositionExamineId: not null } pendingMain &&
+            !await GameRoleReviews.ValidParentAsync(work.Db, pendingMain, true))
+            return Fail("GAME_PENDING", "请先通过所属游戏的主要信息审核，再直接发布该角色。");
+        if (applied && access.Creating && layout == EditLayout.Entry && op != layout.Main &&
+            original is Entry { Name: null })
+            return Fail("MAIN_REQUIRED", "请先通过主要信息审核，再直接发布其他分区。");
         if (!applied && pending == null && await work.Db.Examines.CountAsync(e => e.ApplicationUserId == user.Id &&
             e.IsPassed == null) > ToolHelper.MaxEditorCount)
             return Fail("EDIT_LIMIT", "当前已超过最大待审核编辑数目，请等待审核通过后继续编辑。");

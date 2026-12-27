@@ -1,0 +1,180 @@
+/* ── GameRoleForm — 角色编辑表单（弹窗内） ── */
+
+.role-form {
+    display: grid;
+    gap: var(--cg-spacing-4);
+    min-width: 0;
+    --cg-alert-margin-bottom: 0;
+}
+
+.role-form__fieldset {
+    display: grid;
+    gap: var(--cg-spacing-4);
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.role-form__fieldset:disabled {
+    opacity: 0.72;
+}
+
+/* 名称与同步开关紧耦合，遵循格式塔邻近原则 */
+.role-form__name-group {
+    display: grid;
+    gap: var(--cg-spacing-2);
+    min-width: 0;
+}
+
+/* 统一由容器 gap 控制垂直节奏，消除与 CgFormGroup 默认底边距叠加的双重空白 */
+.role-form ::deep .cg-form-group {
+    margin-bottom: 0;
+}
+
+/* ── 可折叠高级分区（与全站 RecordDiffGroup 风格一致） ── */
+.role-form__accordion {
+    border: 1px solid var(--cg-color-border-subtle);
+    border-radius: var(--cg-radius-lg);
+    background: var(--cg-color-surface-subtle);
+    min-width: 0;
+    transition: border-color var(--cg-transition-fast);
+}
+
+.role-form__accordion:hover {
+    border-color: var(--cg-color-border);
+}
+
+.role-form__accordion[data-invalid="true"] {
+    border-color: var(--cg-color-error);
+}
+
+.role-form__summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: var(--cg-spacing-2);
+    min-height: 3rem;
+    padding: var(--cg-spacing-3) var(--cg-spacing-4);
+    border-radius: var(--cg-radius-lg);
+    color: var(--cg-color-text);
+    font-size: var(--cg-font-size-sm);
+    font-weight: var(--cg-font-weight-semibold);
+    cursor: pointer;
+    user-select: none;
+    transition:
+        background-color var(--cg-transition-fast),
+        color var(--cg-transition-fast);
+}
+
+.role-form__summary::-webkit-details-marker {
+    display: none;
+}
+
+.role-form__accordion[open] > .role-form__summary {
+    border-radius: var(--cg-radius-lg) var(--cg-radius-lg) 0 0;
+}
+
+.role-form__summary:hover {
+    background: var(--cg-color-hover-overlay);
+    color: var(--cg-color-primary);
+}
+
+.role-form__summary:focus-visible {
+    outline: var(--cg-focus-outline-width) solid var(--cg-focus-outline-color);
+    outline-offset: -2px;
+}
+
+.role-form__summary ::deep .role-form__chevron {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    color: var(--cg-color-text-muted);
+}
+
+.role-form__accordion:not([open]) > .role-form__summary ::deep .role-form__chevron {
+    rotate: -90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .role-form__summary ::deep .role-form__chevron {
+        transition: rotate var(--cg-transition-fast), color var(--cg-transition-fast);
+    }
+}
+
+.role-form__summary:hover ::deep .role-form__chevron {
+    color: var(--cg-color-primary);
+}
+
+.role-form__summary ::deep .role-form__summary-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    color: var(--cg-color-primary);
+}
+
+.role-form__summary-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.role-form__summary-badges {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--cg-spacing-1);
+    flex-shrink: 0;
+}
+
+/* 展开内容面板（不设 overflow: clip 以免裁切自动补全/下拉浮层） */
+.role-form__accordion-body {
+    padding: var(--cg-spacing-4);
+    border-top: 1px solid var(--cg-color-border-subtle);
+    background: var(--cg-color-surface);
+    border-radius: 0 0 var(--cg-radius-lg) var(--cg-radius-lg);
+    min-width: 0;
+}
+
+/* 消除折叠面板内嵌套编辑器重复的分区大标题，并补齐 CgEditLayout 内的说明文案与表格操作列样式 */
+.role-form__accordion-body ::deep .entry-editor-section {
+    padding: 0;
+    box-shadow: none;
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cg-spacing-4);
+}
+
+.role-form__accordion-body ::deep .entry-editor-section > h2 {
+    display: none;
+}
+
+.role-form__accordion-body ::deep .entry-editor-section > p {
+    margin: 0;
+    color: var(--cg-color-text-muted);
+    font-size: var(--cg-font-size-sm);
+    line-height: 1.5;
+}
+
+.role-form__accordion-body ::deep .cg-actions {
+    white-space: nowrap;
+    display: flex;
+    gap: var(--cg-spacing-2);
+    min-width: 110px;
+}
+
+.role-form__basic-info ::deep .cg-form-section__header {
+    display: none;
+}
+
+@media (max-width: 639px) {
+    .role-form__summary {
+        padding: var(--cg-spacing-3);
+    }
+
+    .role-form__accordion-body {
+        padding: var(--cg-spacing-3);
+    }
+}

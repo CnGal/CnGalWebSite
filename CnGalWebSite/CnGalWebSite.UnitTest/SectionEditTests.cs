@@ -21,7 +21,7 @@ using Newtonsoft.Json;
 
 namespace CnGalWebSite.UnitTest;
 
-public class SectionEditTests
+public partial class SectionEditTests
 {
     private AppDbContext db = null!;
     private ApplicationUser user = null!;

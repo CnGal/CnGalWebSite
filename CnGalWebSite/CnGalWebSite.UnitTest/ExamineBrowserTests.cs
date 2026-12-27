@@ -493,6 +493,29 @@ public class ExamineBrowserTests
         await Expect(_page.GetByRole(AriaRole.Button, new() { Name = "通过", Exact = true })).ToHaveCountAsync(0);
     }
 
+    [TestCase(375)]
+    [TestCase(1440)]
+    public async Task ModalPreservesPageScrollWhenOpenedAndClosed(int width)
+    {
+        await _page.SetViewportSizeAsync(width, 600);
+        await _page.RunAndWaitForWebSocketAsync(() => _page.GotoAsync(Site + "/expo/lottery"),
+            new() { Predicate = socket => new Uri(socket.Url).AbsolutePath == "/_blazor" });
+        var trigger = _page.GetByText("抽奖规则", new() { Exact = true });
+        await trigger.ClickAsync(new() { Trial = true });
+        await trigger.EvaluateAsync("button => button.scrollIntoView({ block: 'center', behavior: 'instant' })");
+        var scrollY = await _page.EvaluateAsync<double>("window.scrollY");
+        Assert.That(scrollY, Is.GreaterThan(0));
+
+        await trigger.ClickAsync();
+        var rules = _page.Locator(".cg-rules-dialog");
+        await Expect(rules).ToBeVisibleAsync();
+        Assert.That(await _page.EvaluateAsync<double>("window.scrollY"), Is.EqualTo(scrollY));
+
+        await _page.Keyboard.PressAsync("Escape");
+        await Expect(rules).ToBeHiddenAsync();
+        Assert.That(await _page.EvaluateAsync<double>("window.scrollY"), Is.EqualTo(scrollY));
+    }
+
     [Test]
     public async Task ModalKeepsItsContentAndHeightUntilFadeOutFinishes()
     {

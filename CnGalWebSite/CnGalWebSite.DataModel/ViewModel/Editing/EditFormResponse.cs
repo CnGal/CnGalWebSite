@@ -23,6 +23,12 @@ public sealed class EditFormResponse<T>
     public T Data { get; set; }
     public List<EditSectionState> Sections { get; set; } = [];
     public EditRecovery Recovery { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<LinkedRole> LinkedRoles { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RoleSummary> RoleSummaries { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RelatedGame> RelatedGames { get; set; }
     public List<string> Warnings { get; set; } = [];
 }
 

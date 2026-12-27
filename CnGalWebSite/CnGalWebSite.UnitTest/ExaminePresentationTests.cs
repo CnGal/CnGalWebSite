@@ -959,7 +959,7 @@ public class ExaminePresentationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(revoked, Is.EqualTo(new[] { Operation.EstablishMain, Operation.EstablishMainPage }));
+            Assert.That(revoked, Is.EqualTo(new[] { Operation.EstablishMainPage, Operation.EstablishMain }));
             Assert.That(navigation.ForceLoadCount, Is.EqualTo(1));
         });
     }
