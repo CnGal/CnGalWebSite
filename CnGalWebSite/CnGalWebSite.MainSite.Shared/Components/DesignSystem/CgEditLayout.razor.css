@@ -64,13 +64,32 @@
 @media (max-width: 1024px) {
     .cg-edit-layout {
         flex-direction: column;
+        gap: var(--cg-spacing-4);
+        padding-bottom: calc(var(--cg-bottom-nav-height, 64px) + var(--cg-spacing-4));
     }
 
     .cg-edit-layout__main {
-        padding: var(--cg-spacing-4);
+        order: 3;
+        padding: 0;
+        gap: var(--cg-spacing-4);
     }
 
     .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) {
         padding: var(--cg-spacing-5);
+        scroll-margin-top: calc(var(--cg-header-height) + 3.75rem);
+    }
+}
+
+@media (max-width: 639px) {
+    .cg-edit-layout {
+        gap: var(--cg-spacing-3);
+    }
+
+    .cg-edit-layout__main {
+        gap: var(--cg-spacing-3);
+    }
+
+    .cg-edit-layout__main ::deep section:is([id^="section-"], .cg-editor-section) {
+        padding: var(--cg-spacing-4);
     }
 }

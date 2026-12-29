@@ -221,14 +221,19 @@ public class SectionEditBrowserTests
         await Expect(page.GetByRole(AriaRole.Textbox, new() { Name = "本次提交说明" })).ToHaveCountAsync(1);
         await Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "词条编辑规范" })).ToHaveAttributeAsync("href", "/articles/index/2");
         await Expect(sidebar.GetByRole(AriaRole.Button, new() { Name = "提交审核" })).ToBeVisibleAsync();
-        var bounds = (await sidebar.BoundingBoxAsync())!;
         var firstSection = (await page.Locator("#section-main").BoundingBoxAsync())!;
         if (width <= 1024)
         {
-            Assert.That(bounds.Y + bounds.Height, Is.LessThanOrEqualTo(firstSection.Y));
+            var navBounds = (await sidebar.Locator(".cg-edit-sidebar__nav").BoundingBoxAsync())!;
+            var actionsBounds = (await sidebar.Locator(".cg-edit-sidebar__actions").BoundingBoxAsync())!;
+            var footerBounds = (await sidebar.Locator(".cg-edit-sidebar__footer").BoundingBoxAsync())!;
+            Assert.That(navBounds.Y + navBounds.Height, Is.LessThanOrEqualTo(firstSection.Y + 1));
+            Assert.That(footerBounds.Y, Is.GreaterThanOrEqualTo(firstSection.Y + firstSection.Height - 1));
+            Assert.That(actionsBounds.Y + actionsBounds.Height, Is.InRange(height - 2, height + 2));
         }
         else
         {
+            var bounds = (await sidebar.BoundingBoxAsync())!;
             Assert.That(bounds.X + bounds.Width, Is.LessThan(firstSection.X));
             Assert.That(bounds.Y, Is.EqualTo(firstSection.Y).Within(1));
         }

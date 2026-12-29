@@ -264,7 +264,7 @@
         /* sm: 640px | md: 768px | lg: 1024px | xl: 1440px */
 
         /* ── 响应式间距（mobile-first 默认值） ── */
-        --cg-page-gutter: 1rem;
+        --cg-page-gutter: 0.75rem;
         --cg-section-gap: 2rem;
 
         /* ── 底部导航栏高度（默认 0px，仅移动端存在 .cg-bottom-nav 时激活） ── */
@@ -520,9 +520,21 @@
         }
     }
 
+    @media (max-width: 1024px) {
+        :root:has(.cg-edit-layout) {
+            --cg-bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+        }
+    }
+
     @media (max-width: 767px) {
         :root:has(.cg-bottom-nav) {
             --cg-bottom-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+        }
+    }
+
+    @media (min-width: 640px) {
+        :root {
+            --cg-page-gutter: 1rem;
         }
     }
 
