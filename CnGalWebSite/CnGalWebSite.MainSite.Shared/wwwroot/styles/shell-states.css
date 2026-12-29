@@ -98,3 +98,21 @@ html[data-theme-pref="dark"] .cg-theme-toggle__icon--dark {
 html:not([data-scroll-top-visible="true"]) [data-cg-scroll-top] {
     display: none;
 }
+
+/* ── 编辑页窄屏沉浸模式：隐藏全局底栏与移动端浮动工具栏，让位给编辑页底部固定操作栏 ── */
+@media (max-width: 1024px) {
+    html:has(.cg-edit-layout) {
+        scroll-padding-top: calc(var(--cg-header-height) + 3.75rem);
+        scroll-padding-bottom: calc(var(--cg-bottom-nav-height, 64px) + var(--cg-spacing-4));
+    }
+
+    html:has(.cg-edit-layout) .cg-bottom-nav {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    html:has(.cg-edit-layout) .floating-action-toolbar {
+        display: none;
+    }
+}

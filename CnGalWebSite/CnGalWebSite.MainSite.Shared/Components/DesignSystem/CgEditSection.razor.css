@@ -66,8 +66,19 @@
 }
 
 @media (max-width: 1024px) {
+    .cg-edit-section {
+        scroll-margin-top: calc(var(--cg-header-height) + 3.75rem);
+    }
+
     .cg-edit-section--badged:has(> .cg-edit-section__fields > section) > .cg-edit-section__badge {
         top: calc(var(--cg-spacing-5) + 3px);
         right: var(--cg-spacing-5);
+    }
+}
+
+@media (max-width: 639px) {
+    .cg-edit-section--badged:has(> .cg-edit-section__fields > section) > .cg-edit-section__badge {
+        top: calc(var(--cg-spacing-4) + 3px);
+        right: var(--cg-spacing-4);
     }
 }

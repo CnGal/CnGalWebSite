@@ -20,6 +20,7 @@
 }
 
 <cg-edit-nav class="cg-edit-sidebar @Class">
+    <div class="cg-edit-sidebar__cards">
     @BeforeContent
     <div class="cg-edit-sidebar__card cg-edit-sidebar__card--primary">
         <CgMdiIcon Name="@HeaderIcon" aria-hidden="true" />
@@ -179,6 +180,7 @@
             <span>@WarningText</span>
         </div>
     }
+    </div>
 
     <nav class="cg-edit-sidebar__nav" aria-label="编辑分区">
         @foreach (var item in Items)
@@ -214,7 +216,8 @@
     <div class="cg-edit-sidebar__footer">
         @if (Submission is { } model)
         {
-            <div class="cg-edit-sidebar__note">
+            <div class="cg-edit-sidebar__note" id="cg-edit-submit-note">
+                <h3 class="cg-edit-sidebar__note-title">本次提交说明</h3>
                 <CgTextarea @bind-Value="model.Note" Rows="2" Disabled="@(IsSubmitting || _submitting || ReadOnly || Sections is { Busy: true } or { CanSubmit: false })"
                             AriaLabel="本次提交说明" Placeholder="简要说明本次修改（选填）" />
             </div>
@@ -231,6 +234,17 @@
                       OnClick="SubmitAsync">
                 @(IsSubmitting || _submitting ? BusyText : SubmitText)
             </CgButton>
+            @if (Submission != null)
+            {
+                <button type="button"
+                        class="cg-edit-sidebar__note-jump @(string.IsNullOrWhiteSpace(Submission.Note) ? string.Empty : "cg-edit-sidebar__note-jump--filled")"
+                        data-cg-edit-note-jump
+                        title="填写本次提交说明"
+                        aria-label="填写本次提交说明">
+                    <CgMdiIcon Name="mdiTextBoxEditOutline" aria-hidden="true" />
+                    <span>说明</span>
+                </button>
+            }
             <CgButton Variant="outline" Disabled="@((IsSubmitting || _submitting) && DisableCancelWhileSubmitting)" OnClick="OnCancel">取消</CgButton>
         </div>
     </div>

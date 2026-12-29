@@ -234,7 +234,7 @@
 - **禁止使用 C# 条件渲染区分设备类型**（如旧站 `MiniModeContainer`），必须使用 CSS `@media` / `@container` 查询实现响应式适配；自适应网格统一采用 `minmax(min(100%, <min>), 1fr)` 防止 360px 窄屏溢出。
 - 页面级、组件级均需验证 **360px 最小宽度** 下的基本可用性；可交互元素在粗指针（`@media (pointer: coarse)`）或移动端满足触控尺寸要求。
 - 间距使用 `--cg-page-gutter`、`--cg-section-gap` 等响应式 Token，禁止在页面/组件中硬编码与断点相关的重复 padding 值。
-- `MainLayout` 在移动端（`< 768px`）保留精简版 Footer（底部自动预留 `--cg-bottom-nav-height`），底部导航栏（`CgBottomNav`）在主 Tab 页面移动端展示。
+- `MainLayout` 在移动端（`< 768px`）隐藏 Footer 并由主内容区底部自动预留 `--cg-bottom-nav-height` 避让底部导航栏（`CgBottomNav`）。
 - 新增页面 PR 必须附带移动端视窗截图（至少 375px 宽度）。
 
 ---

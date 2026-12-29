@@ -27,6 +27,14 @@ export function mount(root, { signal }) {
             link.classList.toggle('cg-edit-nav-item--active', active);
             link.setAttribute('aria-current', active ? 'location' : 'false');
         }
+        const nav = activeLink?.closest('.cg-edit-sidebar__nav');
+        if (nav && nav.scrollWidth > nav.clientWidth) {
+            const navRect = nav.getBoundingClientRect();
+            const linkRect = activeLink.getBoundingClientRect();
+            const targetLeft = nav.scrollLeft + (linkRect.left - navRect.left) - (nav.clientWidth - linkRect.width) / 2;
+            const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+            nav.scrollTo({ left: Math.max(0, targetLeft), behavior });
+        }
     }
 
     const observer = new IntersectionObserver(entries => {
@@ -55,6 +63,16 @@ export function mount(root, { signal }) {
             node.nodeType === Node.ELEMENT_NODE && node.matches('.cg-edit-section, section[id], .cg-edit-nav-item')));
 
     root.addEventListener('click', event => {
+        const noteJump = event.target.closest('[data-cg-edit-note-jump]');
+        if (noteJump) {
+            const noteContainer = root.querySelector('.cg-edit-sidebar__note');
+            if (noteContainer) {
+                const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+                noteContainer.scrollIntoView({ block: 'center', behavior });
+                noteContainer.querySelector('textarea:not(:disabled)')?.focus({ preventScroll: true });
+            }
+            return;
+        }
         const link = event.target.closest('.cg-edit-nav-item');
         if (!link) return;
         for (const [target, item] of targets) {

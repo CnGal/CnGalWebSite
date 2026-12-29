@@ -65,6 +65,12 @@
     isolation: isolate;
 }
 
+@media (max-width: 767px) {
+    .cg-layout__main:not(:has(.cg-edit-layout)) {
+        padding-bottom: max(var(--cg-bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px));
+    }
+}
+
 .cg-layout__container {
     width: min(var(--cg-container-max), 100%);
     margin: 0 auto;
@@ -362,11 +368,52 @@
     }
 }
 
-/* 移动端保留登录按钮与用户头像/未读角标，仅收起“创建”胶囊避免顶栏拥挤 */
+/* 移动端保留登录按钮与用户头像/未读角标，仅收起“创建”胶囊并紧凑排布顶栏避免窄屏重叠 */
 @media (max-width: 639px) {
+    .content {
+        padding: var(--cg-spacing-4) 0;
+    }
+
+    .cg-topbar {
+        gap: var(--cg-spacing-2);
+    }
+
+    .cg-topbar__left {
+        flex: 1 1 auto;
+        gap: var(--cg-spacing-1);
+    }
+
+    .cg-topbar .cg-brand {
+        min-width: 0;
+        flex-shrink: 1;
+        gap: var(--cg-spacing-2);
+    }
+
+    .cg-topbar .cg-brand__icon {
+        width: 1.75rem;
+        height: 1.75rem;
+        flex-shrink: 0;
+    }
+
+    .cg-topbar .cg-brand__text {
+        font-size: var(--cg-font-size-md);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .cg-topbar__right {
+        flex: 0 0 auto;
+        gap: var(--cg-spacing-1);
+    }
+
     .cg-auth-login {
         padding: 0 0.75rem;
         font-size: var(--cg-font-size-xs);
+    }
+
+    .cg-auth-login ::deep .cg-mdi-icon {
+        display: none;
     }
 }
 
@@ -631,21 +678,19 @@
     color: var(--cg-color-primary);
 }
 
-/* ── 页脚（全端可见：移动端紧凑呈现并避让底栏，桌面端四栏展开） ── */
+/* ── 页脚（移动端 < 768px 隐藏，平板与桌面端展示） ── */
 .cg-layout__footer {
-    display: block;
+    display: none;
     background-color: var(--cg-color-surface);
     border-top: 1px solid var(--cg-color-border-subtle);
-    margin-top: var(--cg-spacing-6);
-    padding-top: var(--cg-spacing-6);
-    padding-bottom: calc(max(var(--cg-bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px)) + var(--cg-spacing-6));
+    margin-top: var(--cg-spacing-12);
+    padding-top: var(--cg-spacing-12);
+    padding-bottom: var(--cg-spacing-8);
 }
 
 @media (min-width: 768px) {
     .cg-layout__footer {
-        margin-top: var(--cg-spacing-12);
-        padding-top: var(--cg-spacing-12);
-        padding-bottom: var(--cg-spacing-8);
+        display: block;
     }
 }
 

@@ -95,6 +95,6 @@
 
 @media (max-width: 1024px) {
     .entry-edit-sidebar__card {
-        margin-bottom: var(--cg-spacing-2);
+        margin-bottom: 0;
     }
 }
