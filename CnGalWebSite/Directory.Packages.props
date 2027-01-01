@@ -39,7 +39,7 @@
   <ItemGroup Label="Data-Search-And-Messaging">
     <PackageVersion Include="Meilisearch" Version="0.18.0" />
     <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="11.0.1" />
-    <PackageVersion Include="MySqlConnector" Version="3.0.0" />
+    <PackageVersion Include="MySqlConnector" Version="3.1.1" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.1" />
   </ItemGroup>
 
@@ -92,8 +92,8 @@
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Microsoft.Playwright.NUnit" Version="1.66.1" />
-    <PackageVersion Include="NUnit" Version="4.4.0" />
-    <PackageVersion Include="NUnit.Analyzers" Version="4.11.2" />
+    <PackageVersion Include="NUnit" Version="4.6.1" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="5.2.0" />
   </ItemGroup>
 
